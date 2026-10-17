@@ -1,0 +1,16 @@
+{
+  "_note": "**最小默认锚点 —— 团队构造物 · 测试输入**(spec §8.3)。**不是产品数据,不得当真实世界数据。** 锚点「七字段」的名称**未转述** ⇒ 本文件按**不透明值**提供,代码只使用已载语义的 `seed`。",
+  "provenance": {
+    "kind": "团队构造物 · 测试输入",
+    "reason": "验收需要可执行的输入(spec §8.3 裁定:内置一份最小默认锚点)",
+    "notProductData": true,
+    "worldPresetLibrary": "挂起(spec §8.2:触发=接入真实锚点时);本文件不含任何预设库数值"
+  },
+  "anchor": {
+    "seed": "stage4-minimal-anchor-seed-001",
+    "opaque": {
+      "note": "其余字段为**不透明占位**:七字段名称未转述,不得据此推断产品形状",
+      "placeholder": true
+    }
+  }
+}

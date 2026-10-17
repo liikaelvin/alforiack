@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>打样原型 · P1 首次打开 ＋ P3 对话（P1 已实现，P3 只留挂载位）</title>
+<style>
+/* @tokens-begin */
+:root {
+/* 取值＝团队构造：按「暖白纸感／CJK 友好」方向拟值，未抄录第三方（EDIC／Paperline 的真实取值取不到，故非抄录）。 */
+/* 第一层 · 原始值 raw — 只说是什么，不含用途 */
+--raw-white: #ffffff;
+--raw-neutral-50: #fdfbf7;
+--raw-neutral-100: #f7f4ee;
+--raw-neutral-200: #e3ddd2;
+--raw-neutral-300: #cfc7b8;
+--raw-neutral-500: #6b635a;
+--raw-neutral-700: #4a423a;
+--raw-neutral-900: #2b2622;
+--raw-brown-600: #8a6a3b;
+--raw-green-700: #4f7a56;
+--raw-amber-700: #a06a24;
+--raw-red-700: #9c4a3c;
+/* --raw-white 仅作参考上限（纯白），界面语义层改用纸白 --raw-neutral-50 */
+/* 第二层 · 语义值 — 只引 raw，界面只准用这一层 */
+--bg: var(--raw-neutral-100);
+--panel: var(--raw-neutral-50);
+--line: var(--raw-neutral-200);
+--ink: var(--raw-neutral-900);
+--dim: var(--raw-neutral-500);
+--accent: var(--raw-brown-600);
+--ok: var(--raw-green-700);
+--warn: var(--raw-amber-700);
+--danger: var(--raw-red-700);
+/* 第三层 · 尺度 字阶（12 meta／13 hint／15 body／18 step／24 title） */
+--fs-xs: 12px;
+--fs-sm: 13px;
+--fs-md: 15px;
+--fs-lg: 18px;
+--fs-xl: 24px;
+/* 行高：CJK 放宽 */
+--lh-body: 1.65;
+/* 第三层 · 尺度 间距 */
+--sp-1: 4px;
+--sp-2: 8px;
+--sp-3: 12px;
+--sp-4: 16px;
+--sp-5: 24px;
+--sp-6: 32px;
+/* 第三层 · 尺度 圆角（纸感方正：面板 --r-2 6px／按钮 --r-1 4px） */
+--r-1: 4px;
+--r-2: 6px;
+--r-pill: 999px;
+/* 第三层 · 尺度 动效 */
+--dur: 180ms;
+--ease: cubic-bezier(.2,.7,.3,1);
+}
+/* @tokens-end */
+
+/* 壳：只用第二层语义 token（不直接引第一层原始值），颜色一律走 var() */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans SC", sans-serif;
+  font-size: var(--fs-md);
+  line-height: 1.6;
+}
+[hidden] { display: none !important; }
+code {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: var(--fs-xs);
+  background: var(--bg);
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-1);
+}
+
+/* 仪器条（与产品面视觉分开：虚线、更小字、贴顶） */
+.harness {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--panel);
+  border-bottom: 2px dashed var(--line);
+  font-size: var(--fs-xs);
+  color: var(--dim);
+}
+.harness-tag { font-weight: 600; }
+.harness-group { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.harness-label { color: var(--dim); }
+.harness button {
+  font: inherit;
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+.harness button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.harness-status {
+  flex-basis: 100%;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: var(--dim);
+}
+
+/* 产品面 */
+.screen { max-width: 880px; margin: 0 auto; padding: var(--sp-5) var(--sp-4) var(--sp-6); }
+.screen-head h1 { margin: 0 0 var(--sp-1); font-size: var(--fs-xl); }
+.screen-sub { margin: 0 0 var(--sp-4); color: var(--dim); font-size: var(--fs-sm); }
+.product {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  padding: var(--sp-4);
+}
+.controls { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: flex-start; }
+.control { display: flex; flex-direction: column; gap: var(--sp-1); }
+.ctl {
+  font: inherit;
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-pill);
+  background: var(--panel);
+  color: var(--accent);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.ctl:hover, .ctl:focus-visible { background: var(--accent); color: var(--panel); }
+.ann { display: none; margin: 0; max-width: 260px; font-size: var(--fs-xs); color: var(--dim); }
+body.ann-on .ann { display: block; }
+.tap-note {
+  margin: var(--sp-4) 0 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-left: 3px solid var(--line);
+  font-size: var(--fs-sm);
+  color: var(--dim);
+}
+.states { margin-top: var(--sp-4); border-top: 1px solid var(--line); padding-top: var(--sp-3); }
+.state-line { margin: 0 0 var(--sp-2); }
+.state-line:last-child { margin-bottom: 0; }
+.refusal-sentence {
+  font-size: var(--fs-lg);
+  border-left: 3px solid var(--danger);
+  padding-left: var(--sp-3);
+}
+.note { font-size: var(--fs-xs); color: var(--dim); }
+.placeholder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px dashed var(--line);
+  border-radius: var(--r-2);
+  background: var(--bg);
+  color: var(--dim);
+  opacity: 0.8;
+}
+.ph-name { color: var(--ink); }
+.ph-text { font-size: var(--fs-sm); }
+.ph-note { flex-basis: 100%; font-size: var(--fs-xs); color: var(--dim); }
+.spinner {
+  display: inline-block;
+  width: var(--sp-3);
+  height: var(--sp-3);
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: var(--r-pill);
+  animation: spin calc(var(--dur) * 4) linear infinite;
+  vertical-align: -1px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- 仪器条：屏切换／态切换／标注开关。全部 data-harness="1"，在 .product（产品面）之外 -->
+<div class="harness" data-harness="1">
+  <span class="harness-tag">仪器条（非产品面）</span>
+  <span class="harness-group">
+    <span class="harness-label">屏</span>
+    <button type="button" data-harness="1" data-act="screen" data-target="p1" aria-pressed="true">P1 首次打开</button>
+    <button type="button" data-harness="1" data-act="screen" data-target="p3" aria-pressed="false">P3 对话</button>
+  </span>
+  <span class="harness-group">
+    <span class="harness-label">P1 态</span>
+    <button type="button" data-harness="1" data-act="state" data-target="p1" data-value="default" aria-pressed="true">默认</button>
+    <button type="button" data-harness="1" data-act="state" data-target="p1" data-value="empty" aria-pressed="false">空</button>
+    <button type="button" data-harness="1" data-act="state" data-target="p1" data-value="loading" aria-pressed="false">加载</button>
+    <button type="button" data-harness="1" data-act="state" data-target="p1" data-value="error" aria-pressed="false">错误</button>
+    <button type="button" data-harness="1" data-act="state" data-target="p1" data-value="refused" aria-pressed="false">被拒</button>
+    <button type="button" data-harness="1" data-act="state" data-target="p1" data-value="disabled" aria-pressed="false">禁用</button>
+  </span>
+  <span class="harness-group">
+    <span class="harness-label">标注</span>
+    <button type="button" data-harness="1" data-act="annot" aria-pressed="false">控件标注开关</button>
+  </span>
+  <span class="harness-status" id="harness-status">屏＝P1｜态＝默认｜标注＝关</span>
+</div>
+
+<!-- ============ P1 首次打开（本单完整实现） ============ -->
+<main class="screen" id="screen-p1" data-screen="p1">
+  <header class="screen-head">
+    <h1>P1 · 首次打开</h1>
+    <p class="screen-sub">三行控件：创造角色｜继续｜插件装卸入口。三个均恒可点；本屏不写盘、不发任何请求（P1 屏 0 处写入）。</p>
+  </header>
+
+  <section class="product" aria-label="P1 产品面">
+    <div class="controls">
+      <div class="control">
+        <button type="button" class="ctl" data-control-id="p1-create-role">创造角色</button>
+        <p class="ann" data-annotation="1">控件 id <code>p1-create-role</code>｜屏 P1｜契约 <code>team/spec-ui-plan.md</code> §2 · P1「创造角色」行｜点了进建角色页（本轮未打样，不写盘、不置灰）</p>
+      </div>
+      <div class="control">
+        <button type="button" class="ctl" data-control-id="p1-continue">继续</button>
+        <p class="ann" data-annotation="1">控件 id <code>p1-continue</code>｜屏 P1｜契约 <code>team/spec-ui-plan.md</code> §2 · P1「继续」行｜点了进对话页（只读拉取，不做历史回看）</p>
+      </div>
+      <div class="control">
+        <button type="button" class="ctl" data-control-id="p1-plugins">插件装卸入口</button>
+        <p class="ann" data-annotation="1">控件 id <code>p1-plugins</code>｜屏 P1｜契约 <code>team/spec-ui-plan.md</code> §2 · P1「插件装卸入口」行｜点了进设置页（本轮未打样）</p>
+      </div>
+    </div>
+
+    <p class="tap-note" id="tap-note">（尚未点任何控件）</p>
+
+    <div class="states" data-p1-states="1">
+      <div class="state" data-state="default">
+        <p class="state-line">默认态 · 三个入口都在场，都可点。</p>
+        <p class="state-line" data-p1-variant="no-role">呈现态甲（从未建过角色）：创造角色／继续／插件装卸入口三个都摆；此屏不读盘、不写盘。</p>
+        <p class="state-line" data-p1-variant="has-role">呈现态乙（已确认过角色）：继续为主入口，另两个照旧在场——同一屏的两份数据，不新增控件。</p>
+        <p class="state-line note">去向：创造角色→建角色页（本轮未打样）｜继续→对话页｜插件装卸入口→设置页（本轮未打样）。</p>
+      </div>
+
+      <div class="state" data-state="empty" hidden>
+        <p class="state-line">空态 · 未定。</p>
+        <p class="state-line">未读到她的此刻资料：如实留白，不补默认值，不把缺项读成有值。</p>
+      </div>
+
+      <div class="state" data-state="loading" hidden>
+        <p class="state-line"><span class="spinner" aria-hidden="true"></span>加载中 · 正在读取她的此刻（一次请求、一次应答）。</p>
+        <p class="state-line note">无推送、无长连接：只在用户动作后拉取一次；等待中不显示任何推测值。</p>
+      </div>
+
+      <div class="state" data-state="error" hidden>
+        <p class="state-line">错误态 · 传输层错误（不是越界判据细节，细节一律不上屏）。</p>
+        <p class="state-line"><code>code: handler-failed</code>　<code>reason: 本地服务未应答（原型模拟）</code></p>
+      </div>
+
+      <div class="state" data-state="refused" hidden>
+        <p class="state-line">被拒态 · 一句固定提示（取自资产，页面不自拟、一字不改）。</p>
+        <p class="state-line refusal-sentence" id="refusal-sentence-text">用户的消息被世界拒绝了。</p>
+        <p class="state-line note">原型仪器模拟：本屏被拒态由仪器条给出模拟值（形状同 RefusalNotice：refused／userText／signal／carrier／oneSentence），真实传输路径未载（待裁）；不新增写入口、不发明 HTTP 码。</p>
+      </div>
+
+      <div class="state" data-state="disabled" hidden>
+        <p class="state-line">禁用态 · P1 的三个控件本身恒可点（不打折）；此态示「去向未通」的置灰形态与其旁注。</p>
+        <div class="placeholder" id="ph-p2" role="button" aria-disabled="true" data-harness="1">
+          <span class="ph-name">创造角色 → 建角色页</span>
+          <span class="ph-text">该页本轮未打样</span>
+          <span class="ph-note">旁注：建角色页本轮未打样，故此去向置灰不可进；P1 的「创造角色」按钮仍然可点（点了只显示去向说明，不写盘）。</span>
+        </div>
+        <div class="placeholder" id="ph-p8" role="button" aria-disabled="true" data-harness="1">
+          <span class="ph-name">插件装卸入口 → 设置页</span>
+          <span class="ph-text">该页本轮未打样</span>
+          <span class="ph-note">旁注：设置页本轮未打样，故此去向置灰不可进；P1 的「插件装卸入口」按钮仍然可点（点了只显示去向说明）。</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ P3 对话（本单不写内容，只留挂载位） ============ -->
+<section class="screen" id="screen-p3" data-screen="p3" hidden>
+  <div id="p3-mount"></div>
+</section>
+
+<script>
+(function () {
+  var REFUSAL_ONE_SENTENCE = '用户的消息被世界拒绝了。';
+
+  var statusEl = document.getElementById('harness-status');
+  var annotBtn = document.querySelector('[data-act="annot"]');
+  var tapNote = document.getElementById('tap-note');
+  var screens = {
+    p1: document.getElementById('screen-p1'),
+    p3: document.getElementById('screen-p3')
+  };
+  var current = { screen: 'p1', state: 'default', annot: false };
+
+  function refreshStatus() {
+    statusEl.textContent = '屏＝' + (current.screen === 'p1' ? 'P1' : 'P3') +
+      '｜态＝' + current.state + '｜标注＝' + (current.annot ? '开' : '关');
+  }
+
+  function setScreen(id) {
+    current.screen = id;
+    Object.keys(screens).forEach(function (key) {
+      screens[key].hidden = key !== id;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-act="screen"]'), function (btn) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-target') === id ? 'true' : 'false');
+    });
+    refreshStatus();
+  }
+
+  function setState(id) {
+    current.state = id;
+    var host = screens.p1;
+    Array.prototype.forEach.call(host.querySelectorAll('[data-state]'), function (el) {
+      el.hidden = el.getAttribute('data-state') !== id;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-act="state"]'), function (btn) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-value') === id ? 'true' : 'false');
+    });
+    refreshStatus();
+  }
+
+  document.querySelectorAll('[data-act="screen"]').forEach(function (btn) {
+    btn.addEventListener('click', function () { setScreen(btn.getAttribute('data-target')); });
+  });
+  document.querySelectorAll('[data-act="state"]').forEach(function (btn) {
+    btn.addEventListener('click', function () { setState(btn.getAttribute('data-value')); });
+  });
+  annotBtn.addEventListener('click', function () {
+    current.annot = !current.annot;
+    document.body.classList.toggle('ann-on', current.annot);
+    annotBtn.setAttribute('aria-pressed', current.annot ? 'true' : 'false');
+    refreshStatus();
+  });
+
+  /* 产品控件：点了只写「去向说明」，不发任何请求（P1 屏 0 处写入） */
+  var notes = {
+    'p1-create-role': '去向建角色页（本轮未打样）：只转场示意，不写盘、未发任何请求。',
+    'p1-continue': '去向对话页（只读拉取，只呈现此刻的她，不做历史回看）：未发任何请求。',
+    'p1-plugins': '去向设置页（本轮未打样）：只转场示意，未发任何请求。'
+  };
+  document.querySelectorAll('[data-control-id]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-control-id');
+      tapNote.textContent = notes[id] || '';
+      if (id === 'p1-continue') setScreen('p3');
+    });
+  });
+
+  /* 被拒态的那一句来自常量（源码资产原句），不手抄进逻辑 */
+  var sentenceEl = document.getElementById('refusal-sentence-text');
+  if (sentenceEl) sentenceEl.textContent = REFUSAL_ONE_SENTENCE;
+
+  refreshStatus();
+})();
+</script>
+</body>
+</html>

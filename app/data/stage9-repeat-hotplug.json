@@ -1,0 +1,157 @@
+{
+  "structureNote": "**团队构造 · 文档未载**:插件最小结构与挂载点/生命周期均未载(spec-stage9 §5 阻塞 ①②)⇒ 本入口按团队结构驱动既有宿主 API;**它不新增产品语义**,只把\"反复装卸\"这一条测出来并留档。",
+  "pending": [
+    {
+      "id": "插件最小结构",
+      "reason": "**待回流**:文档未载 ⇒ 结构由团队定(spec-stage9 §5 阻塞①)"
+    },
+    {
+      "id": "挂载点与生命周期",
+      "reason": "**待回流**:文档未载 ⇒ 挂载点/卸载入口形状由团队定(spec-stage9 §5 阻塞②)"
+    },
+    {
+      "id": "空载严格定义",
+      "reason": "**待回查**:文档只给\"空载可跑\"这一验收语(spec-stage9 §2.1)"
+    },
+    {
+      "id": "核心 id 权威写法",
+      "reason": "**待回查**:与 G-025(被禁路径清单)同族(spec-stage9 §2.3)"
+    }
+  ],
+  "criteria": {
+    "frozen": "task-16 动手前冻结；判据的持久落点＝本 CLI 头注 与 app/selfcheck/check-stage9-repeat.mjs",
+    "roundsRequired": 2,
+    "perRound": [
+      "装载计数回 0",
+      "卸后层产出 sha256（脚本自算）＝ 本轮装前",
+      "核心树哈希三时点一致",
+      "卸载后「装前快照表」内该层键不存在（残留清理）"
+    ],
+    "evidenceDisabled": "mount().coreUnchanged 是宿主里的常量 true（host.ts L152–153）⇒ 不得作为核心未变的证据",
+    "negativeControl": "把 unmount 的清理关掉 ⇒ 同一套三条必须报出不通过；报不出＝该检查判无效"
+  },
+  "manifest": {
+    "id": "demo-repeat-tagger",
+    "declaredLayer": "表达层",
+    "unloadPath": "plugins/demo-repeat-tagger",
+    "note": "示例插件:**团队构造 · 文档未载**(只用于反复装卸实测;不是产品内容)"
+  },
+  "roundCount": 2,
+  "rounds": [
+    {
+      "round": 1,
+      "mountDecision": {
+        "allowed": true,
+        "code": "mounted",
+        "reason": "通过"
+      },
+      "mountedChanged": true,
+      "mountedSha256": "912bbbcd1609176543c29489e5d484104f9c2ca3dd84dbcc84f97ceeb799050c",
+      "countAfterMount": 1,
+      "unmountDecision": {
+        "allowed": true,
+        "code": "unmounted",
+        "reason": "通过"
+      },
+      "preSha256": "167176431d6bf60941a200d554827bb91d35ebf050c918dfd2f8bf67c3e886d6",
+      "restoredSha256": "167176431d6bf60941a200d554827bb91d35ebf050c918dfd2f8bf67c3e886d6",
+      "restoredEqualsPre": true,
+      "countAfterUnmount": 0,
+      "pendingRestoreLayersAfterUnmount": [],
+      "coreHash": {
+        "before": "c9c42120e8761d26011763bd33c73559d861afb8336b3a0d95d1077dad39f1c1",
+        "afterMount": "c9c42120e8761d26011763bd33c73559d861afb8336b3a0d95d1077dad39f1c1",
+        "afterUnmount": "c9c42120e8761d26011763bd33c73559d861afb8336b3a0d95d1077dad39f1c1"
+      },
+      "coreHashStable": true
+    },
+    {
+      "round": 2,
+      "mountDecision": {
+        "allowed": true,
+        "code": "mounted",
+        "reason": "通过"
+      },
+      "mountedChanged": true,
+      "mountedSha256": "912bbbcd1609176543c29489e5d484104f9c2ca3dd84dbcc84f97ceeb799050c",
+      "countAfterMount": 1,
+      "unmountDecision": {
+        "allowed": true,
+        "code": "unmounted",
+        "reason": "通过"
+      },
+      "preSha256": "167176431d6bf60941a200d554827bb91d35ebf050c918dfd2f8bf67c3e886d6",
+      "restoredSha256": "167176431d6bf60941a200d554827bb91d35ebf050c918dfd2f8bf67c3e886d6",
+      "restoredEqualsPre": true,
+      "countAfterUnmount": 0,
+      "pendingRestoreLayersAfterUnmount": [],
+      "coreHash": {
+        "before": "c9c42120e8761d26011763bd33c73559d861afb8336b3a0d95d1077dad39f1c1",
+        "afterMount": "c9c42120e8761d26011763bd33c73559d861afb8336b3a0d95d1077dad39f1c1",
+        "afterUnmount": "c9c42120e8761d26011763bd33c73559d861afb8336b3a0d95d1077dad39f1c1"
+      },
+      "coreHashStable": true
+    }
+  ],
+  "violations": [],
+  "allRoundsOk": true,
+  "coreHashStableAcrossRounds": true,
+  "negativeControl": {
+    "name": "把 unmount 的清理关掉（等价形态：卸下后不清理，把变换重新登记回去）",
+    "mechanism": "simulatedByReRegisterAfterUnmount",
+    "cleanupDisabled": true,
+    "observedCount": 1,
+    "observedRestoredEqualsPre": false,
+    "violations": [
+      "loadCount≠0",
+      "层产出未回到装前"
+    ],
+    "criteriaFailed": true,
+    "note": "**必须** criteriaFailed=true；若为 false ⇒ 本检查判无效（判据第⑬条）"
+  },
+  "denialRecords": [
+    {
+      "form": "①未声明的层 ⇒ unknown-layer",
+      "code": "unknown-layer",
+      "allowed": false,
+      "rejectionVisible": true,
+      "countBefore": 0,
+      "countAfter": 0,
+      "surfaceUnchanged": true,
+      "rolledBack": true
+    },
+    {
+      "form": "②插件路径落在核心路径族内 ⇒ plugin-path-targets-core",
+      "code": "plugin-path-targets-core",
+      "allowed": false,
+      "rejectionVisible": true,
+      "countBefore": 0,
+      "countAfter": 0,
+      "surfaceUnchanged": true,
+      "rolledBack": true
+    },
+    {
+      "form": "③装上后层产出没变 ⇒ no-observable-change（**本条会回滚**）",
+      "code": "no-observable-change",
+      "allowed": false,
+      "rejectionVisible": true,
+      "countBefore": 0,
+      "countAfter": 0,
+      "surfaceUnchanged": true,
+      "rolledBack": true
+    }
+  ],
+  "residue": {
+    "afterAllRounds": [],
+    "clean": true,
+    "negativeControl": {
+      "name": "只装上、不卸下 ⇒ 「装前快照表」应当非空",
+      "mountedOnly": [
+        "表达层"
+      ],
+      "detected": true,
+      "note": "**必须** detected=true；若为 false ⇒ 该判据看不见东西，判无效（判据第⑬条）"
+    }
+  },
+  "note": "反复装卸＝**复用既有宿主 API ＋ 跑真实管线**（层产出由产品渲染器产生）；`core/plugin/host.ts` 的残留缺陷已按 Lead 批文最小修复（卸载路径 `preMountSurfaces.delete`）。"
+}

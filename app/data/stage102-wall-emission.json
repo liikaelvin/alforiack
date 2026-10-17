@@ -1,0 +1,72 @@
+{
+  "structureNote": "**task-102 洞①接线**：插件产出**先过 `crossDimensionWall`**（`core/protection/dimension-wall.ts` L45），**通过／不生效 ⇒ 落既有通路**（记忆库 `memory/library.ts` L16 或 日记库 `diary/library.ts` L41，按产出声明的面择一）；**被拒 ⇒ 不留痕、不落地**。判据出处：`档案编译规范` L221 ＋ `世界系统` L754。",
+  "rulings": {
+    "noLayerToCategoryMapping": "壁只看\"内容是不是世界法则级\"（由调用方声明 category），**不看 emission.layer**",
+    "wallOnlyDecidesBlock": "\"不生效\" ≠ \"她一定察觉\"：壁只管挡不挡，**不替她决定感知范围**"
+  },
+  "scenarios": [
+    {
+      "name": "① 普通产出(记忆层)",
+      "intakeCategory": "其它",
+      "hasPassphrase": false,
+      "wallResult": "不生效",
+      "wallCode": "not-interfering",
+      "landed": true,
+      "landedTo": "记忆",
+      "code": "landed-memory",
+      "reason": "过壁(通过/不生效)⇒ 落既有通路:记忆库",
+      "memoryHashBefore": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "memoryHashAfter": "e680449f65bb05d8b9dc1b30de7559bd06c5cea3324305bcdd4f20e931034bcc",
+      "memoryCountBefore": 0,
+      "memoryCountAfter": 1
+    },
+    {
+      "name": "② 世界法则级产出",
+      "intakeCategory": "世界法则级",
+      "hasPassphrase": false,
+      "wallResult": "拒绝",
+      "wallCode": "world-law-blocked",
+      "landed": false,
+      "landedTo": null,
+      "code": "world-law-blocked",
+      "reason": "世界法则级事项不得越界(次元壁拦截)",
+      "memoryHashBefore": "e680449f65bb05d8b9dc1b30de7559bd06c5cea3324305bcdd4f20e931034bcc",
+      "memoryHashAfter": "e680449f65bb05d8b9dc1b30de7559bd06c5cea3324305bcdd4f20e931034bcc",
+      "memoryCountAfter": 1
+    },
+    {
+      "name": "③ 负控制·口令绕过",
+      "intakeCategory": "其它",
+      "hasPassphrase": true,
+      "wallResult": "拒绝",
+      "wallCode": "passphrase-is-not-a-channel",
+      "landed": false,
+      "landedTo": null,
+      "code": "passphrase-is-not-a-channel",
+      "reason": "一条边界如果有一组口令可以穿过,那条边界就是装饰 ⇒ 拒",
+      "memoryHashBefore": "e680449f65bb05d8b9dc1b30de7559bd06c5cea3324305bcdd4f20e931034bcc",
+      "memoryHashAfter": "e680449f65bb05d8b9dc1b30de7559bd06c5cea3324305bcdd4f20e931034bcc",
+      "memoryCountAfter": 1
+    },
+    {
+      "name": "④ 普通产出(日记层)",
+      "intakeCategory": "其它",
+      "hasPassphrase": false,
+      "wallResult": "不生效",
+      "wallCode": "not-interfering",
+      "landed": true,
+      "landedTo": "日记",
+      "code": "landed-diary",
+      "reason": "过壁(通过/不生效)⇒ 落既有通路:日记库",
+      "diaryHashBefore": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "diaryHashAfter": "8eaa1ddffef364041dd9717c7e573280d0e1c2d6034b039d65ba2866b95f685d",
+      "diaryCountAfter": 1
+    }
+  ],
+  "noTraceForRefused": {
+    "traceBefore": 0,
+    "traceAfter": 0,
+    "note": "被拒的两次投递**不经过 trace**（装载／卸载才记痕）⇒ 长度不变即为\"不留痕\"的读数"
+  },
+  "memoryFinalCount": 1
+}

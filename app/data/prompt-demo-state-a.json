@@ -1,0 +1,25 @@
+{
+  "_note": "派生自 app/selfcheck/fixtures/state-a.json 的**测试输入**(只改「主动」一个维度:0.5 / 0.9);用途=产出两份可比的产品提示",
+  "expression": {
+    "句长": {
+      "min": 0.2,
+      "max": 0.4
+    },
+    "动作密度": 0.4,
+    "比喻温度": 0.6,
+    "自我暴露": 0.3,
+    "主动": 0.5,
+    "称呼": "默认"
+  },
+  "emotion": {
+    "placeholder": 0.93751
+  },
+  "provenance": {
+    "kind": "团队构造物 · 测试输入(派生)",
+    "derivedFrom": "app/selfcheck/fixtures/state-a.json",
+    "derivedFromSha256": "d5ae760502e4e336bb9a65fe399b80c456e009dff767fbad875860550b4359d3",
+    "changed": [
+      "expression.主动=0.5"
+    ]
+  }
+}

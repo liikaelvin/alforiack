@@ -1,0 +1,51 @@
+/* @tokens-begin */
+:root {
+/* 取值＝团队构造：按「暖白纸感／CJK 友好」方向拟值，未抄录第三方（EDIC／Paperline 的真实取值取不到，故非抄录）。 */
+/* 第一层 · 原始值 raw — 只说是什么，不含用途 */
+--raw-white: #ffffff;
+--raw-neutral-50: #fdfbf7;
+--raw-neutral-100: #f7f4ee;
+--raw-neutral-200: #e3ddd2;
+--raw-neutral-300: #cfc7b8;
+--raw-neutral-500: #6b635a;
+--raw-neutral-700: #4a423a;
+--raw-neutral-900: #2b2622;
+--raw-brown-600: #8a6a3b;
+--raw-green-700: #4f7a56;
+--raw-amber-700: #a06a24;
+--raw-red-700: #9c4a3c;
+/* --raw-white 仅作参考上限（纯白），界面语义层改用纸白 --raw-neutral-50 */
+/* 第二层 · 语义值 — 只引 raw，界面只准用这一层 */
+--bg: var(--raw-neutral-100);
+--panel: var(--raw-neutral-50);
+--line: var(--raw-neutral-200);
+--ink: var(--raw-neutral-900);
+--dim: var(--raw-neutral-500);
+--accent: var(--raw-brown-600);
+--ok: var(--raw-green-700);
+--warn: var(--raw-amber-700);
+--danger: var(--raw-red-700);
+/* 第三层 · 尺度 字阶（12 meta／13 hint／15 body／18 step／24 title） */
+--fs-xs: 12px;
+--fs-sm: 13px;
+--fs-md: 15px;
+--fs-lg: 18px;
+--fs-xl: 24px;
+/* 行高：CJK 放宽 */
+--lh-body: 1.65;
+/* 第三层 · 尺度 间距 */
+--sp-1: 4px;
+--sp-2: 8px;
+--sp-3: 12px;
+--sp-4: 16px;
+--sp-5: 24px;
+--sp-6: 32px;
+/* 第三层 · 尺度 圆角（纸感方正：面板 --r-2 6px／按钮 --r-1 4px） */
+--r-1: 4px;
+--r-2: 6px;
+--r-pill: 999px;
+/* 第三层 · 尺度 动效 */
+--dur: 180ms;
+--ease: cubic-bezier(.2,.7,.3,1);
+}
+/* @tokens-end */

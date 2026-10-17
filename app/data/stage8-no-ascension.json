@@ -1,0 +1,4 @@
+{
+  "negativeControl": "**不执行飞升** ⇒ 墓碑记录必须为空(否则判定无效)",
+  "tombstones": []
+}

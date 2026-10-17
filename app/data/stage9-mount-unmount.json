@@ -1,0 +1,54 @@
+{
+  "structureNote": "**团队构造 · 文档未载**:插件最小结构与挂载点/生命周期均未载(spec-stage9 §5 阻塞 ①②)⇒ 本结构由团队定,**登记待回流**;只保证撑起四条裁定(声明层可观察／可卸载／核心不在插件路径内／三条可机检)",
+  "manifest": {
+    "id": "demo-expression-tagger",
+    "declaredLayer": "表达层",
+    "unloadPath": "plugins/demo-expression-tagger",
+    "note": "示例插件:**团队构造 · 文档未载**(只用于验收装上/卸下)"
+  },
+  "mount": {
+    "pluginId": "demo-expression-tagger",
+    "declaredLayer": "表达层",
+    "decision": {
+      "allowed": true,
+      "code": "mounted",
+      "reason": "通过"
+    },
+    "observation": {
+      "layer": "表达层",
+      "before": "表达六维:\n1 句长=[0.2, 0.4]\n2 动作密度=0.4\n3 比喻温度=0.6\n4 自我暴露=0.3\n5 主动=0.5\n6 称呼=默认",
+      "after": "表达六维:\n1 句长=[0.2, 0.4]\n2 动作密度=0.4\n3 比喻温度=0.6\n4 自我暴露=0.3\n5 主动=0.5\n6 称呼=默认\n[plugin:demo-expression-tagger]",
+      "changed": true,
+      "beforeFnv1a64": "fnv1a64:a6f9ca72162aae1d",
+      "afterFnv1a64": "fnv1a64:bca4a2292db6d087"
+    },
+    "coreHashBefore": "a913929675520755c0ef895af80c4f646e786603261237b38688a57e0394a65b",
+    "coreHashAfter": "a913929675520755c0ef895af80c4f646e786603261237b38688a57e0394a65b",
+    "coreUnchanged": true
+  },
+  "loadCountAfterMount": 1,
+  "unmount": {
+    "pluginId": "demo-expression-tagger",
+    "decision": {
+      "allowed": true,
+      "code": "unmounted",
+      "reason": "通过"
+    },
+    "restoredSha256": "167176431d6bf60941a200d554827bb91d35ebf050c918dfd2f8bf67c3e886d6",
+    "preMountSha256": "167176431d6bf60941a200d554827bb91d35ebf050c918dfd2f8bf67c3e886d6",
+    "identicalToPreMount": true,
+    "loadedCountAfter": 0
+  },
+  "afterUnmountSha256": "167176431d6bf60941a200d554827bb91d35ebf050c918dfd2f8bf67c3e886d6",
+  "coreHash": {
+    "beforeMount": "a913929675520755c0ef895af80c4f646e786603261237b38688a57e0394a65b",
+    "afterMount": "a913929675520755c0ef895af80c4f646e786603261237b38688a57e0394a65b",
+    "afterUnmount": "a913929675520755c0ef895af80c4f646e786603261237b38688a57e0394a65b"
+  },
+  "observableChange": {
+    "layer": "表达层",
+    "changed": true,
+    "beforeFnv1a64": "fnv1a64:a6f9ca72162aae1d",
+    "afterFnv1a64": "fnv1a64:bca4a2292db6d087"
+  }
+}

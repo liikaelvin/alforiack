@@ -1,0 +1,38 @@
+{
+  "provenance": {
+    "kind": "真模型留档的机器可读副本(**逐字抽取**,非改写;原文未给的不填)",
+    "source": "team/research/stage6-real-trigger-run.md",
+    "sourceSha256": "b2b2197b1608183ca5dbb3db5c5c26865fa0b9dc600c44d4283138620bba8d2d",
+    "extracted": [
+      "§2.1 模型输出原文",
+      "§2.1 usage",
+      "§4.1 超时原文(退出码 28)",
+      "§4.2 拒连原文(退出码 7)",
+      "§3 组 A 延迟读数"
+    ]
+  },
+  "outputs": {
+    "real-success": {
+      "text": "嗯，休息一下就好。",
+      "usage": {
+        "inputTokens": 229,
+        "outputTokens": 7
+      }
+    },
+    "real-timeout": {
+      "failure": "deadline-exceeded(留档 §4.1:极短截止 ⇒ 超时;退出码 28)——原文=curl: (28) Operation timed out after 55 milliseconds with 0 bytes received"
+    },
+    "real-refused": {
+      "failure": "connect-refused(留档 §4.2:无监听端口;退出码 7)——原文=curl: (7) Failed to connect to 127.0.0.1:8099 after 2036 ms: Could not connect to server"
+    }
+  },
+  "latencyReadings": {
+    "group": "A(产品提示,14:38;真实运行)",
+    "loadMs": 3825,
+    "steadyMs": 131,
+    "firstMs": 238,
+    "tokensPerSecondSteady": 55.32,
+    "tokensPerSecondFirst": 51.89,
+    "note": "稳态＝整次 HTTP 往返(含该次全部 token),不是每 token 延迟"
+  }
+}

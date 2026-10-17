@@ -1,0 +1,57 @@
+{
+  "gateRecord": "术语表 L723 —— 开发模式下正常模式不得运行",
+  "cases": [
+    {
+      "gate": "exclusive-mode(术语表 L723:开发模式下正常模式不得运行)",
+      "mode": "normal",
+      "developerModeActive": true,
+      "decision": {
+        "allowed": false,
+        "code": "normal-mode-forbidden-in-developer",
+        "reason": "开发模式生效时,正常模式不得运行(排他闸门)"
+      }
+    },
+    {
+      "gate": "exclusive-mode(术语表 L723:开发模式下正常模式不得运行)",
+      "mode": "normal",
+      "developerModeActive": false,
+      "decision": {
+        "allowed": true,
+        "code": "gate-open",
+        "reason": "开发模式未生效 ⇒ 正常模式可运行"
+      }
+    },
+    {
+      "gate": "exclusive-mode(术语表 L723:开发模式下正常模式不得运行)",
+      "mode": "developer",
+      "developerModeActive": true,
+      "decision": {
+        "allowed": true,
+        "code": "mode-not-exclusive",
+        "reason": "模式 developer 不受该闸门排他约束"
+      }
+    }
+  ],
+  "pending": [
+    {
+      "id": "三闸门定义",
+      "reason": "**待回查**:`落地顺序` L109／L311 的\"改档案走三闸门\"只是验收用语;**三道闸门分别是什么文档未载** ⇒ 2.3 的完整判据待补"
+    },
+    {
+      "id": "三重闸门(已废框架)",
+      "reason": "**明令不得使用**:已废框架的\"三重闸门\"(现行为「飞升即堕落」)"
+    },
+    {
+      "id": "被禁路径清单",
+      "reason": "**待回查**:spec §2.2 第 1 条要求集中登记被禁路径,但**清单未载** ⇒ 该条本轮不做(Lead 口径:不得自造清单)"
+    },
+    {
+      "id": "越闸门直写档案的归属",
+      "reason": "**待回查**:该形态属「改档案走三闸门」,而**三闸门定义未载** ⇒ 归安全层还是管理员层**不清**,故不硬塞"
+    },
+    {
+      "id": "安全层定义(已回查,按此归类)",
+      "reason": "**已回查**:安全层是一种「**法律形式**」(`术语表` L456)、**只做求值**(`变量关系表` L275);**管**＝条文求值 ＋ 各模块内部的边界检查;**不管**＝权限(权限归管理员层／开发者层,**三件并列不是包含**);**明确不是**外面的一道关／外挂的墙(`施工决策` L240 逐字否定)"
+    }
+  ]
+}

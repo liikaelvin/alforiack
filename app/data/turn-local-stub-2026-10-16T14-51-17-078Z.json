@@ -1,0 +1,14 @@
+{
+  "structureNote": "**C3：对话一轮（默认走桩 stub）**。`--model local`＝**显式本地测试路径**。**失败不静默回退**。",
+  "modelKind": "stub",
+  "endpoint": null,
+  "model": "stub",
+  "prompt": {
+    "constraint": "只输出台词",
+    "sentence": "今天过得怎么样？"
+  },
+  "rawResponse": "[STUB·非模型回答] 消息 1 条;注入 92 字符;deadline 1792165875",
+  "usage": null,
+  "isStub": true,
+  "timestamp": "2026-10-16T14-51-17-078Z"
+}

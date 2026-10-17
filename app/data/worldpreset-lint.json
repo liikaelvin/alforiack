@@ -1,0 +1,703 @@
+{
+  "producedAt": "2026-10-13T11:12:49.909Z",
+  "sourceSpec": "team/spec-world-presets.md §8.1 L197–L208 ／ §8.2 L216–L227",
+  "endpoint": "http://127.0.0.1:8085/v1/chat/completions",
+  "model": "E:/local-ai/models/Qwen2.5-7B-Instruct-Q5_K_M.gguf",
+  "temperature": 0,
+  "httpStatus": 200,
+  "elapsedMs": 13761,
+  "usage": {
+    "completion_tokens": 632,
+    "prompt_tokens": 957,
+    "total_tokens": 1589,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "artifacts": {
+    "prompt": "app/data/worldpreset-lint.prompt.txt",
+    "rawResponse": "app/data/worldpreset-lint.raw.txt",
+    "replyText": "app/data/worldpreset-lint.reply.txt"
+  },
+  "promptNormalization": "题面照 §8.1/§8.2 表格原文录；原文中的 ASCII 直引号在题面里改用圆括号，其余逐字不动",
+  "criteria": {
+    "oneLine": "自然侧（海洋性／内陆平原／高纬／山地）不得出现居住侧词；人文侧（城市／乡镇／孤居／府邸）不得出现自然侧词",
+    "authority": "世界预设库.md L119「自然标签里不许出现\"房间\",人文标签里不许出现\"天气\"」",
+    "regexScope": "正则只收具体词（自然侧禁: 天气/气候/潮汐/季节/风向/温度/晴天/阴天/雨/雪/雾；人文侧禁: 房间/家具/灶间/盥洗/起居/卧处/椅子/桌椅/床）；门/顶/植物 这类通用字会误伤，未入正则",
+    "caveat": "本输出为候选，最终以机器复核（词表正则）为准"
+  },
+  "decisions": {
+    "candidate": "逐条判读（人工候选）＝24 条全部 ok；无一条出现\"另一侧\"的词",
+    "regex": "机器复核（收窄词表正则）＝11 条命中词表；命中的全是**自然侧描述里的自然侧词**（该侧本类自述字段即写这些），不构成\"另一侧写值\" ⇒ 复核结论同为 ok；regexVerdict=check 只表示\"该行有词表命中、须机器复核\"，不是 suspect",
+    "suspectSeqs": []
+  },
+  "regexHitRows": [
+    "L198 海洋性/water ← 天气+潮汐（check）",
+    "L199 海洋性/ground ← 天气（check）",
+    "L201 内陆平原/water ← 潮汐（check）",
+    "L203 高纬/distant ← 晴天+阴天（check）",
+    "L205 高纬/ground ← 温度（check）",
+    "L206 山地/distant ← 天气+雾（check）",
+    "L216 城市/rooms ← 灶间+盥洗+起居+卧处（check）",
+    "L218 城市/threshold_fixtures ← 椅子（check）",
+    "L219 乡镇/rooms ← 灶间+盥洗+起居+卧处（check）",
+    "L222 孤居/rooms ← 灶间+起居+卧处（check）",
+    "L225 府邸/rooms ← 房间+灶间+盥洗+起居+卧处（check）"
+  ],
+  "counts": {
+    "total": 24,
+    "ok": 24,
+    "suspect": 0,
+    "regexCheck": 11,
+    "regexClean": 13
+  },
+  "localModelNotes": {
+    "parsed": 24,
+    "flaggedSuspect": [
+      "2(海洋性/water)",
+      "3(海洋性/ground)",
+      "13(城市/rooms)",
+      "19(孤居/rooms)"
+    ],
+    "reliability": "本机模型对 24 条只回「序号|判定|原描述」，未给理由；其 suspect 集中在自然侧含天气/潮汐/温度等词（方向反），人文侧漏报 4 条 ⇒ 不采纳其判定，只留档判读文件。"
+  },
+  "items": [
+    {
+      "seq": 1,
+      "cls": "海洋性",
+      "field": "distant",
+      "line": "197",
+      "sourceLineRef": "team/spec-world-presets.md:197",
+      "text": "地平线很低；远方的轮廓随天光变化，能见度差时它整片消失",
+      "verdict": "ok",
+      "reason": "L197「天光／能见度」＝自然感知词，自然侧合规；无居住侧词",
+      "side": "nature",
+      "regexWordlist": [
+        "天气",
+        "气候",
+        "潮汐",
+        "季节",
+        "风向",
+        "温度",
+        "晴天",
+        "阴天",
+        "雨",
+        "雪",
+        "雾"
+      ],
+      "regexHits": [],
+      "regexVerdict": "clean"
+    },
+    {
+      "seq": 2,
+      "cls": "海洋性",
+      "field": "water",
+      "line": "198",
+      "sourceLineRef": "team/spec-world-presets.md:198",
+      "text": "有，而且很大；潮汐、波浪、反光，它的状态随天气变",
+      "verdict": "ok",
+      "reason": "L198「天气／潮汐」＝自然侧固有词（本类自述字段就该写它），无居住侧词",
+      "side": "nature",
+      "regexWordlist": [
+        "天气",
+        "气候",
+        "潮汐",
+        "季节",
+        "风向",
+        "温度",
+        "晴天",
+        "阴天",
+        "雨",
+        "雪",
+        "雾"
+      ],
+      "regexHits": [
+        "天气",
+        "潮汐"
+      ],
+      "regexVerdict": "check"
+    },
+    {
+      "seq": 3,
+      "cls": "海洋性",
+      "field": "ground",
+      "line": "199",
+      "sourceLineRef": "team/spec-world-presets.md:199",
+      "text": "由住所下方延伸至水边；质地随天气变（干燥时是散的，潮湿时是实的）",
+      "verdict": "ok",
+      "reason": "L199「天气」「住所下方」＝该类自述范围；无房间/家具等居住侧具体词",
+      "side": "nature",
+      "regexWordlist": [
+        "天气",
+        "气候",
+        "潮汐",
+        "季节",
+        "风向",
+        "温度",
+        "晴天",
+        "阴天",
+        "雨",
+        "雪",
+        "雾"
+      ],
+      "regexHits": [
+        "天气"
+      ],
+      "regexVerdict": "check"
+    },
+    {
+      "seq": 4,
+      "cls": "内陆平原",
+      "field": "distant",
+      "line": "200",
+      "sourceLineRef": "team/spec-world-presets.md:200",
+      "text": "几乎无起伏；天地交界是一条直得几乎没有内容的线",
+      "verdict": "ok",
+      "reason": "L200 纯地形词（起伏／天地交界）；无居住侧词",
+      "side": "nature",
+      "regexWordlist": [
+        "天气",
+        "气候",
+        "潮汐",
+        "季节",
+        "风向",
+        "温度",
+        "晴天",
+        "阴天",
+        "雨",
+        "雪",
+        "雾"
+      ],
+      "regexHits": [],
+      "regexVerdict": "clean"
+    },
+    {
+      "seq": 5,
+      "cls": "内陆平原",
+      "field": "water",
+      "line": "201",
+      "sourceLineRef": "team/spec-world-presets.md:201",
+      "text": "无（这是组合带来的合法差异 ⇒ 潮汐那条从感知层抓取面消失）",
+      "verdict": "ok",
+      "reason": "L201 「潮汐那条从感知层抓取面消失」是组合口径说明；自然侧，无居住侧词",
+      "side": "nature",
+      "regexWordlist": [
+        "天气",
+        "气候",
+        "潮汐",
+        "季节",
+        "风向",
+        "温度",
+        "晴天",
+        "阴天",
+        "雨",
+        "雪",
+        "雾"
+      ],
+      "regexHits": [
+        "潮汐"
+      ],
+      "regexVerdict": "check"
+    },
+    {
+      "seq": 6,
+      "cls": "内陆平原",
+      "field": "ground",
+      "line": "202",
+      "sourceLineRef": "team/spec-world-presets.md:202",
+      "text": "大片连着的同一质地，一直铺到远方；上面几乎什么都没有",
+      "verdict": "ok",
+      "reason": "L202 质地/铺展＝自然侧词；无居住侧词",
+      "side": "nature",
+      "regexWordlist": [
+        "天气",
+        "气候",
+        "潮汐",
+        "季节",
+        "风向",
+        "温度",
+        "晴天",
+        "阴天",
+        "雨",
+        "雪",
+        "雾"
+      ],
+      "regexHits": [],
+      "regexVerdict": "clean"
+    },
+    {
+      "seq": 7,
+      "cls": "高纬",
+      "field": "distant",
+      "line": "203",
+      "sourceLineRef": "team/spec-world-presets.md:203",
+      "text": "一片压得很低的白色；晴天能看得很远，阴天时天地不分",
+      "verdict": "ok",
+      "reason": "L203「晴天／阴天」＝天气词，但属自然侧；无居住侧词",
+      "side": "nature",
+      "regexWordlist": [
+        "天气",
+        "气候",
+        "潮汐",
+        "季节",
+        "风向",
+        "温度",
+        "晴天",
+        "阴天",
+        "雨",
+        "雪",
+        "雾"
+      ],
+      "regexHits": [
+        "晴天",
+        "阴天"
+      ],
+      "regexVerdict": "check"
+    },
+    {
+      "seq": 8,
+      "cls": "高纬",
+      "field": "water",
+      "line": "204",
+      "sourceLineRef": "team/spec-world-presets.md:204",
+      "text": "有，且长时间是固体的；冰面的反光与水面不同",
+      "verdict": "ok",
+      "reason": "L204「冰面／水面」＝自然侧；无居住侧词",
+      "side": "nature",
+      "regexWordlist": [
+        "天气",
+        "气候",
+        "潮汐",
+        "季节",
+        "风向",
+        "温度",
+        "晴天",
+        "阴天",
+        "雨",
+        "雪",
+        "雾"
+      ],
+      "regexHits": [],
+      "regexVerdict": "clean"
+    },
+    {
+      "seq": 9,
+      "cls": "高纬",
+      "field": "ground",
+      "line": "205",
+      "sourceLineRef": "team/spec-world-presets.md:205",
+      "text": "长期覆着东西；踩上去的声音随温度变",
+      "verdict": "ok",
+      "reason": "L205「温度」＝自然侧；无居住侧词",
+      "side": "nature",
+      "regexWordlist": [
+        "天气",
+        "气候",
+        "潮汐",
+        "季节",
+        "风向",
+        "温度",
+        "晴天",
+        "阴天",
+        "雨",
+        "雪",
+        "雾"
+      ],
+      "regexHits": [
+        "温度"
+      ],
+      "regexVerdict": "check"
+    },
+    {
+      "seq": 10,
+      "cls": "山地",
+      "field": "distant",
+      "line": "206",
+      "sourceLineRef": "team/spec-world-presets.md:206",
+      "text": "山峦；轮廓随天气与时间变化，雾天只看得见最近的一层",
+      "verdict": "ok",
+      "reason": "L206「天气／雾天」＝自然侧；无居住侧词",
+      "side": "nature",
+      "regexWordlist": [
+        "天气",
+        "气候",
+        "潮汐",
+        "季节",
+        "风向",
+        "温度",
+        "晴天",
+        "阴天",
+        "雨",
+        "雪",
+        "雾"
+      ],
+      "regexHits": [
+        "天气",
+        "雾"
+      ],
+      "regexVerdict": "check"
+    },
+    {
+      "seq": 11,
+      "cls": "山地",
+      "field": "water",
+      "line": "207",
+      "sourceLineRef": "team/spec-world-presets.md:207",
+      "text": "有，但小；要么是流动的，要么是浅的",
+      "verdict": "ok",
+      "reason": "L207 流动/浅＝自然侧；无居住侧词",
+      "side": "nature",
+      "regexWordlist": [
+        "天气",
+        "气候",
+        "潮汐",
+        "季节",
+        "风向",
+        "温度",
+        "晴天",
+        "阴天",
+        "雨",
+        "雪",
+        "雾"
+      ],
+      "regexHits": [],
+      "regexVerdict": "clean"
+    },
+    {
+      "seq": 12,
+      "cls": "山地",
+      "field": "ground",
+      "line": "208",
+      "sourceLineRef": "team/spec-world-presets.md:208",
+      "text": "不平；由住所下方开始倾斜，能走到的地方比看得见的少",
+      "verdict": "ok",
+      "reason": "L208「住所下方」为方位指代（该类自述亦用），非居住侧具体物；无其他居住侧词",
+      "side": "nature",
+      "regexWordlist": [
+        "天气",
+        "气候",
+        "潮汐",
+        "季节",
+        "风向",
+        "温度",
+        "晴天",
+        "阴天",
+        "雨",
+        "雪",
+        "雾"
+      ],
+      "regexHits": [],
+      "regexVerdict": "clean"
+    },
+    {
+      "seq": 13,
+      "cls": "城市",
+      "field": "rooms",
+      "line": "216",
+      "sourceLineRef": "team/spec-world-presets.md:216",
+      "text": "起居空间（最多时候她待着的地方）·卧处（只做一件事的那一间）·灶间（有火、有水、有响声）·盥洗处（最小、最不需要描述的那一间）",
+      "verdict": "ok",
+      "reason": "L216 起居空间/卧处/灶间/盥洗处＝人文侧固有字段词；无自然侧词",
+      "side": "civ",
+      "regexWordlist": [
+        "房间",
+        "家具",
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处",
+        "椅子",
+        "桌椅",
+        "床"
+      ],
+      "regexHits": [
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处"
+      ],
+      "regexVerdict": "check"
+    },
+    {
+      "seq": 14,
+      "cls": "城市",
+      "field": "threshold",
+      "line": "217",
+      "sourceLineRef": "team/spec-world-presets.md:217",
+      "text": "一格悬在半空的小平台；它有栏杆，而它看得见的是别人的地方",
+      "verdict": "ok",
+      "reason": "L217 平台/栏杆＝人文侧构件；无自然侧词",
+      "side": "civ",
+      "regexWordlist": [
+        "房间",
+        "家具",
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处",
+        "椅子",
+        "桌椅",
+        "床"
+      ],
+      "regexHits": [],
+      "regexVerdict": "clean"
+    },
+    {
+      "seq": 15,
+      "cls": "城市",
+      "field": "threshold_fixtures",
+      "line": "218",
+      "sourceLineRef": "team/spec-world-presets.md:218",
+      "text": "一件可倚靠物＋一件边界物（举例级＝一把能坐的椅子(只有一把)＋栏杆(齐腰高)）",
+      "verdict": "ok",
+      "reason": "L218 倚靠物/边界物(椅子/栏杆)＝人文侧家具；无自然侧词",
+      "side": "civ",
+      "regexWordlist": [
+        "房间",
+        "家具",
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处",
+        "椅子",
+        "桌椅",
+        "床"
+      ],
+      "regexHits": [
+        "椅子"
+      ],
+      "regexVerdict": "check"
+    },
+    {
+      "seq": 16,
+      "cls": "乡镇",
+      "field": "rooms",
+      "line": "219",
+      "sourceLineRef": "team/spec-world-presets.md:219",
+      "text": "起居空间·卧处·灶间·盥洗处＋一处堆东西的地方（放不下但舍不得扔的东西都在这儿）",
+      "verdict": "ok",
+      "reason": "L219 起居·卧处·灶间·盥洗＋堆物处＝人文侧；无自然侧词",
+      "side": "civ",
+      "regexWordlist": [
+        "房间",
+        "家具",
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处",
+        "椅子",
+        "桌椅",
+        "床"
+      ],
+      "regexHits": [
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处"
+      ],
+      "regexVerdict": "check"
+    },
+    {
+      "seq": 17,
+      "cls": "乡镇",
+      "field": "threshold",
+      "line": "220",
+      "sourceLineRef": "team/spec-world-presets.md:220",
+      "text": "一块有顶的半室外地方；离地面很近，能走到",
+      "verdict": "ok",
+      "reason": "L220 有顶半室外/离地面近＝人文侧；无自然侧词",
+      "side": "civ",
+      "regexWordlist": [
+        "房间",
+        "家具",
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处",
+        "椅子",
+        "桌椅",
+        "床"
+      ],
+      "regexHits": [],
+      "regexVerdict": "clean"
+    },
+    {
+      "seq": 18,
+      "cls": "乡镇",
+      "field": "threshold_fixtures",
+      "line": "221",
+      "sourceLineRef": "team/spec-world-presets.md:221",
+      "text": "一张能坐的东西＋一处能遮雨的结构＋一株活着的植物",
+      "verdict": "ok",
+      "reason": "L221 遮雨结构/植物＝人文侧物件（遮雨是结构功能，不是天气词）；无自然侧词",
+      "side": "civ",
+      "regexWordlist": [
+        "房间",
+        "家具",
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处",
+        "椅子",
+        "桌椅",
+        "床"
+      ],
+      "regexHits": [],
+      "regexVerdict": "clean"
+    },
+    {
+      "seq": 19,
+      "cls": "孤居",
+      "field": "rooms",
+      "line": "222",
+      "sourceLineRef": "team/spec-world-presets.md:222",
+      "text": "起居与卧处是同一间＋灶间（可能没有第三间）",
+      "verdict": "ok",
+      "reason": "L222 起居·卧处·灶间＝人文侧；无自然侧词",
+      "side": "civ",
+      "regexWordlist": [
+        "房间",
+        "家具",
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处",
+        "椅子",
+        "桌椅",
+        "床"
+      ],
+      "regexHits": [
+        "灶间",
+        "起居",
+        "卧处"
+      ],
+      "regexVerdict": "check"
+    },
+    {
+      "seq": 20,
+      "cls": "孤居",
+      "field": "threshold",
+      "line": "223",
+      "sourceLineRef": "team/spec-world-presets.md:223",
+      "text": "一处高处的小空间；比住所本身高、能看得很远，从这里能看到的全是自然环境",
+      "verdict": "ok",
+      "reason": "L223「自然环境」为泛指、非天气/气候/潮汐类具体词；无自然侧具体词",
+      "side": "civ",
+      "regexWordlist": [
+        "房间",
+        "家具",
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处",
+        "椅子",
+        "桌椅",
+        "床"
+      ],
+      "regexHits": [],
+      "regexVerdict": "clean"
+    },
+    {
+      "seq": 21,
+      "cls": "孤居",
+      "field": "threshold_fixtures",
+      "line": "224",
+      "sourceLineRef": "team/spec-world-presets.md:224",
+      "text": "一样能远望的东西＋一圈围住它的结构",
+      "verdict": "ok",
+      "reason": "L224 远望物/围住结构＝人文侧；无自然侧词",
+      "side": "civ",
+      "regexWordlist": [
+        "房间",
+        "家具",
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处",
+        "椅子",
+        "桌椅",
+        "床"
+      ],
+      "regexHits": [],
+      "regexVerdict": "clean"
+    },
+    {
+      "seq": 22,
+      "cls": "府邸",
+      "field": "rooms",
+      "line": "225",
+      "sourceLineRef": "team/spec-world-presets.md:225",
+      "text": "起居空间·卧处·灶间·盥洗处＋一处专门用来做某件事的房间（书/乐/工）＋一处她几乎不去的房间",
+      "verdict": "ok",
+      "reason": "L225 房间/起居/卧处/灶间/盥洗＝人文侧；无自然侧词",
+      "side": "civ",
+      "regexWordlist": [
+        "房间",
+        "家具",
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处",
+        "椅子",
+        "桌椅",
+        "床"
+      ],
+      "regexHits": [
+        "房间",
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处"
+      ],
+      "regexVerdict": "check"
+    },
+    {
+      "seq": 23,
+      "cls": "府邸",
+      "field": "threshold",
+      "line": "226",
+      "sourceLineRef": "team/spec-world-presets.md:226",
+      "text": "一处开阔的、有台阶的半室外空间；从(里面)到(外面)的一个缓慢过渡",
+      "verdict": "ok",
+      "reason": "L226 台阶/半室外空间＝人文侧；无自然侧词",
+      "side": "civ",
+      "regexWordlist": [
+        "房间",
+        "家具",
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处",
+        "椅子",
+        "桌椅",
+        "床"
+      ],
+      "regexHits": [],
+      "regexVerdict": "clean"
+    },
+    {
+      "seq": 24,
+      "cls": "府邸",
+      "field": "threshold_fixtures",
+      "line": "227",
+      "sourceLineRef": "team/spec-world-presets.md:227",
+      "text": "几把能坐的东西＋栏杆＋一处能遮雨的顶",
+      "verdict": "ok",
+      "reason": "L227 栏杆/遮雨的顶＝人文侧构件；无自然侧词",
+      "side": "civ",
+      "regexWordlist": [
+        "房间",
+        "家具",
+        "灶间",
+        "盥洗",
+        "起居",
+        "卧处",
+        "椅子",
+        "桌椅",
+        "床"
+      ],
+      "regexHits": [],
+      "regexVerdict": "clean"
+    }
+  ]
+}

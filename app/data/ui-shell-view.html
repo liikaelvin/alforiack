@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><title>她 · 初始化</title>
+<h1>她 · 初始化（PC 端本地窗口壳）</h1>
+<h2>初始化四步（顺序照 C7：写档案 → 编译 → 看雷达图 → 同意／重来）</h2>
+<h3 data-dsh-step="1">① 写档案（角色 ＋ 世界）</h3>
+<fieldset data-dsh-world-section="1" data-dsh-world-required="1">
+<legend>世界·场景（S1b）—— 自然环境 ＋ 人文环境，<strong>两维都必选</strong></legend>
+<label>自然环境（4 选 1，<strong>必选</strong>）<select id="env_nature" name="env_nature" required><option value="">未选（无默认值）</option><option value="海洋性">海洋性</option><option value="内陆平原">内陆平原</option><option value="高纬">高纬</option><option value="山地">山地</option></select></label>
+<label>人文环境（4 选 1，<strong>必选</strong>）<select id="env_civ" name="env_civ" required><option value="">未选（无默认值）</option><option value="城市">城市</option><option value="乡镇">乡镇</option><option value="孤居">孤居</option><option value="府邸">府邸</option></select></label>
+<label>世界描述（可选）<textarea id="env_desc" name="env_desc" rows="2"></textarea></label>
+<p class="hint">世界描述＝散文补充（可选；并入档案散文区块，**不产生新参数**）。两维**无默认值**：所有者裁「这是强制。用户必须挑」；<strong>缺任一维会被拒绝</strong>。</p>
+<p class="refusal">当前拒绝语：<span id="world-refusal">**世界两维是强制必选、无默认值**（所有者裁：「这是强制。用户必须挑」）——缺：自然环境、人文环境。请各挑一类：自然环境：海洋性／内陆平原／高纬／山地；人文环境：城市／乡镇／孤居／府邸</span></p>
+</fieldset>
+<p>世界门（**实跑** `core/compile/world.js` 的校验）：
+两维都没挑 ⇒ <strong>world-required-both</strong>；只缺自然环境 ⇒ <strong>world-required-nature</strong>；
+只缺人文环境 ⇒ <strong>world-required-civ</strong>；两维齐 ⇒ ok=true。</p>
+<p>世界接线（实跑）：写档案带 world ⇒ status=200；缺自然环境（服务端）⇒ status=500；缺人文环境（服务端）⇒ status=500；<strong>GET /init/world 读回</strong>＝山地 × 孤居；确认时回显＝山地。</p>
+<h3 data-dsh-step="2">② 编译</h3>
+<p>POST /init/compile（本地程序；不改她）—— 指纹 ac78e704b984d5defb39ca638c76b26d3a785fc13011f03c81b3ebebe013e8fc</p>
+<h3 data-dsh-step="3">③ 看雷达图</h3>
+<h2>图</h2><svg xmlns="http://www.w3.org/2000/svg" width="520" height="138"><text x="8" y="14" font-size="12">她此刻的可见量（六组；位置未定）</text><text x="8" y="24" font-size="12">感情基础值</text><line x1="120" y1="20" x2="380" y2="20" stroke="black" stroke-width="0.5"/><text x="388" y="24" font-size="12">位置：未定</text><text x="8" y="42" font-size="12">称呼阈值</text><line x1="120" y1="38" x2="380" y2="38" stroke="black" stroke-width="0.5"/><text x="388" y="42" font-size="12">位置：未定</text><text x="8" y="60" font-size="12">情绪静息值</text><line x1="120" y1="56" x2="380" y2="56" stroke="black" stroke-width="0.5"/><text x="388" y="60" font-size="12">位置：未定</text><text x="8" y="78" font-size="12">依恋机制</text><line x1="120" y1="74" x2="380" y2="74" stroke="black" stroke-width="0.5"/><text x="388" y="78" font-size="12">位置：未定</text><text x="8" y="96" font-size="12">调制</text><line x1="120" y1="92" x2="380" y2="92" stroke="black" stroke-width="0.5"/><text x="388" y="96" font-size="12">位置：未定</text><text x="8" y="114" font-size="12">动力学</text><line x1="120" y1="110" x2="380" y2="110" stroke="black" stroke-width="0.5"/><text x="388" y="114" font-size="12">位置：未定</text></svg>
+<h2>数据</h2><pre>[{"group":"感情基础值","items":[{"index":1,"id":"aff_intimacy","position":null,"label":"感情第 1 维","basisKind":"documented-direction"},{"index":2,"id":"aff_commitment","position":null,"label":"感情第 2 维","basisKind":"documented-direction"},{"index":3,"id":"aff_trust","position":null,"label":"感情第 3 维","basisKind":"documented-direction"},{"index":4,"id":"aff_longing","position":null,"label":"感情第 4 维","basisKind":"documented-direction"},{"index":5,"id":"aff_attach_anx","position":null,"label":"感情第 5 维","basisKind":"external-norm-band"},{"index":6,"id":"aff_attach_avo","position":null,"label":"感情第 6 维","basisKind":"external-norm-band"}]},{"group":"称呼阈值","items":[{"index":7,"id":"addr_threshold_anx","position":null,"label":"称呼阈值 1","basisKind":"documented-direction"},{"index":8,"id":"addr_threshold_avo","position":null,"label":"称呼阈值 2","basisKind":"documented-direction"},{"index":9,"id":"exp_address_thr_emo","position":null,"label":"称呼阈值 3","basisKind":"documented-direction"}]},{"group":"情绪静息值","items":[{"index":10,"id":"emo_joy","position":null,"label":"情绪第 1 维","basisKind":"documented-direction"},{"index":11,"id":"emo_sadness","position":null,"label":"情绪第 2 维","basisKind":"documented-direction</pre>
+<h2>描述</h2><p>这是"她此刻的可见量"清单：六组、逐项一个位置。位置未定＝出厂数值表尚未落地（Q-011）；**不要把"未定"读成 0**。区间数值是内部依据，界面不显示。</p>
+<h3 data-dsh-step="4">④ 同意／重来</h3>
+<h2>必答项</h2><ul>
+<li>V1 档案区块齐备性结果：{"title":"档案机械校验(必需区块 / §2.7① 参数取值写法 / 称呼三路)","status":"pass","detail":"必需区块齐全,自由文本无参数取值写法,称呼词表三路","findings":[]}</li>
+<li>V2 编译成功/失败（可读原因）：{"status":"ok","fingerprint":"ac78e704b984d5defb39ca638c76b26d3a785fc13011f03c81b3ebebe013e8fc"}</li>
+<li>V3 类型判定 或「判不了＋缺什么」：{"note":"A3：类型判定**未实现**（规则未载 G-008）⇒ 如实申报\"判不了＋缺什么\"","status":"undetermined","gap":{"gap":"G-008","reason":"缺口 G-008:原型预设值与距离函数文档未载","implemented":false}}</li>
+<li>V4 参数表默认值（31 项；或"表未落地"）：{"groups":[{"group":"感情基础值","items":[{"index":1,"id":"aff_intimacy","position":null,"label":"感情第 1 维","basisKind":"documented-direction"},{"index":2,"id":"aff_commitment","position":null,"label":"感情第 </li>
+<li>V5 换算"做了／未做"：{"note":"A5：换算是\"做了/未做\"⇒ 本实现**未做**（G-012 未做，只留接口）","status":"not-done","gap":"G-012"}</li>
+<li>V6 合成初值＋越界/钳制标识：{"note":"A6：合成**未做**；钳制界**未载**（G-019）⇒ 只申报状态","status":"not-done","clampGap":"G-019"}</li>
+<li>V7 项数一致性与产物指纹：{"compileFingerprint":"ac78e704b984d5defb39ca638c76b26d3a785fc13011f03c81b3ebebe013e8fc","outputKeys":["items","fingerprint","integerSemantics","freeze","parameters","textBlocks","checks","archiveChec</li>
+<li>V8 「确认后不可改」的不可逆提示："确认后不可改：界面上不存在「再改一次」；确认后也没有「删掉她重新开始」入口"</li>
+</ul>
+<p><strong>确认后不可改：界面上不存在「再改一次」；确认后也没有「删掉她重新开始」入口</strong></p>
+<!-- 重来入口：POST /init/restart（确认前可重来；确认后拒绝 frozen-cannot-restart） -->
+<button>同意（确认后不可改）</button> <button>重来（确认前；确认后会被拒）</button>
+<h2>随便看（只读；不是初始化步骤）</h2>
+<ul>
+<li>GET /health（只读；界面无写入口）</li>
+<li>GET /present/self（只读；界面无写入口）</li>
+<li>GET /plugins（只读；界面无写入口）</li>
+<li>GET /state/self（只读；界面无写入口）</li>
+<li>GET /init/type（只读；界面无写入口）</li>
+<li>GET /init/conversion（只读；界面无写入口）</li>
+<li>GET /init/compose（只读；界面无写入口）</li>
+<li>GET /init/irreversible-notice（只读；界面无写入口）</li>
+<li>GET /init/radar（只读；界面无写入口）</li>
+</ul>

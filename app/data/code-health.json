@@ -1,0 +1,70 @@
+{
+  "takeDate": "2026-10-13",
+  "scope": "app/src/**/*.ts (excl .d.ts)",
+  "readings": [
+    {
+      "name": "① 单文件 ≤ 400 行（例外表可读）",
+      "detail": "文件=388;越线=[];例外表可读=true",
+      "parsed": 388
+    },
+    {
+      "name": "② 单函数 ≤ 80 行 ＋ 棘轮（新超线⇒FAIL／陈旧例外⇒FAIL；债额只许减）",
+      "detail": "函数=896;**债额=3**;新超线=[];陈旧例外=[];债表=[\"core/compile/chain.ts:compileChain\",\"cli/stage5.ts:main\",\"cli/main.ts:main\"]",
+      "parsed": 896
+    },
+    {
+      "name": "③ 显式 any = 0",
+      "detail": "文件=388;命中=[]",
+      "parsed": 388
+    },
+    {
+      "name": "④ TODO/FIXME/HACK = 0",
+      "detail": "文件=388;命中=[]",
+      "parsed": 388
+    },
+    {
+      "name": "⑤ 依赖方向单向（core/** 不 import cli/adapters/selfcheck/verify）",
+      "detail": "core 文件=303;违例=[]",
+      "parsed": 303
+    },
+    {
+      "name": "⑥ 写入口恰 5 条",
+      "detail": "条数=5;期望=5;清单=[\"POST /init/archive\",\"POST /init/compile\",\"POST /init/confirm\",\"POST /init/restart\",\"POST /turn\"]",
+      "parsed": 5
+    }
+  ],
+  "negativeControl": {
+    "bigFile": {
+      "failed": true,
+      "note": "临时 500 行文件 ⇒ ① 必须 FAIL"
+    },
+    "longFunction": {
+      "failed": true,
+      "note": "临时 100 行函数（空债表）⇒ ② 新超线必须 FAIL"
+    },
+    "staleException": {
+      "failed": true,
+      "note": "把表里某条改成\"已合规\"的假条目 ⇒ ② 陈旧例外必须 FAIL"
+    },
+    "anyToken": {
+      "failed": true,
+      "note": ": any ⇒ ③ 必须命中"
+    },
+    "todoToken": {
+      "failed": true,
+      "note": "TODO ⇒ ④ 必须命中"
+    },
+    "badDeps": {
+      "failed": true,
+      "hits": [
+        "C:\\Users\\lenovo\\Documents\\deepseek-harness\\default-workspace\\app\\data\\health-nc\\core\\bad-deps.ts→../cli/main.js"
+      ],
+      "note": "core 里 import cli ⇒ ⑤ 必须 FAIL"
+    },
+    "writes6": {
+      "failed": true,
+      "note": "写入口 6 条 ⇒ ⑥ 必须 FAIL"
+    },
+    "allFailed": true
+  }
+}

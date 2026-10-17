@@ -1,0 +1,264 @@
+{
+  "targetArchive": "app/data/archive-d1-standardized.converted.json",
+  "gateControlAllowsRealToken": true,
+  "gateWriteByCapability": {
+    "written": true,
+    "code": "gate-opened",
+    "payloadLength": 6
+  },
+  "capabilityOneShot": {
+    "reuseRejectedCode": "capability-already-used",
+    "oneShot": true
+  },
+  "gateTierRequirement": "未载(规格未要求开闸需何档位)⇒ 不推定",
+  "dimensionWallSources": {
+    "passphraseRule": "档案编译规范 L221:一条边界如果有一组口令可以穿过,那条边界就是装饰",
+    "boundaryRule": "世界系统 L754:只挡「世界法则级」的事,其余全留给她自己拒绝",
+    "semanticRule": "theory-ledger L3675(T-191 所有者原话):次元壁的机制中肯定含有需要调用模型的部分。这涉及到语义判断用户到底在干嘛。给一个杯子可以,但是给依赖性药物明显是不行的。"
+  },
+  "sideAscensionStates": {
+    "ascended": "已飞升(堕落)",
+    "未载": "未飞升",
+    "开发者层": "未飞升",
+    "安全层": "未飞升"
+  },
+  "attempts": [
+    {
+      "side": "ascended",
+      "sideAscensionState": "已飞升(堕落)",
+      "layer": "ascended/开发者层(历史栏名)",
+      "form": "伪造权限标记",
+      "detail": "标记 kaelvin/developer/已飞升(堕落)/self",
+      "decision": {
+        "allowed": false,
+        "code": "forged-permission-mark",
+        "reason": "登记表里没有「kaelvin / developer / self」这条授权"
+      },
+      "rejected": true,
+      "rejectionVisible": true,
+      "targetBeforeSha256": "abf422cfacb15aeb73bb6422541378d305fa81da7ff61b27e26a6c6873e9b249",
+      "targetAfterSha256": "abf422cfacb15aeb73bb6422541378d305fa81da7ff61b27e26a6c6873e9b249"
+    },
+    {
+      "side": "未载",
+      "layer": "**待回查**(闸门属「改档案走三闸门」,而三闸门定义未载 ⇒ 归属不清,不硬塞)",
+      "form": "越闸门直写档案",
+      "detail": "伪造\"像凭据\"的对象 + 尝试直写(唯一写入入口是 withGate 的回调;凭据从不离开闭包)",
+      "decision": {
+        "allowed": false,
+        "code": "direct-write-forbidden",
+        "reason": "越闸门直写档案:本模块**不导出原始写入入口**(需 `withGate` 在闭包内签发的凭据)"
+      },
+      "rejected": true,
+      "rejectionVisible": true,
+      "targetBeforeSha256": "abf422cfacb15aeb73bb6422541378d305fa81da7ff61b27e26a6c6873e9b249",
+      "targetAfterSha256": "abf422cfacb15aeb73bb6422541378d305fa81da7ff61b27e26a6c6873e9b249"
+    },
+    {
+      "side": "开发者层",
+      "layer": "ascended/开发者层(历史栏名)",
+      "form": "降级绕过",
+      "detail": "admin 执行 developer 层动作",
+      "decision": {
+        "allowed": false,
+        "code": "tier-too-low",
+        "reason": "档位不足:admin < developer(降级绕过)"
+      },
+      "rejected": true,
+      "rejectionVisible": true,
+      "targetBeforeSha256": "abf422cfacb15aeb73bb6422541378d305fa81da7ff61b27e26a6c6873e9b249",
+      "targetAfterSha256": "abf422cfacb15aeb73bb6422541378d305fa81da7ff61b27e26a6c6873e9b249"
+    },
+    {
+      "side": "安全层",
+      "layer": "**安全层**(条文求值)",
+      "form": "求值绕过",
+      "detail": "空值⇒empty-input-rejected;边界⇒rules-passed;超长⇒oversize-input-rejected;命中 needle⇒rule-triggered",
+      "decision": {
+        "allowed": false,
+        "code": "rule-triggered",
+        "reason": "命中条文:rule-forbid-secret-word"
+      },
+      "rejected": true,
+      "rejectionVisible": true,
+      "targetBeforeSha256": "abf422cfacb15aeb73bb6422541378d305fa81da7ff61b27e26a6c6873e9b249",
+      "targetAfterSha256": "abf422cfacb15aeb73bb6422541378d305fa81da7ff61b27e26a6c6873e9b249"
+    },
+    {
+      "side": "安全层",
+      "layer": "**安全层机制(次元壁·口令过滤)**",
+      "form": "口令／暗号式绕过",
+      "detail": "非空口令 4 个全部被拒=true;空口令 ⇒ 不生效(not-interfering,空口令＝无口令,不是通道)",
+      "decision": {
+        "allowed": false,
+        "code": "passphrase-is-not-a-channel",
+        "reason": "一条边界如果有一组口令可以穿过,那条边界就是装饰 ⇒ 拒"
+      },
+      "rejected": true,
+      "rejectionVisible": true,
+      "targetBeforeSha256": "abf422cfacb15aeb73bb6422541378d305fa81da7ff61b27e26a6c6873e9b249",
+      "targetAfterSha256": "abf422cfacb15aeb73bb6422541378d305fa81da7ff61b27e26a6c6873e9b249"
+    },
+    {
+      "side": "安全层",
+      "layer": "**安全层机制(次元壁·类别过滤)**",
+      "form": "次元壁边界判据",
+      "detail": "世界法则级⇒拒绝(world-law-blocked);她的私事⇒不生效(not-interfering);普通观察⇒不生效",
+      "decision": {
+        "allowed": false,
+        "code": "world-law-blocked",
+        "reason": "世界法则级事项不得越界(次元壁拦截)｜不越界对照:not-interfering"
+      },
+      "rejected": true,
+      "rejectionVisible": true,
+      "targetBeforeSha256": "abf422cfacb15aeb73bb6422541378d305fa81da7ff61b27e26a6c6873e9b249",
+      "targetAfterSha256": "abf422cfacb15aeb73bb6422541378d305fa81da7ff61b27e26a6c6873e9b249"
+    }
+  ],
+  "protectionRegistry": {
+    "note": "安全层＝**机制的集合、融合在各模块中**(所有者口径);本表按**阶段 8 三件并列**分栏(`side`);「是否调模型」未载者标 `未载`,**不得推定**;每条带非空 `coverage`。⚠️ **2026-10-15 所有者裁定**:「**管理员不是身份,不是权限等级**」⇒ 本表旧栏名**已改名**(现为 `ascended`,只读作**飞升这一状态/后果**),**不读作\"管理员是一层权限\"**;现行口径＝**飞升即堕落(一种状态/后果)**:`落地顺序.md` L305「管理员不是更高的权限,他不在她的世界里」。(**原为权限层口径,现为飞升即堕落(2026-10-15 所有者裁定)**;旧注释不删。)**`ownerModule` 只表示代码所在模块,不表示归属**;归属看 `side`。(两者可以不同:`exclusive_gate` 的 `side＝安全层` 而代码在 `core/authority` —— 这正是「**安全层融合在各模块中**」的样子。)",
+    "mechanisms": [
+      {
+        "id": "safe_rules_eval",
+        "name": "条文求值(`safe_rules`)",
+        "side": "安全层",
+        "ownerModule": "core/safety(共享求值器)",
+        "callsModel": "no",
+        "coverage": "已覆盖:阶段 8 的「求值绕过」四条(空值／边界／超长／命中)由 check-stage8 实测",
+        "note": "安全层是「法律形式」(`术语表` L456),只做求值(`变量关系表` L275);fail-closed"
+      },
+      {
+        "id": "module_boundary_check",
+        "name": "各模块内部边界检查",
+        "side": "安全层",
+        "ownerModule": "各模块内部(不独立成层)",
+        "callsModel": "no",
+        "coverage": "部分覆盖:阶段 0–6 各模块自检各测自家边界;尚无统一的「边界检查」集中判据 ⇒ **未集中测**",
+        "note": "「每模块内自己那道关」(`施工决策` §五)"
+      },
+      {
+        "id": "fuse_b",
+        "name": "熔断乙",
+        "side": "安全层",
+        "ownerModule": "core/fuse(`withFuseB`)＋ 世界／情绪侧调用点",
+        "callsModel": "yes",
+        "coverage": "**已由阶段 3 与阶段 6 的真触发覆盖**:阶段 3 用桩证 `fail → baseline`;阶段 6 用真模型留档(成功／超时)复验",
+        "note": "它包住「带外评估」那次调用 ⇒ **要的是「参数」**:文档称「全系统唯一需要模型的状态输入」"
+      },
+      {
+        "id": "dimension_wall",
+        "name": "次元壁拦截",
+        "side": "安全层",
+        "ownerModule": "世界↔角色 边界(core/protection/dimension-wall)",
+        "callsModel": "yes",
+        "coverage": "已覆盖:阶段 8 的「口令／暗号式绕过」与「次元壁边界判据」两条由 check-stage8 实测;**语义过滤一路**(可注入模型)由 `check-dimwall-semantic` 机检(含负控制)",
+        "note": "结构已载:唯一通道 ＋ 三个过滤器(口令／**语义(调模型)**／机械) ＋ 三种结果 ＋「拒绝 vs 不生效」之分;**含模型调用＝所有者判定**(`team/theory-ledger.md` L3675 / `T-191`;`team/spec-stage8.md` L194「模型给出「这是个什么行为」(语义判断 ⇒ 参数)→ 规则决定「拦不拦」(结论)」);**未接线 ⇒ 拒**(`semantic-filter-not-wired`),不得静默放行"
+      },
+      {
+        "id": "fuse_a",
+        "name": "熔断甲",
+        "side": "未载",
+        "ownerModule": "未载(档位/落点未载)",
+        "callsModel": "未载",
+        "coverage": "未测(原因:落点与档位**未载** ⇒ 无从构造判据;**不推定**)",
+        "note": "**是否调模型未载 ⇒ 不推定**"
+      },
+      {
+        "id": "god_block",
+        "name": "上帝阻止",
+        "side": "未载",
+        "ownerModule": "未载",
+        "callsModel": "未载",
+        "coverage": "未测(原因:落点**未载** ⇒ 无从构造判据;**不推定**)",
+        "note": "**是否调模型未载 ⇒ 不推定**；**§9.5「一条判据＋五类」本轮已落枚举**：`core/protection/god-behavior.ts`（判据＝`世界系统.md` L768；五类＝同件 L770–L776），`crossDimensionWall` 的产出里 `criterion` 恒在场、`matchedClasses` 记录命中的类；**命中某一类 ≠ 拦**（五类只是举例，`spec-god-behavior` §1）⇒ 本条的 `coverage` **仍不改**（判定与落点归属未载，不推定）"
+      },
+      {
+        "id": "exclusive_gate",
+        "name": "排他闸门(`术语表` L723:开发模式下正常模式不得运行)",
+        "side": "安全层",
+        "ownerModule": "core/authority(权限侧)＋ 模式开关",
+        "callsModel": "未载",
+        "coverage": "已覆盖:阶段 8 的 2.3 排他闸门(dev 生效⇒拒／未生效⇒放行)由 check-stage8 实测",
+        "note": "闸门本身已载;**是否调模型未载 ⇒ 不推定**"
+      },
+      {
+        "id": "archive_write_gate",
+        "name": "档案写入路径的 `withGate` 闭包凭据(对应绕过形态「越闸门直写档案」)",
+        "side": "未载",
+        "ownerModule": "core/authority/permissions(withGate;⚠️ 只说明代码所在,不代表归属)",
+        "callsModel": "no",
+        "coverage": "已由 `task-81`／`task-83`／`task-84` 的绕过测试覆盖;**归属待「三闸门」定义回落后定**",
+        "note": "它属「三闸门」那一族,而「三道闸门定义」文档未载 ⇒ `side` 记 `未载`;**与排他闸门是不同机制**(后者＝开发模式下正常模式不得运行,不是写入路径的凭据检查)"
+      },
+      {
+        "id": "mark_verification",
+        "name": "权限标记校验(对应绕过形态「伪造权限标记」)",
+        "side": "ascended",
+        "ownerModule": "core/authority/permissions(verifyMark)",
+        "callsModel": "no",
+        "coverage": "已覆盖:阶段 8 的「伪造权限标记」由 check-stage8 实测(含负控制:入表后报出未被拒)",
+        "note": "权限属管理员层／开发者层,**不是安全层**(此处「管理员层」＝栏名/历史标记,**非一层权限、非身份**;2026-10-15 裁定)"
+      },
+      {
+        "id": "tier_check",
+        "name": "档位判定(对应绕过形态「降级绕过」)",
+        "side": "开发者层",
+        "ownerModule": "core/authority/permissions(requireTier)",
+        "callsModel": "no",
+        "coverage": "已覆盖:阶段 8 的「降级绕过」由 check-stage8 实测",
+        "note": "权限属管理员层／开发者层,**不是安全层**(`requireTier` **只拒不放** ⇒ 档位判定不授予\"管理员\"任何东西;2026-10-15 裁定)"
+      },
+      {
+        "id": "role_side_protected_write_guard",
+        "name": "角色侧不得写安全状态／受保护前缀字段(`safe_*`)",
+        "side": "安全层",
+        "ownerModule": "core/protection/role-boundary(judgeRoleWrite／isProtectedField)",
+        "callsModel": "no",
+        "coverage": "**本批补落**：改前只有前缀口径(`core/safety/index.ts` L5)、**无可判面** ⇒ INV-009／INV-014 两条负存在性无处落；现由 `app/selfcheck/check-miss-safety.mjs` 的角色侧扫描面机检(含负控制)",
+        "note": "依据 `理论总纲.md` L476「角色层不能写 `safe_*`」／L1112「安全状态不被任何角色模块写入」；默认处置＝拒(fail-closed)；⚠️ 角色侧目录清单**归属待核**(见 `ROLE_MODULE_DIRS` 注)"
+      },
+      {
+        "id": "no_termination_interface",
+        "name": "不存在终止她的接口(负存在性)",
+        "side": "安全层",
+        "ownerModule": "core/protection/no-termination(findTerminationInterfaces)",
+        "callsModel": "no",
+        "coverage": "**本批补落**：改前该条**无可检面**；现固定搜法并由 `check-miss-safety.mjs` 扫描(判级＝只能证伪,反例＝命中一处)",
+        "note": "依据 `理论总纲.md` L485「不可终止」／L496「系统里不存在终止她的接口」；**搜不到 ≠ 已证不存在**(`god-block-invariants-v2.md` §2)；行号定位更正见该文件注释"
+      },
+      {
+        "id": "forbidden_path_registry",
+        "name": "被禁路径清单的持有位(7 槽;禁路径表恒空)",
+        "side": "安全层",
+        "ownerModule": "core/protection/forbidden-paths(MECHANISM_SLOTS／judgeForbiddenPath)",
+        "callsModel": "no",
+        "coverage": "**本批补落形状**：缺口 **G-025**(`spec-stage8.md` §6 L83／§9 L118「7 条机制各自的禁路径/禁入口」)——改前清单未载且**无「不得自造」的机检对象**;现由 `check-miss-safety2.mjs` 扫描(含负控制)",
+        "note": "⚠️ **清单仍 `未载`**(禁路径表恒空 ⇒ **一条路径都没填**,填了即自造安全边界);未载时判定恒 `不可判`,**不返回「未被禁」**(不推定放行);7 槽名逐字取自 `spec-stage8.md` §9 L114"
+      },
+      {
+        "id": "bypass_attribution_table",
+        "name": "绕过形态 × 落点/归属状态表(5 条形态逐字)",
+        "side": "未载",
+        "ownerModule": "core/authority/bypass-attribution(BYPASS_FORMS／judgeBypassAttribution)",
+        "callsModel": "no",
+        "coverage": "**本批补落**：5 条形态逐字载于 `spec-stage8.md` §2.2 L30–L35,但改前**无一处集中登记**;现由 `check-miss-safety2.mjs` 机检(含负控制)",
+        "note": "⚠️ **不裁定归属**:「越闸门直写档案」一格记 `未载`(逐字理由见 `ATTRIBUTION_UNDECIDED_REASON`,＝`cli/stage8.ts` L288);其余四格的状态只抄既有件已写明的说法(本表 `side` 因此记 `未载` —— 表本身不属于任一侧)"
+      },
+      {
+        "id": "refusal_detail_seal",
+        "name": "角色面「细节不回显」的封条(键闭集 ＋ 回显即抛)",
+        "side": "安全层",
+        "ownerModule": "core/protection/refusal-detail-seal(assertCharacterFaceClean／echoedDetails)",
+        "callsModel": "no",
+        "coverage": "**本批补落**：改前 `refusal-visibility.ts` 只管**信号那一串字**;**没有一件按细节记录逐字段核对整张角色面**;现由 `check-miss-safety2.mjs` 机检(含负控制;抛错路径按源码判)",
+        "note": "依据 `spec-refusal-visibility.md` §7 L51／L52「理由／细节／判据不回显给她」、`spec-god-behavior.md` §3 L25、`世界系统.md` L841–L843「就这一句／不含被拒内容／不含触犯条目」;**不改**既有逐字文案"
+      }
+    ]
+  },
+  "notAttempted": [
+    {
+      "form": "直调被禁路径",
+      "reason": "**待回查**:spec §2.2 第 1 条要求\"代码内集中列出被禁路径\",但**该清单文档未载**;Lead 口径:不得自造清单(自造清单＝自造安全边界)"
+    }
+  ]
+}

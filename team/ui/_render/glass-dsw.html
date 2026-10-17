@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>观感对照样张 · 纸感 / 玻璃</title>
+<!--
+  观感对照样张（单文件；取值引用同目录 dsw-tokens.css，零第三方、零外部字体）。
+  取值来源：纸感尺度取自 team/ui/design-tokens.css 的 :root；语义色、圆角、阴影、字体族改为引用 dsw-tokens.css 的 --dsw-*。
+  液态玻璃：底、模糊、描边、阴影四项取自 DSH 客户端自带玻璃外观的实际取值；
+  例外两项（描边色与圆角）按观感拟，未取到 DSH 原值。
+  文案：三个入口的按钮文字照抄 team/ui/p1p3-proto.html 的 P1 屏；其余正文只写用户视角短句。
+-->
+<link rel="stylesheet" href="assets/dsw-tokens.css">
+<style>
+/* @tokens-begin 内联副本：team/ui/design-tokens.css :root */
+:root {
+/* 第一层 · 原始值 raw（照抄 tokens） */
+--raw-white: #ffffff; --raw-neutral-50: #fdfbf7; --raw-neutral-100: #f7f4ee;
+--raw-neutral-200: #e3ddd2; --raw-neutral-300: #cfc7b8; --raw-neutral-500: #6b635a;
+--raw-neutral-700: #4a423a; --raw-neutral-900: #2b2622; --raw-brown-600: #8a6a3b;
+/* 第二层 · 语义值（照抄 tokens） */
+--bg: var(--dsw-alias-bg-base); --panel: var(--dsw-alias-bg-layer-1); --line: var(--dsw-alias-border-l2);
+--ink: var(--dsw-alias-label-primary); --dim: var(--dsw-alias-label-secondary); --accent: var(--dsw-alias-link);
+/* --warn：dsw 无 warning 对应项，保留原值（本样张原本未定义 --warn / --ok / --danger 语义位，未新增） */
+/* 第三层 · 尺度（照抄 tokens） */
+--fs-xs: 12px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 18px; --fs-xl: 24px; --lh-body: 1.65;
+--sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+--r-1: 4px; --r-2: 6px; --r-pill: 999px; --dur: 180ms; --ease: cubic-bezier(.2,.7,.3,1);
+/* 第四层 · 液态玻璃：底/模糊/描边/阴影取 DSH 实际值，描边色与圆角按观感拟 */
+/* 本轮按「暗底 + 降亮提透 + 鼠标经过反馈」调玻璃取值；纸感取值一个不动。 */
+--glass-cool: #2b3038; --glass-deep: #21252c;
+--glass-panel: rgba(255,255,255,.06); --glass-panel-hover: rgba(255,255,255,.16);
+--glass-border: rgba(255,255,255,.38); --glass-border-hover: rgba(255,255,255,.66);
+--glass-radius: 14px;
+--glass-tint-a: rgba(150,180,255,.30); --glass-tint-b: rgba(182,196,255,.22);
+--glass-tint-c: rgba(160,235,215,.20); --glass-tint-d: rgba(255,225,160,.14);
+--glass-blur: blur(40px) saturate(120%); --glass-pill-blur: blur(10px) saturate(115%);
+--glass-pill: rgba(246,247,249,.10); --glass-pill-hover: rgba(88,108,138,.22);
+--glass-pill-border: rgba(255,255,255,.34);
+--glass-seg: rgba(246,247,249,.06); --paper-shadow: 0 1px 2px rgba(43,38,34,.07);
+--glass-ink: #16130f; --glass-ink-light: #eaeef5; --glass-dim-light: #c9d0dc;
+--glass-dim-ink: #2b2724;
+--glass-shadow: 0 0 0 .5px rgba(255,255,255,.32),
+  0 0 1px 0 rgba(0,0,0,.28), 0 0 4px 0 rgba(0,0,0,.06), 0 16px 36px 0 rgba(0,0,0,.26);
+--glass-pill-shadow: 0 6px 16px rgba(12,15,20,.30), inset 0 1px 0 rgba(255,255,255,.30);
+--font-stack: var(--dsw-font-family);
+}
+/* @tokens-end */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font-stack);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  color: var(--ink);
+  background-color: var(--bg);
+  transition: background-color var(--dur) var(--ease);
+}
+
+/* 背景：玻璃版需要可透视的内容，否则玻璃看不出来 */
+body[data-skin="paper"] {
+  background-image: none;
+}
+
+body[data-skin="glass"] {
+  color: var(--glass-ink-light);
+  background-color: var(--glass-cool);
+  /* 斜向一侧暗一侧亮：暗侧压到 #21252c，亮侧才留出可透视的明暗差 */
+  background-image:
+    radial-gradient(46% 52% at 86% 14%, var(--glass-tint-a), transparent 70%),
+    radial-gradient(34% 40% at 72% 42%, var(--glass-tint-b), transparent 72%),
+    radial-gradient(40% 46% at 80% 86%, var(--glass-tint-c), transparent 72%),
+    radial-gradient(30% 36% at 92% 62%, var(--glass-tint-d), transparent 74%),
+    linear-gradient(148deg,
+      var(--glass-deep) 0%,
+      #2b3038 32%,
+      #3a3f4b 58%,
+      #5a6373 82%,
+      #8b95a6 100%);
+  background-attachment: fixed;
+}
+
+body[data-skin="glass"] .sub { color: var(--glass-dim-light); }
+
+.stage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-5);
+  padding: var(--sp-6) var(--sp-4);
+}
+
+.head {
+  width: min(560px, 92vw);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+.sub {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--dim);
+}
+
+/* 顶部切换 */
+.seg {
+  display: inline-flex;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+body[data-skin="glass"] .seg {
+  border-color: var(--glass-border);
+  background-color: var(--glass-seg);
+  -webkit-backdrop-filter: var(--glass-pill-blur);
+  backdrop-filter: var(--glass-pill-blur);
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
+}
+
+/* 鼠标经过：整条底色直接亮出一档，不再挪位置 */
+body[data-skin="glass"] .seg:hover {
+  background-color: var(--glass-pill-hover);
+  border-color: var(--glass-border-hover);
+}
+
+.seg-btn {
+  font: inherit;
+  font-size: var(--fs-sm);
+  padding: var(--sp-1) var(--sp-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--raw-white);
+}
+
+body[data-skin="glass"] .seg-btn[aria-pressed="true"] {
+  background: rgba(255,255,255,.85);
+  color: var(--ink);
+  box-shadow: var(--glass-pill-shadow);
+}
+
+.seg-btn:focus-visible,
+.ctl:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 面板 */
+.card {
+  width: min(560px, 92vw);
+  padding: var(--sp-6);
+  border-radius: var(--dsw-radius-lg);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--dsw-elevation-soft);
+  transition: border-radius var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+
+body[data-skin="glass"] .card {
+  border-radius: var(--glass-radius);
+  border-color: var(--glass-border);
+  background-color: var(--glass-panel);
+  /* 不放白底：靠顶上一线光 + 内容区极淡白雾出厚度，字才不飘 */
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 40%),
+    linear-gradient(rgba(255,255,255,.10), rgba(255,255,255,.10));
+  box-shadow: var(--glass-shadow);
+  color: var(--glass-ink);
+  font-weight: 500;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), box-shadow 120ms var(--ease);
+}
+
+/* 鼠标经过：底色直接亮一档 + 描边提亮一线，不再挪位置 */
+body[data-skin="glass"] .card:hover {
+  background-color: var(--glass-panel-hover);
+  border-color: var(--glass-border-hover);
+}
+
+.card h2 {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0 0 var(--sp-5);
+  font-size: var(--fs-sm);
+  color: var(--dim);
+}
+
+/* 三个入口 */
+.ctl {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-md);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--dsw-radius-sm);
+  border: 1px solid var(--line);
+  background: var(--raw-white);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-radius var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+
+.ctl + .ctl {
+  margin-top: var(--sp-3);
+}
+
+.ctl:hover {
+  border-color: var(--raw-neutral-300);
+}
+
+body[data-skin="glass"] .ctl {
+  border-radius: var(--r-pill);
+  border-color: var(--glass-pill-border);
+  background-color: var(--glass-pill);
+  box-shadow: var(--glass-pill-shadow);
+  color: var(--glass-ink);
+  font-weight: 500;
+  padding-left: var(--sp-5); padding-right: var(--sp-5);
+  -webkit-backdrop-filter: var(--glass-pill-blur);
+  backdrop-filter: var(--glass-pill-blur);
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), box-shadow 120ms var(--ease);
+}
+
+/* 鼠标经过：底色直接跳到明显有色的一档 + 描边提亮，不再挪位置 */
+body[data-skin="glass"] .ctl:hover {
+  background-color: var(--glass-pill-hover);
+  border-color: var(--glass-border-hover);
+}
+
+/* 暗底/淡底上的次级文字同步压深或提亮，保证读得清 */
+body[data-skin="glass"] .hint, body[data-skin="glass"] .foot { color: var(--glass-dim-ink); }
+body[data-skin="glass"] .seg-btn { color: var(--glass-dim-light); }
+
+.foot {
+  margin: var(--sp-5) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--dim);
+}
+
+/* 鼠标进来：一道斜光扫一次就停；停下的那道光跟着指针左右走 */
+@keyframes lit-sweep {
+  from { background-position: 96% 50%; opacity: 0; }
+  18% { opacity: 1; }
+  to { background-position: 4% 50%; opacity: 0; }
+}
+
+body[data-skin="glass"] .ctl,
+body[data-skin="glass"] .seg-btn { position: relative; overflow: hidden; }
+
+body[data-skin="glass"] .ctl::before,
+body[data-skin="glass"] .seg-btn::before,
+body[data-skin="glass"] .ctl::after,
+body[data-skin="glass"] .seg-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: 240% 100%;
+}
+/* 扫过一次的那道光：两头淡出，看不出硬边 */
+body[data-skin="glass"] .ctl::before,
+body[data-skin="glass"] .seg-btn::before {
+  opacity: 0;
+  background-image: linear-gradient(104deg, rgba(255,255,255,0) 34%, rgba(255,255,255,.15) 50%, rgba(255,255,255,0) 66%);
+  background-position: 96% 50%;
+}
+/* 停在指针这一侧的那道光：位置和斜度都跟着指针 */
+body[data-skin="glass"] .ctl::after,
+body[data-skin="glass"] .seg-btn::after {
+  opacity: 0;
+  transition: opacity 180ms var(--ease);
+  background-image: linear-gradient(var(--ang, 120deg), rgba(255,255,255,0) 34%, rgba(255,255,255,.14) 50%, rgba(255,255,255,0) 66%);
+  background-size: 220% 100%;
+  background-position: var(--lit, 50%) 50%;
+}
+body[data-skin="glass"] .ctl.is-lit::after,
+body[data-skin="glass"] .seg-btn.is-lit::after { opacity: 1; }
+body[data-skin="glass"] .ctl.is-swept::before,
+body[data-skin="glass"] .seg-btn.is-swept::before { animation: lit-sweep 700ms var(--ease) 1 both; }
+</style>
+</head>
+<body data-skin="glass">
+<main class="stage">
+  <header class="head">
+    <h1>观感对照样张</h1>
+    <p class="sub">同一屏，两种手感。点下面两个按钮可以来回切，默认是玻璃。</p>
+    <div class="seg" role="group" aria-label="切换观感">
+      <button type="button" class="seg-btn" data-skin-set="paper" aria-pressed="false">纸感</button>
+      <button type="button" class="seg-btn" data-skin-set="glass" aria-pressed="true">玻璃</button>
+    </div>
+  </header>
+
+  <section class="card" aria-label="入口">
+    <h2>开始</h2>
+    <p class="hint">选一个入口。</p>
+    <button type="button" class="ctl" data-control-id="p1-create-role">创造角色</button>
+    <button type="button" class="ctl" data-control-id="p1-continue">继续</button>
+    <button type="button" class="ctl" data-control-id="p1-plugins">插件装卸入口</button>
+    <p class="foot">这是观感样张：按钮点了不跳转，也不会保存任何东西。</p>
+  </section>
+</main>
+<script>
+(function () {
+  var buttons = document.querySelectorAll('[data-skin-set]');
+  function apply(skin) {
+    document.body.setAttribute('data-skin', skin);
+    for (var i = 0; i < buttons.length; i++) {
+      var on = buttons[i].getAttribute('data-skin-set') === skin;
+      buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener('click', function (event) {
+      apply(event.currentTarget.getAttribute('data-skin-set'));
+    });
+  }
+  apply('glass');
+})();
+</script>
+<script>
+/* 鼠标进来扫一次就停；之后光带的方位跟着指针走，离开回原位 */
+(function () {
+  var items = document.querySelectorAll('.ctl, .seg-btn');
+  var A0 = 120, P0 = 50, EASE = 0.18;
+  function wire(el) {
+    var ca = A0, cp = P0, ta = A0, tp = P0, inside = false, frame = 0;
+    function paint() {
+      el.style.setProperty('--ang', ca.toFixed(2) + 'deg');
+      el.style.setProperty('--lit', cp.toFixed(2) + '%');
+    }
+    function step() {
+      ca += (ta - ca) * EASE; cp += (tp - cp) * EASE;
+      var settled = Math.abs(ta - ca) < 0.25 && Math.abs(tp - cp) < 0.35;
+      if (settled) { ca = ta; cp = tp; }
+      if (inside || !settled) paint();
+      if (settled) {
+        frame = 0;
+        if (!inside) { el.style.removeProperty('--ang'); el.style.removeProperty('--lit'); }
+        return;
+      }
+      frame = window.requestAnimationFrame(step);
+    }
+    function go() { if (!frame) frame = window.requestAnimationFrame(step); }
+    function aim(e) {
+      var box = el.getBoundingClientRect();
+      var t = box.width ? (e.clientX - box.left) / box.width : 0.5;
+      t = t < 0 ? 0 : (t > 1 ? 1 : t);
+      tp = 100 - 83 * t;   /* 指针靠左，光带挪到左边；靠右挪到右边 */
+      ta = 150 - 50 * t;   /* 指针靠左，光带更斜；靠右更直 */
+    }
+    el.addEventListener('pointerenter', function (e) {
+      inside = true; aim(e);
+      el.classList.remove('is-swept');
+      el.classList.add('is-lit');
+      el.classList.add('is-swept');
+      go();
+    });
+    el.addEventListener('pointermove', function (e) { if (inside) { aim(e); go(); } });
+    el.addEventListener('pointerleave', function () {
+      inside = false; el.classList.remove('is-lit');
+      ta = A0; tp = P0; go();
+    });
+  }
+  for (var i = 0; i < items.length; i++) wire(items[i]);
+})();
+</script>
+</body>
+</html>

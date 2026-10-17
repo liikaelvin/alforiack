@@ -1,0 +1,74 @@
+{
+  "recordVersion": 1,
+  "structureNote": "**接通(可先做部分)**;数值合成规则＝`Q-004` 待批 ⇒ 本留档**不含任何合成数值**;各段读数带**真 sha256**(R-015)",
+  "stages": [
+    {
+      "id": "stage-1-archive-to-production",
+      "from": "档案(只读)",
+      "to": "编译产出(29 项数值 ＋ 文本产出)",
+      "reading": "产出项 3 条;数值项 3 条**留空待 Q-004**",
+      "sha256": "ac529f9a4d3e28b6a175bc41ed6aec8a65768a147f6aa1340ebe50c25fa5336a"
+    },
+    {
+      "id": "stage-2-production-to-state",
+      "from": "编译产出",
+      "to": "状态(初始值)",
+      "reading": "落位 3 条;全部 value=null(合成规则待批)",
+      "sha256": "f0d772516bb927566098daab42a32524b0ba53d9d7b3415bd6018267c3c6a73b"
+    },
+    {
+      "id": "stage-3-state-to-injection",
+      "from": "状态",
+      "to": "注入断面(表达六维)",
+      "reading": "断面行数=7",
+      "sha256": "167176431d6bf60941a200d554827bb91d35ebf050c918dfd2f8bf67c3e886d6"
+    }
+  ],
+  "produceToState": [
+    {
+      "parameterId": "aff_intimacy",
+      "value": null,
+      "reason": "数值层未落地(合成规则待 Q-004)"
+    },
+    {
+      "parameterId": "emo_joy",
+      "value": null,
+      "reason": "数值层未落地(合成规则待 Q-004)"
+    },
+    {
+      "parameterId": "exp_initiative",
+      "value": null,
+      "reason": "数值层未落地(合成规则待 Q-004)"
+    }
+  ],
+  "sectionContinuity": {
+    "section": "表达六维",
+    "initial": "表达六维:\n1 句长=[0.2, 0.4]\n2 动作密度=0.4\n3 比喻温度=0.6\n4 自我暴露=0.3\n5 主动=0.5\n6 称呼=默认",
+    "updated": "表达六维:\n1 句长=[0.2, 0.4]\n2 动作密度=0.4\n3 比喻温度=0.6\n4 自我暴露=0.3\n5 主动=0.9\n6 称呼=默认",
+    "changed": true,
+    "initialFnv1a64": "fnv1a64:a6f9ca72162aae1d",
+    "updatedFnv1a64": "fnv1a64:277664c8f998b271"
+  },
+  "stateDiff": [
+    {
+      "field": "initiative",
+      "before": "0.5",
+      "after": "0.9",
+      "changed": true
+    }
+  ],
+  "injectionDiff": [
+    {
+      "field": "line6",
+      "before": "5 主动=0.5",
+      "after": "5 主动=0.9",
+      "changed": true
+    }
+  ],
+  "pending": [
+    {
+      "id": "数值合成规则",
+      "reason": "**待前置**:`Q-004` 未批(合成式的具体式与常数文档未载)⇒ 本接通**不填任何数值**,产出项一律 `value: null`"
+    }
+  ]
+}

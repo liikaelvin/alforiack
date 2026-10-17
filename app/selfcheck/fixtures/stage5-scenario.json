@@ -1,0 +1,41 @@
+{
+  "_note": "**测试输入 · 非产品数值** —— 检索阈值／统一初始激活值／激活值衰减参数 d／使用增益／日历／时区偏移。文档只载**机制与形状**(激活值超过阈值才被检索、频率与近期性、幂律 B_i=ln(Σ t_j^-d)、遗忘度走艾宾浩斯曲线、三态与作者),**数值未载(待回查确认)** ⇒ 一律走夹具,产品代码内无默认值。",
+  "provenance": {
+    "kind": "测试输入 · 非产品数值",
+    "thresholdKind": "检索阈值 τ 数值文档未载(待回查确认)⇒ 夹具指定并在产出中声明",
+    "initialActivationKind": "统一初始激活值:形状已定(所有初始条目同一个值),数值待标定 ⇒ 夹具值",
+    "decayExponentKind": "激活值的衰减参数 d:只有符号、没有数值(`记忆系统` L256 原样句只给「衰减参数」)⇒ 夹具值",
+    "thresholdRecalibration": "**本轮夹具层重标定**:激活值改成幂律后是**相对量**,单条记忆的 B 恒为负(t>1h ⇒ ln<0)⇒ 原来的 0.3 在幂律标度上不再可用;本值＝B(t=48h)−0.5(留一条 `B > τ` 的余量)。**待所有者裁定**(spec-fix-mememo §1「查找阈值语义……阈值夹具须重标定」)。",
+    "notProductData": true
+  },
+  "timezone": {
+    "offsetHours": 8,
+    "note": "日记按日切分的时区口径文档未载(待回查确认)⇒ 由夹具声明(桩 · 时区口径未载)"
+  },
+  "memory": {
+    "retrievalThreshold": -2.4356005054539454,
+    "highThresholdNegativeControl": 0.99,
+    "initialActivation": 0.8,
+    "activationDecayExponent": 0.5,
+    "usageBoost": 0.1,
+    "deltaHours": 48
+  },
+  "startDate": "2026-10-01",
+  "undueSegment": {
+    "_note": "**推进时长 < 24h 的直接观测段**(测试输入 · 非产品数值):从 `startDate` 的本地零点起只推进 `advanceHours`,**未越过任何 24h 边界** ⇒ 本段**触发计数必须 = 0**、且**不产生任何日记条目**;随后继续推进 `continueToFirstBoundaryHours`,**恰好越过第 1 个 24h 边界** ⇒ 该次触发计数 = 1。本段是独立观测,不进入 `days` 的边界序列。",
+    "declaredDurationHours": 6,
+    "advanceHours": 6,
+    "expectedTriggerCount": 0,
+    "expectedDiaryEntries": 0,
+    "continueToFirstBoundaryHours": 18,
+    "expectedTriggerCountAfterContinue": 1,
+    "boundarySeconds": 86400
+  },
+  "days": [
+    { "offsetDays": 0, "sheCame": true, "text": "今天她来了,写了几句。" },
+    { "offsetDays": 1, "sheCame": false },
+    { "offsetDays": 2, "sheCame": true, "text": "" },
+    { "offsetDays": 3, "sheCame": false }
+  ],
+  "backfill": { "offsetDays": 1, "text": "补写:那天其实来过。" }
+}

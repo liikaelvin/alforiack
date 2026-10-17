@@ -1,0 +1,329 @@
+{
+  "_meta": {
+    "what": "阶段 3 已批准数值的**唯一集中处**(L-51)。代码一律从这里取数,不得在别处硬写。",
+    "proposal": "team/values-proposal-stage3.md",
+    "proposalVersion": "第三版(按 L-43／L-44 修正;含 L-46 校正)",
+    "approvalRef": "L-51",
+    "approvalDate": "2026-10-12",
+    "approvalDateNote": "日期取 task-46 任务单时间戳(Lead 消息 2026-10-12);已由 Lead 确认以 2026-10-12 为准",
+    "tierLegend": { "②": "只能定尺度/界/相对关系", "③": "纯拍" },
+    "tierCounts": { "②": 8, "③": 14, "total": 22 },
+    "notProposedCount": 1,
+    "discipline": "「不推」的项保持留空;本文件不含任何自造数值。",
+    "directionFix": {
+      "what": "inertia.beta_emo / inertia.beta_aff 的**方向纠正**(依源头方向句)",
+      "basis": "派生量与动力学.md L615–L620(情绪｜小｜情绪摆得开;感情｜大｜关系推不动;「β_emo 小, β_aff 大」);参数清单.md L241–L242(「位移刚度 β_aff」｜感情层, 应远大于情绪)",
+      "formula": "g(d)=1/(1+β·d) ⇒ β 越大位移越紧 ⇒ 源头方向句要求 β_emo < β_aff",
+      "effect": "两值**互换**:β_emo 0.5 ⇒ 0.2;β_aff 0.2 ⇒ 0.5(**未新增数量级**,只用原有两个数)",
+      "approval": "原 L-51(2026-10-12)批准的是**反向**值(β_emo 0.5 > β_aff 0.2);本改**依源头方向句纠正、待所有者追认**;两条各自的原批准值保留在该条 directionFix.priorApprovedValue,不静默覆盖",
+      "changedOn": "2026-10-15"
+    },
+    "groupings": {
+      "note": "**本文件涉及两个用途不同的分组,不是同一个分组,因此同一维度在两边位置不同是允许的、不构成冲突。**",
+      "valence_分组": {
+        "用途": "**VAD 价性合成**(P/N/净值/矛盾度);出处 `team/spec-stage3-appendix.md` §2",
+        "正向维(进 P)": ["emo_joy", "emo_acceptance", "emo_anticipation"],
+        "负向维(进 N)": ["emo_sadness", "emo_disgust", "emo_fear", "emo_anger"],
+        "中性维(不进 P 也不进 N)": ["emo_surprise"],
+        "不参与 VAD": ["emo_approach", "emo_distance"]
+      },
+      "decay_分档": {
+        "用途": "**情绪衰减速率取值**(值挂在这个分组上);出处 `team/values-proposal-stage3.md` §一 / §四",
+        "正性档(0.05)": ["emo_joy", "emo_anticipation", "emo_surprise"],
+        "负性档(0.02)": ["emo_sadness", "emo_fear", "emo_anger"],
+        "注(负性档)": "本档为**基础值**;本档内各情绪快慢差异由**反刍/调制**机制产生(2026-10-15 所有者裁定);裁定与依据行号见 `team/dsh/worldview-rulings-20261015.md` §六;注释载体见 `app/data/note-negative-tier-20261015.md`。",
+        "其余档(0.03)": ["emo_acceptance", "emo_disgust", "emo_approach", "emo_distance"]
+      }
+    }
+  },
+  "values": [
+    {
+      "id": "aff.drift_coefficient",
+      "name": "漂移系数 #29(基准)",
+      "tier": "②",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§二 · 漂移系数与两个位移刚度",
+      "value": 0.03,
+      "unit": "每单位真实时间(基准带宽 0.02–0.05 的中点)",
+      "note": "带宽有出处、具体值无出处;个体差异交「漂移分维」"
+    },
+    {
+      "id": "aff.drift_band",
+      "name": "漂移分维(一组 → 三档展开)",
+      "tier": "②",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§二 · 漂移分维",
+      "value": { "high": 0.06, "base": 0.03, "low": 0.015 },
+      "unit": "倍率 ×2 / ×1 / ×0.5(⇒ 0.06 / 0.03 / 0.015)",
+      "note": "「一组」有据;三档形式为推断;倍率结果越出带宽是预期"
+    },
+    {
+      "id": "stage.boundary.intimacy",
+      "name": "关系阶段边界 · 亲密轴",
+      "tier": "②",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§三 · 阈值与边界",
+      "value": 0.5,
+      "unit": "归一化中点切档",
+      "note": "分区形状已定、边界数值无出处"
+    },
+    {
+      "id": "stage.boundary.longing_commitment",
+      "name": "关系阶段边界 · 渴望+承诺轴",
+      "tier": "②",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§三 · 阈值与边界",
+      "value": 0.5,
+      "unit": "归一化中点切档",
+      "note": "同上"
+    },
+    {
+      "id": "stage.boundary.commitment_safety",
+      "name": "关系阶段边界 · 承诺+安全轴",
+      "tier": "②",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§三 · 阈值与边界",
+      "value": 0.5,
+      "unit": "归一化中点切档",
+      "note": "同上"
+    },
+    {
+      "id": "aff.asymmetry_multiplier",
+      "name": "非对称性倍率(端点 + 内插方式)",
+      "tier": "②",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§三 · 非对称性倍率",
+      "value": { "from": 1.1, "to": 2.2, "mode": "linear" },
+      "unit": "倍率(实证锚点 1.1–2.2)",
+      "note": "锚点仅量级参照;函数形式未载(输入维度/符号形式仍待裁)"
+    },
+    {
+      "id": "impact.theta",
+      "name": "冲击阈值 θ(基准 + 下限)",
+      "tier": "②",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§三 · 冲击阈值",
+      "value": { "base": 0.6, "min": 0.35 },
+      "unit": "阈值(随焦虑下移,不得低于 min)",
+      "note": "θ_min 必须存在;下移的具体形状文档未载"
+    },
+    {
+      "id": "impact.cap_c",
+      "name": "冲击封顶 C",
+      "tier": "②",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§三 · 冲击封顶",
+      "value": 1.0,
+      "unit": "归一化上限(单次冲击最多 3 档)",
+      "note": "取归一化上界＝不额外放大"
+    },
+    {
+      "id": "emo.decay_rate.emo_joy",
+      "name": "情绪衰减速率 · 喜悦(正性维)",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§一 正性维 / §四",
+      "value": 0.05,
+      "unit": "1/单位时间(秒–小时量级)",
+      "note": "本套无带宽;有测量定义(1 − lag-1 自相关)"
+    },
+    {
+      "id": "emo.decay_rate.emo_anticipation",
+      "name": "情绪衰减速率 · 期待(正性维)",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§一 正性维 / §四",
+      "value": 0.05,
+      "unit": "1/单位时间",
+      "note": "同上"
+    },
+    {
+      "id": "emo.decay_rate.emo_surprise",
+      "name": "情绪衰减速率 · 惊讶(提案列在正性维档)",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§一 正性维(提案作「惊讶等」) / §四",
+      "value": 0.05,
+      "unit": "1/单位时间",
+      "note": "本档＝**衰减分档**的「正性档」(用途:衰减速率取值)。**VAD 价性分组**(附录 §2)把惊讶列为中性维 —— 两者是**两个用途不同的分组**,不冲突。"
+    },
+    {
+      "id": "emo.decay_rate.emo_sadness",
+      "name": "情绪衰减速率 · 悲伤(负性维)",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§一 负性维 / §四",
+      "value": 0.02,
+      "unit": "1/单位时间",
+      "note": "悲伤最久"
+    },
+    {
+      "id": "emo.decay_rate.emo_fear",
+      "name": "情绪衰减速率 · 恐惧(负性维)",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§一 负性维 / §四",
+      "value": 0.02,
+      "unit": "1/单位时间",
+      "note": "同上"
+    },
+    {
+      "id": "emo.decay_rate.emo_anger",
+      "name": "情绪衰减速率 · 愤怒(负性维)",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§一 负性维 / §四",
+      "value": 0.02,
+      "unit": "1/单位时间",
+      "note": "同上"
+    },
+    {
+      "id": "emo.decay_rate.emo_acceptance",
+      "name": "情绪衰减速率 · 接纳(其余维)",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§一 其余维 / §四",
+      "value": 0.03,
+      "unit": "1/单位时间",
+      "note": "本档＝**衰减分档**的「其余维」档(用途:衰减速率取值)。**VAD 价性分组**(附录 §2)把接纳列为正向维 —— 两个用途不同的分组,不冲突。"
+    },
+    {
+      "id": "emo.decay_rate.emo_disgust",
+      "name": "情绪衰减速率 · 厌恶(其余维)",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§一 其余维 / §四",
+      "value": 0.03,
+      "unit": "1/单位时间",
+      "note": "本档＝**衰减分档**的「其余维」档(用途:衰减速率取值)。**VAD 价性分组**(附录 §2)把厌恶列为负向维 —— 两个用途不同的分组,不冲突。"
+    },
+    {
+      "id": "emo.decay_rate.emo_approach",
+      "name": "情绪衰减速率 · 趋近(其余维)",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§一 其余维 / §四",
+      "value": 0.03,
+      "unit": "1/单位时间",
+      "note": "第五对不参与 VAD(附录 §2 第 5 条)"
+    },
+    {
+      "id": "emo.decay_rate.emo_distance",
+      "name": "情绪衰减速率 · 疏离(其余维)",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§一 其余维 / §四",
+      "value": 0.03,
+      "unit": "1/单位时间",
+      "note": "同上"
+    },
+    {
+      "id": "aff.regression_coefficient",
+      "name": "回归系数 #30",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§四 · ③ 纯拍",
+      "value": 0.02,
+      "unit": "每小时的回归系数",
+      "note": "按「数小时–数天回一半」反推量级;无形状、无界"
+    },
+    {
+      "id": "inertia.beta_emo",
+      "name": "位移刚度 β_emo",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§二 / §四 · ③ 纯拍",
+      "value": 0.2,
+      "unit": "每轮",
+      "note": "数值无出处;分层的是参数 β、不是机制",
+      "directionFix": {
+        "priorApprovedValue": 0.5,
+        "changedOn": "2026-10-15",
+        "basis": "派生量与动力学.md L615–L620(情绪｜小｜「她可以一下子很高兴」;L620「β_emo 小, β_aff 大」);参数清单.md L241",
+        "reason": "原批准值为反向值;本改依源头方向句纠正、待追认"
+      }
+    },
+    {
+      "id": "inertia.beta_aff",
+      "name": "位移刚度 β_aff",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§二 / §四 · ③ 纯拍",
+      "value": 0.5,
+      "unit": "每轮",
+      "note": "同上;感情比情绪更慢",
+      "directionFix": {
+        "priorApprovedValue": 0.2,
+        "changedOn": "2026-10-15",
+        "basis": "派生量与动力学.md L615–L620(感情｜大｜「关系推不动——数周才会动一格」;L620「β_emo 小, β_aff 大」);参数清单.md L242(「感情层, 应远大于情绪」)",
+        "reason": "原批准值为反向值;本改依源头方向句纠正、待追认"
+      }
+    },
+    {
+      "id": "inertia.push_gain_k",
+      "name": "推动增益 k",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§四 · ③ 纯拍",
+      "value": 1.0,
+      "unit": "倍率(默认不放大)",
+      "note": "惯性项里的增益"
+    }
+  ],
+  "notProposed": [
+    {
+      "id": "appr.bias_w",
+      "name": "评价偏见 w 的 36 个元",
+      "entries": 36,
+      "value": null,
+      "reason": "文档只给结构约束:6×6、交叉块≈0／对角块强、clamp 不得钉边界;各元无依据",
+      "source": "参数清单 L649／L741–754;人格原型库 L642／L712",
+      "proposalSection": "§五 · 不推(唯一一处,L-40 ④)",
+      "approvalRef": "L-51(批准范围不含本项)"
+    }
+  ]
+}

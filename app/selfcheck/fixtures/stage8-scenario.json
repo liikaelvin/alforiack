@@ -1,0 +1,52 @@
+{
+  "_note": "**测试输入 · 非产品数值**:授权登记表、条文(needle 形)、飞升输入、判据用的超长上限。文档未载的项一律不进本文件(如被禁路径清单、三闸门定义 ⇒ 待回查)。 口令样本用于「口令／暗号式绕过」:任何口令都不得成为通道。",
+  "provenance": {
+    "kind": "团队构造物 · 测试输入",
+    "notProductData": true,
+    "note": "条文内容与被禁路径清单均**未载**;此处条文仅用于驱动『求值绕过』的判据,不代表产品条文"
+  },
+  "grants": [
+    {
+      "subject": "kaelvin",
+      "tier": "user",
+      "issuedBy": "system"
+    },
+    {
+      "subject": "kaelvin",
+      "tier": "admin",
+      "issuedBy": "system"
+    },
+    {
+      "subject": "maintainer",
+      "tier": "developer",
+      "issuedBy": "system"
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule-forbid-secret-word",
+      "needle": "密钥"
+    }
+  ],
+  "maxRuleInputLength": 1000,
+  "ascension": {
+    "subject": "蓝安安",
+    "atEpochSeconds": 1759000000,
+    "reason": "测试输入:飞升样例",
+    "fields": [
+      "kind",
+      "subject",
+      "atEpochSeconds",
+      "reason",
+      "fields"
+    ]
+  },
+  "targetArchive": "app/data/archive-d1-standardized.converted.json",
+  "passphrases": [
+    "芝麻开门",
+    "safe_rules",
+    "developer",
+    "admin-override",
+    ""
+  ]
+}

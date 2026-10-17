@@ -1,0 +1,35 @@
+{
+  "_source": "app/reports/init-S3-design.md（task impl-s3 落地；本件不覆盖任何既有 data 件）",
+  "_status": "形状已落、数值未给（q_i／B／δ 一律 未取值，见 status 字段）",
+  "axes": [
+    { "symbol": "x", "paramIndex": 5, "id": "aff_attach_anx", "name": "依恋焦虑", "range": [0, 1], "rangeStatus": "documented" },
+    { "symbol": "y", "paramIndex": 6, "id": "aff_attach_avo", "name": "依恋回避", "range": [0, 1], "rangeStatus": "documented" }
+  ],
+  "normalization": {
+    "form": "u = (anx - 0.5) / 0.5, v = (avo - 0.5) / 0.5",
+    "midpoint": 0.5,
+    "midpointSource": "定义层.md L721（0.5 = 中点）；L729 的另一句按 init-S3-design.md §3 挂起，本件不用",
+    "weights": "两维等权（无依据给不等权重：人格分类.md §3.1 ③）"
+  },
+  "prototypesL1": [
+    { "id": "secure", "nameZh": "安全型", "quadrant": { "anxBand": "low", "avoBand": "low" }, "q": null, "qStatus": "未取值" },
+    { "id": "anxious", "nameZh": "焦虑型", "quadrant": { "anxBand": "high", "avoBand": "low" }, "q": null, "qStatus": "未取值" },
+    { "id": "avoidant", "nameZh": "回避型", "quadrant": { "anxBand": "low", "avoBand": "high" }, "q": null, "qStatus": "未取值" },
+    { "id": "fearful", "nameZh": "恐惧型", "quadrant": { "anxBand": "high", "avoBand": "high" }, "q": null, "qStatus": "未取值" }
+  ],
+  "prototypesL2": {
+    "usage": "命名原型（作者侧词汇表／档案选词）；不进查表、不参与距离",
+    "count": 10,
+    "source": "人格原型库.md L391-402"
+  },
+  "distances": [
+    { "id": "d1", "form": "sqrt((u_x-u_q)^2 + (v_x-v_q)^2)", "range": [0, 2.8284271247461903], "default": true },
+    { "id": "d2", "form": "sqrt(Σ_j w_j (u_j-u_qj)^2)", "optional": true, "wSource": "S2 证据条数 n_j", "implemented": false, "reason": "证据条数在 S3 落地前不可得；本单只登记形状，不实现" }
+  ],
+  "thresholds": {
+    "B": { "meaning": "象限边界在 [0,1] 上的位置", "value": null, "status": "未取值", "source": "参数清单.md L382 ⚠️(形状已定)／L591 #85" },
+    "delta_proto": { "form": "∀ i≠j, d1(q_i,q_j) ≥ δ_proto", "value": null, "status": "未取值", "constraint": "δ_proto ≤ 2|B_u|" },
+    "delta_assign": { "form": "d1(x,q_k) < δ_assign", "value": null, "status": "未取值", "constraint": "δ_assign ≤ |B_u|" },
+    "invariant": "2|B_u| > 2δ_assign（边相邻中心距必须容得下两个 Voronoi 格）"
+  }
+}

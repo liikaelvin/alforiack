@@ -1,0 +1,11 @@
+{
+  "_note": "**角色侧状态快照 —— 测试输入(非产品数据)**:阶段 3 的数值层尚未落盘,故此处用一份显式标注的**替身**充当「角色侧状态」,供 spec §4「出」方向的**前后哈希**比对;世界运行前后它必须逐字节不变。",
+  "kind": "测试输入 · 角色侧状态替身",
+  "notProductData": true,
+  "trigger": "阶段 3 真实状态落盘后,须用真实状态重做该项验证(Lead 裁定 4)",
+  "state": {
+    "expression": { "sentenceLength": [0.2, 0.4], "actionDensity": 0.4, "metaphorTemperature": 0.6, "selfDisclosure": 0.3, "initiative": 0.5, "addressForm": 1 },
+    "emotion": { "placeholder": 0.0 },
+    "affect": { "placeholder": 0.0 }
+  }
+}

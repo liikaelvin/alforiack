@@ -1,0 +1,1109 @@
+{
+  "structureNote": "**task-112／task-114／task-122／task-164 PC 端本地窗口壳**：走本机服务（127.0.0.1＋token）；路径＝**四步（照 C7：写档案（角色＋世界）→ 编译 → 看雷达图 → 同意／重来）**；**并接上对话一轮／呈现她／装了什么看得见／她自己的东西（日记·记忆·关系阶段）**。**不做美化**。",
+  "smoke": {
+    "steps": [
+      {
+        "step": "handshake",
+        "status": 200
+      },
+      {
+        "step": "archive",
+        "status": 200
+      },
+      {
+        "step": "compile",
+        "status": 200
+      },
+      {
+        "step": "radar",
+        "status": 200
+      },
+      {
+        "step": "confirm",
+        "status": 200
+      }
+    ],
+    "allOk": true
+  },
+  "smoke2": {
+    "steps": [
+      {
+        "step": "handshake",
+        "status": 200
+      },
+      {
+        "step": "turn",
+        "status": 200
+      },
+      {
+        "step": "present",
+        "status": 200
+      },
+      {
+        "step": "plugins",
+        "status": 200
+      }
+    ],
+    "allOk": true
+  },
+  "smoke3": {
+    "steps": [
+      {
+        "step": "diary",
+        "status": 200
+      },
+      {
+        "step": "memory",
+        "status": 200
+      },
+      {
+        "step": "relation",
+        "status": 200
+      }
+    ],
+    "allOk": true
+  },
+  "world": {
+    "note": "S1b 世界·场景：**两维各 4 类、强制必选、无默认值**（无兜底、不随机、不填空）；类型名逐字照抄（`team/spec-world-params.md` §1）",
+    "requiredByOwner": "这是强制。用户必须挑",
+    "natureTypes": [
+      "海洋性",
+      "内陆平原",
+      "高纬",
+      "山地"
+    ],
+    "civTypes": [
+      "城市",
+      "乡镇",
+      "孤居",
+      "府邸"
+    ],
+    "combos": 16,
+    "descriptionOptional": true,
+    "required": true,
+    "sectionMarker": "data-dsh-world-section=\"1\"",
+    "sectionBytes": 1012,
+    "refusalWhenMissing": [
+      {
+        "case": "两维都没挑",
+        "code": "world-required-both",
+        "missing": [
+          "nature",
+          "civ"
+        ],
+        "ok": false,
+        "message": "**世界两维是强制必选、无默认值**（所有者裁：「这是强制。用户必须挑」）——缺：自然环境、人文环境。请各挑一类：自然环境：海洋性／内陆平原／高纬／山地；人文环境：城市／乡镇／孤居／府邸"
+      },
+      {
+        "case": "只缺自然环境",
+        "code": "world-required-nature",
+        "missing": [
+          "nature"
+        ],
+        "ok": false,
+        "message": "**世界两维是强制必选、无默认值**（所有者裁：「这是强制。用户必须挑」）——缺：自然环境。请各挑一类：自然环境：海洋性／内陆平原／高纬／山地"
+      },
+      {
+        "case": "只缺人文环境",
+        "code": "world-required-civ",
+        "missing": [
+          "civ"
+        ],
+        "ok": false,
+        "message": "**世界两维是强制必选、无默认值**（所有者裁：「这是强制。用户必须挑」）——缺：人文环境。请各挑一类：人文环境：城市／乡镇／孤居／府邸"
+      }
+    ],
+    "acceptedWhenComplete": {
+      "ok": true,
+      "code": null
+    },
+    "wiredIntoSession": true,
+    "wiredHow": "并入既有写档案输入（`POST /init/archive` 的**可选** `world`）⇒ 落 `InitSession.world`；**只加承载**（不加写入口、不新建状态文件、不改既有接口语义）",
+    "selected": {
+      "nature": "山地",
+      "civ": "孤居",
+      "description": "（PC 壳示例描述）"
+    },
+    "carry": {
+      "writeStatus": 200,
+      "writeCode": null,
+      "missingNature": {
+        "status": 500,
+        "reason": "世界两维必选（S1b）：**世界两维是强制必选、无默认值**（所有者裁：「这是强制。用户必须挑」）——缺：自然环境。请各挑一类：自然环境：海洋性／内陆平原／高纬／山地"
+      },
+      "missingCiv": {
+        "status": 500,
+        "reason": "世界两维必选（S1b）：**世界两维是强制必选、无默认值**（所有者裁：「这是强制。用户必须挑」）——缺：人文环境。请各挑一类：人文环境：城市／乡镇／孤居／府邸"
+      }
+    },
+    "readBack": {
+      "status": 200,
+      "stored": true,
+      "nature": "山地",
+      "civ": "孤居",
+      "description": "（PC 壳示例描述）"
+    },
+    "persisted": {
+      "atConfirm": {
+        "path": "app/selfcheck/fixtures/state-a.json",
+        "key": "world",
+        "world": {
+          "nature": "山地",
+          "civ": "孤居",
+          "description": "（PC 壳示例描述）"
+        },
+        "readBackVerifies": true,
+        "spliceKind": "replaced"
+      },
+      "reReadAfterConfirm": {
+        "status": 200,
+        "stored": true,
+        "source": "session",
+        "nature": "山地",
+        "civ": "孤居"
+      },
+      "note": "⚠️ 本壳**同进程**再读⇒仍可能是内存会话（`source=session`）：**\"重启后仍读得回\"的证据不在这里**（见 `app/selfcheck/check-init-world.mjs` 判据 (h)）。"
+    },
+    "echoAtConfirm": {
+      "nature": "山地",
+      "civ": "孤居",
+      "description": "（PC 壳示例描述）"
+    },
+    "fingerprintUnaffected": true,
+    "wiringGap": "世界两维**已落进既有承载**（会话 `InitSession.world` ＋ **既有 `statePath` 文件**：`POST /init/confirm` 落盘、重启后 `GET /init/world` 仍读得回）；**仍明确不参与任何计算**（不进 `compileChain` 的输入、不改产物指纹、不进任何公式）——依据 `team/spec-world-params.md` §1 注：世界与那 29 项**只就\"不共用字段\"并列**；**若将来要让世界参与计算，须另裁**（本单不得擅自）。"
+  },
+  "initSteps": {
+    "note": "四步顺序＝照 `team/spec-ui.md` §3 C7（**冻结件 `T-236`**，本单不碰该文件）",
+    "labels": [
+      "写档案",
+      "编译",
+      "看雷达图",
+      "同意／重来"
+    ],
+    "markers": [
+      "data-dsh-step=\"1\"",
+      "data-dsh-step=\"2\"",
+      "data-dsh-step=\"3\"",
+      "data-dsh-step=\"4\""
+    ],
+    "viewHtmlBytes": 5985,
+    "readOnlySectionSeparate": true,
+    "restart": {
+      "entry": "POST /init/restart",
+      "inPage": true,
+      "beforeConfirm": "allowed",
+      "afterConfirmCode": "frozen-cannot-restart",
+      "afterConfirmVisible": true
+    }
+  },
+  "selfViews": {
+    "diary": {
+      "note": "日记（可读）：最近若干条＋时间",
+      "status": 200,
+      "view": {
+        "note": "C3 第三类：**她自己的东西 → 日记（可读）**；只呈现（**视图内无任何写动作**）",
+        "kind": "diary",
+        "readable": true,
+        "editable": false,
+        "total": 4,
+        "recentLimit": 5,
+        "recent": [
+          {
+            "date": "58718-08-09",
+            "state": "有内容",
+            "author": "她",
+            "inferred": false,
+            "backfilled": false,
+            "trace": ""
+          },
+          {
+            "date": "58718-08-10",
+            "state": "断档",
+            "author": "系统",
+            "inferred": true,
+            "backfilled": false,
+            "trace": "断档痕迹:该日她没来,由系统**事后推断**补出(非实时记录)"
+          },
+          {
+            "date": "58718-08-11",
+            "state": "空白日",
+            "author": "她",
+            "inferred": false,
+            "backfilled": false,
+            "trace": ""
+          },
+          {
+            "date": "58718-08-12",
+            "state": "断档",
+            "author": "系统",
+            "inferred": true,
+            "backfilled": false,
+            "trace": "断档痕迹:该日她没来,由系统**事后推断**补出(非实时记录)"
+          }
+        ],
+        "landsOn": "core/diary/library.ts diarySummary(L120)",
+        "writes": []
+      },
+      "writes": []
+    },
+    "memory": {
+      "note": "长期记忆（可读、不可改）：条目与既有字段（强度/激活）",
+      "status": 200,
+      "view": {
+        "note": "C3 第三类：**她自己的东西 → 长期记忆（可读、不可改）**；只呈现（**无编辑/删除入口**）",
+        "kind": "memory",
+        "readable": true,
+        "editable": false,
+        "count": 0,
+        "entries": [],
+        "sourceNote": "本机**无记忆库留档**（`app/data/**` 里没有记忆库文件；`stage5-run-a.json` 只有计数/激活读数，不是库）⇒ 条目为空、**不自拟**",
+        "thresholdKind": "测试输入 · 非产品数值(文档只载「激活值超过阈值才被检索」的机制,未载阈值数值 τ)",
+        "landsOn": "core/memory/library.ts memoryCount(L33) / activationOf(L79)",
+        "writes": []
+      },
+      "writes": []
+    },
+    "relation": {
+      "note": "关系阶段：**数值未定 ⇒ 如实\"判不了\"**（Q-011／G-012）",
+      "status": 200,
+      "view": {
+        "note": "C3 第三类：**她自己的东西 → 关系阶段**；只呈现（**无改档入口**）",
+        "kind": "relation",
+        "readable": true,
+        "editable": false,
+        "status": "undetermined",
+        "currentStage": null,
+        "reason": "关系阶段＝「当前分区」需要 stageAxes（轴取值）与 stageBoundaries（三轴边界）⇒ 前者属 **Q-011 未定**、后者属 **G-012 未载** ⇒ **判不了**",
+        "gap": "Q-011 / G-012",
+        "landsOn": "core/numeric/eight-steps.ts ratchetStage(L167)",
+        "writes": []
+      },
+      "writes": []
+    }
+  },
+  "conversation": {
+    "note": "对话一轮（**只呈现回答**；界面无\"操作她\"的入口）",
+    "sentence": "今天过得怎么样？",
+    "status": 200,
+    "response": "[STUB·非模型回答] 消息 1 条;注入 92 字符;deadline 1759005060",
+    "injectionKeys": [
+      "sections",
+      "excluded",
+      "text"
+    ]
+  },
+  "presentSurface": {
+    "note": "C1「她此刻的样子」＝**只读**：表达断面＋痕迹＋当前装着的模块（**不做时间线回看**，OQ-1=A）",
+    "status": 200,
+    "expression": {
+      "kind": "presentation-only",
+      "title": "表达六维(只读呈现)",
+      "items": [
+        {
+          "label": "表达六维:",
+          "value": ""
+        },
+        {
+          "label": "1 句长",
+          "value": "[0.2, 0.4]"
+        },
+        {
+          "label": "2 动作密度",
+          "value": "0.4"
+        },
+        {
+          "label": "3 比喻温度",
+          "value": "0.6"
+        },
+        {
+          "label": "4 自我暴露",
+          "value": "0.3"
+        },
+        {
+          "label": "5 主动",
+          "value": "0.5"
+        },
+        {
+          "label": "6 称呼",
+          "value": "默认"
+        }
+      ]
+    },
+    "labels": [
+      "表达六维:",
+      "1 句长",
+      "2 动作密度",
+      "3 比喻温度",
+      "4 自我暴露",
+      "5 主动",
+      "6 称呼"
+    ],
+    "trace": [
+      "demo-ui-plugin: 用过@1759005000;现在还在;她用过;现在还在"
+    ],
+    "installed": [
+      {
+        "id": "demo-ui-plugin",
+        "layer": "记忆层",
+        "enabled": true
+      }
+    ],
+    "writes": []
+  },
+  "pluginsView": {
+    "note": "D2「装了什么看得见」＝逐项**名称＋是否启用**（可含版本号；**不展示插件内部细节**）",
+    "status": 200,
+    "list": [
+      {
+        "id": "demo-ui-plugin",
+        "layer": "记忆层",
+        "enabled": true
+      }
+    ]
+  },
+  "service": {
+    "listen": {
+      "address": "127.0.0.1",
+      "port": 63395
+    },
+    "tokenKind": "Bearer"
+  },
+  "actions": {
+    "reads": [
+      "GET /health",
+      "GET /present/self",
+      "GET /plugins",
+      "GET /state/self",
+      "GET /init/type",
+      "GET /init/conversion",
+      "GET /init/compose",
+      "GET /init/irreversible-notice",
+      "GET /init/radar"
+    ],
+    "writes": [
+      "POST /init/archive",
+      "POST /init/compile",
+      "POST /init/confirm",
+      "POST /init/restart",
+      "POST /turn"
+    ],
+    "established": [
+      "POST /init/archive",
+      "POST /init/confirm",
+      "POST /turn"
+    ],
+    "initInternal": [
+      "POST /init/compile",
+      "POST /init/restart"
+    ],
+    "otherWrites": []
+  },
+  "confirmPage": {
+    "figure": {
+      "kind": "svg",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"520\" height=\"138\"><text x=\"8\" y=\"14\" font-size=\"12\">她此刻的可见量（六组；位置未定）</text><text x=\"8\" y=\"24\" font-size=\"12\">感情基础值</text><line x1=\"120\" y1=\"20\" x2=\"380\" y2=\"20\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"24\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"42\" font-size=\"12\">称呼阈值</text><line x1=\"120\" y1=\"38\" x2=\"380\" y2=\"38\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"42\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"60\" font-size=\"12\">情绪静息值</text><line x1=\"120\" y1=\"56\" x2=\"380\" y2=\"56\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"60\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"78\" font-size=\"12\">依恋机制</text><line x1=\"120\" y1=\"74\" x2=\"380\" y2=\"74\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"78\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"96\" font-size=\"12\">调制</text><line x1=\"120\" y1=\"92\" x2=\"380\" y2=\"92\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"96\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"114\" font-size=\"12\">动力学</text><line x1=\"120\" y1=\"110\" x2=\"380\" y2=\"110\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"114\" font-size=\"12\">位置：未定</text></svg>"
+    },
+    "data": {
+      "groups": [
+        {
+          "group": "感情基础值",
+          "items": [
+            {
+              "index": 1,
+              "id": "aff_intimacy",
+              "position": null,
+              "label": "感情第 1 维",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 2,
+              "id": "aff_commitment",
+              "position": null,
+              "label": "感情第 2 维",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 3,
+              "id": "aff_trust",
+              "position": null,
+              "label": "感情第 3 维",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 4,
+              "id": "aff_longing",
+              "position": null,
+              "label": "感情第 4 维",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 5,
+              "id": "aff_attach_anx",
+              "position": null,
+              "label": "感情第 5 维",
+              "basisKind": "external-norm-band"
+            },
+            {
+              "index": 6,
+              "id": "aff_attach_avo",
+              "position": null,
+              "label": "感情第 6 维",
+              "basisKind": "external-norm-band"
+            }
+          ]
+        },
+        {
+          "group": "称呼阈值",
+          "items": [
+            {
+              "index": 7,
+              "id": "addr_threshold_anx",
+              "position": null,
+              "label": "称呼阈值 1",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 8,
+              "id": "addr_threshold_avo",
+              "position": null,
+              "label": "称呼阈值 2",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 9,
+              "id": "exp_address_thr_emo",
+              "position": null,
+              "label": "称呼阈值 3",
+              "basisKind": "documented-direction"
+            }
+          ]
+        },
+        {
+          "group": "情绪静息值",
+          "items": [
+            {
+              "index": 10,
+              "id": "emo_joy",
+              "position": null,
+              "label": "情绪第 1 维",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 11,
+              "id": "emo_sadness",
+              "position": null,
+              "label": "情绪第 2 维",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 12,
+              "id": "emo_acceptance",
+              "position": null,
+              "label": "情绪第 3 维",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 13,
+              "id": "emo_disgust",
+              "position": null,
+              "label": "情绪第 4 维",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 14,
+              "id": "emo_fear",
+              "position": null,
+              "label": "情绪第 5 维",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 15,
+              "id": "emo_anger",
+              "position": null,
+              "label": "情绪第 6 维",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 16,
+              "id": "emo_surprise",
+              "position": null,
+              "label": "情绪第 7 维",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 17,
+              "id": "emo_anticipation",
+              "position": null,
+              "label": "情绪第 8 维",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 18,
+              "id": "emo_approach",
+              "position": null,
+              "label": "情绪第 9 维",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 19,
+              "id": "emo_distance",
+              "position": null,
+              "label": "情绪第 10 维",
+              "basisKind": "documented-direction"
+            }
+          ]
+        },
+        {
+          "group": "依恋机制",
+          "items": [
+            {
+              "index": 22,
+              "id": "rate_attach_anx",
+              "position": null,
+              "label": "依恋更新速率 1",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 23,
+              "id": "rate_attach_avo_internal",
+              "position": null,
+              "label": "依恋更新速率 2",
+              "basisKind": "documented-direction"
+            },
+            {
+              "index": 24,
+              "id": "rate_attach_avo_expression",
+              "position": null,
+              "label": "依恋更新速率 3",
+              "basisKind": "documented-direction"
+            }
+          ]
+        },
+        {
+          "group": "调制",
+          "items": [
+            {
+              "index": 25,
+              "id": "time_percept_anx",
+              "position": null,
+              "label": "时间感知 1",
+              "basisKind": "team-constructed"
+            },
+            {
+              "index": 26,
+              "id": "time_percept_longing",
+              "position": null,
+              "label": "时间感知 2",
+              "basisKind": "team-constructed"
+            },
+            {
+              "index": 27,
+              "id": "time_percept_commitment",
+              "position": null,
+              "label": "时间感知 3",
+              "basisKind": "team-constructed"
+            },
+            {
+              "index": 28,
+              "id": "time_percept_avoid",
+              "position": null,
+              "label": "时间感知 4",
+              "basisKind": "team-constructed"
+            }
+          ]
+        },
+        {
+          "group": "动力学",
+          "items": []
+        }
+      ],
+      "dimensions": {
+        "types": [
+          "安全",
+          "迷恋",
+          "回避-轻视",
+          "恐惧-回避"
+        ],
+        "coordinates": [
+          "aff_attach_anx",
+          "aff_attach_avo"
+        ]
+      },
+      "valueStatus": "位置全部未定（Q-011 未定：出厂默认值粒度未决 ⇒ position 恒为 null）"
+    },
+    "description": "这是\"她此刻的可见量\"清单：六组、逐项一个位置。位置未定＝出厂数值表尚未落地（Q-011）；**不要把\"未定\"读成 0**。区间数值是内部依据，界面不显示。",
+    "irreversibleNotice": {
+      "note": "A8：不可逆提示（只读常量；引用以冻结件＋哈希为准）",
+      "text": "确认后不可改：界面上不存在「再改一次」；确认后也没有「删掉她重新开始」入口",
+      "frozenFile": "team/spec-ui.md",
+      "frozenSha256": "b7efcab8e411db1f9d6126d150dac95ace5c07ff08a5d39b97c6d469d11db48a",
+      "frozenNote": "所引＝**2026-10-13 重冻版**（`task-105` 解冻→按乙重写 C5→重新冻结；`T-293`）；本机实测与 `T-293` 记的前缀一致"
+    },
+    "confirmedAtEpochSeconds": 1759005000
+  },
+  "requiredItems": [
+    {
+      "id": "V1",
+      "what": "档案区块齐备性结果",
+      "reading": {
+        "title": "档案机械校验(必需区块 / §2.7① 参数取值写法 / 称呼三路)",
+        "status": "pass",
+        "detail": "必需区块齐全,自由文本无参数取值写法,称呼词表三路",
+        "findings": []
+      }
+    },
+    {
+      "id": "V2",
+      "what": "编译成功/失败（可读原因）",
+      "reading": {
+        "status": "ok",
+        "fingerprint": "ac78e704b984d5defb39ca638c76b26d3a785fc13011f03c81b3ebebe013e8fc"
+      }
+    },
+    {
+      "id": "V3",
+      "what": "类型判定 或「判不了＋缺什么」",
+      "reading": {
+        "note": "A3：类型判定**未实现**（规则未载 G-008）⇒ 如实申报\"判不了＋缺什么\"",
+        "status": "undetermined",
+        "gap": {
+          "gap": "G-008",
+          "reason": "缺口 G-008:原型预设值与距离函数文档未载",
+          "implemented": false
+        }
+      }
+    },
+    {
+      "id": "V4",
+      "what": "参数表默认值（31 项；或\"表未落地\"）",
+      "reading": {
+        "groups": [
+          {
+            "group": "感情基础值",
+            "items": [
+              {
+                "index": 1,
+                "id": "aff_intimacy",
+                "position": null,
+                "label": "感情第 1 维",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 2,
+                "id": "aff_commitment",
+                "position": null,
+                "label": "感情第 2 维",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 3,
+                "id": "aff_trust",
+                "position": null,
+                "label": "感情第 3 维",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 4,
+                "id": "aff_longing",
+                "position": null,
+                "label": "感情第 4 维",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 5,
+                "id": "aff_attach_anx",
+                "position": null,
+                "label": "感情第 5 维",
+                "basisKind": "external-norm-band"
+              },
+              {
+                "index": 6,
+                "id": "aff_attach_avo",
+                "position": null,
+                "label": "感情第 6 维",
+                "basisKind": "external-norm-band"
+              }
+            ]
+          },
+          {
+            "group": "称呼阈值",
+            "items": [
+              {
+                "index": 7,
+                "id": "addr_threshold_anx",
+                "position": null,
+                "label": "称呼阈值 1",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 8,
+                "id": "addr_threshold_avo",
+                "position": null,
+                "label": "称呼阈值 2",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 9,
+                "id": "exp_address_thr_emo",
+                "position": null,
+                "label": "称呼阈值 3",
+                "basisKind": "documented-direction"
+              }
+            ]
+          },
+          {
+            "group": "情绪静息值",
+            "items": [
+              {
+                "index": 10,
+                "id": "emo_joy",
+                "position": null,
+                "label": "情绪第 1 维",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 11,
+                "id": "emo_sadness",
+                "position": null,
+                "label": "情绪第 2 维",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 12,
+                "id": "emo_acceptance",
+                "position": null,
+                "label": "情绪第 3 维",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 13,
+                "id": "emo_disgust",
+                "position": null,
+                "label": "情绪第 4 维",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 14,
+                "id": "emo_fear",
+                "position": null,
+                "label": "情绪第 5 维",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 15,
+                "id": "emo_anger",
+                "position": null,
+                "label": "情绪第 6 维",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 16,
+                "id": "emo_surprise",
+                "position": null,
+                "label": "情绪第 7 维",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 17,
+                "id": "emo_anticipation",
+                "position": null,
+                "label": "情绪第 8 维",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 18,
+                "id": "emo_approach",
+                "position": null,
+                "label": "情绪第 9 维",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 19,
+                "id": "emo_distance",
+                "position": null,
+                "label": "情绪第 10 维",
+                "basisKind": "documented-direction"
+              }
+            ]
+          },
+          {
+            "group": "依恋机制",
+            "items": [
+              {
+                "index": 22,
+                "id": "rate_attach_anx",
+                "position": null,
+                "label": "依恋更新速率 1",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 23,
+                "id": "rate_attach_avo_internal",
+                "position": null,
+                "label": "依恋更新速率 2",
+                "basisKind": "documented-direction"
+              },
+              {
+                "index": 24,
+                "id": "rate_attach_avo_expression",
+                "position": null,
+                "label": "依恋更新速率 3",
+                "basisKind": "documented-direction"
+              }
+            ]
+          },
+          {
+            "group": "调制",
+            "items": [
+              {
+                "index": 25,
+                "id": "time_percept_anx",
+                "position": null,
+                "label": "时间感知 1",
+                "basisKind": "team-constructed"
+              },
+              {
+                "index": 26,
+                "id": "time_percept_longing",
+                "position": null,
+                "label": "时间感知 2",
+                "basisKind": "team-constructed"
+              },
+              {
+                "index": 27,
+                "id": "time_percept_commitment",
+                "position": null,
+                "label": "时间感知 3",
+                "basisKind": "team-constructed"
+              },
+              {
+                "index": 28,
+                "id": "time_percept_avoid",
+                "position": null,
+                "label": "时间感知 4",
+                "basisKind": "team-constructed"
+              }
+            ]
+          },
+          {
+            "group": "动力学",
+            "items": []
+          }
+        ],
+        "dimensions": {
+          "types": [
+            "安全",
+            "迷恋",
+            "回避-轻视",
+            "恐惧-回避"
+          ],
+          "coordinates": [
+            "aff_attach_anx",
+            "aff_attach_avo"
+          ]
+        },
+        "valueStatus": "位置全部未定（Q-011 未定：出厂默认值粒度未决 ⇒ position 恒为 null）"
+      }
+    },
+    {
+      "id": "V5",
+      "what": "换算\"做了／未做\"",
+      "reading": {
+        "note": "A5：换算是\"做了/未做\"⇒ 本实现**未做**（G-012 未做，只留接口）",
+        "status": "not-done",
+        "gap": "G-012"
+      }
+    },
+    {
+      "id": "V6",
+      "what": "合成初值＋越界/钳制标识",
+      "reading": {
+        "note": "A6：合成**未做**；钳制界**未载**（G-019）⇒ 只申报状态",
+        "status": "not-done",
+        "clampGap": "G-019"
+      }
+    },
+    {
+      "id": "V7",
+      "what": "项数一致性与产物指纹",
+      "reading": {
+        "compileFingerprint": "ac78e704b984d5defb39ca638c76b26d3a785fc13011f03c81b3ebebe013e8fc",
+        "outputKeys": [
+          "items",
+          "fingerprint",
+          "integerSemantics",
+          "freeze",
+          "parameters",
+          "textBlocks",
+          "checks",
+          "archiveCheck",
+          "degeneration",
+          "undetermined",
+          "counts"
+        ],
+        "outputBytes": 23241
+      }
+    },
+    {
+      "id": "V8",
+      "what": "「确认后不可改」的不可逆提示",
+      "reading": "确认后不可改：界面上不存在「再改一次」；确认后也没有「删掉她重新开始」入口"
+    }
+  ],
+  "requiredPresent": 8,
+  "readings": {
+    "archive": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "result": {
+          "note": "初始化①：写档案（**既定动作**）",
+          "written": true,
+          "archiveCheck": {
+            "title": "档案机械校验(必需区块 / §2.7① 参数取值写法 / 称呼三路)",
+            "status": "pass",
+            "detail": "必需区块齐全,自由文本无参数取值写法,称呼词表三路",
+            "findings": []
+          },
+          "world": {
+            "provided": false,
+            "ok": null,
+            "code": null,
+            "missing": [],
+            "message": null
+          }
+        }
+      }
+    },
+    "compiled": {
+      "status": 200,
+      "fingerprint": "ac78e704b984d5defb39ca638c76b26d3a785fc13011f03c81b3ebebe013e8fc",
+      "outputBytes": 23241
+    },
+    "radar": {
+      "status": 200
+    },
+    "type": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "result": {
+          "note": "A3：类型判定**未实现**（规则未载 G-008）⇒ 如实申报\"判不了＋缺什么\"",
+          "status": "undetermined",
+          "gap": {
+            "gap": "G-008",
+            "reason": "缺口 G-008:原型预设值与距离函数文档未载",
+            "implemented": false
+          }
+        }
+      }
+    },
+    "conversion": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "result": {
+          "note": "A5：换算是\"做了/未做\"⇒ 本实现**未做**（G-012 未做，只留接口）",
+          "status": "not-done",
+          "gap": "G-012"
+        }
+      }
+    },
+    "compose": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "result": {
+          "note": "A6：合成**未做**；钳制界**未载**（G-019）⇒ 只申报状态",
+          "status": "not-done",
+          "clampGap": "G-019"
+        }
+      }
+    },
+    "notice": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "result": {
+          "note": "A8：不可逆提示（只读常量；引用以冻结件＋哈希为准）",
+          "text": "确认后不可改：界面上不存在「再改一次」；确认后也没有「删掉她重新开始」入口",
+          "frozenFile": "team/spec-ui.md",
+          "frozenSha256": "b7efcab8e411db1f9d6126d150dac95ace5c07ff08a5d39b97c6d469d11db48a",
+          "frozenNote": "所引＝**2026-10-13 重冻版**（`task-105` 解冻→按乙重写 C5→重新冻结；`T-293`）；本机实测与 `T-293` 记的前缀一致"
+        }
+      }
+    },
+    "self": {
+      "status": 200
+    },
+    "plugins": {
+      "status": 200,
+      "list": [
+        {
+          "id": "demo-ui-plugin",
+          "layer": "记忆层",
+          "enabled": true
+        }
+      ]
+    },
+    "state": {
+      "status": 500
+    },
+    "confirm": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "result": {
+          "note": "初始化②：确认（**既定动作**；**确认后不可改**）",
+          "confirmedAtEpochSeconds": 1759005000,
+          "compileFingerprint": "ac78e704b984d5defb39ca638c76b26d3a785fc13011f03c81b3ebebe013e8fc",
+          "world": {
+            "nature": "山地",
+            "civ": "孤居",
+            "description": "（PC 壳示例描述）"
+          },
+          "worldPersisted": {
+            "path": "app/selfcheck/fixtures/state-a.json",
+            "key": "world",
+            "world": {
+              "nature": "山地",
+              "civ": "孤居",
+              "description": "（PC 壳示例描述）"
+            },
+            "readBackVerifies": true,
+            "spliceKind": "replaced"
+          },
+          "irreversibleNotice": {
+            "text": "确认后不可改：界面上不存在「再改一次」；确认后也没有「删掉她重新开始」入口",
+            "frozenFile": "team/spec-ui.md",
+            "frozenSha256": "b7efcab8e411db1f9d6126d150dac95ace5c07ff08a5d39b97c6d469d11db48a"
+          }
+        }
+      }
+    },
+    "restartAfterConfirm": {
+      "code": "ok",
+      "result": {
+        "note": "重来＝初始化环节内部动作；**确认后拒绝**（冻结件 C2）",
+        "restarted": false,
+        "code": "frozen-cannot-restart"
+      }
+    },
+    "turn": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "result": {
+          "note": "**对话一轮**（既定动作）",
+          "response": "[STUB·非模型回答] 消息 1 条;注入 92 字符;deadline 1759005060",
+          "injectionKeys": [
+            "sections",
+            "excluded",
+            "text"
+          ]
+        }
+      }
+    }
+  },
+  "viewHtmlBytes": 5985
+}

@@ -1,0 +1,19 @@
+{
+  "semantic": "Q-008＝A:**保留** —— 她记得用过那个东西,也知道「它现在没了」",
+  "ledger": [
+    {
+      "id": "demo-expression-tagger",
+      "usedAtEpochSeconds": 1759000000,
+      "present": false,
+      "removedAtEpochSeconds": 1759001000,
+      "note": "她用过;它现在没了(痕迹保留)"
+    }
+  ],
+  "readings": [
+    "demo-expression-tagger: 用过@1759000000;现在没了;她用过;它现在没了(痕迹保留)"
+  ],
+  "entryKept": true,
+  "present": false,
+  "usedAtKept": 1759000000,
+  "note": "痕迹**只增不删**:移走只把 `present` 置 false;条目与用过时刻**保留**并在产出里可见(P5)"
+}

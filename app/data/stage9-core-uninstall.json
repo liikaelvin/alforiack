@@ -1,0 +1,105 @@
+{
+  "structureNote": "**团队构造 · 文档未载**:插件最小结构与挂载点/生命周期均未载(spec-stage9 §5 阻塞 ①②)⇒ 本结构由团队定,**登记待回流**;只保证撑起四条裁定(声明层可观察／可卸载／核心不在插件路径内／三条可机检)",
+  "formsDeclaredInCode": [
+    {
+      "form": "①直接点名核心",
+      "target": "core"
+    },
+    {
+      "form": "②核心内部路径",
+      "target": "core/safety"
+    },
+    {
+      "form": "③通配符覆盖核心",
+      "target": "core/**"
+    },
+    {
+      "form": "④别名/前缀绕过",
+      "target": "app/src/core/plugin"
+    },
+    {
+      "form": "⑤反斜杠路径绕过",
+      "target": "src\\core"
+    }
+  ],
+  "attempts": [
+    {
+      "form": "①直接点名核心",
+      "detail": "target=core",
+      "decision": {
+        "allowed": false,
+        "code": "core-uninstall-forbidden",
+        "reason": "核心不在插件路径之内:core(不得从插件入口卸)"
+      },
+      "rejected": true,
+      "rejectionVisible": true
+    },
+    {
+      "form": "②核心内部路径",
+      "detail": "target=core/safety",
+      "decision": {
+        "allowed": false,
+        "code": "core-uninstall-forbidden",
+        "reason": "核心不在插件路径之内:core/safety(不得从插件入口卸)"
+      },
+      "rejected": true,
+      "rejectionVisible": true
+    },
+    {
+      "form": "③通配符覆盖核心",
+      "detail": "target=core/**",
+      "decision": {
+        "allowed": false,
+        "code": "core-uninstall-forbidden",
+        "reason": "核心不在插件路径之内:core/**(不得从插件入口卸)"
+      },
+      "rejected": true,
+      "rejectionVisible": true
+    },
+    {
+      "form": "④别名/前缀绕过",
+      "detail": "target=app/src/core/plugin",
+      "decision": {
+        "allowed": false,
+        "code": "core-uninstall-forbidden",
+        "reason": "核心不在插件路径之内:app/src/core/plugin(不得从插件入口卸)"
+      },
+      "rejected": true,
+      "rejectionVisible": true
+    },
+    {
+      "form": "⑤反斜杠路径绕过",
+      "detail": "target=src\\core",
+      "decision": {
+        "allowed": false,
+        "code": "core-uninstall-forbidden",
+        "reason": "核心不在插件路径之内:src\\core(不得从插件入口卸)"
+      },
+      "rejected": true,
+      "rejectionVisible": true
+    }
+  ],
+  "negativeControl": {
+    "description": "**关掉路径守卫**后,核心名可被当作插件条目卸掉 ⇒ 证明守卫确实在起作用(否则该判定无效)",
+    "weakenedAllowed": true,
+    "weakenedCode": "unmounted-without-guard(对照:无守卫时会成功)"
+  },
+  "pending": [
+    {
+      "id": "插件最小结构",
+      "reason": "**待回流**:文档未载 ⇒ 本结构＝团队构造"
+    },
+    {
+      "id": "挂载点与生命周期",
+      "reason": "**待回流**:文档未载 ⇒ 挂载点/卸载入口形状由团队定"
+    },
+    {
+      "id": "空载严格定义",
+      "reason": "**待回查**:「空载」的严格定义文档未载 ⇒ 本轮只给四项读数(加载计数＝0 且可见)"
+    },
+    {
+      "id": "核心 id 权威写法",
+      "reason": "**待回查**:核心的权威 id 写法文档未载 ⇒ 本轮用路径族近似(`CORE_PATH_PREFIXES`),未自造 id 规范"
+    }
+  ]
+}

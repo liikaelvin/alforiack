@@ -1,0 +1,61 @@
+{
+  "structureNote": "**task-100 洞②接线**：宿主装载成功 ⇒ `recordUsage`；卸载 ⇒ `markAbsent`（`core/shell/trace.ts` 制度层：**条目只增不删**）。**事件口径＝装载＝使用（一个事件）**——\"产出被采用\"无独立触发点，分不清就按一个事件（照单写明）。",
+  "plugin": {
+    "id": "demo-trace-plugin",
+    "pluginName": "痕迹接线演示插件",
+    "whatItWasFor": "演示\"她用过它、它现在没了\"这条痕迹在插件路径上被真的写下来"
+  },
+  "clock": {
+    "mountAtEpochSeconds": 1759000000,
+    "unmountAtEpochSeconds": 1759001000,
+    "note": "固定测试输入(不是产品数值)"
+  },
+  "decision": {
+    "mount": {
+      "allowed": true,
+      "code": "mounted",
+      "reason": "通过"
+    },
+    "unmount": {
+      "allowed": true,
+      "code": "unmounted",
+      "reason": "通过"
+    }
+  },
+  "afterMount": {
+    "readings": [
+      "demo-trace-plugin: 用过@1759000000;现在还在;她用过;现在还在"
+    ],
+    "entry": {
+      "id": "demo-trace-plugin",
+      "usedAtEpochSeconds": 1759000000,
+      "present": true,
+      "removedAtEpochSeconds": null,
+      "note": "她用过;现在还在"
+    }
+  },
+  "afterUnmount": {
+    "readings": [
+      "demo-trace-plugin: 用过@1759000000;现在没了;她用过;它现在没了(痕迹保留)"
+    ],
+    "entry": {
+      "id": "demo-trace-plugin",
+      "usedAtEpochSeconds": 1759000000,
+      "present": false,
+      "removedAtEpochSeconds": 1759001000,
+      "note": "她用过;它现在没了(痕迹保留)"
+    }
+  },
+  "fieldDecision": {
+    "uninstalledAtEpochSeconds": "不新增(与 trace.ts 的 removedAtEpochSeconds 同义,避免与制度层重复)",
+    "pluginName": "落进本留档的 plugin.pluginName(不改 TraceEntry ⇒ 不动 core/shell/trace.ts)",
+    "whatItWasFor": "落进本留档的 plugin.whatItWasFor(同上)"
+  },
+  "negativeControl": {
+    "name": "人为删条(把该 id 从账本里滤掉)",
+    "readings": [],
+    "idStillPresent": false,
+    "deletedDetected": true,
+    "note": "**必须** deletedDetected=true;否则该检查看不见\"被删条\"(判据第⑬条)"
+  }
+}
