@@ -334,10 +334,22 @@ check('E9 块链整体校验通过（全链走完没把链写坏）',
 // ── W：覆盖版「必接」——遗忘投影与周期合并必须接在产品路径上（不是只在自检里） ─────────
 {
   const uiApiSource = fs.readFileSync(path.join(ROOT, 'app', 'src', 'adapters', 'ui-api.ts'), 'utf8');
-  check('W1 遗忘投影已接进产品读路径（ui-api 调 projectChainForRead）',
-    /projectChainForRead\s*\(/u.test(uiApiSource));
-  check('W1b 周期合并已接进产品收尾（ui-api 调 mergePreviousPeriods）',
-    /mergePreviousPeriods\s*\(/u.test(uiApiSource));
+  // 去注释／字符串后再判：注释里留一句 `// projectChainForRead(...)` 不算接线（T6 的变异读数）。
+  const stripCode = (source) => source
+    .replace(/\/\*[\s\S]*?\*\//gu, '')
+    .replace(/(^|[^:])\/\/[^\n]*/gu, '$1')
+    .replace(/`(?:\\[\s\S]|[^`\\])*`/gu, '``')
+    .replace(/'(?:\\[\s\S]|[^'\\])*'/gu, "''")
+    .replace(/"(?:\\[\s\S]|[^"\\])*"/gu, '""');
+  const uiCode = stripCode(uiApiSource);
+  check('W1 遗忘投影已接进产品读路径（ui-api 可执行代码里调 projectChainForRead）',
+    /projectChainForRead\s*\(/u.test(uiCode));
+  check('W1b 周期合并已接进产品收尾（ui-api 可执行代码里调 mergePreviousPeriods）',
+    /mergePreviousPeriods\s*\(/u.test(uiCode));
+  check('W1c 负控制：注释／字符串里的名字不算接线',
+    !/projectChainForRead\s*\(/u.test(stripCode('// projectChainForRead(x)'))
+      && !/mergePreviousPeriods\s*\(/u.test(stripCode('const s = "mergePreviousPeriods(";')));
+
   const nowW = atCopy;
   const mk = (ref, ageDays, text, tokens) => ({ ref, at: nowW - ageDays * 86400, text, tokens, level: '时段' });
   const wChain = [{
@@ -363,25 +375,91 @@ check('E9 块链整体校验通过（全链走完没把链写坏）',
     ],
   };
   const projected = forgetWire.projectChainForRead({ chain: wChain, index: wIndex, now: nowW, chains: [] });
-  const hasRef = (ref) => projected.chain.some((block) => block.entries.some((entry) => entry.ref === ref));
-  const textOf = (ref) => projected.chain.flatMap((block) => block.entries).find((entry) => entry.ref === ref)?.text ?? null;
-  check('W2 31 天未挂桩 ⇒ 完全遗忘（不摆进回忆）', projected.forgotten >= 1 && !hasRef('raw#w-old31#1'));
-  check('W2b 6 天未挂桩 ⇒ 只剩词元', hasRef('raw#w-old6#1') && textOf('raw#w-old6#1') === '六天 事');
-  check('W2c 30 天挂桩 ⇒ 只剩词元', hasRef('raw#w-peg#1') && textOf('raw#w-peg#1') === '挂桩 旧事');
-  check('W2d Like（未挂桩）⇒ 展示/遗忘按挂桩档（30 天仍只剩词元）', hasRef('raw#w-like#1') && textOf('raw#w-like#1') === '喜欢 旧事');
-  check('W2e 年轻条目原样保留', hasRef('raw#w-new#1') && textOf('raw#w-new#1') === '用户：刚刚');
-  check('N4 负控制：不投影（原链）仍有三条原文 ⇒ 与投影结论相反',
-    wChain[0].entries[0].text !== '' && projected.chain.length <= wChain.length);
+  const hasRefIn = (chain, ref) => chain.some((block) => block.entries.some((entry) => entry.ref === ref));
+  const textOfIn = (chain, ref) => chain.flatMap((block) => block.entries).find((entry) => entry.ref === ref)?.text ?? null;
+  check('W2 31 天未挂桩 ⇒ 完全遗忘（不摆进回忆）', projected.forgotten >= 1 && !hasRefIn(projected.chain, 'raw#w-old31#1'));
+  check('W2b 6 天未挂桩 ⇒ 只剩词元', hasRefIn(projected.chain, 'raw#w-old6#1') && textOfIn(projected.chain, 'raw#w-old6#1') === '六天 事');
+  check('W2c 30 天挂桩 ⇒ 只剩词元', hasRefIn(projected.chain, 'raw#w-peg#1') && textOfIn(projected.chain, 'raw#w-peg#1') === '挂桩 旧事');
+  check('W2d Like（未挂桩）⇒ 展示/遗忘按挂桩档（30 天仍只剩词元）', hasRefIn(projected.chain, 'raw#w-like#1') && textOfIn(projected.chain, 'raw#w-like#1') === '喜欢 旧事');
+  check('W2e 年轻条目原样保留', hasRefIn(projected.chain, 'raw#w-new#1') && textOfIn(projected.chain, 'raw#w-new#1') === '用户：刚刚');
+  check('W2f 三档划分不重不漏：kept＋tokensOnly＋forgotten ＝ 条目总数',
+    projected.kept + projected.tokensOnly + projected.forgotten === wChain[0].entries.length,
+    { kept: projected.kept, tokensOnly: projected.tokensOnly, forgotten: projected.forgotten });
+
+  // A2：挂桩 + 31 天 + 空词元 ⇒ 仍看得见（R10），不能因为词元为空就整条消失。
+  const emptyChain = [{
+    id: 'blk:w2', level: '时段', seg: segA.key,
+    entries: [mk('raw#w-peg-empty#1', 31, '用户：窗边的灯坏了', [])],
+    prevHash: '0'.repeat(64), hash: 'h2', mergedFrom: [],
+  }];
+  const emptyIndex = {
+    kind: 'memory-index', version: 'memory-index/v1',
+    entries: [mkIndex('raw#w-peg-empty#1', ['F01-P1'], [])],
+  };
+  const emptyProjection = forgetWire.projectChainForRead({ chain: emptyChain, index: emptyIndex, now: nowW, chains: [] });
+  check('W2g 挂桩＋31 天＋空词元 ⇒ 仍可见（不被静默拿掉，也不双计）',
+    emptyProjection.forgotten === 0 && hasRefIn(emptyProjection.chain, 'raw#w-peg-empty#1')
+      && emptyProjection.kept + emptyProjection.tokensOnly + emptyProjection.forgotten === 1);
+
+  // 负控制：now＝条目时刻（龄 0）⇒ 31 天前原文仍在（投影真的按时间生效，不是恒删）。
+  const noForget = forgetWire.projectChainForRead({ chain: wChain, index: wIndex, now: wChain[0].entries[0].at, chains: [] });
+  check('N4 负控制：now＝条目时刻（龄 0）⇒ 31 天前原文仍在（投影真按时间生效）',
+    hasRefIn(noForget.chain, 'raw#w-old31#1') && textOfIn(noForget.chain, 'raw#w-old31#1') === '用户：很久以前的事');
 
   const dayKey = daypartMod.daypartKeyOf(nowW).dayKey;
   const [wy, wm, wd] = dayKey.split('-').map(Number);
-  const yesterday = new Date(Date.UTC(wy, wm - 1, wd) - 86400000);
   const pad2 = (value) => String(value).padStart(2, '0');
-  const expectedDay = `${String(yesterday.getUTCFullYear())}-${pad2(yesterday.getUTCMonth() + 1)}-${pad2(yesterday.getUTCDate())}`;
+  const utcOf = (y, mo, d) => Date.UTC(y, mo - 1, d);
+  const keyOf = (ms) => {
+    const date = new Date(ms);
+    return `${String(date.getUTCFullYear())}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`;
+  };
+  const expectedDay = keyOf(utcOf(wy, wm, wd) - 86400000);
+  const monday = utcOf(wy, wm, wd) - ((new Date(utcOf(wy, wm, wd)).getUTCDay() + 6) % 7) * 86400000;
+  const expectedWeek = keyOf(monday - 7 * 86400000);
+  const expectedMonth = `${String(wm === 1 ? wy - 1 : wy)}-${pad2(wm === 1 ? 12 : wm - 1)}-01`;
+  const expectedYear = `${String(wy - 1)}-01-01`;
   check('W3 周期键（日）＝昨天', mergeWire.previousPeriodSegOf(nowW, '天') === expectedDay,
     { got: mergeWire.previousPeriodSegOf(nowW, '天'), expected: expectedDay });
-  check('W3b 周期键（月）＝上月 01', /^\d{4}-\d{2}-01$/u.test(mergeWire.previousPeriodSegOf(nowW, '月')),
-    { got: mergeWire.previousPeriodSegOf(nowW, '月') });
+  check('W3b 周期键（周）＝上一周的周一', mergeWire.previousPeriodSegOf(nowW, '周') === expectedWeek,
+    { got: mergeWire.previousPeriodSegOf(nowW, '周'), expected: expectedWeek });
+  check('W3c 周期键（月）＝上月 01', mergeWire.previousPeriodSegOf(nowW, '月') === expectedMonth,
+    { got: mergeWire.previousPeriodSegOf(nowW, '月'), expected: expectedMonth });
+  check('W3d 周期键（年）＝去年 01-01', mergeWire.previousPeriodSegOf(nowW, '年') === expectedYear,
+    { got: mergeWire.previousPeriodSegOf(nowW, '年'), expected: expectedYear });
+
+  // A1：断档补账——三天没开机、一次收尾要把三天的时段块补成粗块（不是只合「昨天」）。
+  const mergeDir = path.join(OUT, 'merge-catchup-probe');
+  fs.rmSync(mergeDir, { recursive: true, force: true });
+  fs.mkdirSync(mergeDir, { recursive: true });
+  const mergeStoreFile = path.join(mergeDir, 'topic-store.json');
+  const emptyStore = fileMod.readTopicStore(mergeStoreFile).store;
+  let catchChain = [];
+  const secAt = (y, mo, d, h) => Math.floor(Date.UTC(y, mo - 1, d, h - 8) / 1000);
+  for (const day of [27, 28, 29]) {
+    for (const hour of [10, 20]) {
+      const seconds = secAt(2026, 11, day, hour);
+      const seg = daypartMod.daypartKeyOf(seconds).key;
+      catchChain = chainMod.appendBlock(catchChain, {
+        seg,
+        entries: [{
+          ref: `raw#${seg}#1`,
+          at: seconds,
+          text: `用户：${day} 号 ${String(hour)} 点的事`,
+          tokens: ['事'],
+        }],
+      }).chain;
+    }
+  }
+  fileMod.writeTopicStore(mergeStoreFile, { ...emptyStore, blocks: catchChain });
+  const catchup = mergeWire.mergePreviousPeriods({ now: nowW, storeFile: mergeStoreFile });
+  const catchStore = fileMod.readTopicStore(mergeStoreFile).store;
+  const coarse = catchStore.blocks.filter((block) => block.level !== '时段');
+  check('W4 断档补账：三天历史在第一次收尾时被补成粗块（merged≥3，不是只合昨天）',
+    catchup.merged >= 3 && coarse.length >= 1,
+    { merged: catchup.merged, coarse: coarse.map((block) => `${block.level}/${block.seg}`) });
+  const catchup2 = mergeWire.mergePreviousPeriods({ now: nowW, storeFile: mergeStoreFile });
+  check('W4b 补账幂等：同一时点再收尾 ⇒ 不再落新块', catchup2.merged === 0, { merged: catchup2.merged });
 }
 
 fs.writeFileSync(path.join(OUT, 'readings.json'), `${JSON.stringify({

@@ -17,10 +17,10 @@
  *   本件不读钟、不读输入行。
  */
 
-import { mergeBlocks, sourceLevelOf, type MergeOptions, type MergeReading } from '../core/memory/merge.js';
+import { mergeBlocks, sourceLevelOf, coarseSegOf, type MergeOptions, type MergeReading } from '../core/memory/merge.js';
 import { memoryBlockLevelOf, type MemoryBlockLevel } from '../core/memory/blockchain.js';
 import { daypartKeyOf } from '../core/subconscious/daypart.js';
-import { readTopicStore, writeTopicStore } from './topic-store-file.js';
+import { readTopicStore, writeTopicStore, TOPIC_STORE_FILE } from './topic-store-file.js';
 import type { TopicStoreWrite } from './topic-store-file.js';
 
 /** 周期合并的入参。 */
@@ -66,7 +66,7 @@ export function mergePeriod(input: MergePeriodInput): MergePeriodReading {
   const level = memoryBlockLevelOf(input.level, 'mergePeriod 的 level');
   const sourceLevel = sourceLevelOf(level);
   if (sourceLevel === null) throw new Error('[memory-merge] 时段层不能再合并（R1 在时段层打包）');
-  const storeFile = input.storeFile ?? 'app/runtime/topic-store.json';
+  const storeFile = input.storeFile ?? TOPIC_STORE_FILE;
   const options: MergeOptions = {
     ...(input.seg === undefined ? {} : { seg: input.seg }),
     ...(input.blockIds === undefined ? {} : { blockIds: input.blockIds }),
@@ -149,31 +149,76 @@ export function previousPeriodSegOf(nowSeconds: number, level: MemoryBlockLevel)
   return `${String(year - 1)}-01-01`;
 }
 
-/** 一次「周期收尾合并」的总读数（四个层级各一条）。 */
+/** 某一层级这一拍合出来的汇总（读数；不逐个列块）。 */
+export interface MergeLevelSummary {
+  readonly level: MemoryBlockLevel;
+  /** 这一层这一拍合出的块数（补账可能 >1）。 */
+  readonly mergedBlocks: number;
+  /** 合进去的条目数合计。 */
+  readonly entries: number;
+  /** 停下来时的原因（`already-merged`／`empty`；合到没得合为止）。 */
+  readonly reasons: readonly string[];
+}
+
+/** 一次「周期收尾合并」的总读数（四个层级各一条汇总）。 */
 export interface MergePreviousPeriodsReading {
   readonly now: number;
-  readonly readings: readonly MergePeriodReading[];
+  /** 这一拍合出的块数合计。 */
   readonly merged: number;
+  readonly levels: readonly MergeLevelSummary[];
 }
 
 /**
  * **周期收尾：把上一日／上一周／上一月／上一年的块合掉**（R16）。
- * 每个层级单独调用 `mergePeriod`；没有源块／已经合过 ⇒ 该层级不写盘（`reason` 如实）。
- * 只在「时段收尾」那拍调用（`turn.post`），不读输入行、不判「该不该合」以外的语义。
+ *
+ * **补账**：每层不只看「正好一个上一周期」，而是**反复合到没得合**——进程停过几天／几周，
+ * 回来第一次收尾时会把断档里所有未合的源块逐组补成粗块（`mergeBlocks` 省略 `seg` ⇒ 取链尾源块的粗键）。
+ * 每层最多 1000 组（防呆）；没有源块／已经合过 ⇒ 该层不写盘（`reasons` 如实）。
+ * 只在「时段收尾」那拍调用（`turn.post`），不读输入行。
  */
 export function mergePreviousPeriods(input: { readonly now: number; readonly storeFile?: string }): MergePreviousPeriodsReading {
   if (input === null || typeof input !== 'object') throw new Error(`[memory-merge] 入参须为对象：${JSON.stringify(input)}`);
-  const readings: MergePeriodReading[] = [];
+  const levels: MergeLevelSummary[] = [];
+  let total = 0;
   for (const level of ['天', '周', '月', '年'] as const) {
-    readings.push(mergePeriod({
+    let mergedBlocks = 0;
+    let entries = 0;
+    const reasons: string[] = [];
+    const sourceLevel = sourceLevelOf(level);
+    if (sourceLevel === null) continue;
+    // 补账：按**从旧到新**把每一组未合的源块合成粗块（块链同层级 seg 只许往后追加）。
+    const loaded = readTopicStore(input.storeFile ?? TOPIC_STORE_FILE).store;
+    const blocks = loaded.blocks ?? [];
+    const consumed = new Set<string>();
+    for (const block of blocks) for (const id of block.mergedFrom) consumed.add(id);
+    const groups = [...new Set(blocks
+      .filter((block) => block.level === sourceLevel && !consumed.has(block.id))
+      .map((block) => coarseSegOf(block.seg, level)))]
+      .sort();
+    for (const seg of groups.slice(0, 1000)) {
+      const reading = mergePeriod({
+        level,
+        seg,
+        ...(input.storeFile === undefined ? {} : { storeFile: input.storeFile }),
+      });
+      if (reading.written === null) {
+        if (reading.merged.reason !== '') reasons.push(reading.merged.reason);
+        continue;
+      }
+      mergedBlocks += 1;
+      entries += reading.merged.entryCount;
+    }
+    total += mergedBlocks;
+    levels.push(Object.freeze({
       level,
-      seg: previousPeriodSegOf(input.now, level),
-      ...(input.storeFile === undefined ? {} : { storeFile: input.storeFile }),
+      mergedBlocks,
+      entries,
+      reasons: Object.freeze(reasons) as readonly string[],
     }));
   }
   return Object.freeze({
     now: input.now,
-    readings: Object.freeze(readings) as readonly MergePeriodReading[],
-    merged: readings.filter((reading) => reading.written !== null).length,
+    merged: total,
+    levels: Object.freeze(levels) as readonly MergeLevelSummary[],
   });
 }

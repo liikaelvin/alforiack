@@ -100,14 +100,22 @@ export function projectChainForRead(input: ForgetProjectionInput): ForgetProject
         continue;
       }
       if (projected.stage === 'tokens-only') {
-        tokensOnly += 1;
-        tokensOnlyRefs.push(entry.ref);
         const text = projected.tokens.join(' ');
         if (text.trim() === '') {
-          forgotten += 1;
-          forgottenRefs.push(entry.ref);
+          // 空词元的挂桩条目：R10 说「只剩重要词元」＝还看得见，不能因为词元为空就整条消失；
+          // 只有未挂桩的 tokens-only 空词元才等同于「什么都没留下」（计入 forgotten，保持三档划分）。
+          if (projected.basis === 'unpegged') {
+            forgotten += 1;
+            forgottenRefs.push(entry.ref);
+          } else {
+            tokensOnly += 1;
+            tokensOnlyRefs.push(entry.ref);
+            entries.push(Object.freeze({ ...entry, text: '' }));
+          }
           continue;
         }
+        tokensOnly += 1;
+        tokensOnlyRefs.push(entry.ref);
         entries.push(Object.freeze({ ...entry, text }));
         continue;
       }

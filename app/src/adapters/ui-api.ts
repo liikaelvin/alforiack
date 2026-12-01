@@ -2595,8 +2595,8 @@ async function postTurnWork(
   let memoryV2MergeGap: string | null = null;
   try {
     memoryV2Merge = mergePreviousPeriods({ now: nowSeconds });
-    log(`[memory-v2] 周期合并：${String(memoryV2Merge.merged)} 层落了新块；`
-      + memoryV2Merge.readings.map((reading) => `${reading.level}(${reading.merged.reason || 'merged'}${reading.seg === '' ? '' : `/${reading.seg}`})`).join('｜'));
+    log(`[memory-v2] 周期合并：${String(memoryV2Merge.merged)} 块落了新块；`
+      + memoryV2Merge.levels.map((level) => `${level.level}×${String(level.mergedBlocks)}/${String(level.entries)} 条${level.reasons.length === 0 ? '' : `（${level.reasons.join(',')}）`}`).join('｜'));
   } catch (error) {
     memoryV2MergeGap = `记忆 V2（周期合并）失败：${error instanceof Error ? error.message : String(error)}`;
     log(`[memory-v2] ${memoryV2MergeGap}`);
@@ -2709,11 +2709,11 @@ async function postTurnWork(
         ran: true,
         gap: memoryV2MergeGap,
         merged: memoryV2Merge.merged,
-        readings: memoryV2Merge.readings.map((reading) => ({
-          level: reading.level,
-          seg: reading.seg,
-          reason: reading.merged.reason,
-          note: reading.note,
+        levels: memoryV2Merge.levels.map((level) => ({
+          level: level.level,
+          mergedBlocks: level.mergedBlocks,
+          entries: level.entries,
+          reasons: level.reasons,
         })),
       },
   }) as Record<string, unknown>;
