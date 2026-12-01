@@ -332,6 +332,9 @@ import { backupAndTruncateTurns, stampTurnFileNowText, RUNTIME_TURNS_DIR } from 
 // 〔memory-v2·N2／R7〕行式剧本：工具调用一发生就写一行 `角色[工作：<工具标识>]`（发点收在本件，
 // 不塞进 `turn-progress.ts`——那个文件逐字写着「只读：本件不写盘」，纪律不动）。
 import { appendRecordLines } from './memory-record-file.js';
+// 〔B1〕章程式记忆写链（`charter.memory-write`：记录 → 块 → 索引链引用）。默认 legacy：
+//   `MEMORY_RUNTIME` 不设／`legacy` ⇒ 下面那条 `appendRecordLines` 原路照跑，一个字不变。
+import { memoryWriteCharterEnabled, runMemoryWriteCharter } from './charter-memory-write-wire.js';
 import {
   analysisRecordLineOf,
   herRecordLineOf,
@@ -3236,27 +3239,81 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
     //   - 行序照 §9.1 的样子：`用户：` → `角色[分析]：` → `角色：…`（工作行在工具真被调的那一瞬自己写）；
     //   - 〔R6〕思维链一点都没收到 ⇒ 写 `角色[分析]（缺）`（§9.3：不编、要点名）；
     //   - 与聊天记录同一次、同一刻落，写不成同样不让整轮 500（不编、不补空行）。
+    // 〔B1〕`MEMORY_RUNTIME=charter`（＝B0 的 `v2` 同一个开关，见 `charter-memory-write-wire.ts`）时，
+    //   记录写入**改走章程**（`charter.memory-write`：记录 → 块 → 索引链引用，每步先原子写再回信号）；
+    //   默认（不设／`legacy`）仍走下面这段 `appendRecordLines`，**逐字不变**。
+    //   已知边界：本点每轮触发 ⇒ 同段第一轮就落块（`packIntoChain` 同段只打一次包），同段后续轮次的行
+    //   只进剧本、不再进块。正确的打包投递点是时段收尾（B2／B4 的 tidy 链）——那里用同一本章程，
+    //   靠调度器 `run(runId)` 从台账续跑第 2／3 步；B1 只落写链，不改触发位置。
     const analysisLine = (typeof bundle.reasoningText === 'string' ? bundle.reasoningText : '').trim() === ''
       ? RECORD_ANALYSIS_GAP_LINE
       : analysisRecordLineOf(bundle.reasoningText ?? '');
-    const memoryRecord = ((): { readonly file: string; readonly lines: number; readonly chars: number; readonly analysisChars: number } | { readonly gap: string } => {
-      try {
-        const written = appendRecordLines({
-          atEpochSeconds: config.clock.now().epochSeconds,
-          lines: [
-            // 群聊里「她请教的那位说的」不是用户说的 ⇒ 不记成 `用户：`（与聊天记录同一口径）。
-            ...(fromTeacher ? [] : [userRecordLineOf(sentence)]),
-            analysisLine,
-            ...bundle.messages.filter((line) => line.trim() !== '').map((line) => herRecordLineOf(line)),
-          ],
-        });
-        return { ...written, analysisChars: (bundle.reasoningText ?? '').trim().length };
-      } catch (error) {
-        const gap = `剧本没落上：${error instanceof Error ? error.message : String(error)}`;
-        log(`[memory-record] ${gap}（这一轮照旧返回）`);
-        return { gap };
-      }
-    })();
+    type MemoryRecordReadout = {
+      readonly file: string;
+      readonly lines: number;
+      readonly chars: number;
+      readonly analysisChars: number;
+      /** 〔B1〕flag 开时的章程读数（runId／三步是否全过／三步产出封套的 body）；legacy ⇒ 没有这一格。 */
+      readonly charter?: {
+        readonly runId: string;
+        readonly status: string;
+        readonly executed: readonly string[];
+        readonly record: unknown;
+        readonly block: unknown;
+        readonly index: unknown;
+      };
+    } | { readonly gap: string };
+    const memoryRecord = memoryWriteCharterEnabled()
+      ? await (async (): Promise<MemoryRecordReadout> => {
+        try {
+          const run = await runMemoryWriteCharter({
+            atEpochSeconds: config.clock.now().epochSeconds,
+            recordLines: [
+              // 群聊里「她请教的那位说的」不是用户说的 ⇒ 不记成 `用户：`（与聊天记录同一口径）。
+              ...(fromTeacher ? [] : [userRecordLineOf(sentence)]),
+              analysisLine,
+              ...bundle.messages.filter((line) => line.trim() !== '').map((line) => herRecordLineOf(line)),
+            ],
+          });
+          const body = (run.record ?? {}) as { readonly recordsFile?: unknown; readonly appended?: unknown; readonly chars?: unknown };
+          return {
+            file: typeof body.recordsFile === 'string' ? body.recordsFile : '',
+            lines: typeof body.appended === 'number' ? body.appended : 0,
+            chars: typeof body.chars === 'number' ? body.chars : 0,
+            analysisChars: (bundle.reasoningText ?? '').trim().length,
+            charter: {
+              runId: run.runId,
+              status: run.outcome.status,
+              executed: run.outcome.executed,
+              record: run.record,
+              block: run.block,
+              index: run.index,
+            },
+          };
+        } catch (error) {
+          const gap = `章程写链没跑成：${error instanceof Error ? error.message : String(error)}`;
+          log(`[memory-record] ${gap}（这一轮照旧返回）`);
+          return { gap };
+        }
+      })()
+      : ((): MemoryRecordReadout => {
+        try {
+          const written = appendRecordLines({
+            atEpochSeconds: config.clock.now().epochSeconds,
+            lines: [
+              // 群聊里「她请教的那位说的」不是用户说的 ⇒ 不记成 `用户：`（与聊天记录同一口径）。
+              ...(fromTeacher ? [] : [userRecordLineOf(sentence)]),
+              analysisLine,
+              ...bundle.messages.filter((line) => line.trim() !== '').map((line) => herRecordLineOf(line)),
+            ],
+          });
+          return { ...written, analysisChars: (bundle.reasoningText ?? '').trim().length };
+        } catch (error) {
+          const gap = `剧本没落上：${error instanceof Error ? error.message : String(error)}`;
+          log(`[memory-record] ${gap}（这一轮照旧返回）`);
+          return { gap };
+        }
+      })();
     log(`[turn-timing] total=${String(Date.now() - turnStartedAt)}ms（含模型、落盘、聊天记录）`);
     return {
       note: '**对话一轮**（既定动作）',
