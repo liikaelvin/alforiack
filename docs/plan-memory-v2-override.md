@@ -77,6 +77,14 @@ T1 输入行+打包+区块v8+索引
 - 新增：S23 pack／S24 forget-merge／S25 belief-expectation／S26 emergence／S27 全链。
 - 负控 NC 对应新增/删除，`--neg-control` 必须全 ok。
 
+**必接清单（不是只做纯函数，S24/S26 直调不算接上）**
+
+- **R9–R11 遗忘**：必须接进**产品读路径**（`buildPromptLogBlock`／`recall-window` 的条目投影），
+  按索引的 `peg`／`like`／`fullPeg` 与 5/30 天判档；不能只在 `check-memory-forget-merge.mjs` 里调 `applyForget`。
+- **R16 合并**：必须在**周期收尾**被调用（`daypart-close-tidy`／`turn.post` 或等价钩子），不能只有 `merge-wire.ts` 没人 import。
+- **S27 全链**：必须走**产品路径**（`ui-api`／tidy 钩子）或至少断言产品调用点存在；不能只直调纯函数。
+- **自查**：`grep -rn "applyForget\\|mergeBlocks" app/src` 必须出现**产品调用点**（非自身模块、非自检脚本）。
+
 ## 七、真机核验（我本人，T6 通过后）
 
 1. `build-product`（新档案；旧档案不动）。
