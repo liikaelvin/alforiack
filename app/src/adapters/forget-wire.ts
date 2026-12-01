@@ -84,6 +84,7 @@ export function projectChainForRead(input: ForgetProjectionInput): ForgetProject
   let kept = 0;
   let tokensOnly = 0;
   let forgotten = 0;
+  const counted = new Set<string>();
   const forgottenRefs: string[] = [];
   const tokensOnlyRefs: string[] = [];
   const bases: Record<string, number> = {};
@@ -93,10 +94,16 @@ export function projectChainForRead(input: ForgetProjectionInput): ForgetProject
     for (const entry of block.entries) {
       const flags = forgetFlagsOf(index, entry.ref, fullPegRefs);
       const projected = applyForget(input.now, entry, { ...flags, thresholds });
-      bases[projected.basis] = (bases[projected.basis] ?? 0) + 1;
+      const first = !counted.has(entry.ref);
+      if (first) {
+        counted.add(entry.ref);
+        bases[projected.basis] = (bases[projected.basis] ?? 0) + 1;
+      }
       if (!projected.visible) {
-        forgotten += 1;
-        forgottenRefs.push(entry.ref);
+        if (first) {
+          forgotten += 1;
+          forgottenRefs.push(entry.ref);
+        }
         continue;
       }
       if (projected.stage === 'tokens-only') {
@@ -105,21 +112,27 @@ export function projectChainForRead(input: ForgetProjectionInput): ForgetProject
           // 空词元的挂桩条目：R10 说「只剩重要词元」＝还看得见，不能因为词元为空就整条消失；
           // 只有未挂桩的 tokens-only 空词元才等同于「什么都没留下」（计入 forgotten，保持三档划分）。
           if (projected.basis === 'unpegged') {
-            forgotten += 1;
-            forgottenRefs.push(entry.ref);
+            if (first) {
+              forgotten += 1;
+              forgottenRefs.push(entry.ref);
+            }
           } else {
-            tokensOnly += 1;
-            tokensOnlyRefs.push(entry.ref);
+            if (first) {
+              tokensOnly += 1;
+              tokensOnlyRefs.push(entry.ref);
+            }
             entries.push(Object.freeze({ ...entry, text: '' }));
           }
           continue;
         }
-        tokensOnly += 1;
-        tokensOnlyRefs.push(entry.ref);
+        if (first) {
+          tokensOnly += 1;
+          tokensOnlyRefs.push(entry.ref);
+        }
         entries.push(Object.freeze({ ...entry, text }));
         continue;
       }
-      kept += 1;
+      if (first) kept += 1;
       entries.push(entry);
     }
     if (entries.length === 0) continue;
