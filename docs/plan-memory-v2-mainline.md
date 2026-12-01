@@ -130,3 +130,24 @@
 - 16 段对话链这一轮不动。
 
 你点头，我从 P0 契约开始；不点头就继续只写文档、不动代码。
+
+## 十、批次与写域（交实现者用）
+
+按依赖顺序，前一批不过不跑后一批：
+
+| 批次 | 内容 | 写域（新文件为主） | 证据 |
+|---|---|---|---|
+| B0 | 契约＋台账＋调度器骨架（无行为变化） | `app/src/core/charter/**`、`app/src/adapters/charter-wire.ts`、`app/scripts/check-charter-contract.mjs` | `tsc --noEmit`、`check-charter-contract.mjs`、`_tmp/charter-contract/readings.json` |
+| B1 | memory-write 章程（记录→块→索引） | `app/src/core/charter/memory-write.ts`、`app/src/adapters/charter-memory-write-wire.ts`、`app/src/adapters/ui-api.ts`、`app/scripts/check-charter-memory-write.mjs` | `tsc --noEmit`、该 check、`_tmp/charter-memory-write/readings.json` |
+| B2 | tidy／maintain 章程（挂桩→期待→信念；合并/过期） | `app/src/core/charter/memory-tidy.ts`、`memory-maintain.ts`、`app/src/adapters/charter-memory-tidy-wire.ts`、`app/src/adapters/ui-api.ts`、`app/scripts/check-charter-tidy-maintain.mjs` | `tsc --noEmit`、该 check、`_tmp/charter-tidy/readings.json` |
+| B3 | 同步回忆/遗忘支持库＋入口瘦身 | `app/src/core/memory/read-support.ts`、`app/src/adapters/charter-runtime.ts`、`app/src/adapters/ui-api.ts`、`app/scripts/check-charter-recall.mjs` | `tsc --noEmit`、该 check、`_tmp/charter-recall/readings.json` |
+| B4 | 常驻调度器启动/停服＋legacy 闸＋换件/断电判据 | `app/src/cli/serve.ts`、`app/src/adapters/charter-runtime.ts`、`app/src/adapters/ui-api.ts`、`app/scripts/check-charter-integration.mjs` | `tsc --noEmit`、该 check、`_tmp/charter-integration/readings.json` |
+
+纪律：
+
+- 默认 `MEMORY_RUNTIME=legacy`，新路径必须在 flag 后；旧路径逐字可跑；
+- 不迁数据、不动 `product/**`／`app/runtime/**`、不跑 `build-product`、不碰提示词展示；
+- 每步先原子写文件、再追加 run 台账、再回信号；模块按 `(runId, stepId)` 幂等；
+- 章程是代码模块，不做运行时决策；失败策略写死在章程；
+- 新文件为主，复用现有 pack/tidy/belief/merge 函数，不复制第二套；
+- 证据命令只跑 tsc 与目标 check，不把整条 gate 当 evidence（会超时）；gate 由调度台最后跑。
