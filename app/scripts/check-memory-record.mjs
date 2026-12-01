@@ -363,6 +363,33 @@ const throwsOf = (fn) => {
   fs.writeFileSync(path.join(OUT, 'timed.md'), `${rawLines.join('\n')}\n`, 'utf8');
 }
 
+// ── T17 〔覆盖版 R1 连带〕§9.3「缺」行必须**可解析、可落盘、往返逐字** ─────────
+//   2026-12-01 真跑抓到：写口先解析再规范化，而 §9.3 的字面 `角色[分析]（缺）` 没有冒号
+//   ⇒ 解析口不认 ⇒ **整批抛**（同一批的 `用户：`／`角色：` 一起写不进去，gate S16 红）。
+{
+  const moment = Math.floor(new Date(2026, 10, 29, 21, 3, 7).getTime() / 1000);
+  const back = record.parseRecordLine(record.recordLineOf({ at: moment, kind: 'analysis', text: record.RECORD_ANALYSIS_GAP_TEXT }));
+  check('T17 写「缺」的那条分析行 ⇒ 磁盘上逐字是 §9.3 的字面',
+    record.recordLineOf({ at: moment, kind: 'analysis', text: record.RECORD_ANALYSIS_GAP_TEXT }).endsWith(` ${record.RECORD_ANALYSIS_GAP_LINE}`),
+    record.recordLineOf({ at: moment, kind: 'analysis', text: record.RECORD_ANALYSIS_GAP_TEXT }));
+  check('T17 「缺」行解析回来是 analysis 行（不是坏行、不进 broken）',
+    back.kind === 'analysis' && back.text === record.RECORD_ANALYSIS_GAP_TEXT, back);
+  check('T17 「缺」行往返稳定（再序列化逐字还原）',
+    record.recordLineTextOf(back) === record.RECORD_ANALYSIS_GAP_LINE, record.recordLineTextOf(back));
+  const dir = path.join(OUT, 'gap');
+  const at = Math.floor(new Date(2026, 10, 29, 23, 31, 0).getTime() / 1000);
+  const written = fileMod.appendRecordLines({
+    atEpochSeconds: at,
+    dir,
+    lines: [record.userRecordLineOf('夜里'), record.RECORD_ANALYSIS_GAP_LINE, record.herRecordLineOf('嗯')],
+  });
+  const gapLines = fs.readFileSync(path.join(dir, '2026-11-29.md'), 'utf8').split('\n').filter((line) => line.trim() !== '');
+  check('T17 「缺」行和同一批的 `用户：`／`角色：` 一起落盘（3 行，不再整批抛）',
+    written.lines === 3 && gapLines.length === 3, { written, gapLines });
+  check('T17 负控制：不是「缺」却没冒号的分析行**仍要抛**（不是把前缀校验放宽）',
+    throwsOf(() => record.parseRecordLine(`${record.recordTimeTextOf(moment)} 角色[分析]没冒号`)) !== '');
+}
+
 // ── 证据 ───────────────────────────────────────────────────────────────────
 {
   const evidence = {

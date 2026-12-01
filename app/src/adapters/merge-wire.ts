@@ -19,6 +19,7 @@
 
 import { mergeBlocks, sourceLevelOf, type MergeOptions, type MergeReading } from '../core/memory/merge.js';
 import { memoryBlockLevelOf, type MemoryBlockLevel } from '../core/memory/blockchain.js';
+import { daypartKeyOf } from '../core/subconscious/daypart.js';
 import { readTopicStore, writeTopicStore } from './topic-store-file.js';
 import type { TopicStoreWrite } from './topic-store-file.js';
 
@@ -113,4 +114,66 @@ export function mergePeriod(input: MergePeriodInput): MergePeriodReading {
     note: `把 ${String(merged.sources.length)} 块（${sourceLevel}）合成 1 块 ${level}／${merged.seg}：`
       + `${String(merged.entryCount)} 条（${merged.block.id}）`,
   }) as MergePeriodReading;
+}
+
+/** 上一周期（日／周／月／年）的日期键；`now` 用逻辑日（`daypartKeyOf`，Asia/Shanghai 05:00 起算）。 */
+export function previousPeriodSegOf(nowSeconds: number, level: MemoryBlockLevel): string {
+  if (typeof nowSeconds !== 'number' || !Number.isFinite(nowSeconds)) {
+    throw new Error(`[memory-merge] now 须为有限数（epoch 秒）：${JSON.stringify(nowSeconds)}`);
+  }
+  const target = memoryBlockLevelOf(level, 'previousPeriodSegOf 的 level');
+  if (target === '时段') throw new Error('[memory-merge] 时段没有「上一周期」（R1 在时段层打包）');
+  const dayKey = daypartKeyOf(nowSeconds).dayKey;
+  const hit = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(dayKey);
+  if (hit === null) throw new Error(`[memory-merge] 逻辑日键形状不认识：${JSON.stringify(dayKey)}`);
+  const year = Number(hit[1]);
+  const month = Number(hit[2]);
+  const day = Number(hit[3]);
+  const utc = Date.UTC(year, month - 1, day);
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  const dateKeyOf = (ms: number): string => {
+    const date = new Date(ms);
+    return `${String(date.getUTCFullYear())}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+  };
+  if (target === '天') return dateKeyOf(utc - 24 * 60 * 60 * 1000);
+  if (target === '周') {
+    const weekday = new Date(utc).getUTCDay(); // 0=周日
+    const monday = utc - ((weekday + 6) % 7) * 24 * 60 * 60 * 1000;
+    return dateKeyOf(monday - 7 * 24 * 60 * 60 * 1000);
+  }
+  if (target === '月') {
+    const previousYear = month === 1 ? year - 1 : year;
+    const previousMonth = month === 1 ? 12 : month - 1;
+    return `${String(previousYear)}-${pad(previousMonth)}-01`;
+  }
+  return `${String(year - 1)}-01-01`;
+}
+
+/** 一次「周期收尾合并」的总读数（四个层级各一条）。 */
+export interface MergePreviousPeriodsReading {
+  readonly now: number;
+  readonly readings: readonly MergePeriodReading[];
+  readonly merged: number;
+}
+
+/**
+ * **周期收尾：把上一日／上一周／上一月／上一年的块合掉**（R16）。
+ * 每个层级单独调用 `mergePeriod`；没有源块／已经合过 ⇒ 该层级不写盘（`reason` 如实）。
+ * 只在「时段收尾」那拍调用（`turn.post`），不读输入行、不判「该不该合」以外的语义。
+ */
+export function mergePreviousPeriods(input: { readonly now: number; readonly storeFile?: string }): MergePreviousPeriodsReading {
+  if (input === null || typeof input !== 'object') throw new Error(`[memory-merge] 入参须为对象：${JSON.stringify(input)}`);
+  const readings: MergePeriodReading[] = [];
+  for (const level of ['天', '周', '月', '年'] as const) {
+    readings.push(mergePeriod({
+      level,
+      seg: previousPeriodSegOf(input.now, level),
+      ...(input.storeFile === undefined ? {} : { storeFile: input.storeFile }),
+    }));
+  }
+  return Object.freeze({
+    now: input.now,
+    readings: Object.freeze(readings) as readonly MergePeriodReading[],
+    merged: readings.filter((reading) => reading.written !== null).length,
+  });
 }

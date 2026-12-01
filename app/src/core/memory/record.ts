@@ -53,6 +53,22 @@ export const RECORD_LINE_KINDS: readonly RecordLineKind[] = Object.freeze(['user
 /** 收不到思维链时那一行（§9.3 逐字：「收不到就写 `角色[分析]（缺）` 并记 gap，不编」）。 */
 export const RECORD_ANALYSIS_GAP_LINE = '角色[分析]（缺）';
 
+/**
+ * 上面那一行**作为一条输入行**时的 `text`（`角色[分析]` 与 `（缺）` 之间**没有冒号**，
+ * 所以它不能按 `角色[分析]：` 那个前缀切）。
+ *
+ * 为什么要有这一格（〔memory-v2 覆盖版·R1〕的连带要求，2026-12-01 真跑抓到）：
+ * R1 要求**每一行都能解析回 `SourceLine`**（打包按段取行；解析不了的行会进 `readRecordSourceLines`
+ * 的 `broken` ⇒ 永远进不了区块）。而磁盘写口（`adapters/memory-record-file.ts:appendRecordLines`）
+ * 收的是行文本、写前**先解析再规范化序列化**——于是「§9.3 的字面没有冒号 ⇒ 解析口不认 ⇒ 整批抛」，
+ * 连同一批的 `用户：`／`角色：` 都写不进去（`_tmp/g4/route-run/.../records/2026-12-01.md` 只剩两行工作行，
+ * gate S16 逮住的就是这一处）。
+ *
+ * 处置：把「缺」认成**分析行的一种合法文本**——解析 `角色[分析]（缺）` ⇒ `{kind:'analysis', text:'（缺）'}`，
+ * 序列化 `text === '（缺）'` 的分析行 ⇒ 逐字还原成 `角色[分析]（缺）`。两边都稳定，§9.3 的字面一个字不改。
+ */
+export const RECORD_ANALYSIS_GAP_TEXT = '（缺）';
+
 /** 一条行文本非空才写（空串／纯空白 ⇒ 抛；不编空行、不留空标记）。 */
 function requireTextOf(value: string, where: string): string {
   if (typeof value !== 'string') fail(`${where} 须为字符串：${JSON.stringify(value)}`);
@@ -169,7 +185,9 @@ export function recordLineTextOf(line: SourceLine): string {
   switch (shaped.kind) {
     case 'user': return `用户：${shaped.text}`;
     case 'her': return `角色：${shaped.text}`;
-    case 'analysis': return `角色[分析]：${shaped.text}`;
+    case 'analysis': return shaped.text === RECORD_ANALYSIS_GAP_TEXT
+      ? RECORD_ANALYSIS_GAP_LINE
+      : `角色[分析]：${shaped.text}`;
     case 'recall': return `角色[回忆]：${shaped.text}`;
     case 'work': return `角色[工作：${shaped.tool ?? ''}]`;
     default: return fail(`未知行类型：${JSON.stringify((shaped as { kind: unknown }).kind)}`);
@@ -215,6 +233,11 @@ export function sourceLineOfRecordText(at: number, rawLine: string): SourceLine 
   if (line === '') fail('行不许为空（不编空行）');
   if (RECORD_LINE_TIME_PATTERN.test(line)) {
     fail(`这一行已经带了时刻（不许把磁盘行再当行文本拼一次）：${JSON.stringify(line)}`);
+  }
+  // §9.3 的「缺」行（`角色[分析]（缺）`，没有冒号）也是**一条合法分析行**：
+  // 不这么认，写口会对整批行抛、连 `用户：`／`角色：` 一起写不进去（见 `RECORD_ANALYSIS_GAP_TEXT`）。
+  if (line === RECORD_ANALYSIS_GAP_LINE) {
+    return sourceLineOf({ at, kind: 'analysis', text: RECORD_ANALYSIS_GAP_TEXT });
   }
   for (const { kind, pattern } of LINE_PREFIXES) {
     const found = pattern.exec(line);

@@ -296,6 +296,31 @@ try {
     stdout.write(`[serve] 档位表预热失败（不影响启动，第一轮会重试）：${error instanceof Error ? error.message : String(error)}\n`);
   }
   stdout.write(`[serve] 起来了：${base}（路由 ${String(routes.length)} 条；时钟＝真实墙钟；模型＝DSH 配置）\n`);
+  /**
+   * 〔memory-v2 覆盖版·T5〕**记忆 V2 的落点读数**（只读；启动时打一次，真机核验按这几行对账）。
+   *
+   * 为什么要这一行：V2 把「不可改的区块」和「可变数据」拆到了**五份文件**（块链／索引／信念／期待链／链接账）。
+   * 只看得见 `/turn` 的回复，没人能一眼判断「块落了没／挂桩进索引了没／信念与期待有没有在长」。
+   * 这一行把五个落点的**存量**打出来（读不动就如实报原因，不让启动失败：记忆坏了不该连服务都起不来）。
+   */
+  const memoryV2Files: readonly { readonly name: string; readonly path: string; readonly count: (raw: Record<string, unknown>) => number }[] = [
+    { name: '块链', path: 'app/runtime/topic-store.json', count: (raw) => (Array.isArray(raw['blocks']) ? raw['blocks'].length : 0) },
+    { name: '索引', path: 'app/runtime/memory-index.json', count: (raw) => (Array.isArray(raw['entries']) ? raw['entries'].length : 0) },
+    { name: '信念', path: 'app/runtime/beliefs.json', count: (raw) => (Array.isArray(raw['beliefs']) ? raw['beliefs'].length : 0) },
+    { name: '期待链', path: 'app/runtime/expectation-chains.json', count: (raw) => (Array.isArray(raw['chains']) ? raw['chains'].length : 0) },
+    { name: '再记忆链接账', path: 'app/runtime/recall-links.json', count: (raw) => (Array.isArray(raw['links']) ? raw['links'].length : 0) },
+  ];
+  const memoryV2Readings = memoryV2Files.map((file) => {
+    if (!existsSync(file.path)) return `${file.name}=（没有文件）`;
+    try {
+      const raw = JSON.parse(readFileSync(file.path, 'utf8')) as unknown;
+      if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return `${file.name}=（形状不对：顶层不是对象）`;
+      return `${file.name}=${String(file.count(raw as Record<string, unknown>))}`;
+    } catch (error) {
+      return `${file.name}=（读不动：${error instanceof Error ? error.message : String(error)}）`;
+    }
+  });
+  stdout.write(`[serve] 记忆 V2 落点：${memoryV2Readings.join('｜')}（块链/索引/信念/期待链/链接账；只读存量，不修不建）\n`);
   // 〔R48〕开发者模式开着才报这一行（关着时 stdout 与改前逐字相同）。
   if (testClock !== null) {
     stdout.write(`[serve] **开发者模式已开**（PRODUCT_DEV=1）：只读观察窗 /dev/turns ｜ /dev/turn/<n> ｜ /dev/state；测试时钟 /dev/clock；页面 team/ui/dev.html?api=${base}&token=<token>\n`);

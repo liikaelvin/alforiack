@@ -175,91 +175,117 @@ const store = {
   check('T10 渲染结果里没有 U+FFFD', !lines.join('\n').includes('\uFFFD'), lines);
 }
 
-// ── T11 〔memory-v2·R5〕**分在块里、不在条目上**：开窗要按块里的分排 ──────────
+// ── T11 〔memory-v2·R12／R13〕分不在块里：只在**索引**（情绪权重），块只给原文 ──────
 {
-  // 条目本体**没有** score；分只在块里（R2 落库的真实形状）。
-  const scored = {
-    pegs: [{ peg: 'F01-P1', entries: [
-      { segmentId: 'A#1', sentences: [1], at: atA * 1000 },
-      { segmentId: 'A#2', sentences: [1], at: atA * 1000 },
-    ] }],
-    unpegged: { items: [] },
-    tooGenericPool: { items: [] },
-    rawRecords: [
-      { segmentId: 'A#1', sentences: [{ idx: 1, speaker: 'user', text: '高分那句', t: atA }] },
-      { segmentId: 'A#2', sentences: [{ idx: 1, speaker: 'user', text: '低分那句', t: atA + 10 }] },
+  const segW = '2026-11-27#中午';
+  const chainW = [{
+    id: `blk:${'a'.repeat(16)}`,
+    level: '时段',
+    seg: segW,
+    prevHash: '0'.repeat(64),
+    hash: 'a'.repeat(64),
+    mergedFrom: [],
+    entries: [
+      { ref: `raw#${segW}#1`, at: atA, text: '用户[说]：高分那句', tokens: ['高分'], level: '时段' },
+      { ref: `raw#${segW}#2`, at: atA + 10, text: '用户[说]：低分那句', tokens: ['低分'], level: '时段' },
     ],
-    blocks: [{
-      seg: segA,
-      entries: [
-        { ref: 'A#1#1', peg: 'F01-P1', score: 0.9, tokens: [] },
-        { ref: 'A#2#1', peg: 'F01-P1', score: 0.2, tokens: [] },
-      ],
-      prevHash: '0'.repeat(64),
-      hash: 'x',
-    }],
-  };
-  const reading = window.recallWindowOf({ store: scored, seg: segA, utcOffsetHours: 0 });
-  check('T11 条目不带到分、分只在块里 ⇒ 开窗也用上了分（orderedBy=score）', reading.orderedBy === 'score', { orderedBy: reading.orderedBy, entries: reading.entries.map((entry) => ({ ref: entry.ref, score: entry.score })) });
-  check('T11 高分排前（块里 0.9 > 0.2）', reading.entries[0]?.ref === 'A#1#1' && reading.entries[0]?.score === 0.9, reading.entries.map((entry) => entry.ref));
-  check('T11 分逐条照抄块里的值（不改写、不归一）',
-    JSON.stringify(reading.entries.map((entry) => entry.score)) === JSON.stringify([0.9, 0.2]), reading.entries.map((entry) => entry.score));
-  // 负控制：把「条目自带分」当唯一出处的旧实现 ⇒ 这里一条分都读不到（会退回 time 且顺序相反）
-  const legacy = window.recallWindowOf({ store: { ...scored, blocks: [] }, seg: segA, utcOffsetHours: 0 });
-  check('T11 负控制：块被拿掉 ⇒ 读不到分、退回 time 且顺序是"新的在前"（与按分相反）',
-    legacy.orderedBy === 'time' && legacy.entries[0]?.ref === 'A#2#1', { orderedBy: legacy.orderedBy, order: legacy.entries.map((entry) => entry.ref) });
+  }];
+  const indexOf = (rows) => ({
+    kind: 'memory-index',
+    version: 'memory-index/v1',
+    entries: rows.map((row) => ({
+      ref: row.ref,
+      pegs: row.pegs ?? [],
+      emotion: row.emotion ?? 0,
+      marks: row.marks ?? [],
+      recallCount: row.recallCount ?? 0,
+      chainRefs: [],
+    })),
+  });
+  const reading = window.recallWindowOf({
+    chain: chainW,
+    index: indexOf([
+      { ref: `raw#${segW}#1`, emotion: 0.9, pegs: ['F01-P1'], recallCount: 3 },
+      { ref: `raw#${segW}#2`, emotion: 0.2 },
+    ]),
+    seg: segW,
+    utcOffsetHours: 0,
+  });
+  check('T11 v8：块里没有分 ⇒ 分从索引情绪读（orderedBy=score／scoreSource=index-emotion）',
+    reading.orderedBy === 'score' && reading.scoreSource === 'index-emotion',
+    { orderedBy: reading.orderedBy, scoreSource: reading.scoreSource });
+  check('T11 高分排前（索引 0.9 > 0.2）',
+    reading.entries[0]?.ref === `raw#${segW}#1` && reading.entries[0]?.score === 0.9,
+    reading.entries.map((entry) => ({ ref: entry.ref, score: entry.score })));
+  check('T11 挂桩／次数照索引给（R3／R13：可变数据只在索引，块里没有）',
+    reading.entries[0]?.peg === 'F01-P1' && reading.entries[0]?.recallHits === 3 && reading.entries[1]?.peg === '',
+    { peg: reading.entries[0]?.peg, hits: reading.entries[0]?.recallHits, bare: reading.entries[1]?.peg });
+  check('T11 块条目里没有 score／peg 那几格（块只追加不可改：可变数据不进块）',
+    chainW[0].entries.every((entry) => !('score' in entry) && !('peg' in entry)),
+    Object.keys(chainW[0].entries[0]));
+  // 负控制：索引没给情绪 ⇒ 一条分都读不到 ⇒ 退回 time，且顺序与按分相反（新的在前）
+  const plain = window.recallWindowOf({
+    chain: chainW,
+    index: indexOf([{ ref: `raw#${segW}#1` }, { ref: `raw#${segW}#2` }]),
+    seg: segW,
+    utcOffsetHours: 0,
+  });
+  check('T11 负控制：索引没有情绪 ⇒ 退回 time 且顺序是"新的在前"（与按分相反）',
+    plain.orderedBy === 'time' && plain.scoreSource === 'none' && plain.entries[0]?.ref === `raw#${segW}#2`,
+    { orderedBy: plain.orderedBy, order: plain.entries.map((entry) => entry.ref) });
 }
 
-// ── T12 〔§五 规则5〕「命中算一次被想起加分」：有效分 = base ＋ min(cap, perHit×次数) ──
+// ── T12 〔memory-v2·R13〕「被想起加分」**作废**：传了 bonus／hitCounts 也不许动分数 ──────
 {
-  const storeWithBlocks = {
-    pegs: [{ peg: 'F01-P1', entries: [
-      { segmentId: 'A#1', sentences: [1], at: atA * 1000 },
-      { segmentId: 'A#2', sentences: [1], at: atA * 1000 },
-    ] }],
-    unpegged: { items: [] },
-    tooGenericPool: { items: [] },
-    rawRecords: [
-      { segmentId: 'A#1', sentences: [{ idx: 1, speaker: 'user', text: '旧的、但常被想起', t: atA }] },
-      { segmentId: 'A#2', sentences: [{ idx: 1, speaker: 'user', text: '新的、分更高', t: atA + 10 }] },
+  const segX = '2026-11-27#下午';
+  const chainX = [{
+    id: `blk:${'b'.repeat(16)}`,
+    level: '时段',
+    seg: segX,
+    prevHash: '0'.repeat(64),
+    hash: 'b'.repeat(64),
+    mergedFrom: [],
+    entries: [
+      { ref: `raw#${segX}#1`, at: atA, text: '用户[说]：旧的那条', tokens: ['旧'], level: '时段' },
+      { ref: `raw#${segX}#2`, at: atA + 10, text: '用户[说]：分更高的那条', tokens: ['高'], level: '时段' },
     ],
-    blocks: [{
-      seg: segA,
-      entries: [
-        { ref: 'A#1#1', peg: 'F01-P1', score: 0.5, tokens: [] },
-        { ref: 'A#2#1', peg: 'F01-P1', score: 0.6, tokens: [] },
-      ],
-      prevHash: '0'.repeat(64), hash: 'x',
-    }],
+  }];
+  const indexX = {
+    kind: 'memory-index',
+    version: 'memory-index/v1',
+    entries: [
+      { ref: `raw#${segX}#1`, pegs: ['F01-P1'], emotion: 0.5, marks: [], recallCount: 4, chainRefs: [] },
+      { ref: `raw#${segX}#2`, pegs: ['F01-P1'], emotion: 0.6, marks: [], recallCount: 0, chainRefs: [] },
+    ],
   };
+  // 旧口径会算：0.5 ＋ min(0.3, 4×0.05) ＝ 0.7 > 0.6 ⇒ 第 1 条反而排前。
   const bonus = { perHit: 0.05, cap: 0.3 };
-  const plain = window.recallWindowOf({ store: storeWithBlocks, seg: segA, utcOffsetHours: 0, bonus });
-  check('T12 0 次命中 ⇒ 有效分＝base（与改前一致）',
-    JSON.stringify(plain.entries.map((entry) => entry.score)) === JSON.stringify([0.6, 0.5]), plain.entries.map((entry) => entry.score));
-
-  const bumped = window.recallWindowOf({
-    store: storeWithBlocks, seg: segA, utcOffsetHours: 0, bonus,
-    hitCounts: { 'A#1#1': 4 },
+  const plain = window.recallWindowOf({ chain: chainX, index: indexX, seg: segX, utcOffsetHours: 0 });
+  const inherited = window.recallWindowOf({
+    chain: chainX,
+    index: indexX,
+    seg: segX,
+    utcOffsetHours: 0,
+    bonus,
+    hitCounts: { [`raw#${segX}#1`]: 4 },
   });
-  check('T12 命中加分抬过 base 差（0.5 ＋ 4×0.05 ＝ 0.7 > 0.6）⇒ 旧的那条排到前面',
-    bumped.entries[0]?.ref === 'A#1#1' && bumped.entries[0]?.score === 0.7, bumped.entries.map((entry) => ({ ref: entry.ref, score: entry.score })));
-  check('T12 读数里分开记 baseScore／recallHits（能对账）',
-    bumped.entries[0]?.baseScore === 0.5 && bumped.entries[0]?.recallHits === 4, { base: bumped.entries[0]?.baseScore, hits: bumped.entries[0]?.recallHits });
-
-  const capped = window.recallWindowOf({
-    store: storeWithBlocks, seg: segA, utcOffsetHours: 0, bonus,
-    hitCounts: { 'A#1#1': 100 },
-  });
-  check('T12 加分封顶：100 次也只加到 cap（0.5 ＋ 0.3 ＝ 0.8，不会到 1）',
-    capped.entries[0]?.score === 0.8, capped.entries[0]?.score);
-
-  // 负控制：忽略计数器的旧实现 ⇒ 顺序仍是 0.6 在前，与真实现相反
-  const ignore = window.recallWindowOf({ store: storeWithBlocks, seg: segA, utcOffsetHours: 0, bonus });
-  check('T12 负控制：忽略计数器 ⇒ 顺序相反（证明这条判据真在测加分）',
-    ignore.entries[0]?.ref === 'A#2#1' && bumped.entries[0]?.ref === 'A#1#1', { ignore: ignore.entries[0]?.ref, bumped: bumped.entries[0]?.ref });
+  check('T12 R13：传 bonus／hitCounts 与不传 ⇒ 读数逐字相同（旧「被想起加分」已作废）',
+    JSON.stringify(plain) === JSON.stringify(inherited),
+    { plain: plain.entries.map((entry) => ({ ref: entry.ref, score: entry.score })), inherited: inherited.entries.map((entry) => ({ ref: entry.ref, score: entry.score })) });
+  check('T12 分仍是索引情绪原值（0.6 在前；没有被"想起 4 次"抬到第 1）',
+    inherited.entries[0]?.ref === `raw#${segX}#2` && inherited.entries[0]?.score === 0.6
+      && inherited.entries[1]?.score === 0.5, inherited.entries.map((entry) => ({ ref: entry.ref, score: entry.score })));
+  check('T12 次数只作读数（entries[].recallHits 照索引给，不参与排序分）',
+    inherited.entries.find((entry) => entry.ref === `raw#${segX}#1`)?.recallHits === 4, inherited.entries.map((entry) => entry.recallHits));
+  // 负控制：真按旧口径加分的假实现 ⇒ 结论相反（第 1 条 0.7 排前）。这条证明 T12 不是恒绿。
+  const legacyBonusOf = (entry) => (entry.score ?? 0) + Math.min(bonus.cap, bonus.perHit * (entry.recallHits ?? 0));
+  const legacyTop = [...inherited.entries].sort((left, right) => legacyBonusOf(right) - legacyBonusOf(left))[0];
+  check('T12 负控制：按旧口径加分的假实现把第 1 条排到前面（与真实现相反）',
+    legacyTop?.ref === `raw#${segX}#1` && inherited.entries[0]?.ref === `raw#${segX}#2`,
+    { legacy: legacyTop?.ref, real: inherited.entries[0]?.ref });
 }
 
-// ── T13 〔§五 规则5 接线〕计数器落盘口：读／记／去重／坏文件不静默清零 ───────────
+// ── T13 计数器落盘口：读／记／去重／坏文件不静默清零——次数只留作 R5 输入，不参与分 ──
 {
   const adapter = await import(dist('adapters/recall-hits-file.js'));
   const tmpFile = `${OUT}/recall-hits-test.json`;
@@ -286,18 +312,28 @@ const store = {
   try { adapter.readRecallHitCounts(brokenFile); } catch (error) { threw = error instanceof Error ? error.message : String(error); }
   check('T13 坏文件 ⇒ 抛（不清零、不重建）', threw.includes('不是合法 JSON'), threw);
 
-  // 端到端：计数器真的能被开窗用上（base 0.5 的条目被记 2 次 ⇒ 有效分 0.6）
-  const storeForHits = {
-    pegs: [{ peg: 'F01-P1', entries: [{ segmentId: 'A#1', sentences: [1], at: atA * 1000 }] }],
-    unpegged: { items: [] },
-    tooGenericPool: { items: [] },
-    rawRecords: [{ segmentId: 'A#1', sentences: [{ idx: 1, speaker: 'user', text: '被想起两次的那句', t: atA }] }],
-    blocks: [{ seg: segA, entries: [{ ref: 'A#1#1', peg: 'F01-P1', score: 0.5, tokens: [] }], prevHash: '0'.repeat(64), hash: 'x' }],
+  // 〔R13〕端到端：把读回来的计数器**喂给开窗**，分数必须与不喂逐字相同（次数不进分）。
+  const segY = '2026-11-27#夜里';
+  const chainY = [{
+    id: `blk:${'c'.repeat(16)}`,
+    level: '时段',
+    seg: segY,
+    prevHash: '0'.repeat(64),
+    hash: 'c'.repeat(64),
+    mergedFrom: [],
+    entries: [{ ref: 'A#1#1', at: atA, text: '用户[说]：被想起两次的那句', tokens: ['想起'], level: '时段' }],
+  }];
+  const indexY = {
+    kind: 'memory-index',
+    version: 'memory-index/v1',
+    entries: [{ ref: 'A#1#1', pegs: [], emotion: 0.5, marks: [], recallCount: 2, chainRefs: [] }],
   };
-  const wired = window.recallWindowOf({ store: storeForHits, seg: segA, utcOffsetHours: 0, bonus: adapter === null ? undefined : { perHit: 0.05, cap: 0.3 }, hitCounts: adapter.readRecallHitCounts(tmpFile) });
-  check('T13 读回来的计数器喂给开窗 ⇒ 有效分 0.5→0.6（2 次 × 0.05）',
-    wired.entries[0]?.ref === 'A#1#1' && wired.entries[0]?.score === 0.6 && wired.entries[0]?.recallHits === 2,
-    { score: wired.entries[0]?.score, hits: wired.entries[0]?.recallHits });
+  const wired = window.recallWindowOf({ chain: chainY, index: indexY, seg: segY, utcOffsetHours: 0, hitCounts: after });
+  const bare = window.recallWindowOf({ chain: chainY, index: indexY, seg: segY, utcOffsetHours: 0 });
+  check('T13 读回来的计数器喂给开窗 ⇒ 分数不变（0.5 就是 0.5；R13 只记次数不加分）',
+    wired.entries[0]?.score === 0.5 && bare.entries[0]?.score === 0.5
+      && JSON.stringify(wired) === JSON.stringify(bare),
+    { wired: wired.entries[0]?.score, bare: bare.entries[0]?.score });
 }
 
 // ── T8 形状不兜底 ─────────────────────────────────────────────────────────

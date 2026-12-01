@@ -81,26 +81,68 @@ try {
 check('T2 桩模型只回空摘要 ⇒ 整理不抛（R3×R4 的冲突已解）', threw === '' && persisted !== null && persisted.persisted === true, { threw });
 check('T2 本次至少落进 1 条条目', persisted !== null && persisted.write.entries >= 1, persisted?.write);
 
-// ③④ 落盘内容：空摘要 + 块带分
-let disk = null;
-if (fs.existsSync(file)) disk = JSON.parse(fs.readFileSync(file, 'utf8'));
+// ③ 落盘内容：空摘要
+let disk = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
 const landed = disk === null ? [] : (disk.pegs ?? []).flatMap((node) => (node.entries ?? []).map((entry) => ({ peg: node.peg, ...entry })));
 check('T3 落库条目的 summary 是空串（块标签，不被补成别的）',
   landed.length > 0 && landed.every((entry) => entry.summary === ''), landed.map((entry) => ({ peg: entry.peg, summary: entry.summary })));
 
+// ④ 落块：〔memory-v2 覆盖版·R1〕整理链先打包（同段输入行 → 区块 v8 → 追加链）。
+//    **真实 `app/runtime/records` 一个字不写**：这一段用注入的记录目录（`_tmp/.../records`）走
+//    `adapters/pack-wire.ts:packDaypartSegment`（整理链里那次打包调的就是它，只是目录换成本夹具的）。
+const recordsDir = path.join(OUT, 'records');
+fs.mkdirSync(recordsDir, { recursive: true });
+{
+  const recordMod = await import(dist('core/memory/record.js'));
+  const packWire = await import(dist('adapters/pack-wire.js'));
+  const dayKey = fullDaypart.dayKey;
+  const lines = [
+    recordMod.recordLineOf({ at: Math.floor(now / 1000), kind: 'user', text: '今天开会到很晚。' }),
+    recordMod.recordLineOf({ at: Math.floor(now / 1000) + 60, kind: 'her', text: '我先回去了不等你。' }),
+  ];
+  fs.writeFileSync(path.join(recordsDir, `${dayKey}.md`), `${lines.join('\n')}\n`, 'utf8');
+  const indexFile = path.join(OUT, 'memory-index.json');
+  if (fs.existsSync(indexFile)) fs.rmSync(indexFile, { force: true });
+  const packed = packWire.packDaypartSegment({
+    dayKey,
+    daypart: fullDaypart.daypart,
+    recordsDir,
+    storeFile: file,
+    indexFile,
+  });
+  check('T4 打包落了 1 块（注入记录目录；真实 app/runtime/records 不写）',
+    packed.block !== null && packed.reason === '' && packed.entryCount === 2,
+    { reason: packed.reason, entryCount: packed.entryCount, seg: packed.seg, block: packed.block === null ? null : packed.block.id });
+  // 「索引不改块」的现场读数：写完索引再读块，块 hash 必须一模一样。
+  check('T4 写完索引后块 hash 不变（R3：挂桩只写索引，不改区块）', packed.blockHashUnchanged === true, packed.blockHashUnchanged);
+  disk = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+}
+
 const blocks = disk === null || !Array.isArray(disk.blocks) ? [] : disk.blocks;
 const block = blocks[0];
-check('T4 块落了：恰 1 块、seg 对得上、条目带 ref/peg/score/tokens',
+// 〔memory-v2 覆盖版·R1〕块是 **v8 形状**：`id/level/seg/entries/prevHash/hash/mergedFrom`；
+//   条目只有 `ref/at/text/tokens/level`——挂桩／分／情绪在索引里（`memory-index.json`），**块里没有**。
+check('T4 块落了：恰 1 块、seg 对得上、level=时段、条目带 ref/at/text/tokens/level',
   blocks.length === 1 && block.seg === fullDaypart.key
+  && block.level === '时段'
+  && Array.isArray(block.mergedFrom) && block.mergedFrom.length === 0
   && block.entries.length > 0
   && block.entries.every((entry) => typeof entry.ref === 'string' && entry.ref !== ''
-    && typeof entry.peg === 'string'
-    && typeof entry.score === 'number' && entry.score > 0 && entry.score <= 1
-    && Array.isArray(entry.tokens)),
+    && typeof entry.at === 'number' && Number.isFinite(entry.at)
+    && typeof entry.text === 'string' && entry.text.trim() !== ''
+    && Array.isArray(entry.tokens)
+    && entry.level === '时段'),
   block?.entries?.slice(0, 2));
-check('T4 链自洽（创世 prevHash ＋ 64 位 hash）',
-  block !== undefined && block.prevHash === '0'.repeat(64) && block.hash.length === 64,
-  { prevHash: block?.prevHash, hash: block?.hash });
+check('T4 块条目里**没有** peg／score 那几格（可变数据只在索引：块只追加不可改）',
+  block !== undefined && block.entries.every((entry) => !('peg' in entry) && !('score' in entry) && !('emotion' in entry)),
+  block?.entries?.[0] === undefined ? null : Object.keys(block.entries[0]));
+check('T4 ref 是 `raw#<seg>#<序号>`（与打包取料同一口径）',
+  block !== undefined && block.entries.every((entry) => entry.ref.startsWith(`raw#${fullDaypart.key}#`)),
+  block?.entries?.map((entry) => entry.ref));
+check('T4 链自洽（创世 prevHash ＋ 64 位 hash ＋ id 由 hash 派生）',
+  block !== undefined && block.prevHash === '0'.repeat(64) && /^[0-9a-f]{64}$/.test(block.hash)
+    && block.id === `blk:${block.hash.slice(0, 16)}`,
+  { prevHash: block?.prevHash, hash: block?.hash, id: block?.id });
 
 // ⑤ 读盘读得回来（验链也在读口上）
 let readBack = null;
@@ -128,6 +170,16 @@ check('T5 core 层不提供读盘口（读盘走适配层，符合分层）', re
     fakeThrew = true;
   }
   check('T6 负控制：「空摘要即非法」的旧口径会抛（真链已不再这样）', fakeThrew === true, fakeThrew);
+}
+
+// ⑦ 负控制（v8 形状）：按**旧 v7 形状**（条目必须带 `peg`／`score`）去判这一块 ⇒ 必须判红。
+//    这条钉住「T4 不是恒绿」：形状一变，旧断言当场失效。
+{
+  const legacyShapeOk = block !== undefined
+    && block.entries.every((entry) => typeof entry.peg === 'string'
+      && typeof entry.score === 'number' && entry.score > 0 && entry.score <= 1);
+  check('T7 负控制：按旧 v7 形状（条目带 peg/score）判这一块 ⇒ 判红（T4 的 v8 断言不是恒绿）',
+    legacyShapeOk === false, { legacyShapeOk, keys: block === undefined ? null : Object.keys(block.entries[0] ?? {}) });
 }
 
 fs.writeFileSync(path.join(OUT, 'readings.json'), `${JSON.stringify({

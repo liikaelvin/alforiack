@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * app/scripts/gate.mjs —— **G4 门禁串联**（二十三步；任一步红 ⇒ exit 1；末行 `GATE PASS` / `GATE FAIL`）
+ * app/scripts/gate.mjs —— **G4 门禁串联**（二十七步；任一步红 ⇒ exit 1；末行 `GATE PASS` / `GATE FAIL`）
  *
  * ## 它挡什么
  * 「三道门禁都造好了，但没人把它们串起来，于是谁都可以只跑绿的那一道交差」。
@@ -22,7 +22,7 @@
  *   → **S17 `check-memory-retrieval-slice.mjs`（检索切片兼容 `event` 形：真库 128/128 进切片）**
  *   → **S18 `h311-topic-store-check.mjs`（话题库持久化＋块链落盘：往返／重启／坏文件／块带分落盘）**
  *
- * 二十三步**各自**是独立判据（各有负控制、各有绝对路径读数）；本件不重写它们的任何判据，
+ * 二十七步**各自**是独立判据（各有负控制、各有绝对路径读数）；本件不重写它们的任何判据，
  * 只做三件事：**顺序**、**退出码传播**、**末行一句话结论**。
  *
  * ## 判据（任一红即 exit 1）
@@ -34,7 +34,7 @@
  *   ⇒ S2 直接红（不静默跳过、不调别的编译器顶替）。
  * - **G4.4 末行**：末行必须是 `GATE PASS` 或 `GATE FAIL`（唯一允许的两种结尾）；
  *   失败时上一行给出 `GATE FAIL at S<n> <name>`，再上一行给出该步的**原始退出码**。
- *   `GATE PASS` **只在二十三步全部 exit 0（且都真跑过）时**打印。
+ *   `GATE PASS` **只在二十七步全部 exit 0（且都真跑过）时**打印。
  * - **G4.5 不写真实运行态**：S3／S3b／S4 由本件显式指到 `_tmp/g4/route-run`、`_tmp/g4/snapshot-run`、
  *   `_tmp/g4/smoke-run`，真实 `app/runtime/*` 不被这三步写（S3b 的「新建断面」在副本里做，真盘断面只读）；
  *   S2 会写 `app/dist`（构建产物，见 RULES §2「改 app/src 当轮末尾自建」）。
@@ -60,7 +60,7 @@
  * 再用 `--root` 把**本件自己**跑上去，看它的结论是否随桩的退出码变：
  * - **NC-1 S1 红**：桩 S1 exit 1 ⇒ 必须 `GATE FAIL` exit 1，且 S2／S3／S3b／S4／S5／S6 **一个都没跑**（fail-fast 真停）。
  * - **NC-2 S3 红**：桩 S1／S2 绿、S3 exit 1 ⇒ 必须 `GATE FAIL` exit 1，且 S3b／S4／S5／S6 **没跑**、S2 **跑过**。
- * - **NC-3 全绿**：桩全 0 + 合法路由表 ⇒ 必须 `GATE PASS` exit 0，且**二十三步按序全跑**。
+ * - **NC-3 全绿**：桩全 0 ＋ 合法路由表 ⇒ 必须 `GATE PASS` exit 0，且**二十七步按序全跑**。
  * - **NC-4 S3b 红**：桩 S1／S2／S3 绿、S3b exit 1 ⇒ 必须 `GATE FAIL` exit 1，且 S4／S5／S6 **没跑**
  *   （证明 S3b 这一步真的挂在链上，不是摆设）。
  * - **NC-5 S5 红**：桩 S1／S2／S3／S3b／S4 全绿、假根里的 `model-routes.json` **结构坏**（缺 `limits`）⇒
@@ -69,7 +69,7 @@
  *   且 S6 **真跑过**（证明分层这一步挂在链尾、能红不是恒绿）。
  * - **NC-9 S9 红**：桩 S1–S8 全绿、桩 S9（check-memory-chain）exit 1 ⇒ 必须 `GATE FAIL at S9` exit 1，
  *   且 S9 **真跑过**（证明记忆块链这一步挂在链尾、能红不是恒绿）。
- * 二十二条都对 ⇒ 打印 `GATE NEG CONTROL PASS` 且 exit 0；任一条不对 ⇒ 本件自身失效，exit 1。
+ * 二十七条都对（NC-1…NC-27）⇒ 打印 `GATE NEG CONTROL PASS` 且 exit 0；任一条不对 ⇒ 本件自身失效，exit 1。
  * 负控制**不碰真实仓库**（不改 `node_modules`、不跑真 tsc、不起真服务），可与其它门禁并行。
  *
  * ## 数的来源（不新造）
@@ -79,11 +79,11 @@
  * - 构建命令：`<node> <tsc.js> -p <root>/app/tsconfig.build.json`（与任务简报的构建口径同一份，不另立）。
  *
  * 用法（cwd 任意）：
- *   node app/scripts/gate.mjs                 # 串联二十三步；遇红即停（缺省 fail-fast）
- *   node app/scripts/gate.mjs --all           # 二十三步全跑（红了也继续），结论仍按「任一步红 ⇒ GATE FAIL」
+ *   node app/scripts/gate.mjs                 # 串联二十七步；遇红即停（缺省 fail-fast）
+ *   node app/scripts/gate.mjs --all           # 二十七步全跑（红了也继续），结论仍按「任一步红 ⇒ GATE FAIL」
  *   node app/scripts/gate.mjs --neg-control   # 只跑负控制（NC-1 … NC-22）
  *   node app/scripts/gate.mjs --root <dir>    # 指定工作区根（负控内部用；排障时也可指向副本）
- * 退出码：0＝门绿（且负控模式下二十二条都真红/真绿）；1＝任一步红，或本件自身失效。
+ * 退出码：0＝门绿（且负控模式下二十七条都真红/真绿）；1＝任一步红，或本件自身失效。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -265,7 +265,7 @@ function checkModelRoutes(root) {
   return { ok: red.length === 0, red, lines };
 }
 
-/** 二十三步（顺序即判据 G4.1；脚本路径一律绝对） */
+/** 二十七步（顺序即判据 G4.1；脚本路径一律绝对） */
 function buildSteps(root) {
   const script = (name) => path.join(root, 'app', 'scripts', name);
   const tsconfig = path.join(root, 'app', 'tsconfig.build.json');
@@ -482,14 +482,68 @@ function buildSteps(root) {
       timeoutMs: 600000,
     },
     {
-      // 〔memory-v2·R2〕**真库旧版(v6) → v7 升级**：真库只读，副本上读→整理→升版→读回，
-      //   断言「原句一条不丢」（第17轮那个 rawRecords 白名单漏 v7 的数据丢失 bug 的真数据判据）＋块/链。
+      // 〔memory-v2 覆盖版〕**旧库作废 ＋ v8 往返一条不丢**（旧 v6→v7 升级已退役：`plan-memory-v2-override.md` §六）。
+      //   ① 旧版（v1／v6）文件 ⇒ 读口**明确点名拒绝**、文件字节逐字未改（不静默迁移／不清空）；
+      //   ② v8 库读→写→再读，`rawRecords` 原句与条目一条不丢（第17轮那个白名单漏版本的数据丢失 bug 的同类判据）。
       id: 'S22',
       name: 'check-memory-store-upgrade',
-      why: '真库 v6→v7 升级（原句一条不丢＋块落盘＋真库未被改）',
+      why: '旧库作废（明确点名＋文件原样）＋ v8 往返一条不丢',
       argv: [script('check-memory-store-upgrade.mjs')],
       files: [script('check-memory-store-upgrade.mjs')],
       timeoutMs: 600000,
+    },
+    {
+      // 〔memory-v2 覆盖版·R1〕**打包**：输入行（带时刻）⇒ 区块 v8（level/mergedFrom）⇒ 追加链 ⇒ 索引记链引用。
+      //   判据不重写（全在 `check-memory-pack.mjs`：块形状／同段只打一次／空段不落空块／旧格式行不认／哈希链自洽／负控）。
+      id: 'S23',
+      name: 'check-memory-pack',
+      why: '打包（时段收尾 ⇒ 区块 v8 ⇒ 追加链 ⇒ 索引记链引用）',
+      argv: [script('check-memory-pack.mjs')],
+      files: [script('check-memory-pack.mjs')],
+      timeoutMs: 600000,
+    },
+    {
+      // 〔memory-v2 覆盖版·R9–R12〕**阶段遗忘 ＋ 周期合并**：5 天／30 天（挂桩／Like 走各自的档）、
+      //   周期收尾合并成新区块（内容按序拼接、原块保留、mergedFrom 指向来源）。判据在 `check-memory-forget-merge.mjs`。
+      id: 'S24',
+      name: 'check-memory-forget-merge',
+      why: '阶段遗忘（5/30 天）＋周期合并（新区块拼接、原块保留）',
+      argv: [script('check-memory-forget-merge.mjs')],
+      files: [script('check-memory-forget-merge.mjs')],
+      timeoutMs: 600000,
+    },
+    {
+      // 〔memory-v2 覆盖版·R4–R8〕**信念门 ＋ 期待链**：代码门（四条信号）→ 模型汇总该桩全部条目 →
+      //   信念（替换留痕）；期待段点＝事件、30 天整链废弃、闭合＝信念请求条件＋完整挂桩。
+      //   判据在 `check-memory-belief-expectation.mjs`（含「一条信号都没有 ⇒ 一次模型都不调」的负控）。
+      id: 'S25',
+      name: 'check-memory-belief-expectation',
+      why: '信念门／汇总／替换留痕＋期待段点／闭合／过期',
+      argv: [script('check-memory-belief-expectation.mjs')],
+      files: [script('check-memory-belief-expectation.mjs')],
+      timeoutMs: 600000,
+    },
+    {
+      // 〔memory-v2 覆盖版·R13–R15〕**涌现／再记忆／串链**：三定位（条目／信念／段点）、
+      //   再记忆只追加原文（带 `originRef` 账）、下次回忆沿链接串链、命中只记次数不加分。
+      //   判据在 `check-memory-emergence.mjs`。
+      id: 'S26',
+      name: 'check-memory-emergence',
+      why: '涌现三定位＋再记忆（只追加原文）＋串链（只连线不加分）',
+      argv: [script('check-memory-emergence.mjs')],
+      files: [script('check-memory-emergence.mjs')],
+      timeoutMs: 600000,
+    },
+    {
+      // 〔memory-v2 覆盖版·§2 数据流〕**全链端到端**：打包 → 整理挂桩 →（R3）索引 →（R6/R7）期待 →
+      //   （R4/R5）信念 → 结账 →（R14）涌现 →（R15）再记忆 → 串链 →（R9）按块开窗走索引。
+      //   夹具全在 `_tmp`（注入记录目录）；真实 `app/runtime/**`、`product/**` 一个字节不碰。三条负控在内。
+      id: 'S27',
+      name: 'check-memory-v2-e2e',
+      why: '记忆 V2 全链端到端（打包→整理→索引→期待→信念→涌现→再记忆→开窗）',
+      argv: [script('check-memory-v2-e2e.mjs')],
+      files: [script('check-memory-v2-e2e.mjs')],
+      timeoutMs: 900000,
     },
   ];
 }
@@ -555,7 +609,7 @@ function main() {
   const steps = buildSteps(ROOT);
   console.log(`[gate] root=${ROOT}`);
   console.log(`[gate] node=${process.execPath} (${process.version})`);
-  console.log(`[gate] 顺序=${steps.map((s) => s.id).join('→')} 模式=${ALL ? '--all（二十三步全跑）' : 'fail-fast（遇红即停）'}`);
+  console.log(`[gate] 顺序=${steps.map((s) => s.id).join('→')} 模式=${ALL ? '--all（二十七步全跑）' : 'fail-fast（遇红即停）'}`);
   const results = [];
   let stoppedAt = null;
   for (const step of steps) {
@@ -663,6 +717,11 @@ function makeFakeRoot(dir, codes) {
   fs.writeFileSync(path.join(scripts, 'check-memory-tidy-run.mjs'), PAD('S20', codes.S20 ?? 0));
   fs.writeFileSync(path.join(scripts, 'check-memory-tidy-v22-e2e.mjs'), PAD('S21', codes.S21 ?? 0));
   fs.writeFileSync(path.join(scripts, 'check-memory-store-upgrade.mjs'), PAD('S22', codes.S22 ?? 0));
+  fs.writeFileSync(path.join(scripts, 'check-memory-pack.mjs'), PAD('S23', codes.S23 ?? 0));
+  fs.writeFileSync(path.join(scripts, 'check-memory-forget-merge.mjs'), PAD('S24', codes.S24 ?? 0));
+  fs.writeFileSync(path.join(scripts, 'check-memory-belief-expectation.mjs'), PAD('S25', codes.S25 ?? 0));
+  fs.writeFileSync(path.join(scripts, 'check-memory-emergence.mjs'), PAD('S26', codes.S26 ?? 0));
+  fs.writeFileSync(path.join(scripts, 'check-memory-v2-e2e.mjs'), PAD('S27', codes.S27 ?? 0));
   fs.writeFileSync(path.join(scripts, 'check-memory-recall-round.mjs'), PAD('S15', codes.S15 ?? 0));
   fs.writeFileSync(path.join(scripts, 'check-memory-record-e2e.mjs'), PAD('S16', codes.S16 ?? 0));
   fs.writeFileSync(path.join(scripts, 'check-memory-retrieval-slice.mjs'), PAD('S17', codes.S17 ?? 0));
@@ -709,11 +768,11 @@ function negControl() {
     },
     {
       id: 'NC-3',
-      title: '二十三步全绿 ⇒ GATE PASS 且二十三步按序全跑',
-      codes: { S1: 0, S2: 0, S3: 0, S3b: 0, S4: 0, S6: 0, S7: 0, S8: 0, S9: 0, S10: 0, S11: 0, S12: 0, S13: 0, S14: 0, S15: 0, S16: 0, S17: 0, S18: 0, S19: 0, S20: 0, S21: 0, S22: 0 },
+      title: '二十七步全绿 ⇒ GATE PASS 且二十七步按序全跑',
+      codes: { S1: 0, S2: 0, S3: 0, S3b: 0, S4: 0, S6: 0, S7: 0, S8: 0, S9: 0, S10: 0, S11: 0, S12: 0, S13: 0, S14: 0, S15: 0, S16: 0, S17: 0, S18: 0, S19: 0, S20: 0, S21: 0, S22: 0, S23: 0, S24: 0, S25: 0, S26: 0, S27: 0 },
       wantLast: 'GATE PASS',
       wantCode: 0,
-      wantRan: ['S1', 'S2', 'S3', 'S3b', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22'],
+      wantRan: ['S1', 'S2', 'S3', 'S3b', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23', 'S24', 'S25', 'S26', 'S27'],
     },
     {
       id: 'NC-4',
@@ -867,6 +926,46 @@ function negControl() {
       wantCode: 1,
       wantRan: ['S1', 'S2', 'S3', 'S3b', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22'],
     },
+    {
+      id: 'NC-23',
+      title: 'S23 红（桩 check-memory-pack exit 1）⇒ GATE FAIL at S23，且 S1–S22 都跑过、S23 真跑过',
+      codes: { S1: 0, S2: 0, S3: 0, S3b: 0, S4: 0, S6: 0, S7: 0, S8: 0, S9: 0, S10: 0, S11: 0, S12: 0, S13: 0, S14: 0, S15: 0, S16: 0, S17: 0, S18: 0, S19: 0, S20: 0, S21: 0, S22: 0, S23: 1 },
+      wantLast: 'GATE FAIL at S23 check-memory-pack',
+      wantCode: 1,
+      wantRan: ['S1', 'S2', 'S3', 'S3b', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23'],
+    },
+    {
+      id: 'NC-24',
+      title: 'S24 红（桩 check-memory-forget-merge exit 1）⇒ GATE FAIL at S24，且 S1–S23 都跑过、S24 真跑过',
+      codes: { S1: 0, S2: 0, S3: 0, S3b: 0, S4: 0, S6: 0, S7: 0, S8: 0, S9: 0, S10: 0, S11: 0, S12: 0, S13: 0, S14: 0, S15: 0, S16: 0, S17: 0, S18: 0, S19: 0, S20: 0, S21: 0, S22: 0, S23: 0, S24: 1 },
+      wantLast: 'GATE FAIL at S24 check-memory-forget-merge',
+      wantCode: 1,
+      wantRan: ['S1', 'S2', 'S3', 'S3b', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23', 'S24'],
+    },
+    {
+      id: 'NC-25',
+      title: 'S25 红（桩 check-memory-belief-expectation exit 1）⇒ GATE FAIL at S25，且 S1–S24 都跑过、S25 真跑过',
+      codes: { S1: 0, S2: 0, S3: 0, S3b: 0, S4: 0, S6: 0, S7: 0, S8: 0, S9: 0, S10: 0, S11: 0, S12: 0, S13: 0, S14: 0, S15: 0, S16: 0, S17: 0, S18: 0, S19: 0, S20: 0, S21: 0, S22: 0, S23: 0, S24: 0, S25: 1 },
+      wantLast: 'GATE FAIL at S25 check-memory-belief-expectation',
+      wantCode: 1,
+      wantRan: ['S1', 'S2', 'S3', 'S3b', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23', 'S24', 'S25'],
+    },
+    {
+      id: 'NC-26',
+      title: 'S26 红（桩 check-memory-emergence exit 1）⇒ GATE FAIL at S26，且 S1–S25 都跑过、S26 真跑过',
+      codes: { S1: 0, S2: 0, S3: 0, S3b: 0, S4: 0, S6: 0, S7: 0, S8: 0, S9: 0, S10: 0, S11: 0, S12: 0, S13: 0, S14: 0, S15: 0, S16: 0, S17: 0, S18: 0, S19: 0, S20: 0, S21: 0, S22: 0, S23: 0, S24: 0, S25: 0, S26: 1 },
+      wantLast: 'GATE FAIL at S26 check-memory-emergence',
+      wantCode: 1,
+      wantRan: ['S1', 'S2', 'S3', 'S3b', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23', 'S24', 'S25', 'S26'],
+    },
+    {
+      id: 'NC-27',
+      title: 'S27 红（桩 check-memory-v2-e2e exit 1）⇒ GATE FAIL at S27，且 S1–S26 都跑过、S27 真跑过',
+      codes: { S1: 0, S2: 0, S3: 0, S3b: 0, S4: 0, S6: 0, S7: 0, S8: 0, S9: 0, S10: 0, S11: 0, S12: 0, S13: 0, S14: 0, S15: 0, S16: 0, S17: 0, S18: 0, S19: 0, S20: 0, S21: 0, S22: 0, S23: 0, S24: 0, S25: 0, S26: 0, S27: 1 },
+      wantLast: 'GATE FAIL at S27 check-memory-v2-e2e',
+      wantCode: 1,
+      wantRan: ['S1', 'S2', 'S3', 'S3b', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23', 'S24', 'S25', 'S26', 'S27'],
+    },
   ];
   const rows = [];
   let allOk = true;
@@ -889,7 +988,7 @@ function negControl() {
   }
   console.log(`[gate] 负控矩阵：${rows.map((r) => `${r.id}=${r.ok ? 'ok' : 'BAD'}`).join(' ')}`);
   if (allOk) {
-    console.log('GATE NEG CONTROL PASS（首步真红／中段真红／S3b 真红／S5 真红／S6 真红／S7 真红／S8 真红／S9 真红／S10 真红／S11 真红／S12 真红／S13 真红／S14 真红／S15 真红／S16 真红／S17 真红／S18 真红／S19 真红／S20 真红／S21 真红／S22 真红／二十三步真绿；结论随桩变）');
+    console.log('GATE NEG CONTROL PASS（首步真红／中段真红／S3b 真红／S5 真红／S6 真红／S7 真红／S8 真红／S9 真红／S10 真红／S11 真红／S12 真红／S13 真红／S14 真红／S15 真红／S16 真红／S17 真红／S18 真红／S19 真红／S20 真红／S21 真红／S22 真红／S23 真红／S24 真红／S25 真红／S26 真红／S27 真红／二十七步真绿；结论随桩变）');
     return 0;
   }
   console.log('GATE NEG CONTROL FAIL（有负控制不符合预期 ⇒ 本件判据不可信）');

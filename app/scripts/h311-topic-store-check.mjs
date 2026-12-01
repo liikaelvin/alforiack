@@ -77,11 +77,13 @@ const pegIds = new Set(table.pegs.map((peg) => peg.id));
   const cfg = fileMod.loadTopicStoreFileConfig();
   check('T1 loadTopicStoreFileConfig 读得出', cfg.file === raw.file && cfg.storeVersion === storeMod.TOPIC_STORE_VERSION, cfg);
   // 〔H330〕形状升 v6：追加原始记录 rawRecords（本例判据跟着版本走，见报告 h330-raw-records.md「自检改动」）。
-  check('T1 磁盘 kind 常量', storeMod.TOPIC_STORE_KIND === 'topic-store' && storeMod.TOPIC_STORE_VERSION === 'topic-store/v7',
+  // 〔memory-v2 覆盖版〕形状到 **v8**：块带 `level/mergedFrom`，块里条目只有 `ref/at/text/tokens/level`。
+  check('T1 磁盘 kind 常量', storeMod.TOPIC_STORE_KIND === 'topic-store' && storeMod.TOPIC_STORE_VERSION === 'topic-store/v8',
     { kind: storeMod.TOPIC_STORE_KIND, version: storeMod.TOPIC_STORE_VERSION });
-  check('T1 读旧版本白名单含 v6／v5／v4／v3／v2／v1（读旧写新；v6 补空 blocks、v5 补空 rawRecords）',
-    JSON.stringify([...storeMod.TOPIC_STORE_LEGACY_VERSIONS])
-      === JSON.stringify(['topic-store/v6', 'topic-store/v5', 'topic-store/v4', 'topic-store/v3', 'topic-store/v2', 'topic-store/v1']),
+  // 〔memory-v2 覆盖版·§二 数据政策〕**旧数据作废、不读不迁移**（`docs/plan-memory-v2-override.md` §二）：
+  //   旧版本白名单**必须为空** —— 白名单里再挂着 v6／v5… 就等于偷偷迁移旧库。
+  check('T1 旧版本白名单为空（旧数据不读、不迁移；旧库由读口明确点名拒绝）',
+    JSON.stringify([...storeMod.TOPIC_STORE_LEGACY_VERSIONS]) === JSON.stringify([]),
     storeMod.TOPIC_STORE_LEGACY_VERSIONS);
 }
 
@@ -389,22 +391,54 @@ const corruptRows = [];
     askModel, posOf, promptBody: body, pegs, retriesPerRun: 0,
     storeFile: file,
   });
-  // 〔memory-v2·R2〕**块真的落下来了**：一条链 ＋ 条目带 ref/peg/score/tokens。
+  // 〔memory-v2 覆盖版·R1〕**块真的落下来了**：整理链里那一次打包（`pack-wire.ts:packDaypartSegment`）
+  //   读的是**该段输入行**。这里用注入的记录目录（`_tmp/.../records`，真实 `app/runtime/records` 一个字不写）
+  //   走同一个打包口 ⇒ 落 v8 块 ⇒ 再读盘验块与链。
   {
+    {
+      const recordMod = await import(dist('core/memory/record.js'));
+      const packWire = await import(dist('adapters/pack-wire.js'));
+      const recordsDir = path.join(OUT, 'records');
+      fs.mkdirSync(recordsDir, { recursive: true });
+      const lines = [
+        recordMod.recordLineOf({ at: Math.floor(1767225600000 / 1000), kind: 'user', text: '今天开会到很晚。' }),
+        recordMod.recordLineOf({ at: Math.floor(1767225600000 / 1000) + 5, kind: 'her', text: '我先回去了不等你。' }),
+      ];
+      fs.writeFileSync(path.join(recordsDir, `${fullDaypart.dayKey}.md`), `${lines.join('\n')}\n`, 'utf8');
+      packWire.packDaypartSegment({
+        dayKey: fullDaypart.dayKey,
+        daypart: fullDaypart.daypart,
+        recordsDir,
+        storeFile: file,
+        indexFile: path.join(OUT, 'memory-index.json'),
+      });
+    }
     const disk = JSON.parse(fs.readFileSync(file, 'utf8'));
     const blocks = Array.isArray(disk.blocks) ? disk.blocks : [];
     const block = blocks[0];
-    check('T6b 块链落盘：恰 1 块、seg＝该时段键', blocks.length === 1 && block.seg === fullDaypart.key, { blocks: blocks.length, seg: block?.seg, want: fullDaypart.key });
-    check('T6b 块里条目带齐 ref／peg／score／tokens', block !== undefined && block.entries.length > 0
+    // 〔memory-v2 覆盖版·R1〕块的 **v8 形状**：`id/level/seg/entries/prevHash/hash/mergedFrom`，
+    //   条目只有 `ref/at/text/tokens/level`（挂桩／分／情绪在 `memory-index.json`，块里没有）。
+    check('T6b 块链落盘：恰 1 块、seg＝该时段键、level=时段',
+      blocks.length === 1 && block.seg === fullDaypart.key && block.level === '时段'
+      && Array.isArray(block.mergedFrom) && block.mergedFrom.length === 0,
+      { blocks: blocks.length, seg: block?.seg, level: block?.level, want: fullDaypart.key });
+    check('T6b 块里条目带齐 ref／at／text／tokens／level（可变数据不进块）', block !== undefined && block.entries.length > 0
       && block.entries.every((entry) => typeof entry.ref === 'string' && entry.ref !== ''
-        && typeof entry.peg === 'string' && entry.peg !== ''
-        && typeof entry.score === 'number' && entry.score > 0 && entry.score <= 1
-        && Array.isArray(entry.tokens)),
+        && entry.ref.startsWith(`raw#${fullDaypart.key}#`)
+        && typeof entry.at === 'number' && Number.isFinite(entry.at)
+        && typeof entry.text === 'string' && entry.text.trim() !== ''
+        && Array.isArray(entry.tokens) && entry.level === '时段'
+        && entry.peg === undefined && entry.score === undefined),
     block?.entries?.slice(0, 2));
-    check('T6b 链字段齐全（prevHash＝创世、hash 非空）',
-      block !== undefined && block.prevHash === '0'.repeat(64) && typeof block.hash === 'string' && block.hash.length === 64,
-      { prevHash: block?.prevHash, hash: block?.hash });
-    check('T6b 读盘验链通过（断链必抛，这里没抛＝链自洽）', blocks.length === 1, blocks.length);
+    check('T6b 链字段齐全（prevHash＝创世、hash 64 位十六进制、id 由 hash 派生）',
+      block !== undefined && block.prevHash === '0'.repeat(64)
+        && typeof block.hash === 'string' && /^[0-9a-f]{64}$/.test(block.hash)
+        && block.id === `blk:${block.hash.slice(0, 16)}`,
+      { prevHash: block?.prevHash, hash: block?.hash, id: block?.id });
+    const chainMod = await import(dist('core/memory/blockchain.js'));
+    const chainReading = chainMod.verifyChain(blocks);
+    check('T6b 读盘验链通过（prevHash 接链／hash 自洽／mergedFrom 合法）',
+      blocks.length === 1 && chainReading.ok === true, { ok: chainReading.ok, red: chainReading.red });
   }
   // 〔memory-v2·R3〕**`summary` 允许空串**（§八-2 降级为块标签；整理改口径后不再产摘要）：
   //   把落盘文件的 summary 全改成空串，再读一次 —— 旧形状会抛（requireText），新口径要能读回、且往返不变。
@@ -434,7 +468,7 @@ const corruptRows = [];
     JSON.parse(fs.readFileSync(file, 'utf8')).pendingPool === undefined);
 }
 
-// ── T9〔H312〕读旧写新：v1 文件（带 pendingPool）⇒ 迁进 tooGenericPool ────
+// ── T9〔memory-v2 覆盖版·§二 数据政策〕**旧数据作废**：v1 文件不读、不迁移、不清空 ────
 {
   const legacy = JSON.parse(fs.readFileSync(roundtripFile, 'utf8'));
   const at = 1767225600000;
@@ -452,22 +486,26 @@ const corruptRows = [];
     },
   };
   const file = path.join(OUT, 'store-v1-legacy.json');
-  fs.writeFileSync(file, `${JSON.stringify(v1, null, 2)}\n`, 'utf8');
-  const read = fileMod.readTopicStore(file);
-  const item = read.store.tooGenericPool.items[0];
-  check('T9 读 v1 文件不抛（旧版本在白名单里）', read.exists === true && read.store.pegs.length === legacy.pegs.length);
-  check('T9 v1 的 pendingPool 迁进 tooGenericPool（1 条）', read.store.tooGenericPool.items.length === 1, read.store.tooGenericPool.items.length);
-  check('T9 迁移条目：摘要／句序号不编造（空串／空数组）、expireAt＝at + 1 小时、票面保留 face/peg/ties',
-    item !== undefined && item.segmentId === 'A#1' && item.groupKey === '19,20' && item.summary === ''
-    && item.sentences.length === 0 && item.expireAt === at + 3600000
-    && JSON.stringify(item.runs) === JSON.stringify([{ face: 'F07', peg: 'F07-P1', ties: 0 }, { face: 'F11', peg: 'F11-P2', ties: 1 }]),
-    item);
-  const disk = storeMod.toDiskShape(read.store);
-  check('T9 写出去是新形状（version=v6、有 tooGenericPool、有 core、无 pendingPool）',
-    disk.version === 'topic-store/v7' && disk.tooGenericPool.items.length === 1 && disk.pendingPool === undefined
-    && Array.isArray(disk.core.entryIds) && disk.core.entryIds.length === 0
-    && Array.isArray(disk.core.creedIds) && disk.core.creedIds.length === 0,
-    { version: disk.version, core: disk.core });
+  fs.writeFileSync(file, `${JSON.stringify(v1, null, 2)}
+`, 'utf8');
+  const shaBefore = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  let threw = '';
+  let read = null;
+  try {
+    read = fileMod.readTopicStore(file);
+  } catch (error) {
+    threw = error instanceof Error ? error.message : String(error);
+  }
+  check('T9 旧版（v1）文件 ⇒ 读口抛（旧数据不读、不迁移）', threw !== '' && read === null, threw.slice(0, 160));
+  check('T9 消息点名本代码只认 topic-store/v8 ＋ 文件里那个版本',
+    threw.includes('topic-store/v8') && threw.includes('topic-store/v1'), threw.slice(0, 200));
+  check('T9 拒绝之后文件字节逐字未改（没被静默迁移／清空）',
+    fs.existsSync(file) && crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') === shaBefore,
+    { exists: fs.existsSync(file) });
+  // 负控制：把「有 pendingPool 就迁移」的旧实现当判据 ⇒ 它对这份 v1 文件会"成功"，与真实现（抛）相反
+  const fakeMigrating = (raw) => ({ store: { tooGenericPool: { items: (raw.pendingPool?.items ?? []) } }, migrated: true });
+  check('T9 负控制：旧「读旧写新／迁移 pendingPool」的假实现对 v1 判绿 ⇒ 与真实现（抛）结论相反',
+    fakeMigrating(v1).migrated === true && threw !== '', { fakeMigrated: true, realThrew: threw !== '' });
 }
 
 // ── T7 核心零 I/O ─────────────────────────────────────────────────────────
