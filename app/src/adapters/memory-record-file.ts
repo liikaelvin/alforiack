@@ -5,8 +5,11 @@
  * `writeRecordFile`，与记忆无关）。§11.1 里写的「`core/memory/record.ts`」在 core 侧没有重名，
  * 但 adapters 侧的 `record-file.ts` 已被占用 ⇒ 记忆剧本的写口取 `memory-record-file.ts`。
  *
- * 形状与行文本的唯一出处是 `core/memory/record.ts`（纯函数）；本件只做一件事：
- * 把**已经拼好的行**追加进当天那份剧本 `app/runtime/records/<YYYY-MM-DD>.md`。
+ * 形状与行文本的唯一出处是 `core/memory/record.ts`（纯函数）；本件只做三件事：
+ * ① 把**已经拼好的行文本**追加进当天那份剧本 `app/runtime/records/<YYYY-MM-DD>.md`，
+ *    〔memory-v2 覆盖版·R1〕**每行都写成 `<YYYY-MM-DD HH:MM:SS> <行文本>`**（打包按行首时刻分时段）；
+ * ② 把当天剧本读回一串输入行（`readRecordSourceLines`；**旧格式行不认**，只落读数）；
+ * ③ 提供 `appendSourceLines`（行已经自带时刻时直接追加）。
  *
  * ## 为什么写在 adapters（不写在 core）
  * `core/memory/**` 现在零 fs 写调用——`diary-write.ts` 文件头逐字写着 H37 的处置
@@ -23,22 +26,36 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { recordDayKeyOf, recordFileNameOf, workRecordLineOf, type RecordAppendReading } from '../core/memory/record.js';
+import {
+  parseRecordLine,
+  recordDayKeyOf,
+  recordFileNameOf,
+  recordLineOf,
+  sourceLineOfRecordText,
+  workRecordLineOf,
+  type RecordAppendReading,
+  type SourceLine,
+} from '../core/memory/record.js';
 
 /** 剧本目录（相对 cwd；与 `topic-store.json` 同一套相对路径口径）。 */
 export const MEMORY_RECORD_DIR = 'app/runtime/records';
 
 /** `appendRecordLines` 的入参。 */
 export interface MemoryRecordWriteInput {
-  /** 这一批行发生的时刻（epoch 秒）：只用于**选当天的文件**，不写进行文本。 */
+  /** 这一批行发生的时刻（epoch 秒）：既用来**选当天的文件**，也写成每行的**行首时刻**（R1）。 */
   readonly atEpochSeconds: number;
-  /** 已经拼好的行（`core/memory/record.ts` 的五个构造器给的成品；空串会被过滤掉）。 */
+  /** 已经拼好的行文本（`core/memory/record.ts` 的五个构造器给的成品；空串会被过滤掉）。 */
   readonly lines: readonly string[];
   /** 目录（缺省 `MEMORY_RECORD_DIR`；自检／夹具换盘用）。 */
   readonly dir?: string;
 }
 
-/** 追加一批行到当天剧本；返回这一次的读数（写了几行、落在哪个文件）。 */
+/**
+ * 追加一批行到当天剧本；返回这一次的读数（写了几行、落在哪个文件）。
+ *
+ * 〔memory-v2 覆盖版·R1〕**每行都带时刻**：`atEpochSeconds` 会被写成行首的 `YYYY-MM-DD HH:MM:SS`。
+ * 调用方不用自己拼时刻（行文本构造器只管行文本），打包（`core/memory/pack.ts`）按行首时刻分时段。
+ */
 export function appendRecordLines(input: MemoryRecordWriteInput): RecordAppendReading {
   const dir = input.dir ?? MEMORY_RECORD_DIR;
   const dayKey = recordDayKeyOf(input.atEpochSeconds);
@@ -46,15 +63,83 @@ export function appendRecordLines(input: MemoryRecordWriteInput): RecordAppendRe
   if (!Array.isArray(input.lines)) {
     throw new Error(`[memory-record-file] lines 须为数组：${JSON.stringify(input.lines)}`);
   }
-  const lines = input.lines.filter((line) => typeof line === 'string' && line.trim() !== '');
-  if (lines.length === 0) {
+  const sourceLines = input.lines
+    .filter((line) => typeof line === 'string' && line.trim() !== '')
+    // 行文本 → 输入行（前缀不认识／已带时刻 ⇒ 抛：整批不写，不留半批）。
+    .map((line) => sourceLineOfRecordText(input.atEpochSeconds, line));
+  if (sourceLines.length === 0) {
     // 一条都不剩 ⇒ 不建文件、不落空行（空剧本不算「记过了」）。
     return Object.freeze({ file, lines: 0, chars: 0 });
   }
+  return appendSourceLines({ atEpochSeconds: input.atEpochSeconds, lines: sourceLines, dir });
+}
+
+/** `appendSourceLines` 的入参：已经是输入行（`at` 逐行给，打包口径用这个）。 */
+export interface MemorySourceLineWriteInput {
+  /** 这一批的落点时刻（只用于**选当天的文件**；每行的时刻取 `lines[].at`）。 */
+  readonly atEpochSeconds: number;
+  readonly lines: readonly SourceLine[];
+  readonly dir?: string;
+}
+
+/** 追加一批**输入行**（每行自带时刻，写成 `YYYY-MM-DD HH:MM:SS 行文本`）。 */
+export function appendSourceLines(input: MemorySourceLineWriteInput): RecordAppendReading {
+  const dir = input.dir ?? MEMORY_RECORD_DIR;
+  const dayKey = recordDayKeyOf(input.atEpochSeconds);
+  const file = path.join(dir, recordFileNameOf(dayKey));
+  if (!Array.isArray(input.lines) || input.lines.length === 0) {
+    return Object.freeze({ file, lines: 0, chars: 0 });
+  }
   fs.mkdirSync(dir, { recursive: true });
-  const text = `${lines.join('\n')}\n`;
+  const text = `${input.lines.map((line) => recordLineOf(line)).join('\n')}\n`;
   fs.appendFileSync(file, text, 'utf8');
-  return Object.freeze({ file, lines: lines.length, chars: text.length });
+  return Object.freeze({ file, lines: input.lines.length, chars: text.length });
+}
+
+/** 读一份剧本的读数（`exists:false` ⇒ 没写过；`legacy` 是旧格式行，**不认、不迁移**）。 */
+export interface MemoryRecordRead {
+  readonly file: string;
+  readonly exists: boolean;
+  /** 按行序解析出来的输入行（已过滤空行）。 */
+  readonly lines: readonly SourceLine[];
+  /** 旧格式行（行首没有时刻）：原样留在这里供核查，**不进 `lines`**（§二：旧数据不读、不迁移）。 */
+  readonly legacy: readonly string[];
+  /** 行文本前缀不认识的行（坏行；同样不进 `lines`）。 */
+  readonly broken: readonly string[];
+}
+
+/** 读当天的剧本并把每行解析成输入行（打包的取料口；坏行不静默丢弃，落在读数里）。 */
+export function readRecordSourceLines(input: {
+  readonly dayKey: string;
+  readonly dir?: string;
+}): MemoryRecordRead {
+  const dir = input.dir ?? MEMORY_RECORD_DIR;
+  const file = path.join(dir, recordFileNameOf(input.dayKey));
+  if (!fs.existsSync(file)) {
+    return Object.freeze({ file, exists: false, lines: Object.freeze([] as SourceLine[]), legacy: Object.freeze([] as string[]), broken: Object.freeze([] as string[]) });
+  }
+  const raw = fs.readFileSync(file, 'utf8');
+  const lines: SourceLine[] = [];
+  const legacy: string[] = [];
+  const broken: string[] = [];
+  for (const row of raw.split('\n')) {
+    const line = row.replace(/\r$/u, '');
+    if (line.trim() === '') continue;
+    try {
+      lines.push(parseRecordLine(line));
+    } catch (error) {
+      // 行首没有时刻 ⇒ 旧格式（作废）；其余 ⇒ 坏行。两类都留读数，都不进输入行。
+      if (/旧格式作废/u.test(error instanceof Error ? error.message : String(error))) legacy.push(line);
+      else broken.push(line);
+    }
+  }
+  return Object.freeze({
+    file,
+    exists: true,
+    lines: Object.freeze(lines) as readonly SourceLine[],
+    legacy: Object.freeze(legacy) as readonly string[],
+    broken: Object.freeze(broken) as readonly string[],
+  });
 }
 
 /**

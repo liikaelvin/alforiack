@@ -13,6 +13,8 @@
  * 本件不 import `node:fs`，不读盘、不写盘、不读时钟 —— 纯进纯出。
  *
  * ## 磁盘形状（`app/runtime/topic-store.json`；路径由 `app/data/topic-store-file.json` 给，可配）
+ * 〔memory-v2 覆盖版·§7〕**v8**：`blocks[]` 换成块 v8（`id/level/seg/entries[{ref,at,text,tokens,level}]/prevHash/hash/mergedFrom[]`）；
+ * 块里不再有 `types/peg/score`（那些进 `memory-index`，按 `ref` 指回块）；**旧 v6／v7 库不读、不迁移**。
  * 〔H317〕v5：`core` 追加**信念本体** `creedIds`（≤5；每条必须是对应 `creeds.items` 里 status='standing' 的 id）。
  * 〔H316〕v4：追加**信念池** `creeds`（`{ items, guesses, updatedAt }`；形状与校验在 `creed-store.ts`）。
  * 〔H314〕v3：追加**核心记忆集合** `core`（`{ entryIds ≤5, pegIds 派生, updatedAt }`）。
@@ -100,19 +102,26 @@ import { rawRecordsOf } from './topic-agent.js';
 // 〔memory-v2·R2〕块链的形状与校验（唯一出处 `blockchain.ts`；本件只做镜像与往返）。
 import { verifyChain, type MemoryBlock } from './blockchain.js';
 
-/** 磁盘形状的版本号（改形状必须改它，并写迁移；不静默兼容）。〔memory-v2·R2〕v6 → v7：追加**记忆块链** `blocks`。 */
-export const TOPIC_STORE_VERSION = 'topic-store/v7';
+/**
+ * 磁盘形状的版本号（改形状必须改它，并写迁移；不静默兼容）。
+ * 〔memory-v2 覆盖版·§7〕v7 → **v8**：块形状换成 v8（`id/level/seg/entries[{ref,at,text,tokens,level}]/prevHash/hash/mergedFrom[]`）。
+ * **旧 v6／v7 文件不读、不迁移**（`docs/memory-v2.md` §6「旧块…按新格式重来」；`docs/plan-memory-v2-override.md` §二）。
+ */
+export const TOPIC_STORE_VERSION = 'topic-store/v8';
 
-/** 还能**读**的旧版本（读旧写新；v6 补空 `blocks`，v5 补空 rawRecords，v4 补空 `core.creedIds`，v3 另补空 `creeds`，v2／v1 再补空 `core`）。 */
-export const TOPIC_STORE_LEGACY_VERSIONS = Object.freeze([
-  'topic-store/v6', 'topic-store/v5', 'topic-store/v4', 'topic-store/v3', 'topic-store/v2', 'topic-store/v1',
-] as const);
+/**
+ * 还能**读**的旧版本：**空**（旧数据作废）。
+ * `docs/memory-v2.md` §6：「旧数据迁移：无时刻的旧 `records`、旧块（旧的不沿用，按新格式重来）」；
+ * `docs/plan-memory-v2-override.md` §二：「旧 `product/archives/**`、`app/runtime/**`、v6/v7 库：**不读、不迁移、不转换**」。
+ * ⇒ v7 及更旧的库文件一律按「版本不符」拒读（不静默清空、不自动迁移、原文件原样留着）。
+ */
+export const TOPIC_STORE_LEGACY_VERSIONS = Object.freeze([] as const);
 
-/** 磁盘上带 `core` 的版本（v3 起）；更旧的版本读入时补空核心集。 */
-const CORE_VERSIONS = Object.freeze(['topic-store/v7', 'topic-store/v6', 'topic-store/v5', 'topic-store/v4', 'topic-store/v3'] as const);
+/** 磁盘上带 `core` 的版本（v3 起；旧数据作废后只剩当前版本）。 */
+const CORE_VERSIONS = Object.freeze([TOPIC_STORE_VERSION] as const);
 
-/** 磁盘上带 `creeds` 的版本（v4 起）；更旧的版本读入时补空信念池。 */
-const CREEDS_VERSIONS = Object.freeze(['topic-store/v7', 'topic-store/v6', 'topic-store/v5', 'topic-store/v4'] as const);
+/** 磁盘上带 `creeds` 的版本（v4 起；旧数据作废后只剩当前版本）。 */
+const CREEDS_VERSIONS = Object.freeze([TOPIC_STORE_VERSION] as const);
 
 /** 旧待定池条目迁移时的 DDL：最短档 1 小时（与 `tidy-vote.json:params.tooGenericTtlMs` 同值）。 */
 export const LEGACY_PENDING_TTL_MS = 60 * 60 * 1000;
@@ -263,7 +272,7 @@ export interface TopicStoreDisk {
   readonly creeds: CreedPool;
   /** 〔H330〕原始记录（v6 起必有；v5 及更旧的文件读入时补空数组）。 */
   readonly rawRecords: readonly TopicStoreDiskRawRecord[];
-  /** 〔memory-v2·R2〕记忆块链（v7 起必有；v6 及更旧的文件读入时补空数组）。 */
+  /** 〔memory-v2 覆盖版·§7〕记忆块链（v8 起必有；块形状 v8，见 `blockchain.ts`）。 */
   readonly blocks: readonly MemoryBlock[];
 }
 
@@ -519,7 +528,9 @@ function migratePendingItem(raw: unknown, path: string, source: string): TidyGen
 }
 
 /**
- * **磁盘形状 → 库**（纯函数；校验只抛不修；认 v3／v2／v1：v1 迁移进太泛池，v2／v1 自动补空 core）。
+ * **磁盘形状 → 库**（纯函数；校验只抛不修）。
+ * 〔memory-v2 覆盖版〕只认当前形状 `topic-store/v8`：旧 v7 及更旧的库**不读、不迁移**
+ * （`docs/plan-memory-v2-override.md` §二），版本不符 ⇒ 抛并给恢复建议（不清空、不覆盖）。
  *
  * @param raw   已 `JSON.parse` 出来的值（本件不读盘）
  * @param pegIds `app/data/motifs.json` 里的桩 id 集合（36 个）——桩 id 不在里面 ⇒ 抛
@@ -620,7 +631,7 @@ export function fromDiskShape(
   const rawRecords = (RAW_RECORDS_VERSIONS as readonly unknown[]).includes(raw.version)
     ? readRawRecordsOf(raw.rawRecords, source, raw.version === TOPIC_STORE_VERSION)
     : Object.freeze([] as TidyRawRecord[]);
-  // 〔memory-v2·R2〕块链：v7 起必须带（形状／链不符 ⇒ 抛，不静默补空）；v6 及更旧的文件读入时补空数组。
+  // 〔memory-v2 覆盖版·§7〕块链：v8 起必须带（形状／链不符 ⇒ 抛，不静默补空）；旧版本已作废（不读）。
   const blocks = (BLOCKS_VERSIONS as readonly unknown[]).includes(raw.version)
     ? readBlocksOf(raw.blocks, source, raw.version === TOPIC_STORE_VERSION)
     : Object.freeze([] as MemoryBlock[]);
@@ -636,8 +647,8 @@ export function fromDiskShape(
   });
 }
 
-/** 磁盘上带 `blocks` 的版本（v7 起）；更旧版本读入补空数组。 */
-const BLOCKS_VERSIONS = Object.freeze(['topic-store/v7'] as const);
+/** 磁盘上带 `blocks` 的版本（v8 起；旧数据作废后只剩当前版本）。 */
+const BLOCKS_VERSIONS = Object.freeze([TOPIC_STORE_VERSION] as const);
 
 /** 库里的块链（缺 ⇒ 空数组；不改写、不排序）。 */
 export function blocksOf(store: { readonly blocks?: readonly MemoryBlock[] }): readonly MemoryBlock[] {
@@ -648,36 +659,44 @@ export function blocksOf(store: { readonly blocks?: readonly MemoryBlock[] }): r
 }
 
 /**
- * 读磁盘上的块链（〔memory-v2·R2〕§八-6「追加即不可改；断链要能被检出」）：
- * 逐项做**形状 + 链**校验，**断链／被改过 ⇒ 抛**（这是链存在的意义；不静默放行）。
- * `requireField`：v7 必须带 `blocks`；更旧文件由调用方补空数组。
+ * 读磁盘上的块链（〔memory-v2 覆盖版·§8「打包：同段输入行进同一块；块链断则抛」〕）：
+ * 逐项做**形状 v8 + 链**校验，**断链／被改过 ⇒ 抛**（这是链存在的意义；不静默放行）。
+ * 形状（§1 逐字）：`id/level/seg/entries[{ref,at,text,tokens,level}]/prevHash/hash/mergedFrom[]`；
+ * 旧 v7 形状（`seg/types/entries[{ref,peg,score,tokens}]`）**作废**：缺 `id/level/mergedFrom` ⇒ 抛。
+ * `requireField`：v8 必须带 `blocks`（旧版本已作废，不再有「更旧文件补空」这条路）。
  */
 function readBlocksOf(raw: unknown, source: string, requireField: boolean): readonly MemoryBlock[] {
   if (raw === undefined) {
-    if (requireField) fail(`字段缺：blocks（${source} 的 version 是当前形状，必须带块链；旧 v6 文件才自动补空）`);
+    if (requireField) fail(`字段缺：blocks（${source} 的 version 是当前形状 v8，必须带块链）`);
     return Object.freeze([] as MemoryBlock[]);
   }
   if (!Array.isArray(raw)) fail(`字段须为数组：blocks（${source}）`);
   const blocks = raw.map((item, index) => {
     const path = `blocks[${String(index)}]`;
     if (!isRecord(item)) fail(`字段须为对象：${path}（${source}）`);
-    if (typeof item.seg !== 'string' || typeof item.prevHash !== 'string' || typeof item.hash !== 'string') {
-      fail(`字段缺：${path} 的 seg／prevHash／hash 须为字符串（${source}）`);
+    if (typeof item.id !== 'string' || item.id === '') fail(`字段缺或为空串：${path}.id（块 v8 带 id；${source}）`);
+    if (typeof item.seg !== 'string') fail(`字段缺：${path}.seg 须为字符串（${source}）`);
+    if (typeof item.prevHash !== 'string') fail(`字段缺：${path}.prevHash 须为字符串（${source}）`);
+    if (typeof item.hash !== 'string') fail(`字段缺：${path}.hash 须为字符串（${source}）`);
+    if (item.level === undefined) {
+      fail(`字段缺：${path}.level（块 v8 必须有 level＝时段／天／周／月／年；旧 v7 形状已作废）（${source}）`);
     }
-    if (item.types !== undefined && !Array.isArray(item.types)) fail(`字段须为数组或省略：${path}.types（${source}）`);
+    if (!Array.isArray(item.mergedFrom)) {
+      fail(`字段缺或非数组：${path}.mergedFrom（块 v8 必须带 mergedFrom；非合并块＝空数组）（${source}）`);
+    }
     if (!Array.isArray(item.entries)) fail(`字段须为数组：${path}.entries（${source}）`);
     return item as unknown as MemoryBlock;
   });
   const reading = verifyChain(blocks);
   if (!reading.ok) {
     fail(`块链校验不通过（${source}）：${reading.red.join('；')}`
-      + ' ⇒ 按 §八-6「追加即不可改」不静默放行。恢复建议：从 topic-store 的备份取回该文件，或由人确认后人工修复那一块。');
+      + ' ⇒ 按 §3「追加即不可改」不静默放行。恢复建议：从 topic-store 的备份取回该文件，或由人确认后人工修复那一块。');
   }
   return Object.freeze(blocks) as readonly MemoryBlock[];
 }
 
-/** 磁盘上带 `rawRecords` 的版本（v6 起；〔memory-v2·R2〕v7 也带）；更旧版本读入补空数组。 */
-const RAW_RECORDS_VERSIONS = Object.freeze(['topic-store/v7', 'topic-store/v6'] as const);
+/** 磁盘上带 `rawRecords` 的版本（v6 起；v8 也带；旧数据作废后只剩当前版本）。 */
+const RAW_RECORDS_VERSIONS = Object.freeze([TOPIC_STORE_VERSION] as const);
 
 /**
  * 读磁盘上的原始记录（〔H330〕）：逐项校验，不补、不猜。

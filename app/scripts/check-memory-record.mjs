@@ -14,23 +14,62 @@
  *      ② 空行过滤被拿掉 ⇒ 文件里会出现空行 ⇒ 真实现的行数断言会红；③ 日键被写成 UTC ⇒ 跨时区样例与本地口径相反。
  *
  * 用法：`node app/scripts/check-memory-record.mjs`（cwd 任意；证据落 `_tmp/memory-record/`）
- * 前置：`node app/node_modules/typescript/lib/tsc.js -p app/tsconfig.build.json`
+ * 前置：无（本步自己把要测的两个 `.ts` 就地转译到 `_tmp/memory-record/build/`，不 emit 到 `app/dist`）
  * 退出码：0＝全 PASS；1＝有 FAIL。
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
 process.chdir(ROOT);
-const dist = (p) => new URL(`../dist/${p}`, import.meta.url).href;
 const OUT = path.join(ROOT, '_tmp', 'memory-record');
+const BUILD = path.join(OUT, 'build');
 fs.rmSync(OUT, { recursive: true, force: true });
-fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync(BUILD, { recursive: true });
+// 生成物目录自带 package.json（`type: module`）：本工作区根的 package.json 是空文件，
+// Node 在那一层做包作用域判定会报 ERR_INVALID_PACKAGE_CONFIG。
+fs.writeFileSync(path.join(BUILD, 'package.json'), `${JSON.stringify({ type: 'module' }, null, 2)}
+`, 'utf8');
 
-const record = await import(dist('core/memory/record.js'));
-const fileMod = await import(dist('adapters/memory-record-file.js'));
+/* ── 就地转译（不 emit 到 app/dist：并行任务共用那份目录）────────────────── */
+const ts = (await import(pathToFileURL(path.join(ROOT, 'app', 'node_modules', 'typescript', 'lib', 'typescript.js')).href)).default;
+const SRC = path.join(ROOT, 'app', 'src');
+function resolveImport(fromFile, spec) {
+  if (!spec.startsWith('.')) return null;
+  const target = path.resolve(path.dirname(fromFile), spec);
+  const candidates = [target.replace(/\.js$/, '.ts'), `${target}.ts`, path.join(target, 'index.ts')];
+  for (const candidate of candidates) if (fs.existsSync(candidate)) return candidate;
+  throw new Error(`[check-memory-record] 找不到 ${fromFile} 里 import 的 ${spec}`);
+}
+const done = new Set();
+function transpile(file) {
+  if (done.has(file)) return;
+  done.add(file);
+  const source = fs.readFileSync(file, 'utf8');
+  for (const match of source.matchAll(/(?:from|import)\s+['"](\.[^'"]+)['"]/gu)) {
+    const dependency = resolveImport(file, match[1]);
+    if (dependency !== null) transpile(dependency);
+  }
+  const relative = path.relative(SRC, file);
+  const output = path.join(BUILD, 'app', 'src', relative.replace(/\.ts$/, '.js'));
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  const { outputText, diagnostics } = ts.transpileModule(source, {
+    fileName: file,
+    reportDiagnostics: true,
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, sourceMap: false },
+  });
+  if (diagnostics !== undefined && diagnostics.length > 0) {
+    throw new Error(`[check-memory-record] 转译 ${relative} 失败：${diagnostics.map((d) => ts.flattenDiagnosticMessageText(d.messageText, ' ')).join('；')}`);
+  }
+  fs.writeFileSync(output, outputText, 'utf8');
+}
+for (const entry of ['core/memory/record.ts', 'adapters/memory-record-file.ts']) transpile(path.join(SRC, entry));
+const load = async (relative) => import(pathToFileURL(path.join(BUILD, 'app', 'src', relative)).href);
+
+const record = await load('core/memory/record.js');
+const fileMod = await load('adapters/memory-record-file.js');
 
 let pass = 0;
 let fail = 0;
@@ -44,6 +83,16 @@ const check = (name, ok, detail = '') => {
   }
   return ok;
 };
+/** 剧本文件 → 输入行（解析失败即抛：旧格式不许悄悄混进来）。 */
+const parsedOf = (file) => fs.readFileSync(file, 'utf8')
+  .split('\n')
+  .map((line) => line.replace(/\r$/u, ''))
+  .filter((line) => line.trim() !== '')
+  .map((line) => record.parseRecordLine(line));
+
+/** 一行的行文本部分（去掉行首时刻）。 */
+const textOf = (line) => line.replace(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} /u, '');
+
 const throwsOf = (fn) => {
   try {
     fn();
@@ -137,9 +186,10 @@ const throwsOf = (fn) => {
     dir,
     lines: [record.userRecordLineOf('他说的'), record.herRecordLineOf('她答的'), record.workRecordLineOf('memory.tidy')],
   });
-  const lines = fs.readFileSync(path.join(dir, '2026-11-29.md'), 'utf8').split('\n').filter((line) => line.trim() !== '');
+  const parsed = parsedOf(path.join(dir, '2026-11-29.md'));
   check('T7 三行顺序＝调用顺序（他 → 她 → 工具）',
-    lines[0] === '用户：他说的' && lines[1] === '角色：她答的' && lines[2] === '角色[工作：memory.tidy]', lines);
+    parsed.map((line) => `${line.kind}:${line.text}`).join('｜') === 'user:他说的｜her:她答的｜work:memory.tidy',
+    parsed.map((line) => `${line.kind}:${line.text}`));
 }
 
 // ── T8 负控制（证明本件能红）──────────────────────────────────────────────
@@ -192,14 +242,16 @@ const throwsOf = (fn) => {
   const at = Math.floor(new Date(2026, 10, 29, 18, 0, 0).getTime() / 1000);
   const reading = fileMod.tryRecordToolLine({ tool: 'handoff', atEpochSeconds: at, dir });
   const raw = fs.readFileSync(path.join(dir, '2026-11-29.md'), 'utf8').trim();
-  check('T9 tryRecordToolLine 写一行 `角色[工作：handoff]`', reading?.lines === 1 && raw === '角色[工作：handoff]', { reading, raw });
+  check('T9 tryRecordToolLine 写一行「时刻 + `角色[工作：handoff]`」',
+    reading?.lines === 1 && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} 角色\[工作：handoff\]$/u.test(raw), { reading, raw });
 
   const dir2 = path.join(OUT, 'tools2');
   fileMod.tryRecordToolLine({ tool: 'propose_entry', atEpochSeconds: at, dir: dir2 });
   fileMod.tryRecordToolLine({ tool: 'propose_revision', atEpochSeconds: at + 60, dir: dir2 });
-  const lines = fs.readFileSync(path.join(dir2, '2026-11-29.md'), 'utf8').trim().split('\n');
+  const lines = parsedOf(path.join(dir2, '2026-11-29.md'));
   check('T9 工具标识原文照抄（propose_entry／propose_revision 各一行）',
-    lines.length === 2 && lines[0] === '角色[工作：propose_entry]' && lines[1] === '角色[工作：propose_revision]', lines);
+    lines.length === 2 && lines[0].tool === 'propose_entry' && lines[1].tool === 'propose_revision',
+    lines.map((line) => line.tool));
 }
 
 // ── T10 记录失败不抛（主流程已经成功了，不能反过来判失败）────────────────
@@ -241,10 +293,10 @@ const throwsOf = (fn) => {
     atEpochSeconds: at,
     dir,
   });
-  const lines = fs.readFileSync(path.join(dir, '2026-11-29.md'), 'utf8').trim().split('\n');
-  check('T13 十条同工具 ＋ 一条另一个 ⇒ 只写两行', reading?.lines === 2 && lines.length === 2, { reading, lines });
+  const lines = parsedOf(path.join(dir, '2026-11-29.md'));
+  check('T13 十条同工具 ＋ 一条另一个 ⇒ 只写两行', reading?.lines === 2 && lines.length === 2, { reading, lines: lines.length });
   check('T13 顺序＝首次出现顺序（propose_entry 在前）',
-    lines[0] === '角色[工作：propose_entry]' && lines[1] === '角色[工作：propose_revision]', lines);
+    lines[0].tool === 'propose_entry' && lines[1].tool === 'propose_revision', lines.map((line) => line.tool));
   const bad = fileMod.tryRecordToolLines({ tools: ['', 'propose_entry'], atEpochSeconds: at, dir });
   check('T13 批里有坏标识 ⇒ 整批不写、返回 null（不留半批）', bad === null, bad);
 }
@@ -284,6 +336,33 @@ const throwsOf = (fn) => {
   check('T15 连续空行不会留下双份分隔', !record.herRecordLineOf('甲\n\n\n乙').includes('　　'), JSON.stringify(record.herRecordLineOf('甲\n\n\n乙')));
 }
 
+// ── T16 输入行带时刻（memory-v2 覆盖版 R1）────────────────────────────────
+{
+  const moment = Math.floor(new Date(2026, 10, 29, 21, 3, 7).getTime() / 1000);
+  const disk = record.recordLineOf({ at: moment, kind: 'user', text: '我回来了' });
+  check('T16 磁盘行＝`YYYY-MM-DD HH:MM:SS 行文本`',
+    /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} 用户：我回来了$/u.test(disk), disk);
+  const back = record.parseRecordLine(disk);
+  check('T16 往返：时刻／类型／文本都对', back.at === moment && back.kind === 'user' && back.text === '我回来了', back);
+  check('T16 旧格式（行首没时刻）⇒ 抛（旧 records 作废、不迁移）',
+    /旧格式作废/u.test(throwsOf(() => record.parseRecordLine('用户：我回来了'))),
+    throwsOf(() => record.parseRecordLine('用户：我回来了')));
+  const dir = path.join(OUT, 'timed');
+  const at = Math.floor(new Date(2026, 10, 29, 23, 30, 0).getTime() / 1000);
+  fileMod.appendRecordLines({ atEpochSeconds: at, dir, lines: [record.userRecordLineOf('夜里'), record.herRecordLineOf('嗯')] });
+  const rawLines = fs.readFileSync(path.join(dir, '2026-11-29.md'), 'utf8')
+    .split('\n')
+    .map((line) => line.replace(/\r$/u, ''))
+    .filter((line) => line.trim() !== '');
+  check('T16 写盘的行**每一行都带时刻**',
+    rawLines.every((line) => /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} /u.test(line)), rawLines);
+  check('T16 写盘时刻＝这一批的时刻（本地 23:30:00）',
+    rawLines.every((line) => line.startsWith('2026-11-29 23:30:00 ')), rawLines);
+  check('T16 负控制：不带时刻的写法会被 parse 拒掉（证明 T16 的断言不是恒绿）',
+    throwsOf(() => record.parseRecordLine(textOf(rawLines[0]))) !== '');
+  fs.writeFileSync(path.join(OUT, 'timed.md'), `${rawLines.join('\n')}\n`, 'utf8');
+}
+
 // ── 证据 ───────────────────────────────────────────────────────────────────
 {
   const evidence = {
@@ -296,6 +375,7 @@ const throwsOf = (fn) => {
       analysisGap: record.RECORD_ANALYSIS_GAP_LINE,
     },
     dir: fileMod.MEMORY_RECORD_DIR,
+    timedLine: record.recordLineOf({ at: 1796000000, kind: 'user', text: '样例' }),
   };
   fs.writeFileSync(path.join(OUT, 'readings.json'), `${JSON.stringify(evidence, null, 2)}\n`, 'utf8');
 }

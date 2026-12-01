@@ -40,15 +40,10 @@ import type {
 } from '../core/memory/daypart-close-tidy.js';
 import { emptyTidyStore, loadTidyPegTable, rawRecordsOf } from '../core/memory/topic-agent.js';
 import type { TidyPegTable, TidyStore } from '../core/memory/topic-agent.js';
-// 〔memory-v2·R5-part2〕次元重要度＝现成的词元档位（`token-significance` 的档表）取最高一档；分词用既有分词器。
-import { extractTokens } from '../core/memory/token-index.js';
-import { SALIENCE_TIERS, tierOf } from '../core/memory/token-significance.js';
-import { productSalienceWithKeyframes } from './salience-product.js';
-// 〔memory-v2·R2／R5-part2〕块链 ＋ 打分：整理落桩之后，为这个时段落一块（条目带 score）。
-import { appendBlock } from '../core/memory/blockchain.js';
-import { componentsOf, loadScoreWeights, scoreOf, SCORE_WEIGHTS_FILE } from '../core/memory/memory-score.js';
-import { entryIdOf } from '../core/memory/topic-store.js';
-import { daypartKeyOf } from '../core/subconscious/daypart.js';
+// 〔memory-v2 覆盖版·§6〕块的落地改在 `adapters/pack-wire.ts`（打包时落）；本件只管整理与落盘。
+// 打包入口在这里接一次（整理之前），失败不打断整理链。
+import { packDaypartSegment } from './pack-wire.js';
+import type { PackDaypartReading } from './pack-wire.js';
 // 〔R70〕条目级遗忘 DDL：算（落桩完成时）＋ 扫（整理链末尾）。纯函数在 core，取料口／写口在本层。
 import { assignEntryDdl, sweepExpiredEntries } from '../core/memory/entry-ddl.js';
 import type { AssignEntryDdlReading, SweepExpiredEntriesReading } from '../core/memory/entry-ddl.js';
@@ -206,6 +201,9 @@ export function carryCoreAndCreeds(next: TidyStore, previous: TidyStore): TidySt
   if (before.core !== undefined) carried.core = before.core;
   if (before.creeds !== undefined) carried.creeds = before.creeds;
   if (carried.rawRecords === undefined && before.rawRecords !== undefined) carried.rawRecords = before.rawRecords;
+  // 〔memory-v2 覆盖版·§6〕**区块在打包时落**（`adapters/pack-wire.ts`），整理链重建的库不带 `blocks`
+  // ⇒ 这里必须接回，否则「整理一次」就把已经打好的块整条抹掉（块只追加，没有第二份真相）。
+  if (carried.blocks === undefined && before.blocks !== undefined) carried.blocks = before.blocks;
   return Object.freeze(carried) as unknown as TidyStore;
 }
 
@@ -255,96 +253,14 @@ export async function tidyDaypartPersistingStore(request: PersistedTidyRequest):
   });
   const store0 = ddl.store;
   /**
-   * 〔memory-v2·R2〕**为这个时段落一块**（§四 的块 ＋ §八-6 的链）。
+   * 〔memory-v2 覆盖版·§6〕**块不在这里落**。
    *
-   * - 条目＝本轮**新落桩**的那些（`ddl.store` 相对 `loaded.store` 的差集，身份键 `entryIdOf`）；
-   * - 分＝`componentsOf` 的**挂桩那一项**（挂桩＝1）；情绪与次元重要度**这一轮还没接**（R5-part2 的下一段），
-   *   读数里如实记 `degraded`，**不拿 0 冒充有值**；
-   * - `tokens` 先给空数组（高权词元随 R5 的次元重要度一起落）；
-   * - `types` **省略**：剧本行还没有时刻（open-questions ⑧ 未做）⇒ 归不到时段；省略＝「未知」，
-   *   渲染层照 §八-3 印「其它」，**不冒充「（无工具）」**；
-   * - **失败不打断整理**：块落不下就记一行读数，库照旧落盘（宁可少一块，不许把整理判死）。
+   * 旧口径「区块在整理时落」已作废（§6「不再沿用」）；R1 的打包时机是**时段收尾**，
+   * 落块在 `adapters/pack-wire.ts:packDaypartSegment`（读该段输入行 → 区块 v8 → 追加链 → 记索引），
+   * 由 `closeDaypartAndPersist` 在整理**之前**调一次（整理失败也照样有块）。
+   * 本函数只负责整理（桩／两池／DDL）与落盘；块与索引走各自的文件。
    */
-  let blockReading: { readonly seg: string; readonly hash: string; readonly entries: number; readonly gap: string | null } | null = null;
-  let ddlWithBlock: TidyStore | null = null;
-  {
-    const seg = `${request.dayKey}#${request.daypart}`;
-    // 〔2026-12-01 修〕**按「时段归属」取这个块的条目**，不是「新旧库差集」——
-    // 调用方经常把已含条目的库直接传进来（`request.store`）⇒ 差集恒空 ⇒ 永远不落块（h311 夹具上实测到）。
-    // 归属口径与 `core/memory/recall-window.ts` 同一份：段→最早一句的 `t`，没有才退回条目 `at`（毫秒）。
-    const conversationAtOf = new Map<string, number>();
-    for (const record of rawRecordsOf(store0)) {
-      for (const sentence of record.sentences) {
-        if (typeof sentence.t !== 'number' || !Number.isFinite(sentence.t)) continue;
-        const seen = conversationAtOf.get(record.segmentId);
-        if (seen === undefined || sentence.t < seen) conversationAtOf.set(record.segmentId, sentence.t);
-      }
-    }
-    const keyOf = (segmentId: string, at: number): string => {
-      const atSeconds = conversationAtOf.get(segmentId) ?? (Number.isFinite(at) ? at / 1000 : null);
-      return atSeconds === null ? '' : daypartKeyOf(atSeconds).key;
-    };
-    const fresh = store0.pegs.flatMap((node) => node.entries
-      .filter((entry) => keyOf(entry.segmentId, entry.at) === seg)
-      .map((entry) => ({ peg: node.peg, entry })));
-    if (fresh.length > 0) {
-      try {
-        const weights = loadScoreWeights();
-        if (weights.weights === null) {
-          blockReading = { seg, hash: '', entries: 0, gap: `权重未定（${SCORE_WEIGHTS_FILE}），这一块没有落（等所有者）` };
-        } else {
-          /**
-           * 〔memory-v2·R5-part2〕三个分量逐项取料（**只取现成的，不编**）：
-           * - **挂桩**：这些都是挂桩条目 ⇒ `pegged:true`（`pegGranularity` 决定 1.0 还是按面细分）；
-           * - **次元重要度**：该条各句的**词元档位**取最高一档，按 `SALIENCE_TIERS` 的序归一到 `[0,1]`
-           *   （`none/low/keyframe/assigned → 0/⅓/⅔/1`），档表＝产品那一份 `salience-product`（读不到 ⇒ 记 degraded）；
-           * - **情绪**：星云库的条目**没有** `arousal` 字段（那是回合级读数，不是条目级）⇒ 按「没有加成」进算式，
-           *   并在读数里记 `degraded:'arousal'`（**不拿 0 冒充有值**，也不编一个数）。
-           */
-          const sentenceText = new Map<string, string>();
-          for (const record of rawRecordsOf(store0)) {
-            for (const sentence of record.sentences) {
-              sentenceText.set(`${record.segmentId}#${String(sentence.idx)}`, sentence.text);
-            }
-          }
-          let table: ReturnType<typeof productSalienceWithKeyframes>['salience'] | null = null;
-          try {
-            table = productSalienceWithKeyframes().salience;
-          } catch {
-            table = null;
-          }
-          const tierValue = new Map<string, number>(
-            SALIENCE_TIERS.map((tier, index) => [tier as string, index / (SALIENCE_TIERS.length - 1)]),
-          );
-          const entries = fresh.map(({ peg, entry }) => {
-            const texts = entry.sentences.map((idx) => sentenceText.get(`${entry.segmentId}#${String(idx)}`) ?? '');
-            const tokens = Object.freeze([...new Set(texts.flatMap((text) => extractTokens(text)))]
-              .filter((token) => token.trim() !== '')
-              .slice(0, 8)) as readonly string[];
-            const tokenValue = table === null || tokens.length === 0
-              ? 0
-              : Math.max(0, ...tokens.map((token) => {
-                const tier = tierOf(table as NonNullable<typeof table>, token);
-                return tier === undefined ? 0 : (tierValue.get(String(tier)) ?? 0);
-              }));
-            const components = componentsOf({ pegged: true, token: tokenValue }, weights.config);
-            return Object.freeze({
-              ref: `${entry.segmentId}#${entry.sentences.join(',')}`,
-              peg,
-              score: scoreOf(components.parts, weights.weights as { w1: number; w2: number; w3: number }),
-              tokens,
-            });
-          });
-          const chain = appendBlock(store0.blocks ?? [], { seg, entries });
-          blockReading = Object.freeze({ seg, hash: chain.block.hash, entries: entries.length, gap: null });
-          ddlWithBlock = Object.freeze({ ...store0, blocks: chain.chain }) as TidyStore;
-        }
-      } catch (error) {
-        blockReading = Object.freeze({ seg, hash: '', entries: 0, gap: `块没落上：${error instanceof Error ? error.message : String(error)}` });
-      }
-    }
-  }
-  const store = ddlWithBlock ?? store0;
+  const store = store0;
   const write = writeTopicStore(file, store);
   const back = readTopicStore(file);
   // 〔H314〕比的是**磁盘形状**：`core` 是读盘时派生补上的字段（整理链返回的库不带它，
@@ -480,6 +396,13 @@ export interface DaypartCloseReading {
   readonly ddl: AssignEntryDdlReading | null;
   /** 〔R70〕链尾扫除的读数（删了哪些到期条目、每条 ttl／档名／理由、核心集摘了几条）；判定 `false` ⇒ null。 */
   readonly sweep: SweepChainReading | null;
+  /**
+   * 〔memory-v2 覆盖版·R1〕**打包读数**：时段收尾把该段输入行打成区块 v8（`adapters/pack-wire.ts`）。
+   * 判定 `false` ⇒ null（那一段还没收尾，不打）；打包**在整理之前**跑，整理失败也照样有块。
+   */
+  readonly pack: PackDaypartReading | null;
+  /** 打包抛了的话这一句（`docs/memory-v2.md` §3-R1 的打包没落上）；没抛 ⇒ null。 */
+  readonly packGap: string | null;
 }
 
 /** 〔R70〕链尾扫除 ＋ （只在真的删了东西时）第三次落盘的读数。 */
@@ -568,7 +491,28 @@ export async function closeDaypartAndPersist(request: DaypartCloseRequest): Prom
       maintenance: null,
       ddl: null,
       sweep: null,
+      pack: null,
+      packGap: null,
     });
+  }
+  /**
+   * 〔memory-v2 覆盖版·R1〕**先打包，再整理**：
+   * 输入行 ──打包──▶ 区块 v8 ──▶ 区块链；整理只碰索引（`docs/memory-v2.md` §2 数据流）。
+   *
+   * 放在整理**之前**：整理要调模型，模型成片失败时整条链会抛（见 `tidyDaypartPersistingStore` 的
+   * 「一次整理不可能把历史抹成零」）。打包不该被那次失败连坐——块只追加，落了就是落了。
+   * 打包自己失败也不打断整理：读数里记 `block:null` 与原因（宁可少一块，不许把整理判死）。
+   */
+  let pack: PackDaypartReading | null = null;
+  let packGap: string | null = null;
+  try {
+    pack = packDaypartSegment({
+      dayKey: request.dayKey,
+      daypart: request.daypart,
+      storeFile: request.storeFile ?? TOPIC_STORE_FILE,
+    });
+  } catch (error) {
+    packGap = `打包没成功：${error instanceof Error ? error.message : String(error)}`;
   }
   const persisted = await tidyDaypartPersistingStore(request);
   const creedConfig = request.creedConfig ?? loadCreedConfig(request.creedConfigFile);
@@ -597,6 +541,8 @@ export async function closeDaypartAndPersist(request: DaypartCloseRequest): Prom
     maintenance,
     ddl: persisted.ddl,
     sweep,
+    pack,
+    packGap,
   });
 }
 

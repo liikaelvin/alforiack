@@ -16,10 +16,12 @@
  *  分类不靠语义判断：**行类型即分类**（用户／角色[分析]／角色[回忆]／角色[工作]／她的话）。」
  * ——这条与 §二「工具标识即标签」是同一条原则在记录层的落地：**不建任何人工词表**。
  *
- * ## 本件只做三件事（都不碰盘、不读钟）
+ * ## 本件只做四件事（都不碰盘、不读钟）
  * 1. 行类型与行文本的**唯一出处**（`userRecordLineOf` 等五个构造器）；
- * 2. **当天文件名**（`recordDayKeyOf` 按本地日切，`recordFileNameOf` 给 `<YYYY-MM-DD>.md`）；
- * 3. 形状校验：空串一律抛（不兜底、不编空行）。
+ * 2. 〔memory-v2 覆盖版·R1〕**输入行 `SourceLine` 带时刻**：`sourceLineOf`／`recordLineOf`／`parseRecordLine`
+ *    （磁盘行＝`YYYY-MM-DD HH:MM:SS 行文本`；**旧格式（行首没时刻）作废**：`parseRecordLine` 一律抛）；
+ * 3. **当天文件名**（`recordDayKeyOf` 按本地日切，`recordFileNameOf` 给 `<YYYY-MM-DD>.md`）；
+ * 4. 形状校验：空串一律抛（不兜底、不编空行）。
  *
  * ## I/O 在哪
  * 写盘在 `adapters/record-file.ts`（`appendRecordLines`）。本件**不 import `node:fs`**——
@@ -107,6 +109,145 @@ export function workRecordLineOf(tool: string): string {
   const id = requireTextOf(tool, '工作行的工具标识');
   if (/[\[\]｜\n]/.test(id)) fail(`工作行的工具标识里不许有方括号／竖线／换行：${JSON.stringify(id)}`);
   return `角色[工作：${id}]`;
+}
+
+/**
+ * ─────────────────────────────────────────────────────────────────────────────
+ * 〔memory-v2 覆盖版·R1〕**输入行 SourceLine 带时刻**
+ * ─────────────────────────────────────────────────────────────────────────────
+ *
+ * 设计（`docs/memory-v2.md` §1）：「输入行 SourceLine：一轮里发生的事（用户／她／工具／思考）
+ * `at, kind, text, tool?`」；§3-R1：「时段收尾，取该段输入行 → 新区块」。要按段取行，行就必须带时刻。
+ *
+ * 磁盘上的行形状（本件的实现选择；文档只规定「行要有时刻」，没规定字面形状）：
+ * ```
+ * 2026-11-29 21:03:07 用户：我回来了
+ * 2026-11-29 21:03:09 角色[分析]：他好像在生气
+ * ```
+ * - 时刻用**本地墙上时间**（与 `recordDayKeyOf` 的本地日切同一口径；剧本是给人往回翻的历史）；
+ * - 行文本部分与原来**逐字相同**（`用户：`／`角色[分析]：`／`角色[回忆]：`／`角色[工作：…]`／`角色：`），
+ *   所以显示层照旧按前缀分类；
+ * - **旧格式（行首没有时刻）作废**：`parseRecordLine` 一律抛（`docs/plan-memory-v2-override.md` §二
+ *   「旧数据不读、不迁移」——不是兼容读取，是**不认**）。
+ *
+ * 注意：这里的时间字面没有时区后缀。解析按本地时区还原（`Asia/Shanghai` 无夏令时 ⇒ 往返精确；
+ * 有夏令时的时区在「拨回」那一小时会有歧义——那是本地墙钟本身的歧义，不是本格式引入的）。
+ */
+
+/** 一条输入行（§1：`at, kind, text, tool?`）。 */
+export interface SourceLine {
+  /** 发生时刻（epoch 秒）。 */
+  readonly at: number;
+  /** 行类型（§9.1 的五种；行类型即分类）。 */
+  readonly kind: RecordLineKind;
+  /** 行文本（不含行首标签与时刻；非空）。 */
+  readonly text: string;
+  /** 工具标识（只有 `work` 行有；原文照抄，不翻译）。 */
+  readonly tool?: string;
+}
+
+/** 行首时刻的形状：`YYYY-MM-DD HH:MM:SS` ＋ 一个空格 ＋ 行文本。 */
+export const RECORD_LINE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2}) (\S[\s\S]*)$/u;
+
+/** 时刻 → 行首字面（`YYYY-MM-DD HH:MM:SS`，本地墙上时间）。 */
+export function recordTimeTextOf(at: number): string {
+  if (!Number.isFinite(at)) fail(`时刻须为有限数（epoch 秒）：${JSON.stringify(at)}`);
+  const when = new Date(at * 1000);
+  return `${String(when.getFullYear())}-${two(when.getMonth() + 1)}-${two(when.getDate())}`
+    + ` ${two(when.getHours())}:${two(when.getMinutes())}:${two(when.getSeconds())}`;
+}
+
+/** 时刻字面 + 行文本 ＝ 磁盘上的一整行（时刻与行文本之间一个半角空格）。 */
+export function recordLineOf(line: SourceLine): string {
+  const shaped = sourceLineOf(line);
+  return `${recordTimeTextOf(shaped.at)} ${recordLineTextOf(shaped)}`;
+}
+
+/** 行文本片段（不含时刻）：`用户：…`／`角色[分析]：…`／…（输入行 ↔ 磁盘行的公共部分）。 */
+export function recordLineTextOf(line: SourceLine): string {
+  const shaped = sourceLineOf(line);
+  switch (shaped.kind) {
+    case 'user': return `用户：${shaped.text}`;
+    case 'her': return `角色：${shaped.text}`;
+    case 'analysis': return `角色[分析]：${shaped.text}`;
+    case 'recall': return `角色[回忆]：${shaped.text}`;
+    case 'work': return `角色[工作：${shaped.tool ?? ''}]`;
+    default: return fail(`未知行类型：${JSON.stringify((shaped as { kind: unknown }).kind)}`);
+  }
+}
+
+/** 五种行类型 → 行文本里的标签前缀（解析用；与生成侧同一张表）。 */
+const LINE_PREFIXES: readonly { readonly kind: RecordLineKind; readonly pattern: RegExp }[] = Object.freeze([
+  { kind: 'user', pattern: /^用户：/u },
+  { kind: 'analysis', pattern: /^角色\[分析\]：/u },
+  { kind: 'recall', pattern: /^角色\[回忆\]：/u },
+  { kind: 'work', pattern: /^角色\[工作：(?<tool>[^\[\]]*)\]$/u },
+  { kind: 'her', pattern: /^角色：(?!\[)/u },
+]);
+
+/** 一条输入行的形状校验（返回冻结副本；空文本 ⇒ 抛）。 */
+export function sourceLineOf(raw: SourceLine): SourceLine {
+  if (raw === null || typeof raw !== 'object') fail(`输入行须为对象：${JSON.stringify(raw)}`);
+  if (typeof raw.at !== 'number' || !Number.isFinite(raw.at)) {
+    fail(`输入行 at 须为有限数（epoch 秒）：${JSON.stringify(raw)}`);
+  }
+  if (!(RECORD_LINE_KINDS as readonly string[]).includes(raw.kind)) {
+    fail(`输入行 kind 须是 ${RECORD_LINE_KINDS.join('｜')} 之一：${JSON.stringify(raw.kind)}`);
+  }
+  const text = requireTextOf(raw.text, `${raw.kind} 行的文本`);
+  if (raw.kind === 'work') {
+    const tool = requireTextOf(raw.tool ?? '', '工作行的工具标识');
+    if (/[\[\]｜\n]/u.test(tool)) fail(`工作行的工具标识里不许有方括号／竖线／换行：${JSON.stringify(tool)}`);
+    return Object.freeze({ at: raw.at, kind: 'work', text, tool });
+  }
+  if (raw.tool !== undefined) fail(`只有 work 行带 tool：${JSON.stringify(raw)}`);
+  return Object.freeze({ at: raw.at, kind: raw.kind, text });
+}
+
+/**
+ * 行文本 → 输入行（时刻由调用方给）：解析 `用户：`／`角色[分析]：` 这些前缀。
+ * 前缀不认识 ⇒ 抛（不猜行类型：行类型即分类）。
+ */
+export function sourceLineOfRecordText(at: number, rawLine: string): SourceLine {
+  if (!Number.isFinite(at)) fail(`时刻须为有限数（epoch 秒）：${JSON.stringify(at)}`);
+  if (typeof rawLine !== 'string') fail(`行须为字符串：${JSON.stringify(rawLine)}`);
+  const line = rawLine.trim();
+  if (line === '') fail('行不许为空（不编空行）');
+  if (RECORD_LINE_TIME_PATTERN.test(line)) {
+    fail(`这一行已经带了时刻（不许把磁盘行再当行文本拼一次）：${JSON.stringify(line)}`);
+  }
+  for (const { kind, pattern } of LINE_PREFIXES) {
+    const found = pattern.exec(line);
+    if (found === null) continue;
+    if (kind === 'work') {
+      return sourceLineOf({ at, kind, text: found.groups?.tool ?? '', tool: found.groups?.tool ?? '' });
+    }
+    return sourceLineOf({ at, kind, text: line.slice(found[0].length) });
+  }
+  fail(`行类型不认识（只认 ${RECORD_LINE_KINDS.join('｜')} 这五种前缀）：${JSON.stringify(line)}`);
+}
+
+/**
+ * 磁盘上的一整行 → 输入行（`<YYYY-MM-DD HH:MM:SS> <行文本>`）。
+ * **旧格式（行首没有时刻）⇒ 抛**：`docs/memory-v2.md` §6「无时刻的旧 `records`…按新格式重来」。
+ */
+export function parseRecordLine(rawLine: string): SourceLine {
+  if (typeof rawLine !== 'string') fail(`行须为字符串：${JSON.stringify(rawLine)}`);
+  const line = rawLine.replace(/\r$/u, '');
+  if (line.trim() === '') fail('行不许为空（不编空行）');
+  const found = RECORD_LINE_TIME_PATTERN.exec(line);
+  if (found === null) {
+    fail(`旧格式作废：行首没有时刻（须为「YYYY-MM-DD HH:MM:SS 行文本」）：${JSON.stringify(line)}`
+      + '——旧 records 不迁移、不兼容读取（docs/plan-memory-v2-override.md §二）');
+  }
+  const [, year, month, day, hour, minute, second, rest] = found;
+  const when = new Date(
+    Number(year), Number(month) - 1, Number(day),
+    Number(hour), Number(minute), Number(second), 0,
+  );
+  const at = Math.floor(when.getTime() / 1000);
+  if (!Number.isFinite(at)) fail(`行首时刻解析不出来：${JSON.stringify(line)}`);
+  return sourceLineOfRecordText(at, rest);
 }
 
 /** 两位补零。 */
