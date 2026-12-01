@@ -50,7 +50,7 @@ T1 输入行+打包+区块v8+索引
 | `t2-forget-merge` | builder | 5天/30天阶段遗忘；Like 只影响展示/遗忘；周期收尾合并（时段→天→周→月→年，新区块、内容拼接、原块保留） | `core/memory/{forget-stages,merge}.ts`、`adapters/merge-wire.ts`、`app/data/forget-stages.json`、`scripts/check-memory-forget-merge.mjs` | 自检 + `tsc --noEmit` |
 | `t3-belief-expectation` | builder | 信念门（代码）→模型汇总（输入：内容/情绪/标记/次数/期待链）；替换留痕；期待段点=事件、整理者判、30天整链废弃、闭合=信念请求条件+完整挂桩 | `core/memory/{belief,expectation-chain}.ts`、`adapters/{belief-wire,expectation-chain-wire,expectation-wire}.ts`、`app/data/belief-params.json`、`scripts/check-memory-belief-expectation.mjs` | 自检 + `tsc --noEmit` |
 | `t4-recall` | builder | 主动检索保留；涌现三定位（条目/链式/段点）；被回忆只追加原文并带 `originRef`；串链；回忆只连线（加分废止，次数保留） | `core/memory/{recall-emergence,recall-window}.ts`、`adapters/recall-hits-file.ts`、`app/data/recall-emergence.json`、`scripts/check-memory-emergence.mjs` | 自检 + `tsc --noEmit` |
-| `t5-integration` | builder | `ui-api`/tidy/serve 接线；gate 步骤改造（S9/S10/S11/S13/S14/S15/S16/S18/S20/S21；S22 旧数据升级退役或改 v8）；新增 S23 pack／S24 forget-merge／S25 belief-expectation／S26 emergence／S27 全链 E2E；负控同步 | `adapters/{ui-api,ui-api-wired}.ts`、`core/memory/{daypart-close-tidy,tidy-run}.ts`、`cli/serve.ts`、`scripts/gate.mjs`、`scripts/check-memory-*.mjs`、`scripts/check-memory-v2-e2e.mjs` | `tsc` 全量 0 ＋ `gate` 末行 `GATE PASS` |
+| `t5-integration` | builder | `ui-api`/tidy/serve 接线；gate 步骤改造（S9/S10/S11/S13/S14/S15/S16/S18/S20/S21；S22 旧数据升级退役或改 v8）；新增 S23 pack／S24 forget-merge／S25 belief-expectation／S26 emergence／S27 全链 E2E；负控同步 | `adapters/{ui-api,ui-api-wired}.ts`、`core/memory/{daypart-close-tidy,tidy-run}.ts`、`cli/serve.ts`、`scripts/gate.mjs`、`scripts/check-memory-*.mjs`、`scripts/h311-topic-store-check.mjs`（S18 断言在这里）、`scripts/check-memory-v2-e2e.mjs` | `tsc` 全量 0 ＋ `gate` 末行 `GATE PASS` |
 | `t6-review` | reviewer | 独立复核：自己跑 tsc/gate/自检；读 diff；对设计逐条；失败退回 | `_tmp/review-memory-v2/` | 通过或退回 |
 | `t7-debugger` | debugger | 只在 T5/T6 红或任务卡住时介入：取证→根因→最小修复→复跑；**不许放宽断言**；修不了就写 BLOCKED | 修在出错任务的写域内 | tsc + gate + 对应自检 |
 
@@ -72,7 +72,7 @@ T1 输入行+打包+区块v8+索引
 - S11 读法：展示层不在本单，但块头读取要兼容 v8；不新增展示口径。
 - S13/S15 开窗：条目字段走索引；块键/预算断言保留。
 - S14 评分：删「被想起加分」；保留情绪/词元/挂桩权重；E2E 断言同步。
-- S18 话题库：v8；S22 旧 v6→v7 升级**退役或改 v8**（旧数据作废）。
+- S18 话题库：v8；**S18 的断言在 `app/scripts/h311-topic-store-check.mjs`（不在 `check-memory-*` 命名下）⇒ 归 T5 写域**；S22 旧 v6→v7 升级**退役或改 v8**（旧数据作废）。
 - S20/S21：整理链形状同步。
 - 新增：S23 pack／S24 forget-merge／S25 belief-expectation／S26 emergence／S27 全链。
 - 负控 NC 对应新增/删除，`--neg-control` 必须全 ok。
