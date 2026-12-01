@@ -1,168 +1,132 @@
-# 计划：把记忆 V2 焊进 main 主链路（代码，不是数据）
+# 计划：章程式调度 ＋ 文件保底（记忆 V2 试点）
 
-> 2026-12-01。**先查证、后写计划；本文件不动代码。**
-> 目标不是“把沙盒数据搬进产品”，是把记忆 V2 的**元器件**从 `/turn` 入口里摘出来，
-> 接进 **main 主链路 ＋ 支持库**；一条链不够就加链。
+> 2026-12-01。**这是计划，不动代码。**
+> 先把你那句话翻译对：你要的不是“文件当总线”，而是——
+> **断电/崩溃时别把一大截因果丢掉；章程写死在代码里，调度器不做决定；模块只对调度器负责；
+> 以后新支持库能直接装进来。** 文件是保底，时间链是唯一可信的锚。
 
-## 〇、先给结论（对你那句话的回应）
+## 〇、先把“要什么”说明白
 
-**你说得对：沙盒里没有“整理的 loop”。** 但原因不是“整理坏了”，是软件形状：
-
-- 现在**每个 HTTP 请求新建一套 main**（`ui-api.ts:3092 createSignalBridge`；`ui-api-wired.ts:1620`）。
-  请求结束，main 的内存队列就没了；
-- 整理是 `turn.post` 这一条**信号**，由 `/turn` 返回后同一个请求闭包里的 `setImmediate` 后台泵跑；
-  没有“没人说话也自己转”的循环；
-- 触发器（`trigger-wire.ts`）**没有定时器**：每次 `/turn`／`/tick`／`/app/open` 进来才 `fire()` 一拍
-  （文件头逐字：「没有定时器、没有自转循环」）；
-- 所以沙盒里只能“手动前推时钟 → 发一轮 `/turn` → 逼出一拍整理”，**证不了常驻 loop**。
-
-⇒ 要把它焊成“元器件”，必须先有**常驻的 main 链**；否则整理永远只是 `/turn` 的尾巴。
-
-## 一、查证：现在的软件形状
-
-### 1.1 main 是什么
-
-`core/main.ts` 五件套（文件头）：
-
-1. 信号清单（`core/events.ts`，21 条 id）；
-2. 分派表（模块 `on[]` 反向生成，不手写第二份）；
-3. 单写队列（模块只交 `patch`，`owner` 必须＝模块 id；写盘只在 drain）；
-4. 游标（`signals/cursor.json`，只前移，`seq <= 游标` 跳过）；
-5. 阻塞门（local 串行、cloud 可并行）。
-
-持久件写入走 `main.io`（`MainIoKind` 含 `cursor/state/step/diary/turn/memory/wire-log/shadow-log/snapshot`）；
-模块**不许自己写盘**。
-
-### 1.2 「一条链」现在长什么样
-
-- 每条外部事件 → `createSignalBridge` 新建 main → `trigger.fire()` 一拍 → `enqueue` → `pump()`；
-- `/turn` 这条请求里：入口把 `user.said`/`turn.open` 入队 → main 派给 `turn` 模块 →
-  `turn` 模块跑 16 段流水线（`runTurnRound`）→ 返回；
-- 返回后入口调 `startBackgroundPostTurn`：把 `turn.post` 入**后台队列**，`setImmediate` 起 `pumpBackground`；
-- `creed.post` 是第二个后台分区，紧跟在整理后；
-- 请求结束 ⇒ main 与后台泵一起释放。
-
-### 1.3 `/turn` 下面“基本没有东西”？现状不是
-
-现状 `/turn` 很胖：`ui-api.ts` 的 `turnHandler` / `runTurnRound` 里仍有十几条直接步骤；
-记忆 V2 的调用点全在入口/`turn.post`：
-
-| 记忆动作 | 现在在哪 |
+| 你说的 | 我理解成 |
 |---|---|
-| 写行式记录 | `/turn` 内 `appendRecordLines`（`ui-api.ts` 约 3194） |
-| 打包成块 | 时段收尾整理链内部 `closeDaypartAndPersist`（`topic-store-file.ts:509`） |
-| 涌现／再记忆 | `/turn` 出话前 `memoryV2EmergenceWireOf`（`ui-api.ts` 约 1669） |
-| 按块回忆 | 检索闭包 `blockRecall`（`ui-api.ts` 约 1704） |
-| 挂桩／期待／信念 | `turn.post` 的 `postTurnWork` → `memoryV2TidyWireOf`（约 2555） |
-| 周期合并 | 同 `postTurnWork` → `mergePreviousPeriods`（约 2597） |
+| 请求式通信、模块边界不连接 | 模块之间不调用、不传对象；只接调度器请求，写文件，回信号 |
+| 数据落盘、从文件来到文件去 | **每一步的产出先落文件，再回信号**；不靠内存里的对象/因果链 |
+| 没有决策，都是章程 | 步骤、分支、失败处理**写死在代码**；运行时不判断、不选路 |
+| 支持库＝飞行员检查单 | 一个代码模块：操作步骤＋事故处理＋检查对象（读哪些/写哪些文件） |
+| 微智能 | 不需要；只是“兼容性好、以后的新库吃得下”的说法 |
+| 因果链很脆，只有时间链保护 | 所有产出带时间/runId/stepId；顺序信时间链，因果从文件重建 |
 
-⇒ 目标“入口薄、main 厚”现在**还没发生**；这是本计划的活。
+**保底的具体含义**：整理一段记忆，不是“全跑完才写一次盘”；而是**每完成一步就落一步**。
+断电后从“最后一次完成的步骤”接着跑，不丢整段、不重复写。
 
-### 1.4 现成的“支持库”有什么
+## 一、查证：现在的形状（为什么沙盒没有 loop）
 
-- 触发器：`core/trigger/*` ＋ `adapters/trigger-wire.ts`（唯一时间源，事件驱动，无自转）；
-- 到期结算：`core/modules/due-settlement.ts`（每条信号前跑）；
-- 请求队列：`core/request-queue.ts`；
-- 检查单/轨迹：`adapters/checklist-wire.ts`；
-- 后台泵：`WiredMain.pumpBackground`；
-- 模型闸：`gatedLlm(...,'post')`（前台优先、后台上限 1）。
-
-### 1.5 记忆侧在 main 里的现状
-
-- `createMain` 里 `memory` 是 **stub**（`on: s8/s9/s10`，`core/main.ts:1935`）；
-- `createWiredMain` 挂的是 8 段 turn-chain（`user.said` 上），不是 V2 模块；
-- `core/memory/handlers/memory.ts` 是**旧** s8/s9 的 handler（writeMemory/retrieve），没有 V2；
-- ⇒ V2 的 pack/peg/expectation/belief/merge 都**不是 main 模块**。
+- 每个 HTTP 请求新建一套 main（`ui-api.ts:3092 createSignalBridge`），请求结束 main 就没了；
+- 整理是 `turn.post` 一条信号，靠 `/turn` 返回后同请求闭包里的 `setImmediate` 跑；
+- 触发器没有定时器（`trigger-wire.ts` 文件头逐字：「没有定时器、没有自转循环」）；
+- 记忆 V2 的写/整理/合并全在入口与 `turn.post`，main 里 `memory` 还是 stub；
+- ⇒ 沙盒只能“手动推时钟→发一轮→逼一拍”，**证不了常驻 loop**；也证不了断电保底。
 
 ## 二、目标形状
 
-### 2.1 三条链（不够再加）
-
 ```
-链 T  turn（前台）        每条外部事件 → 16 段流水线 → 出话；只入队，不直接做记忆
-链 M1 memory-fast（常驻） 记录 → 打包 → 索引；无模型；turn 后/时段收尾触发
-链 M2 memory-slow（常驻） 整理挂桩 → 期待 → 信念 → 合并；有模型；后台
-支持库 memory-read（同步） 遗忘投影 / 按块回忆 / 涌现；出话前同步读，不是链
+触发(类型) → 调度器取对应章程(代码模块)
+  → 第 1 步：请求模块 A
+       A 读检查对象文件 → 干活 → 原子写产出文件 → 回信号
+       调度器把“第 1 步完成”写进 run 台账（文件）
+  → 第 2 步 …（章程写死的顺序）
+  失败：章程里写死的处理（阻塞 / 重试 / 静默重试 / 跳过等下一批）
 ```
 
-- **链 T**：可继续每请求一套；只保留 16 段与出话，不再碰记忆写盘。
-- **链 M1/M2**：在 `serve.js` 启动时建**常驻 main**（一个进程一套），自己的游标/缓存/写锁；
-  `SIGINT` 时停。一个常驻 main 里先做两个分区（fast/slow）；若模型调用拖住 fast，
-  **再拆成两个 main**（各自游标），这就是“加链”。
-- **memory-read**：同步、只读，给 speech/retrieval 用；不能做成信号（提示词装配等不了）。
+四个角色：
 
-### 2.2 信号与模块
+| 角色 | 做什么 | 不做什么 |
+|---|---|---|
+| **调度器** | 按章程发请求、收信号、记台账、重启后续跑 | 不判断业务、不选路、不碰数据内容 |
+| **章程（代码）** | 固定步骤、检查对象、失败处理 | 不临时改步骤、不“看情况” |
+| **模块（工作者）** | 接请求；读声明过的文件；写声明过的文件；回信号 | 不调用别的模块、不传对象、不写别人文件 |
+| **文件** | 唯一数据面；原子写；带 schema/版本 | 不是“消息队列”，是保底与真相 |
 
-- 新增 3 条信号（`core/events.ts` ＋ 分派/负控）：`memory.write`、`memory.tidy`、`memory.maintain`；
-- 或复用 s8/s9/s10（旧记忆语义）——**建议新增**，语义不混；
-- 模块（`core/modules/memory-*.ts`）：
-  - `memory.write`：读输入行（port）→ `pack.ts` → 交 `patch`/写单；无模型；
-  - `memory.tidy`：`tidy-run` → `pegIndexWritesOf` → `expectation-chain` → `belief`；模型经注入端口；
-  - `memory.maintain`：`mergePreviousPeriods` ＋ 链过期；周期触发；
-- 模块**只交 patch**；块/索引/信念/链/记录经 `main.io.writeText('memory', …)` 或专用 memory ports 落盘。
+## 三、断电保底：具体怎么做
 
-### 2.3 调度
+这是本计划的核心，不是“顺手写个文件”。
 
-- `/turn` 返回后只 `enqueue memory.write`（不等）；
-- 时段收尾（跨 daypart）→ `enqueue memory.tidy`；
-- `memory.maintain` 由常驻 runtime 的**轻定时器**（建议 60s，可配）或外部 `/tick` 驱动；
-  定时器只“叫一拍”，不改变“唯一时间源在 trigger”的口径；也可先只事件驱动，由所有者选。
+1. **每步一个提交点**
+   - 模块先写产出文件（`.tmp` → `rename` → 读回校验）；
+   - 再回信号；
+   - 调度器收到信号后，往 `charter-runs/<runId>/steps.jsonl` **追加一行**（stepId、状态、产出文件、时间、尝试次数），再走下一步。
+2. **run 台账**
+   - `charter-runs/<runId>/state.json`：这一轮跑到第几步、当前尝试、失败原因；
+   - 重启时扫未完成的 run：从最后一条成功 step 的下一步接着跑。
+3. **幂等**
+   - 模块按 `(runId, stepId)` 幂等：产出已在且版本对 ⇒ 直接回成功，不重写；
+   - 同一批块/索引/信念不会因重跑写两遍。
+4. **因果从文件重建**
+   - 每条产出带 `at`、`runId`、`stepId`、`prev`（上一步产出文件的引用/哈希）；
+   - 不靠内存里的对象引用；断电后按时间链＋台账把因果链重新接起来。
+5. **失败处理在章程里**
+   - 章程每一步写死：`阻塞`／`重试 N 次`／`静默重试`／`跳过，等下一批一起`；
+   - 调度器只执行章程给的动作，不自己发明策略。
+6. **保底测试（必须做）**
+   - 在整理每一步之后 `kill -9`；重启；
+   - 断言：不丢整段、不重复块/信念、台账能续跑、文件哈希对得上。
 
-### 2.4 `/turn` 最终
+## 四、新支持库“吃得下”的条件
 
-- HTTP 翻译 → `enqueue` → `pump` → 返回；不再 `import` `memoryV2*`、不再 `appendRecordLines`、不再 `mergePreviousPeriods`；
-- 记忆读（blockRecall/涌现/遗忘投影）改为注入 `memory-read` 支持库，入口不碰实现。
+- **章程调“能力”，不调“模块名”**：`memory.pack`／`memory.tidy`／`memory.merge`；
+  新库实现同一能力，换模块不换调度器。
+- **请求/响应形状固定**：请求带 runId/stepId/参数/输入文件；响应带状态/错误码/可重试/产出文件。
+- **未知项明确拒绝**：章程用到系统没有的能力/版本 ⇒ 加载时点名拒绝，不静默跳过。
+- **唯一例外**：新库要一种“系统根本没有的步骤类型” ⇒ 才需要改调度器；其余只加模块。
+- **验收**：加一本新章程＋一个新模块，调度器一行不改，能跑。
 
-## 三、迁移步骤（每步可回滚）
+## 五、试点：记忆 V2（不碰 16 段对话链）
 
-1. **P0 查证/冻结**：现状读数、调用点清单、feature flag `MEMORY_RUNTIME=legacy|resident`（缺省 legacy）。
-2. **P1 常驻骨架**：`serve.js` 建 memory main（空模块），游标/缓存/停服；gate 加“boot/停服/游标”。
-3. **P2 M1 写链**：`memory.write` 模块接管记录/打包/索引；`ui-api` 删 `appendRecordLines` 与 pack 调用；
-   legacy 分支保留；对比两份磁盘指纹。
-4. **P3 M2 整理链**：`memory.tidy` 接管 tidy/peg/expectation/belief；`postTurnWork` 只入队；
-   `turn.post` 旧路径置 legacy。
-5. **P4 M3 维护链**：`memory.maintain` 接管 merge/过期；`postTurnWork` 删 merge；定时/事件二选一。
-6. **P5 memory-read**：遗忘投影/按块回忆/涌现做成支持库注入；`ui-api` 删 `blockRecall`/涌现调用。
-7. **P6 收口**：`/turn` 只剩 enqueue/pump；`MEMORY_RUNTIME=resident` 默认；legacy 保留一个版本。
-8. **P7 真机**：产品进程常驻跑跨天/跨段，读游标/信号/块/索引/信念/链。
+| 章程（代码模块） | 步骤（写死） | 触发 | 模型 |
+|---|---|---|---|
+| `charter.memory-write` | 记录落盘 → 打包成块 → 索引链引用 | 每轮结束后 | 无 |
+| `charter.daypart-tidy` | 读该段 → 整理/挂桩 → 期待段点 → 信念门/汇总 → 结账 | 时段收尾 | 有（走注入端口） |
+| `charter.memory-maintain` | 周期合并 → 期待链过期 → 补账 | tick/启动后 | 无 |
 
-每步验收：`tsc 0`、gate PASS、legacy 行为逐字不变、resident 行为读数可复现；失败可 flag 回 legacy。
+- 回忆/遗忘投影是**同步支持库**（出话前要读，等不了请求）：读文件、投影、返回；不是章程。
+- 先替换 `turn.post` 里的记忆调用；旧路径留 `MEMORY_RUNTIME=legacy`，禁止双跑。
+- 16 段对话链、creed、scribe 这轮**不动**。
 
-## 四、兼容性
+## 六、实施顺序（每步可回滚）
 
-- **数据**：v8 不变；不迁移旧 v6/v7；旧档案与 `turn.post` 旧路径保留。
-- **入口契约**：`/turn` 请求/响应字段、`WRITE_ACTIONS`（仍 5 条）、路由表不变。
-- **两个 main 的写锁**：memory main 与请求 main 写同一批文件时，必须沿用既有跨进程锁；
-  `turn.post` 与 resident 同时开 ⇒ 用 flag 二选一，禁止双跑。
-- **进程生命周期**：常驻 main 随 `serve.js` 起停；launcher 关窗杀后端 ⇒ 整理循环随之停，
-  下次 `/app/open` 由 trigger 补一拍（不假装跨关机持续）。
-- **模型**：memory-slow 用 `gatedLlm(...,'post')`；不占前台；失败只记读数。
-- **旧 creed**：`creed.post` 仍是旧链；V2 信念落地 `beliefs.json`；两者不同文件、不同模块，
-  在 P3 明确“V2 信念不触发旧 creed”，避免双写。
+1. **P0 契约**：请求/响应、章程接口、能力表、文件声明、台账格式；先写判据，不写业务。
+2. **P1 骨架**：`serve.js` 起一个常驻调度器；空章程跑通；停服/重启/台账读数。
+3. **P2 写章程**：记录→块→索引；接管 `/turn` 里的记录写入与整理链里的打包；legacy 对比指纹。
+4. **P3 整理章程**：挂桩/期待/信念；从 `turn.post` 摘出；逐步落盘。
+5. **P4 维护章程**：合并/过期；从 `turn.post` 摘出。
+6. **P5 同步支持库**：遗忘投影/按块回忆/涌现；`ui-api` 不再直接调实现。
+7. **P6 换件验收**：新增一本章程与模块，调度器零改动。
+8. **P7 断电测试**：每步 kill -9；重启续跑；不丢不重。
+9. **P8 真机**：产品常驻跑跨天/跨段，读台账/文件/信号。
 
-## 五、验收（本计划自身的判据）
+## 七、兼容性
 
-- 静态：`ui-api.ts` 不再出现 `memoryV2TidyWireOf`／`memoryV2EmergenceWireOf`／`appendRecordLines`／`mergePreviousPeriods`；
-- 启动：`serve.js` 起一个常驻 memory main（读数：cursor、模块表、停服）；
-- 空转：无 `/turn` 时，定时器/外部 tick 能让 `memory.tidy`／`memory.maintain` 真跑（游标前进）；
-- 单写：同一文件不被两个 main 同时写（锁冲突必须真报错）；
-- 回滚：`MEMORY_RUNTIME=legacy` 时读数与现在逐字相同；
-- 真机：跑过时段边界与跨天，块/索引/信念/链/合并读数与 resident 读数一致。
+- 数据：v8 不变；不迁旧 v6/v7；旧档案不动。
+- 入口：`/turn` 请求/响应字段、`WRITE_ACTIONS`、路由表不变。
+- 旧路径：`turn.post`/`creed.post` 保留到 P3/P4 完成；flag 硬闸，双跑即红。
+- 进程：调度器随 `serve.js` 起停；关窗杀后端 ⇒ 下次 `/app/open` 按台账续跑，不假装跨关机持续。
+- 模型：整理章程经注入端口调模型（模型仍在 adapters），模块只交结果。
 
-## 六、风险与未定
+## 八、验收
 
-1. **常驻 main 的形态**：进程内常驻 vs 独立进程；本计划倾向前者（同一 `serve.js`），拆链时再分 main。
-2. **模块模型调用**：main 契约是“只 patch、不写盘”；模型调用应走注入端口（同 `turn-chain` 的做法），
-   不把模型塞进 main 本体。
-3. **写口**：`main.io.writeText('memory', …)` 已存在 kind，但路径/回读/锁要按文件逐个登记。
-4. **定时器**：现在“无自转”是明确口径；加 60s 定时器是一次口径变更，需所有者点头。
-5. **双跑**：P2–P5 期间 legacy 与 resident 不能同时开；flag 是硬闸。
-6. **旧 `turn.post` 的边界件/断面写者**：整理移走后，`state/tidy-boundary.json` 与“前台唯一写断面”的约定要重新归属。
+- **换件**：新章程＋新模块，调度器零改动。
+- **保底**：整理中任意一步断电，重启后续跑；不丢整段、不重复写。
+- **无决策**：步骤/失败处理全在章程代码；调度器日志里没有“看情况”。
+- **兼容**：legacy 模式读数与现在逐字相同；v8 文件形状不变。
+- **门禁**：tsc 0、gate PASS；新增“台账续跑/幂等/换件”判据。
 
-## 七、需要所有者拍板的三件
+## 九、我按这个默认推进（你可改）
 
-1. **链数**：先“一个常驻 memory main（fast/slow 两分区）”，还是直接拆成三个 main？
-2. **调度**：`memory.maintain` 用 60s 自转定时器，还是只由 `/tick`/`/turn` 事件驱动？
-3. **模型在模块里**：允许 memory-slow 模块经端口调模型，还是继续把模型留在 adapters、模块只交 patch？
+- 一个常驻调度器（`serve.js` 内），先跑记忆三本章程；
+- 章程＝代码模块，不用 JSON/YAML；
+- 每步原子写＋台账；模块按 `(runId, stepId)` 幂等；
+- 因果靠 `runId/stepId/prev` ＋时间链，不在内存里存；
+- 模型调用留在 adapters，经端口注入；
+- 16 段对话链这一轮不动。
 
-你定这三件，我按 P0→P7 写实现；不定的话，我按“一个常驻 main、事件驱动、模型留 adapters”推进。
+你点头，我从 P0 契约开始；不点头就继续只写文档、不动代码。
