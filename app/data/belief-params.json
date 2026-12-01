@@ -1,0 +1,49 @@
+{
+  "kind": "belief-params",
+  "version": "belief-params/v1",
+  "what": "〔memory-v2 覆盖版·R4／R5／R8〕信念门与期待链的**数值／开关数据件**（唯一数值源）：`app/src/core/memory/belief.ts` 与 `app/src/core/memory/expectation-chain.ts` 里不写任何阈值，两个纯函数模块的阈值一律由调用方注入；`app/src/adapters/belief-wire.ts`／`expectation-chain-wire.ts` 在这里读。设计口径：docs/memory-v2.md §0-1（1 月＝30 天）／§3-R4（代码门：条目变化、期待链闭合、回忆次数跨档）／§3-R8（30 天无活动整链废弃）／§4（默认值可改）。",
+  "runtimeCloud": false,
+  "tag": "团队构造·可调",
+  "adjustable": true,
+  "adjustableNote": "所有 `value` 都可改，改完不需要动代码（两个 core 模块只认入参）。改 `expiryDays` 会同时改期待链的 `expiresAt` 口径（R8）与自检的过期判据；`recallCountTiers` 只影响信念门的「回忆次数跨档」这一条信号。",
+  "params": {
+    "daySeconds": {
+      "value": 86400,
+      "source": "单位换算：1 天＝86400 秒（换算常量，不是可调阈值）。R8 的「30 天」由 expiryDays × 本值算出，与 §8「30 天＝30×24h」同口径。"
+    },
+    "expiryDays": {
+      "value": 30,
+      "source": "docs/memory-v2.md §0-1「「1 月」＝ 30 天」＋ §3-R8「期待过期：链 30 天无活动 → 整条链废弃」＋ §4「链 30 天无活动废弃」"
+    },
+    "recallCountTiers": {
+      "value": [
+        1,
+        3,
+        7
+      ],
+      "gap": "docs/memory-v2.md §4 只说「回忆次数跨档时触发」，未给档位划分 ⇒ 本表由团队构造（1／3／7 三档：第一次被想起、被反复想起、成为常态），待所有者裁。改本表不改代码。"
+    },
+    "maxMaterialEntries": {
+      "value": 40,
+      "gap": "§4 只说「汇总该桩下全部条目」，未给单次汇总的材料上限 ⇒ 团队构造 40 条（超出时取**最近**的 40 条并在读数里标 `truncated: true`，不静默丢弃、不当成「全部」）。待所有者裁。"
+    },
+    "materialTextChars": {
+      "value": 120,
+      "gap": "§4 未给材料里单条原文的截断长度 ⇒ 团队构造 120 字（只截提示词里的副本，不改块里原文）。待所有者裁。"
+    },
+    "promptVersion": {
+      "value": "memory-v2-belief/v1",
+      "gap": "§4 未给提示词版本号 ⇒ 团队构造；只用于读数留痕（不参与判定）。"
+    }
+  },
+  "store": {
+    "file": "app/runtime/beliefs.json",
+    "shape": "{\"kind\":\"belief-store\",\"version\":\"belief-store/v1\",\"beliefs\":[{id,peg,text,at,replacedBy}],\"memos\":[{pegId,refs,recallTier,settledChainIds,at}]}",
+    "note": "信念与信念门备忘（上次汇总时的条目快照／回忆档／已结账的链）同放一件：门判「条目变化／回忆跨档／链闭合」要拿上次汇总做比较，分开存会出现「两条真相」。形状与校验＝core/memory/belief.ts；读写＝adapters/belief-wire.ts。旧文件（v1 之前／不存在）不迁移：不存在 ⇒ 空库；版本不符 ⇒ 抛并给恢复建议，不清空不覆盖。"
+  },
+  "chainStore": {
+    "file": "app/runtime/expectation-chains.json",
+    "shape": "{\"kind\":\"expectation-chain-store\",\"version\":\"expectation-chain/v1\",\"chains\":[{id,topic,points:[{at,event,judgedBy,entryRefs}],status,lastAt,expiresAt,closedAt,settledAt}]}",
+    "note": "期待链（段点＝事件）落盘件；与旧 `app/runtime/expectations.json`（承诺／兑现／渴望那本账，`core/memory/expectation-window.ts`）是两件事，互不改写。形状与校验＝core/memory/expectation-chain.ts；读写＝adapters/expectation-chain-wire.ts。"
+  }
+}
