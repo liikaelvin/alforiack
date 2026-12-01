@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T14:37:21.080Z",
+  "generatedAt": "2026-12-01T14:08:04.493Z",
   "source": "脚本现算",
   "app/src/core/init/preset-gen.ts": {
     "export function restingOf": 213,
