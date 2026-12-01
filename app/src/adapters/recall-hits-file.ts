@@ -1,21 +1,31 @@
 /**
- * adapters/recall-hits-file.ts —— 〔memory-v2·§五 规则5〕**「被想起」计数器的落盘口**
+ * adapters/recall-hits-file.ts —— 〔memory-v2 覆盖版·R13〕**「被想起」计数器的落盘口：只记次数**
+ *
+ * ## 它是什么（R13 逐字）
+ * `docs/memory-v2.md` §3-R13：「**回忆只连线**：不增加分数（旧「被想起加分」作废）；命中**次数**仍记，供 R5 使用。」
+ * ⇒ 本件**只做一件事**：把「哪条被想起过、几次」记下来／读回来。
+ * **不合成任何分数**：改前它喂 `recall-bonus.ts:effectiveScoreOf`（base ＋ perHit × 次数）给 `recall-window` 排有效分；
+ * 那条口径已作废——`core/memory/recall-window.ts` 现在**不看**次数算分（自检
+ * `app/scripts/check-memory-emergence.mjs` T5 用负控钉住：给足次数，分也不变）。
+ * 次数本身的用途只剩一个：R5 信念汇总的输入之一（`belief.ts:beliefMaterialOf` 的「被回忆次数」一路）。
  *
  * ## 为什么单独一份文件
- * 块是**追加即不可改**的（§八-6）：加分不能写回块里的 `score`（改了 `hash` 就与链对不上）。
- * 所以「被想起几次」记在这里，读取时由 `core/memory/recall-window.ts` 合成**有效分**。
+ * 块是**追加即不可改**的（§1「不可改的只有区块内容」）：次数不能写回块，也不该改块里的任何字段。
+ * 所以次数记在这里，按**句子级引用键**指回块条目。
  *
  * ## 形状
  * ```json
- * { "kind": "recall-hits", "version": 1, "updatedAt": 1795xxx, "counts": { "2026-11-28#晚上#1": 3 } }
+ * { "kind": "recall-hits", "version": 1, "updatedAt": 1795xxx, "counts": { "raw#2026-11-28#晚上#1": 3 } }
  * ```
- * 键＝**句子级引用键**（与 `RecallWindowEntry.ref` 同一个：`<segmentId>#<句序号>`）。
+ * 键＝**块条目的引用键**（与 `RecallWindowEntry.ref` 同一个：v8＝`raw#<seg>#<序号>`）。
  *
  * ## 纪律
  * - **缺文件 ⇒ 0 次**（不编、不猜；第一次命中时才建文件）；
  * - **坏文件 ⇒ 抛**（不静默把计数清零——那是"悄悄忘掉她想起过什么"）；
  * - **只增不减**：本件没有"清零"接口（要用就把文件删掉，那是一次显式动作）；
- * - 写入走 `atomic` 的原子写（先写 `.tmp` 再改名），不留半截文件。
+ * - 写入走 `atomic` 的原子写（先写 `.tmp` 再改名），不留半截文件；
+ * - 计数器的两个纯算术（加一／解析，`bumpHitCounts`／`hitCountsOf`）**复用** `core/memory/recall-bonus.ts`
+ *   里的实现（不另抄一份）：那个模块里的**加分公式**已作废、无人调用，但计数器算术还是同一份。
  */
 
 import { existsSync, readFileSync } from 'node:fs';
