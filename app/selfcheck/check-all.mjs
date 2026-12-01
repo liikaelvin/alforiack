@@ -5,6 +5,17 @@
  * ## 它做什么
  * 收集 `app/selfcheck/*.mjs`，**串行**跑**只读**的那些，汇总「通过／失败／跳过」并输出**一行机器可读汇总**。
  *
+ * ## 清单口径（clean1 之后）
+ * - 只收集 `app/selfcheck/*.mjs`（**不含子目录**）；`app/selfcheck/archive/` 里的一次性件原件
+ *   （`check-partial-*`／`check-miss-*`／`check-batch-*`，100 件）由 `check-module-{memory,world,init,safety,diary}.mjs`
+ *   归并件串行跑，本件只看到 5 个模块件。
+ * ## 清单口径（clean2 之后，追加不改上条）
+ * - `app/selfcheck/` 顶层 `*.mjs` 共 **45** 件（clean2 归档 45 件：10 个阶段件 ＋ 其余逐判归档者，
+ *   含 clean1 之前的 `check-ts-refs.mjs` 等；原件正文一字未改，整件移入 `app/selfcheck/archive/`，
+ *   该目录**不被递归收集**，故不入本闸）。归档台账＝`app/reports/clean-checks2.md`。
+ * - 归档件若需回退：`git mv app/selfcheck/archive/<件> app/selfcheck/<件>`（归档件路径基比原位深一层，
+ *   回退原位即恢复原有相对路径解析；留在 archive/ 内的件不参与本闸）。
+ *
  * ## 只读口径（**跳过谁、为什么**）
  * - **跳过自身**（避免递归）；
  * - **跳过含 `child_process`／`spawn` 者**（多进程；R-005）；

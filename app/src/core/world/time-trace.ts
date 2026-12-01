@@ -23,9 +23,17 @@
  * 本模块**不读钟**：`atEpochSeconds` 一律由调用方（事件入口，读钟恰一次）传入。
  * ⇒ 与「不自走定时器、不轮询」的既有机检口径（`check-event-driven.mjs` 判据 2）不冲突。
  *
- * ## 落盘边界（**留给所有者裁，本单不裁**）
- * `design §4-②`（外部锚放在哪／是否新建文件）**未裁** ⇒ 本模块**全部是纯函数**，
- * **一个字节都不落盘**；"只增锚点"只活在调用方持有的 `TimeTraceState` 里（如实申报：重启即丢）。
+ * ## 落盘边界（〔H39·FD·D-4〕改：**接到产品写入链**）
+ * 改前：`design §4-②`（外部锚放在哪）未裁 ⇒ 本模块**全部是纯函数**、一个字节都不落盘，
+ *   「只增锚点」只活在调用方持有的 `TimeTraceState` 里（重启即丢）；审计 `h39-D.md` D-4 实读：`app/src` 内**零 import**、
+ *   产品路径上 ②③ **没有落地**（只有 `app/selfcheck/check-time-trace.mjs` 在跑）。
+ * 改后：{@link sealTimeTrace} 把「读旧账 → 算链指纹 → 追加一行」做成**产品可调**的一步，
+ *   写口由装配层注入 {@link TimeTraceSink}（`core/main.ts` 用本文件既有的原子写：`readFileSync` ＋ `appendLineAtomic`）
+ *   ⇒ **不新开写入口**（main 的单一落盘队列仍是唯一写手），落点＝与注入的游标同目录的 `time-trace.jsonl`。
+ *   锚点／条数／链头**不另存一份状态文件**：一律由这份**追加式**账本现读现算（{@link stateOfLedger}）——
+ *   少一个可被整份覆盖的件，就少一处「改写锚点」的口子。
+ *   **如实申报**：`design §4-②`「外部锚放在哪」在所有者那里**仍标未裁**；本单按审计 `h39-D.md` ②-4
+ *   （「接到 `main.writeText` 追加语义或独立只增件」）落地，落点若被所有者另裁，**只改装配侧的这一个路径**。
  *
  * ## ⚠️ 为什么链指纹函数是**注入**的（不是 import 的）—— 一条实跑抓出来的不变量
  * 本模块**零 import**（纯独立件）。原实现曾 `import { canonicalize, fnv1a64 } from '../compile/fingerprint.js'`，
@@ -216,8 +224,7 @@ export function detectRollback(hash: TraceHasher, ledger: TimeTraceLedger, state
   return NO_ROLLBACK;
 }
 
-/** 从链头顺序重算，逐步比 `entryHash`（§2-①「怎么检测」逐字：链在第 k 条断 ⇒ 指名第 k 条之后）。 */
-function firstChainBreak(hash: TraceHasher, ledger: TimeTraceLedger): RollbackVerdict | null {
+/** 从链头顺序重算，逐步比 `entryHash`（§2-①「怎么检测」逐字：链在第 k 条断 ⇒ 指名第 k 条之后）。 */function firstChainBreak(hash: TraceHasher, ledger: TimeTraceLedger): RollbackVerdict | null {
   let previous = GENESIS_CHAIN_HEAD;
   for (let index = 0; index < ledger.length; index += 1) {
     const entry = ledger[index] as TimeTraceEntry;
@@ -252,4 +259,133 @@ function firstTimeRewind(ledger: TimeTraceLedger): RollbackVerdict | null {
     }
   }
   return null;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+ * 〔H39·FD·D-4〕**产品写入链**：只增件的读／写（本段仍零 import，写口由装配层注入）
+ * ══════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/** 只增件的文件名（**只给名字**：目录由装配层按注入的落点给，本件不自行拼绝对路径）。 */
+export const TIME_TRACE_FILE_NAME = 'time-trace.jsonl';
+
+/** 写口／读口（装配层实现；本件不碰 `node:fs`、不读钟）。 */
+export interface TimeTraceSink {
+  /** 读整份账本正文；**缺文件 ⇒ `null`**（与「空文件」分开：前者＝还没记过，后者＝记过但一行都没有）。 */
+  readonly readText: (file: string) => string | null;
+  /** 追加一段正文（**只追加**，不截断、不重写；整段单次写由实现方保证）。 */
+  readonly appendText: (file: string, text: string) => void;
+}
+
+/** 一次留痕的结果：落盘后的账本读法（`state` 是**由账本算出来的**，不是另存的一份状态）。 */
+export interface TimeTraceSeal {
+  readonly state: TimeTraceState;
+  readonly entry: TimeTraceEntry;
+  /** `true`＝本条时刻早于已应用锚点：**照原样记下、不推进锚点**（铁则 4「倒流不得静默」）。 */
+  readonly rewound: boolean;
+}
+
+const isRecordValue = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** 行的形状守卫：五键齐全、类型对；不合 ⇒ 抛并点名**第几行**（不静默跳过，也不补默认值）。 */
+function entryOfLine(line: string, lineNumber: number, file: string): TimeTraceEntry {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(line);
+  } catch (error) {
+    throw new Error(`时间贯穿账本第 ${String(lineNumber)} 行不是合法 JSON（${file}）：${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (!isRecordValue(parsed)) throw new Error(`时间贯穿账本第 ${String(lineNumber)} 行不是对象（${file}）`);
+  const keys = Object.keys(parsed).sort().join(',');
+  if (keys !== 'actor,atEpochSeconds,entryHash,prevFingerprint,source') {
+    throw new Error(`时间贯穿账本第 ${String(lineNumber)} 行键不符（应为 actor/atEpochSeconds/entryHash/prevFingerprint/source）：${keys}（${file}）`);
+  }
+  const at = parsed['atEpochSeconds'];
+  if (!Number.isFinite(at as number) || (at as number) <= 0) throw new Error(`时间贯穿账本第 ${String(lineNumber)} 行 atEpochSeconds 非法（${file}）：${JSON.stringify(at)}`);
+  for (const key of ['source', 'actor', 'prevFingerprint', 'entryHash'] as const) {
+    const value = parsed[key];
+    if (typeof value !== 'string' || value === '') throw new Error(`时间贯穿账本第 ${String(lineNumber)} 行 ${key} 不是非空串（${file}）：${JSON.stringify(value)}`);
+  }
+  if (!(parsed['actor'] === '使用者' || parsed['actor'] === '宿主' || parsed['actor'] === '系统')) {
+    throw new Error(`时间贯穿账本第 ${String(lineNumber)} 行 actor 不在「使用者／宿主／系统」（${file}）：${JSON.stringify(parsed['actor'])}`);
+  }
+  return {
+    atEpochSeconds: at as number,
+    source: parsed['source'] as string,
+    actor: parsed['actor'] as TraceActor,
+    prevFingerprint: parsed['prevFingerprint'] as string,
+    entryHash: parsed['entryHash'] as string,
+  };
+}
+
+/** 解析整份账本（一行一条；尾行空串＝正常收尾，中间空行算坏行 ⇒ 抛）。 */
+export function parseTimeTraceLedger(text: string, file: string): TimeTraceLedger {
+  if (text === '') return emptyTraceLedger();
+  const lines = text.split('\n');
+  const out: TimeTraceEntry[] = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const raw = lines[index] as string;
+    if (raw === '') {
+      if (index === lines.length - 1) break;
+      throw new Error(`时间贯穿账本第 ${String(index + 1)} 行为空（中间不该出现空行）：${file}`);
+    }
+    out.push(entryOfLine(raw, index + 1, file));
+  }
+  return out;
+}
+
+/**
+ * **账本 → 状态**（锚点＝链上最大时刻、条数＝条数、链头＝末条指纹）。
+ * 空账本 ⇒ `null`：**不发明 0 充当「没有时刻」**（同 `createTraceState` 的口径）。
+ */
+export function stateOfLedger(ledger: TimeTraceLedger): TimeTraceState | null {
+  if (ledger.length === 0) return null;
+  let anchor = (ledger[0] as TimeTraceEntry).atEpochSeconds;
+  for (const entry of ledger) if (entry.atEpochSeconds > anchor) anchor = entry.atEpochSeconds;
+  const head = (ledger[ledger.length - 1] as TimeTraceEntry).entryHash;
+  return { lastAppliedAnchorAt: anchor, entryCount: ledger.length, chainHead: head };
+}
+
+/**
+ * **把一条真实时刻追加进只增件**（产品路径的唯一写点）。
+ *
+ * - 读旧账（注入的 `sink.readText`）→ 校验 → 算 `prevFingerprint`／`entryHash`（{@link appendAndAdvance}）→ 追加一行；
+ * - 倒流的时刻**照原样记下**（`rewound=true`），锚点**不推进**（`advanceAnchor` 的「只增」语义）；
+ * - 写失败原样抛（调用方决定：`core/main.ts` 在 `pump` 里抛 ⇒ 本条信号 `stopped='error'`、游标不前移）。
+ */
+export function sealTimeTrace(input: {
+  readonly hash: TraceHasher;
+  readonly sink: TimeTraceSink;
+  readonly file: string;
+  readonly atEpochSeconds: number;
+  readonly source: string;
+  readonly actor: TraceActor;
+}): TimeTraceSeal {
+  assertValidAt(input.atEpochSeconds);
+  if (input.source === '') throw new Error('写入口 id 不得为空（处处留痕：必须说明谁写）');
+  const text = input.sink.readText(input.file);
+  const ledger = parseTimeTraceLedger(text ?? '', input.file);
+  const previous = stateOfLedger(ledger);
+  // 空账本：以本条时刻为起始锚点（**不填 0**；`createTraceState` 也不许非正数）
+  const base = previous ?? createTraceState(input.atEpochSeconds);
+  const rewound = input.atEpochSeconds < base.lastAppliedAnchorAt;
+  const merged = appendAndAdvance(input.hash, ledger, base, {
+    atEpochSeconds: input.atEpochSeconds,
+    source: input.source,
+    actor: input.actor,
+  });
+  input.sink.appendText(input.file, `${JSON.stringify(merged.ledger[merged.ledger.length - 1])}\n`);
+  return { state: merged.state, entry: merged.ledger[merged.ledger.length - 1] as TimeTraceEntry, rewound };
+}
+
+/** **读侧**：解析账本、算出状态、跑回滚判定（只指名、不惩罚）。空账本 ⇒ `state`／`verdict` 为 `null`。 */
+export function readTimeTrace(input: {
+  readonly hash: TraceHasher;
+  readonly sink: TimeTraceSink;
+  readonly file: string;
+}): { readonly ledger: TimeTraceLedger; readonly state: TimeTraceState | null; readonly verdict: RollbackVerdict | null } {
+  const text = input.sink.readText(input.file);
+  const ledger = parseTimeTraceLedger(text ?? '', input.file);
+  const state = stateOfLedger(ledger);
+  return { ledger, state, verdict: state === null ? null : detectRollback(input.hash, ledger, state) };
 }

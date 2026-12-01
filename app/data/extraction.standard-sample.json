@@ -140,12 +140,6 @@
       "abstain_reason": "unsupported"
     },
     {
-      "evidence_id": "std-b-13",
-      "kind": "no_evidence",
-      "parameter": "emo_anticipation",
-      "abstain_reason": "unsupported"
-    },
-    {
       "evidence_id": "std-b-14",
       "kind": "no_evidence",
       "parameter": "emo_approach",

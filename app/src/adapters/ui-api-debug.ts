@@ -25,6 +25,7 @@ import {
   type DebugDictEntry,
 } from './ui-api-debug-dict.js';
 import { recordFields, type DebugRecordsRead } from './ui-api-debug-records.js';
+import { CHARACTER_SECTIONS, WORLD_FIELDS, type Snapshot } from '../core/snapshot.js';
 
 /** 页面输入（全部由调用方从**既有只读路由**取来；本文件不取数、不发请求）。 */
 export interface DebugPageInput {
@@ -49,7 +50,12 @@ export interface DebugPageInput {
    * 不传／`stored:false` ⇒ 页面如实写「未落盘／读不到＋原因」，**不发明记录**。
    */
   readonly records?: DebugRecordsRead;
+  /** **当前断面（`snap-debug`）**：§三 第 4 个消费者；只接受调用方已读好的结果，本文件不读盘。 */
+  readonly snapshot?: DebugSnapshotRead;
 }
+
+/** 断面读回：读到 ⇒ `snapshot`；读不到（坏 JSON／坏 schema）⇒ `reason`。缺文件由 `readSnapshot` 给初始断面，不是错误。 */
+export interface DebugSnapshotRead { readonly path: string; readonly snapshot?: Snapshot; readonly reason?: string }
 
 /**
  * **行内标记渲染**（`**强调**` → `<strong>`，`` `代码` `` → `<code>`）。
@@ -117,6 +123,7 @@ export function renderDebugPage(input: DebugPageInput): string {
     '\n<h2>L1 概览 · 她此刻</h2>',
     section('overview', '她此刻（读不到 ⇒ 如实写；未定 ≠ 0）', OVERVIEW_DICT, overload),
     `<p>状态快照：<code>${escapeHtml(show(input.state?.path ?? input.state?.note))}</code> ⇒ <code>${escapeHtml(show(input.state?.state, '未定（快照件里没有／读不到）'))}</code></p>`,
+    renderSnapshotSection(input.snapshot),
     '\n<h2>L2 模块</h2>',
     section('params', '参数三桶（区间／带、缺口、枚举）', PARAM_DICT, {
       bands: `${String((input.radar?.bands ?? []).length)} 项（**代码直读** PARAM_RANGE_BANDS）`,
@@ -191,4 +198,32 @@ function recordsBody(records: DebugRecordsRead | undefined): string {
 /** 转义（只这几类；最小实现）。 */
 function escapeHtml(text: string): string {
   return text.replace(/&/gu, '&amp;').replace(/</gu, '&lt;').replace(/>/gu, '&gt;').replace(/"/gu, '&quot;');
+}
+
+/** §二 规则 4「断面**不含**：驱动表／判据库细节／隐私原文」⇒ 页面**不渲染**、只计个数；键名集团队构造、非穷举。 */
+const NOT_SHOWABLE: readonly RegExp[] = [/^(drivers?|driverTable)$/iu, /^(payload|detail|details|detailPayload|criteria)$/iu, /^(raw|originalText|privateText)$/iu];
+/** 缺项文案（§二 规则 2：**不补 0／默认值**）。 */
+const MISSING_CELL = '缺（已记入 gaps；不补 0／默认值）';
+
+/** 一格 → 若干行：对象按内键摊平（键名＝`<前缀>.<内键>`）；禁展示键**丢掉并计数**。 */
+function snapshotRows(prefix: string, value: unknown, blocked: string[]): string[] {
+  const cell = (key: string, v: unknown): string => `<tr><td><code>${escapeHtml(key)}</code></td><td>${escapeHtml(show(v, MISSING_CELL))}</td></tr>`;
+  if (typeof value !== 'object' || value === null) return [cell(prefix, value)];
+  const rows = Object.entries(value as Record<string, unknown>).flatMap(([key, inner]) => (NOT_SHOWABLE.some((re) => re.test(key)) ? (blocked.push(`${prefix}.${key}`), []) : [cell(`${prefix}.${key}`, inner)]));
+  return rows.length === 0 ? [`<tr><td><code>${escapeHtml(prefix)}</code></td><td>空（这一段没有键；不补默认值）</td></tr>`] : rows;
+}
+
+/** 调试页「当前断面」块（§三 第 4 个消费者）：逐字段＋`at`／`turn`＋`gaps` 逐条；数据只来自 `readSnapshot` 的返回。 */
+export function renderSnapshotSection(input: DebugSnapshotRead | undefined): string {
+  const head = '\n<h2 id="snapshot">当前断面（唯一事实源：<code>app/runtime/snapshot.json</code>）</h2>';
+  const note = `<p>${inline('本块**只读断面文件**（`team/spec-snapshot.md` §三 第 4 个消费者）：逐字段照 §二 v1；缺项**照 `gaps` 原样列，不补 0／默认值**（§二 规则 2）；§二 规则 4 的禁展示类不入页，只报「已挡」个数。')}</p>`;
+  if (input === undefined) return `${head}\n${note}\n<p>断面：<strong>未收集</strong>（调用方未给断面路径 ⇒ 如实写，不发明）。</p>`;
+  if (input.snapshot === undefined) return `${head}\n${note}\n<p>断面：<strong>读不到</strong>；路径＝<code>${escapeHtml(input.path)}</code>；原因＝<code>${escapeHtml(input.reason ?? '未给原因')}</code> ⇒ 不补 0、不补默认值。</p>`;
+  const s = input.snapshot;
+  const blocked: string[] = [];
+  const rows = [...snapshotRows('schema', s.schema, blocked), ...snapshotRows('at', s.at === null ? undefined : s.at.epochSeconds, blocked), ...snapshotRows('turn', s.turn === null ? undefined : s.turn, blocked),
+    ...CHARACTER_SECTIONS.flatMap((n) => snapshotRows(`character.${n}`, s.character[n], blocked)), ...WORLD_FIELDS.flatMap((f) => snapshotRows(`world.${f}`, s.world[f], blocked)), ...snapshotRows('gates.wall', s.gates.wall, blocked)];
+  const gaps = s.gaps.length === 0 ? '<p><code>gaps</code>：无缺项。</p>' : `<p><code>gaps</code> 逐条（${String(s.gaps.length)} 条；原文照列，不读成 0）：</p><ul>${s.gaps.map((g) => `<li><code>${escapeHtml(g)}</code></li>`).join('')}</ul>`;
+  return [`${head}\n${note}`, `<p>文件＝<code>${escapeHtml(input.path)}</code>；<code>at</code>＝<code>${escapeHtml(s.at === null ? '缺（已记入 gaps）' : `${String(s.at.epochSeconds)}（Epoch 秒）`)}</code>；<code>turn</code>＝<code>${escapeHtml(s.turn === null ? '缺（已记入 gaps）' : String(s.turn))}</code>；禁展示已挡＝<code>${String(blocked.length)}</code> 项</p>`,
+    `<table border="1" cellspacing="0" cellpadding="4"><tr><th>断面字段（§二 顺序）</th><th>本机读数</th></tr>${rows.join('')}</table>`, gaps].join('\n');
 }

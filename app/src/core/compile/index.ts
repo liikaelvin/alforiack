@@ -154,3 +154,15 @@ export {
   validateSupport,
 } from './chain.js';
 export type { CompileInputs, NormalizedEntry, T5Hit } from './chain.js';
+// `task-l3-derive`（追加式导出）：**L3 派生量去占位**——第 0 秒三组当前值 ＋ 依恋安全（已载公式）＋ 仍缺项。
+export {
+  AFFECTION_INDICES,
+  EMOTION_INDICES,
+  PENDING_INDICES,
+  deriveCurrentValues,
+  derivedDigest,
+} from './derived-current.js';
+export type { DerivedCurrentRow, DerivedInputs, DerivedSlot, DerivedStatus } from './derived-current.js';
+// `fix-l3`（追加式导出）：L3 派生量的**缺口登记**——每行 blocker 必须指到 `numeric/undetermined.ts` 的登记 id。
+export { DERIVED_BLOCKERS, DERIVED_BLOCKER_IDS, EXPRESSION_DRIVER_PLAN } from './derived-blockers.js';
+export type { DerivedBlocker, ExpressionDriverPlan } from './derived-blockers.js';

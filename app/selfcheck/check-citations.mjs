@@ -25,7 +25,8 @@ const norm = (s) => strip(s).replace(/[\\|｜*_~、]/g, '').replace(/[“”„�
 const segs = (s) => String(s).split(/[…⋯]|\.{3,}/).map(strip).filter((x) => x.length >= 2);
 const hitAll = (hay, ss) => ss.length > 0 && ss.every((x) => hay.includes(x));
 
-// 扫描范围：app/reports/**/*.md（必）＋ team/**/*.md（可选）
+// 扫描范围：app/reports/**/*.md（必，**含 `app/reports/archive/**`**：readdirSync 递归已覆盖）＋ team/**/*.md（可选）
+// 被引目标解析：`app/reports/` 与 `app/reports/archive/` 两侧都找（收敛后旧报告被引仍可解析，见 app/reports/consolidate-reports.md）
 const heads = [];
 for (const [dir, re] of [['app/reports', /\.md$/i], ['team', /\.md$/i]]) {
   const abs = join(ROOT, dir);
@@ -83,7 +84,16 @@ for (const src of heads) {
     if (!num) { noNum.add(key); return; } // 口径：本器只验带行号的引用
     const srcLine = text.slice(0, idx).split(/\r?\n/).length;
     const row = { src, srcLine, cited: target, line: Number(num), quote, raw, verdict: '', evidence: '' };
-    const cand = [target, `app/reports/${target}`, `team/${target}`, join(dirname(src), target).replace(/\\/g, '/')].find((p) => existsSync(join(ROOT, p)));
+    // 候选解析（顺序＝优先级）：原样 → app/reports/ → 其 archive/ 侧（整路径与裸名两种写法都试）
+    // 收敛后旧报告被移入 `app/reports/archive/`，故「app/reports/X.md」也要按「app/reports/archive/X.md」再找一次。
+    const cand = [
+      target,
+      `app/reports/${target}`,
+      `app/reports/archive/${target}`,
+      target.replace(/^app\/reports\//, 'app/reports/archive/'),
+      `team/${target}`,
+      join(dirname(src), target).replace(/\\/g, '/'),
+    ].find((p) => existsSync(join(ROOT, p)));
     if (!cand) { row.verdict = '无法判定'; row.evidence = `被引文件不存在（候选：${target}）`; rows.push(row); return; }
     if (cand.split('/').pop() !== target.split('/').pop()) { row.verdict = '无法判定'; row.evidence = `同名解析歧义（候选：${cand}）`; rows.push(row); return; }
     row.cited = cand;
@@ -177,7 +187,7 @@ const md = [];
 md.push('# 引用审计报告：报告里的「文件:行号」引用全量机检');
 md.push('');
 md.push('- 性质：**只读扫描**。本器未修改任何被检文件，只写本报告。');
-md.push(`- 扫描范围：${'`app/reports/**/*.md`'}（必）＋${'`team/**/*.md`'}（可选），共 ${heads.length} 件。`);
+md.push(`- 扫描范围：${'`app/reports/**/*.md`'}（必，含 ${'`app/reports/archive/**`'}）＋${'`team/**/*.md`'}（可选），共 ${heads.length} 件。`);
 md.push('- 判定口径（照抄任务简报）：① 被引文件存在 ② 行号存在 ③ 该行**包含引文**（剥空白、允许截断）。');
 md.push('- 三态：**逐字命中**＝所标行含该引文；**行号错位**＝引文确实存在但不在所标行（给出实际行）；**引文改字**＝所标行带内引文与原文不逐字一致；**无法判定**＝被引文件不存在／行号越界／引文过短或疑非引文／全篇核不到。');
 md.push('- 若干判定细则（本器自定，明示以便复核）：比对前剥空白；另有一档归一比对额外剥 Markdown 装饰（` ** | ｜ \\ 等），该档命中仍计「行号错位」并注明；引文被省略号切成的多截分别比对；「找得到引文的那一行」＝该行剥空白拼接串首现处（跨行引文按首现行计）。');

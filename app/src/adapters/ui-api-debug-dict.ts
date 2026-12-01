@@ -36,7 +36,7 @@ export const PARAM_DICT: readonly DebugDictEntry[] = [
 export const EMOTION_DICT: readonly DebugDictEntry[] = [
   ['resting', '十维静息值（emo_* #10–19）', '情绪十维各自的**静息值区间**（刻度 0–1；区间不是点值）', OUT('app/src/core/compile/param-ranges.ts', 'L85–L94（inv #8）'), true],
   ['decay', '十维衰减速率（r）', '**调快 ⇒ 情绪回落快、长情绪更难维持**；形状已载、**逐维点值未落地 ⇒ 仅内存**', OUT('app/src/core/compile/param-ranges-derived.ts', 'L67–L78／参数清单 L236（design L34）'), true],
-  ['emotion', '情绪十维当前值（emotion）', '喜悦/悲伤/愤怒/恐惧/惊讶/厌恶/接纳/期待/趋近/疏离之一；**强度刻度 0–1**、**不参与注入**（组装器会排除它）', OUT('app/src/adapters/file-inputs.ts', 'L138–L145（design L29）'), true],
+  ['emotion', '情绪十维当前值（emotion）', '喜悦/悲伤/愤怒/恐惧/惊讶/厌恶/接纳/舒缓/趋近/疏离之一（〔R05〕v4 口径：旧的「期待」已摘除、「舒缓」已入列）；**强度刻度 0–1**、**不参与注入**（组装器会排除它）', OUT('app/src/adapters/file-inputs.ts', 'L138–L145（design L29）'), true],
   ['emotionSource', '当前值的来路', '只在**状态快照件**里；服务进程内无快照通道 ⇒ 无件时如实「读不到」', OUT('app/src/adapters/ui-api.ts', 'L176（inv #21）'), true],
 ];
 

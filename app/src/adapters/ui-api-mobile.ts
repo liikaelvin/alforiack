@@ -61,21 +61,19 @@ export const SAMPLE_NOTICE = '测试样例（团队构造，非文档所载）';
 export const SAMPLE_BLOCK_NAMES: readonly string[] = ['名字', '性格', '说话方式', '时间', '地点', '动机', '关系', '边界', '补充'];
 
 /**
- * **拒绝语以服务端为准**（C6）用的三个**锚**：服务端那段明文（`core/compile/world.ts` 的
- * `validateWorld().message`）由 `ui-api-mobile-form.ts` 渲染进 `<span id="world-refusal">`；
- * 页内**只按两个锚切它**、按当前所缺维换中间那截，**不自拟句子**。
- * `REFUSAL_COMPLETE_TEXT` ＝ 服务端「两维齐」时那句（`ui-api-mobile-form.ts` 的兜底文案）。
+ * 〔R77〕世界两维必选门的三段拒绝语锚**已删**：建档页只剩「与现实同步 是／否」一个开关，
+ * 开关恒有一个值（缺省「是」）⇒ 页上不存在「缺一维」这种可拒绝状态
+ * （`team/DECISIONS-xinyun.md` §41「世界简化到：存在性剥离」）。
+ * 两维的**数据键位**仍在 `app/data/parameters.json`（`env_nature`／`env_civ`，`status:'废止'`），页面不再读。
  */
-export const REFUSAL_MISSING_ANCHOR = '——缺：';
-export const REFUSAL_SUFFIX_ANCHOR = '。请各挑一类：';
-export const REFUSAL_COMPLETE_TEXT = '两维都已挑好（可以继续下一步）';
+export const WORLD_SYNC_RETIRED_NOTE = '两维必选门已按 DECISIONS #41 废止；页上只有「与现实同步 是／否」';
 
 /**
  * **世界·场景（S1b）／初始化四步标题** —— *（`task-c2-mobile`：两个构件**逐字搬进** `ui-api-mobile-form.ts`，
  * 产物一字未改；此处只做再出口，`cli/ui-shell.ts` 的 import 未动。）*
  */
 export { initStepHeading, worldSectionHtml } from './ui-api-mobile-form.js';
-import { initStepHeading, worldSectionHtml } from './ui-api-mobile-form.js';
+import { WORLD_SYNC_FIELD, initStepHeading, worldSectionHtml } from './ui-api-mobile-form.js';
 
 /**
  * **两份测试样例档案**（`task-160`；内容**逐字**来自任务单，**一字未改**；**团队构造**）。
@@ -85,6 +83,8 @@ import { initStepHeading, worldSectionHtml } from './ui-api-mobile-form.js';
 export { SAMPLE_ARCHIVES } from './ui-api-mobile-samples.js';
 import { SAMPLE_ARCHIVES } from './ui-api-mobile-samples.js';
 import { mobilePageScriptActionsAndBoot } from './ui-api-mobile-boot.js';
+// 〔B-24〕「你不在的时候」区块：顶部可折叠、空态不渲染、冬眠只给一句。**只加结构、零写死色值**。
+import { absenceBlockHtml, mobilePageScriptAbsence } from './ui-api-mobile-absence.js';
 /** **手机页 HTML**（经典 `<script>`；无 `type="module"`；无绝对基址；含必填的失败面）：`task-refactor`（R-031）**改前**＝单函数 **229 行**（超 §1 函数线 ≤80、**不在债表**）⇒ **改后**＝拆成 6 个**段落构件**，本函数只做拼接、不再自持模板。
  * 口径：**不改路由、不改页面输出、不新增写入口**；构件各段**自带行尾换行** ⇒ 按序 `join('')` 直接相接（与改前单模板**逐字节同构**）。 */
 export function mobilePageHtml(config: MobilePageConfig): string {
@@ -94,6 +94,7 @@ export function mobilePageHtml(config: MobilePageConfig): string {
     mobilePageStepsCompileToPanels(), // ③ 第 2／3／4 步（编译 → 看雷达图 → 同意／重来）＋「随便看」（只读）＋ 状态·结果·日志 面板 ＋ `<script>` 起头
     mobilePageScriptFailureFace(),    // ④ 可见失败面 ＋ 两份测试样例（pickSample／writeArchive）＋ 世界·场景 S1b（必选门／可见拒绝）
     mobilePageScriptStateAndRender(), // ⑤ token ＋ 日志·状态·呈现（render）＋ api（fetch 封装）
+    mobilePageScriptAbsence(),        // ⑤b 〔B-24〕「你不在的时候」：loadAbsence／renderAbsence（空⇒不渲染、冬眠⇒一句）
     mobilePageScriptActionsAndBoot(), // ⑥ pair／step／read／talk ＋ 启动自检
   ].join('');
 }
@@ -106,7 +107,7 @@ const mobilePageHead = (config: MobilePageConfig): string => `<!doctype html>
 <body>
 <h1>角色模拟（手机页，由电脑服务提供）</h1>
 <p id="service" class="hint">服务：${config.serviceId} · ${config.protocolVersion}</p>
-
+${absenceBlockHtml()}
 <h2>配对（初始化之前）</h2>
 <div class="row">
   <label>配对码 <input id="code" placeholder="电脑上显示的配对码"></label>
@@ -162,6 +163,11 @@ ${initStepHeading(4)}
   <input id="say" placeholder="对她说一句…" style="flex:1">
   <button onclick="talk()" class="primary">发送</button>
 </div>
+<p class="hint">下面两样只在这页填、随「发送」一起发（U5）：<strong>填了才发</strong>；没填则服务端如实记"缺什么"，不发明默认值。</p>
+<div class="row">
+  <label>世界种子 <input id="world-seed" placeholder="初始化清单.md L78：用户填，或随机"></label>
+  <label>窗口轮数 <input id="window-rounds" type="number" placeholder="N = 20–30（参数清单.md L167 只给区间）"></label>
+</div>
 
 <h2>状态</h2>
 <div id="stat">未连接</div>
@@ -185,10 +191,6 @@ window.addEventListener('unhandledrejection', function (event) {
 /* ★ 两份测试样例档案（task-160：内容逐字来自任务单；团队构造） */
 var SAMPLE_NOTICE = ${JSON.stringify(SAMPLE_NOTICE)};
 var SAMPLES = ${JSON.stringify(SAMPLE_ARCHIVES)};
-/* ★ 拒绝语以服务端为准（C6）：这三个锚只用来切服务端那段明文，不是本页自拟的句子。 */
-var REFUSAL_MISSING = ${JSON.stringify(REFUSAL_MISSING_ANCHOR)};
-var REFUSAL_SUFFIX = ${JSON.stringify(REFUSAL_SUFFIX_ANCHOR)};
-var REFUSAL_COMPLETE = ${JSON.stringify(REFUSAL_COMPLETE_TEXT)};
 var currentSample = null;
 
 function pickSample(id) {
@@ -204,47 +206,17 @@ function pickSample(id) {
 function writeArchive() {
   if (currentSample === null) { showError('先点一个样例（样例甲／样例乙）'); return; }
   var world = worldSelection();
-  var refusal = worldRefusal(world);
-  if (refusal !== null) { showError(refusal); return; }
-  log('世界：自然环境=' + world.nature + ' 人文环境=' + world.civ + '（已随"写档案"落进会话；可点"世界读回"核）');
+  log('世界：与现实同步=' + (world.sync ? '是' : '否') + '（已随"写档案"落进会话；可点"世界读回"核）');
   step('/init/archive', { blocks: currentSample.blocks, world: world }, 'step1');
 }
 
-/* ★ 世界·场景（S1b）：task-164 做必选门／可见拒绝；task-172 起随写档案落进会话（只承载、不计算） */
+/* ★ 世界·场景（S1b）：〔R77〕只读那一个开关（world_sync）。
+ *   自然／人文两维已按 team/DECISIONS-xinyun.md §41 废止：页上不再有两个下拉，这里也不再读它们
+ *   （那两个参数 id 在页面 HTML 里 0 命中；数据键位仍留在 app/data/parameters.json）。
+ *   开关恒有一个值（缺省「是」）⇒ 没有「缺一维」那种可拒绝状态，页内不再做必选门。 */
 function worldSelection() {
-  var natureBox = document.getElementById('env_nature');
-  var civBox = document.getElementById('env_civ');
-  var nature = natureBox !== null && natureBox.value !== '' ? natureBox.value : null;
-  var civ = civBox !== null && civBox.value !== '' ? civBox.value : null;
-  return { nature: nature, civ: civ };
-}
-
-/* ★ 拒绝语以服务端为准（C6）：不从页内自拟句子，只用服务端渲染进 #world-refusal、
- * 由 core/compile/world.ts 的 validateWorld() 出的那段明文；页内只按当前所缺维换中间那截。 */
-function serverRefusalParts() {
-  var el = document.getElementById('world-refusal');
-  if (el === null) { return null; }
-  var t = (el.textContent || '').split('\\n').join('');
-  var a = t.indexOf(REFUSAL_MISSING);
-  var b = t.indexOf(REFUSAL_SUFFIX);
-  if (a < 0 || b < 0) { return null; }
-  return { head: t.slice(0, a + REFUSAL_MISSING.length), tail: t.slice(b) };
-}
-
-function worldRefusal(world) {
-  var missing = [];
-  if (world.nature === null) { missing.push('自然环境'); }
-  if (world.civ === null) { missing.push('人文环境'); }
-  var box = document.getElementById('world-refusal');
-  if (missing.length === 0) {
-    if (box !== null) { box.textContent = REFUSAL_COMPLETE; }
-    return null;
-  }
-  var parts = serverRefusalParts();
-  var text = parts === null ? null : parts.head + missing.join('、') + parts.tail;
-  if (text === null) { showError('页内取不到服务端拒绝语（#world-refusal）'); return null; }
-  if (box !== null) { box.textContent = text; }
-  return text;
+  var box = document.querySelector('input[name="${WORLD_SYNC_FIELD}"]:checked');
+  return { sync: box !== null && box.value === 'no' ? false : true };
 }
 `;
 

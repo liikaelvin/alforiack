@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方寸心云</title>
+<link rel="stylesheet" href="design-tokens.css">
+<style>
+  /* 外壳只做四件事：开场的动画、左边档案、右边这一页（建档／对话）、档案之间的切换。
+     用户面上不出现任何内部东西：没有编号、没有字段名、没有状态文字。 */
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); }
+  body { font: 14px/1.6 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; overflow: hidden; }
+
+  /* ── ① 开场：一个记号，一行细线，然后退场 ── */
+  #splash {
+    position: fixed; inset: 0; z-index: 30;
+    display: grid; place-items: center;
+    background: var(--bg);
+    transition: opacity .5s ease, visibility .5s ease;
+  }
+  #splash.out { opacity: 0; visibility: hidden; }
+  #splash .stage { display: grid; justify-items: center; gap: var(--sp-4); }
+  #splash .mark {
+    font-size: 40px; font-weight: 600; letter-spacing: .34em; text-indent: .34em;
+    color: var(--ink);
+    animation: mark-in 1.15s cubic-bezier(.2, .75, .2, 1) both;
+  }
+  #splash .rule { width: 0; height: 1px; background: var(--line); animation: rule-in 1.25s .1s cubic-bezier(.2, .75, .2, 1) forwards; }
+  @keyframes mark-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+  @keyframes rule-in { from { width: 0; opacity: 0; } to { width: 180px; opacity: 1; } }
+
+  /* ── ② 壳：左档案、右内容 ── */
+  #shell { display: flex; height: 100%; }
+  #shell[hidden] { display: none; }
+
+  #rail {
+    flex: 0 0 auto; width: 208px; box-sizing: border-box;
+    display: flex; flex-direction: column;
+    border-right: 1px solid var(--line);
+    background: var(--panel);
+    padding: var(--sp-3) var(--sp-2);
+  }
+  .rail-head { font-weight: 600; letter-spacing: .18em; padding: var(--sp-2) var(--sp-3); color: var(--dim); }
+  .rail-list { flex: 1 1 auto; overflow: auto; display: grid; gap: var(--sp-1); align-content: start; }
+  .rail-item {
+    appearance: none; border: 0; background: transparent; text-align: left; cursor: pointer;
+    color: var(--ink); font: inherit; width: 100%; box-sizing: border-box;
+    padding: var(--sp-2) var(--sp-3); border-radius: 8px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .rail-item:hover { background: var(--bg); }
+  .rail-item.on { background: var(--bg); color: var(--ink); font-weight: 600; }
+  .rail-item .muted { color: var(--dim); font-weight: 400; font-size: var(--fs-xs); margin-left: var(--sp-2); }
+  .rail-item.new { color: var(--dim); }
+  .rail-item:disabled { opacity: .5; cursor: default; }
+  /* 〔DECISIONS #81〕每档案"找谁帮忙"：一行 = 档案按钮 ＋ 一个小字入口 */
+  .rail-row { display: flex; align-items: center; gap: 2px; }
+  .rail-row .rail-item { flex: 1 1 auto; min-width: 0; }
+  .rail-handoff {
+    flex: 0 0 auto; appearance: none; border: 0; background: transparent; cursor: pointer;
+    color: var(--dim); font: inherit; font-size: var(--fs-xs); letter-spacing: .06em;
+    padding: 2px 6px; border-radius: 6px; opacity: .6; transition: opacity .15s ease;
+  }
+  .rail-row:hover .rail-handoff, .rail-handoff.on { opacity: 1; }
+  .rail-handoff:hover { background: var(--bg); color: var(--ink); }
+  .rail-handoff.on { color: var(--ink); }
+
+  /* ── ④ 「她找谁帮忙」：挑一条 DSH 里的对话（按名字挑，不抄 id） ── */
+  #bind { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(2px); }
+  #bind[hidden] { display: none; }
+  .bind-card {
+    width: min(430px, 90vw); max-height: 72vh; box-sizing: border-box;
+    display: flex; flex-direction: column; gap: var(--sp-2);
+    padding: var(--sp-4); border-radius: 14px;
+    background: var(--surface-fill); box-shadow: var(--surface-shadow); border: var(--surface-rim);
+  }
+  .bind-head { font-weight: 600; letter-spacing: .12em; }
+  .bind-top { display: flex; align-items: center; gap: var(--sp-2); }
+  .bind-unlink {
+    margin-left: auto; appearance: none; border: 0; background: transparent; cursor: pointer;
+    font: inherit; font-size: var(--fs-xs); color: var(--dim); padding: 2px 6px; border-radius: 6px;
+  }
+  .bind-unlink:hover { color: var(--danger); background: var(--bg); }
+  .bind-sub { color: var(--dim); font-size: var(--fs-xs); }
+  .bind-search { font: inherit; padding: var(--sp-2) var(--sp-3); border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); outline: none; }
+  .bind-list { flex: 1 1 auto; overflow: auto; display: grid; gap: 2px; align-content: start; min-height: 140px; }
+  .bind-list-item { display: flex; align-items: baseline; gap: var(--sp-2); width: 100%; box-sizing: border-box;
+    appearance: none; border: 0; background: transparent; color: var(--ink); cursor: pointer;
+    font: inherit; text-align: left; padding: var(--sp-2) var(--sp-3); border-radius: 8px; }
+  .bind-list-item:hover { background: var(--bg); }
+  .bind-list-item.on { background: var(--bg); font-weight: 600; }
+  .bind-list-item .meta { color: var(--dim); font-size: var(--fs-xs); margin-left: auto; white-space: nowrap; }
+  .bind-empty { color: var(--dim); font-size: var(--fs-sm); padding: var(--sp-3); }
+  .bind-foot { display: flex; align-items: center; gap: var(--sp-2); }
+  .bind-menu { display: flex; gap: var(--sp-3); border-top: 1px solid var(--line); padding-top: var(--sp-3); }
+  .bind-menu-btn {
+    appearance: none; border: 0; background: transparent; cursor: pointer;
+    font: inherit; font-size: var(--fs-xs); color: var(--dim); padding: 2px 6px; border-radius: 6px;
+  }
+  .bind-menu-btn:hover { color: var(--ink); background: var(--bg); }
+  .bind-menu-btn.danger:hover { color: var(--danger); }
+  .bind-spacer { flex: 1 1 auto; }
+  .bind-btn { font: inherit; appearance: none; cursor: pointer; padding: var(--sp-2) var(--sp-3);
+    border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); }
+  .bind-btn.ghost { color: var(--dim); }
+  .bind-btn.primary { background: var(--ink); color: var(--bg); border-color: transparent; }
+
+  #main { flex: 1 1 auto; position: relative; min-width: 0; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
+
+  /* ── ③ 换档案／新建时的遮罩：只说一句正在办，不摆细节 ── */
+  #veil {
+    position: fixed; inset: 0; z-index: 40;
+    display: grid; place-items: center;
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(2px);
+    color: var(--dim); font-size: var(--fs-sm); letter-spacing: .08em;
+  }
+  #veil[hidden] { display: none; }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="stage">
+    <div class="mark">方寸心云</div>
+    <div class="rule"></div>
+  </div>
+</div>
+
+<div id="shell" hidden>
+  <aside id="rail">
+    <div class="rail-head">档案</div>
+    <div class="rail-list" id="archive-list"></div>
+    <button class="rail-item new" id="new-archive" type="button">＋ 新建档案</button>
+  </aside>
+  <main id="main"><iframe id="view" title="方寸心云"></iframe></main>
+</div>
+
+<div id="veil" hidden>正在打开…</div>
+
+<div id="bind" hidden>
+  <div class="bind-card" role="dialog" aria-label="选择接入的 DSH 会话">
+    <div class="bind-top">
+      <div class="bind-head">选择接入的 DSH 会话</div>
+      <!-- 断开放在右上角、字更小：它原来在最左，正好是常见对话框里「取消」的位置，被误点过一次 -->
+      <button id="bind-clear" class="bind-unlink" type="button" title="断开当前接入">断开接入</button>
+    </div>
+    <div class="bind-sub">选一条对话接进来。要不要请人帮忙、请谁办事，由她自己决定。</div>
+    <input id="bind-search" class="bind-search" type="search" placeholder="按名字找…" autocomplete="off">
+    <div id="bind-list" class="bind-list"></div>
+    <!-- 〔所有者 2026-11-29〕日志与删除都收进这个「⋯」面板里（不再单独挂按钮） -->
+    <div class="bind-menu">
+      <button id="bind-logs" class="bind-menu-btn" type="button">看日志</button>
+      <button id="bind-delete" class="bind-menu-btn danger" type="button">删除这个档案…</button>
+    </div>
+    <div class="bind-foot">
+      <span class="bind-spacer"></span>
+      <button id="bind-cancel" class="bind-btn ghost" type="button">取消</button>
+      <button id="bind-ok" class="bind-btn primary" type="button">接入</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var q = new URLSearchParams(location.search);
+  var API = { base: (q.get('api') || 'http://127.0.0.1:8790').replace(/[/]+$/, ''), token: q.get('token') || '' };
+
+  var el = {
+    splash: document.getElementById('splash'),
+    shell: document.getElementById('shell'),
+    list: document.getElementById('archive-list'),
+    create: document.getElementById('new-archive'),
+    view: document.getElementById('view'),
+    veil: document.getElementById('veil'),
+    // 〔DECISIONS #81〕「她找谁帮忙」那一层
+    bind: document.getElementById('bind'),
+    bindList: document.getElementById('bind-list'),
+    bindSearch: document.getElementById('bind-search'),
+    bindOk: document.getElementById('bind-ok'),
+    bindCancel: document.getElementById('bind-cancel'),
+    bindClear: document.getElementById('bind-clear'),
+    bindLogs: document.getElementById('bind-logs'),
+    bindDelete: document.getElementById('bind-delete')
+  };
+
+  var archives = { current: null, list: [] };
+  var page = null;      // 当前这一页（create.html／chat.html）
+  var busy = false;
+
+  function urlOf(name) {
+    return name + '?api=' + encodeURIComponent(API.base) + '&token=' + encodeURIComponent(API.token);
+  }
+
+  function show(name) {
+    if (page === name) return;
+    page = name;
+    el.view.src = urlOf(name);
+  }
+
+  function veil(showIt) {
+    el.veil.hidden = !showIt;
+  }
+
+  /* 左边：一行一个档案，名字就是她叫的那个名字；当前那个高亮。 */
+  function paintRail() {
+    el.list.textContent = '';
+    archives.list.forEach(function (item) {
+      var row = document.createElement('div');
+      row.className = 'rail-row';
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'rail-item' + (item.active ? ' on' : '');
+      // 档案名跟她自己的名字走（建档时填的）；还没建档的才退回中性名字。
+      var label = item.herName || item.name;
+      button.title = label;
+      var name = document.createElement('span');
+      name.textContent = label;
+      button.appendChild(name);
+      if (!item.hasSnapshot) {
+        var hint = document.createElement('span');
+        hint.className = 'muted';
+        hint.textContent = '还没开始';
+        button.appendChild(hint);
+      }
+      button.addEventListener('click', function () { switchTo(item.id); });
+      row.appendChild(button);
+      // 〔DECISIONS #81〕这个档案接入哪个 DSH 会话：一个小「⋯」入口（换人＝换这里，不改代码）
+      // 要不要找人、找谁办事由**她**决定；这里只决定「接的是哪个会话」。
+      var handoff = document.createElement('button');
+      handoff.type = 'button';
+      handoff.className = 'rail-handoff' + (item.handoffSessionId ? ' on' : '');
+      handoff.textContent = '⋯';
+      handoff.setAttribute('aria-label', '选择接入的 DSH 会话');
+      handoff.title = item.handoffSessionId ? ('接入的会话：' + (item.handoffSessionTitle || titleOfSession(item.handoffSessionId))) : '选择接入的 DSH 会话';
+      handoff.addEventListener('click', function (event) { event.stopPropagation(); openBind(item); });
+      row.appendChild(handoff);
+      el.list.appendChild(row);
+    });
+    el.create.disabled = busy;
+  }
+
+  /* 〔DECISIONS #81〕「她找谁帮忙」：挑一条 DSH 里的对话（像微信里挑一条对话，不用抄 id）。 */
+  var bind = { item: null, rows: [], selected: null, filter: '', titles: {} };
+
+  function titleOfSession(id) {
+    return bind.titles[id] || id;
+  }
+
+  /* 相对时间：只说人话，不摆时区。 */
+  function agoOf(ms) {
+    if (typeof ms !== 'number' || !isFinite(ms) || ms <= 0) return '';
+    var diff = Date.now() - ms;
+    if (diff < 60 * 1000) return '刚刚';
+    if (diff < 60 * 60 * 1000) return Math.floor(diff / 60000) + ' 分钟前';
+    if (diff < 24 * 60 * 60 * 1000) return Math.floor(diff / 3600000) + ' 小时前';
+    if (diff < 48 * 60 * 60 * 1000) return '昨天';
+    var d = new Date(ms);
+    return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日';
+  }
+
+  function paintBind() {
+    el.bindList.textContent = '';
+    var q = bind.filter.trim().toLowerCase();
+    var rows = bind.rows.filter(function (row) {
+      return q === '' || String(row.title || '').toLowerCase().indexOf(q) >= 0;
+    });
+    if (rows.length === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'bind-empty';
+      empty.textContent = bind.rows.length === 0
+        ? 'DSH 里还没有能挑的对话。先去开一条，说一句话，再回来。'
+        : '没有叫这个的对话。';
+      el.bindList.appendChild(empty);
+      return;
+    }
+    rows.forEach(function (row) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'bind-list-item' + (row.id === bind.selected ? ' on' : '');
+      var name = document.createElement('span');
+      name.textContent = row.title || '（未命名）';
+      var meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = agoOf(row.lastPromptAt || row.createdAt);
+      button.appendChild(name);
+      button.appendChild(meta);
+      button.addEventListener('click', function () { bind.selected = row.id; paintBind(); });
+      el.bindList.appendChild(button);
+    });
+  }
+
+  function closeBind() {
+    el.bind.hidden = true;
+    bind.item = null;
+    bind.rows = [];
+    bind.selected = null;
+    bind.filter = '';
+    el.bindSearch.value = '';
+  }
+
+  function openBind(item) {
+    if (busy) return;
+    bind.item = item;
+    bind.selected = item.handoffSessionId || null;
+    bind.rows = [];
+    bind.filter = '';
+    el.bindSearch.value = '';
+    el.bindList.textContent = '';
+    var loading = document.createElement('div');
+    loading.className = 'bind-empty';
+    loading.textContent = '正在看 DSH 里有哪些对话…';
+    el.bindList.appendChild(loading);
+    el.bind.hidden = false;
+    el.bindSearch.focus();
+    fetch('__sessions?limit=60', { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        bind.rows = data && Array.isArray(data.list) ? data.list : [];
+        bind.rows.forEach(function (row) { bind.titles[row.id] = row.title || ''; });
+        paintBind();
+        paintRail();
+      })
+      .catch(function () {
+        bind.rows = [];
+        paintBind();
+      });
+  }
+
+  function submitBind(sessionId) {
+    if (bind.item === null) return;
+    post('__handoff', { id: bind.item.id, sessionId: sessionId })
+      .then(function (data) {
+        if (!data || data.ok !== true) throw new Error(data && data.error ? data.error : '没存上');
+        return refreshArchives();
+      })
+      .then(function () { closeBind(); paintRail(); })
+      .catch(function (error) { alert((error && error.message) || '没存上，再试一次。'); });
+  }
+
+  function refreshArchives() {
+    return fetch('__archives', { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (data && Array.isArray(data.list) && typeof data.current === 'string') {
+          archives = { current: data.current, list: data.list };
+        }
+        return archives;
+      });
+  }
+
+  function currentArchive() {
+    for (var i = 0; i < archives.list.length; i += 1) {
+      if (archives.list[i].id === archives.current) return archives.list[i];
+    }
+    return null;
+  }
+
+  /* 第一屏：无档案（或当前这个还没建档）⇒ 建档；有 ⇒ 对话。问的是磁盘，不看后端会话。 */
+  function route() {
+    var here = currentArchive();
+    if (here === null) { show('create.html'); return; }
+    show(here.hasSnapshot ? 'chat.html' : 'create.html');
+  }
+
+  function post(path, body) {
+    return fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body || {})
+    }).then(function (res) { return res.json().catch(function () { return null; }); });
+  }
+
+  function switchTo(id) {
+    if (busy || id === archives.current) return;
+    busy = true;
+    veil(true);
+    paintRail();
+    post('__switch', { id: id })
+      .then(function (data) {
+        if (!data || data.ok !== true) throw new Error(data && data.error ? data.error : '没切过去');
+        location.reload();
+      })
+      .catch(function () {
+        busy = false;
+        veil(false);
+        paintRail();
+        alert('这个档案没打开，再点一次试试。');
+      });
+  }
+
+  function newArchive() {
+    if (busy) return;
+    busy = true;
+    veil(true);
+    paintRail();
+    post('__new', {})
+      .then(function (data) {
+        if (!data || data.ok !== true) throw new Error(data && data.error ? data.error : '没建上');
+        location.reload();
+      })
+      .catch(function () {
+        busy = false;
+        veil(false);
+        paintRail();
+        alert('新档案没建上，再点一次试试。');
+      });
+  }
+
+  /* 建档页说「建好了」⇒ 换到对话；说「重来」⇒ 重新分一次流。 */
+  window.addEventListener('message', function (event) {
+    var data = event && event.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'xinyun:created') {
+      refreshArchives().then(function () { veil(false); route(); paintRail(); });
+    }
+    /* 〔③ 会话标题〕里层起了标题 ⇒ 落到当前档案名上（改名后刷新档案列表） */
+    if (data.type === 'xinyun:title' && typeof data.title === 'string' && data.title !== '') {
+      var currentId = archives.current;
+      if (currentId) {
+        fetch('__rename', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: currentId, name: data.title }) })
+          .then(function (res) { return res.json(); })
+          .then(function () { return refreshArchives(); })
+          .then(function () { paintRail(); })
+          .catch(function () { /* 改名失败不打扰 */ });
+      }
+    }
+    if (data.type === 'xinyun:restart') {
+      refreshArchives().then(function () { route(); paintRail(); });
+    }
+  });
+
+  el.create.addEventListener('click', newArchive);
+
+  /* 〔DECISIONS #81〕「她找谁帮忙」的几个按钮 */
+  el.bindOk.addEventListener('click', function () {
+    if (bind.item === null) return;
+    if (bind.selected === null) { alert('先挑一条对话。'); return; }
+    submitBind(bind.selected);
+  });
+  el.bindCancel.addEventListener('click', closeBind);
+  /* 〔所有者 2026-11-29〕日志从「⋯」面板里开（原先挂在聊天页右下角的 ⓘ 已撤掉）。 */
+  el.bindLogs.addEventListener('click', function () {
+    var win = null;
+    try { win = window.open('debug.html', 'b44-debug'); } catch (error) { win = null; }
+    if (win === null) alert('日志窗口被浏览器拦住了（允许这个页面弹窗再试一次）。');
+  });
+  /* 删除这个档案：问一句、确认名字，再从列表摘掉；目录移进 archives/.trash-…（可人工找回）。 */
+  el.bindDelete.addEventListener('click', function () {
+    if (bind.item === null || busy) return;
+    var item = bind.item;
+    if (archives.list.length <= 1) { alert('这是最后一个档案，删了就没有能开机的地方了。'); return; }
+    if (!window.confirm('删掉档案「' + (item.name || item.id) + '」？\n它会从列表里消失（目录移到 archives/.trash-…，可人工找回）。')) return;
+    busy = true;
+    post('__delete', { id: item.id })
+      .then(function (data) {
+        if (!data || data.ok !== true) throw new Error(data && data.error ? data.error : '没删掉');
+        if (data && Array.isArray(data.list) && typeof data.current === 'string') {
+          archives = { current: data.current, list: data.list };
+        }
+        return refreshArchives();
+      })
+      .then(function () { closeBind(); paintRail(); route(); })
+      .catch(function (error) { alert((error && error.message) || '没删掉，再试一次。'); })
+      .then(function () { busy = false; });
+  });
+  el.bindClear.addEventListener('click', function () {
+    if (bind.item === null) return;
+    // 断开是会“静默失效”的动作（她以后说找人也不会发出去）⇒ 明确问一次，防误点。
+    var where = bind.item.handoffSessionTitle || bind.item.handoffSessionId || '';
+    if (!window.confirm('断开接入？' + (where === '' ? '' : '（现在是：' + where + '）') + '\n断开之后她说“找人”也不会发出去了。')) return;
+    submitBind('');
+  });
+  el.bindSearch.addEventListener('input', function () {
+    bind.filter = el.bindSearch.value || '';
+    paintBind();
+  });
+  el.bindSearch.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && bind.selected !== null) submitBind(bind.selected);
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !el.bind.hidden) closeBind();
+  });
+
+  /* 开场：**只在冷启动放一次**。切档案走的是 `location.reload()`，那次不该再演一遍动画
+     ⇒ 用 sessionStorage 记一笔「这一场已经开过」；已经有记录就直接把开场层收掉。 */
+  var alreadyBooted = false;
+  try { alreadyBooted = window.sessionStorage.getItem('xinyun.booted') === '1'; } catch (e) { alreadyBooted = false; }
+  var MIN_SPLASH_MS = alreadyBooted ? 0 : 1250;
+  if (alreadyBooted) { el.splash.style.transition = 'none'; el.splash.classList.add('out'); }
+  var started = Date.now();
+  Promise.all([
+    refreshArchives().catch(function () { return archives; }),
+    fetch('__state', { cache: 'no-store' }).then(function (res) { return res.ok ? res.json() : null; }).catch(function () { return null; })
+  ]).then(function (results) {
+    var disk = results[1];
+    if (disk && typeof disk.snapshot === 'boolean') {
+      archives.list = archives.list.map(function (item) {
+        return item.active ? Object.assign({}, item, {
+          hasSnapshot: disk.snapshot,
+          herName: disk.herName || item.herName,
+          userName: disk.userName || item.userName
+        }) : item;
+      });
+    }
+    var left = MIN_SPLASH_MS - (Date.now() - started);
+    setTimeout(function () {
+      el.splash.classList.add('out');
+      el.shell.hidden = false;
+      try { window.sessionStorage.setItem('xinyun.booted', '1'); } catch (e) { /* 存不了就每次放动画，不影响使用 */ }
+      route();
+      paintRail();
+    }, left > 0 ? left : 0);
+  });
+})();
+</script>
+</body>
+</html>

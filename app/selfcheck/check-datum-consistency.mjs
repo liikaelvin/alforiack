@@ -106,7 +106,7 @@ const NAMEPFX = NAMES.filter((n) => n.length >= 5 && !/#/.test(n)); // 候选前
 for (const f of FILES) {
   const rel = relative(ROOT, f).replace(/\\/g, '/');
   if (rel === OUTREL || rel === SELFREL) continue; // 不读自己的报告、也不读扫描器自身（§4 引文含值，会自我循环）
-  if (/^app\/reports\/[^/]*datum-consistency[^/]*\.md$/i.test(rel) || /^app\/reports\/[^/]*[-_]scan\.md$/i.test(rel)) continue; // 同类旧扫描报告本身在转引全工作区的值 ⇒ 会把噪声翻倍，不参与
+  if (/^app\/reports\/(?:archive\/)?[^/]*datum-consistency[^/]*\.md$/i.test(rel) || /^app\/reports\/(?:archive\/)?[^/]*[-_]scan\.md$/i.test(rel)) continue; // 同类旧扫描报告本身在转引全工作区的值 ⇒ 会把噪声翻倍，不参与（`archive/` 下同口径）
   const lines = readText(f).split(/\r?\n/);
   if (lines.length > 6000) continue;
   for (let i = 0; i < lines.length; i++) {

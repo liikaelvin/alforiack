@@ -19,9 +19,21 @@
 
 import { readFileSync } from 'node:fs';
 import { validateWorld, type WorldSelection } from '../core/compile/world.js';
+import { shapeOf } from '../core/perception/world-shape.js';
+import type { WorldShape } from '../core/perception/world-shape.js';
 
 /** 状态文件里承载世界两维的那个顶层键。 */
 export const WORLD_STATE_KEY = 'world';
+
+/** 读回**世界形状**的结论（`初始化确认` 写、每轮读；缺/非法 ⇒ `shape:null` ＋ 原因，读侧不抛）。 */
+export interface PersistedWorldShape {
+  readonly shape: WorldShape | null;
+  /** 种子（`初始化清单.md` L78「用户填,或随机」⇒ 初始化那一刻定下；块里没有 ⇒ `null`，不拿空串顶）。 */
+  readonly seed: string | null;
+  readonly seedSource: string | null;
+  readonly path: string;
+  readonly reason: string | null;
+}
 
 /** 从状态文件读回世界两维的结论（**事实**：读没读到 ／ 为什么没读到）。 */
 export interface PersistedWorldRead {
@@ -64,10 +76,65 @@ export function readPersistedWorld(statePath: string): PersistedWorldRead {
     nature: typeof block['nature'] === 'string' && block['nature'] !== '' ? block['nature'] : null,
     civ: typeof block['civ'] === 'string' && block['civ'] !== '' ? block['civ'] : null,
     description: typeof block['description'] === 'string' ? block['description'] : '',
+    // 〔R77〕同步开关随块读回（旧盘没有这一格 ⇒ 不塞，`WorldSelection.sync` 是可选位）。
+    ...(typeof block['sync'] === 'boolean' ? { sync: block['sync'] } : {}),
   };
   const verdict = validateWorld(candidate);
   if (!verdict.ok) {
     return { present: false, world: null, path: statePath, reason: `状态文件里的世界两维不合法（${String(verdict.code)}）：${String(verdict.message)}` };
   }
   return { present: true, world: candidate, path: statePath, reason: null };
+}
+
+/**
+ * 读状态文件里的**世界形状**（`shapeOf(两维)` ⇒ 描述／权重／事件池／潮汐规则；种子原样读回）。
+ * **永不抛**；两维缺／非法、块里没有该键 ⇒ `shape:null` ＋ 可读原因（调用方据此把该段记 missing，**不造形状**）。
+ */
+export function readWorldShape(statePath: string): PersistedWorldShape {
+  const empty = { shape: null, seed: null, seedSource: null, path: statePath } as const;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(statePath, 'utf8').replace(/^\uFEFF/u, '')) as unknown;
+  } catch (error) {
+    return { ...empty, reason: `读不到／不是合法 JSON：${describe(error)}` };
+  }
+  if (!isRecord(raw)) return { ...empty, reason: '状态文件不是 JSON 对象' };
+  const block = raw[WORLD_STATE_KEY];
+  if (!isRecord(block)) return { ...empty, reason: `状态文件里没有 \`${WORLD_STATE_KEY}\` 块（＝还没确认过初始化）` };
+  const seed = typeof block['seed'] === 'string' ? block['seed'] : null;
+  const seedSource = typeof block['seedSource'] === 'string' ? block['seedSource'] : null;
+  try {
+    return { shape: shapeOf(String(block['nature'] ?? ''), String(block['civ'] ?? '')), seed, seedSource, path: statePath, reason: null };
+  } catch (error) {
+    return { shape: null, seed, seedSource, path: statePath, reason: `状态文件里的世界两维非法（shapeOf 拒绝）：${describe(error)}` };
+  }
+}
+
+/** 〔R77〕`world.sync`（建档页「与现实同步 是／否」）的读回结论。 */
+export interface PersistedWorldSync {
+  /** 状态文件里写下的开关值；没写过／不是布尔 ⇒ `null`（**不猜**，由调用方按装配开关或缺省处理）。 */
+  readonly value: boolean | null;
+  readonly path: string;
+  /** `value === null` 时的可读原因。 */
+  readonly reason: string | null;
+}
+
+/**
+ * 〔R77〕读状态文件 `world.sync`（**永不抛**）。
+ * 这一格是建档页那一个开关的落点（`team/DECISIONS-xinyun.md` §41 的两种模式）；
+ * 旧盘上没有这一格 ⇒ 如实 `value:null`（调用方退回装配开关／缺省，不当成「关」）。
+ */
+export function readWorldSync(statePath: string): PersistedWorldSync {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(statePath, 'utf8').replace(/^\uFEFF/u, '')) as unknown;
+  } catch (error) {
+    return { value: null, path: statePath, reason: `读不到／不是合法 JSON：${describe(error)}` };
+  }
+  if (!isRecord(raw)) return { value: null, path: statePath, reason: '状态文件不是 JSON 对象' };
+  const block = raw[WORLD_STATE_KEY];
+  if (!isRecord(block)) return { value: null, path: statePath, reason: `状态文件里没有 \`${WORLD_STATE_KEY}\` 块（＝还没确认过初始化）` };
+  const value = block['sync'];
+  if (typeof value === 'boolean') return { value, path: statePath, reason: null };
+  return { value: null, path: statePath, reason: `world.sync ${value === undefined ? '没有写' : `不是布尔（${String(value)}）`} ⇒ 按装配开关／缺省处理` };
 }

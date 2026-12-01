@@ -1,8 +1,20 @@
 #!/usr/bin/env node
 /**
- * cli/turn-local.ts —— **对话一轮：（默认走桩 stub；`--model local`＝本机测试路径）**（`task-163`／C3）
+ * cli/turn-local.ts —— **对话一轮：默认走真模型（懒代理 `http://127.0.0.1:8089`）**（`task-163`／C3／F1）
+ *
+ * ## `F1` 清桩（R-031：改前 → 改后）
+ * - **改前**：不带 `--model` 或 `--model stub` ⇒ 桩工厂（`adapters/` 下的桩定义件；默认桩，C3「默认行为不变」）；
+ *   `--model local` 才走本机端点。桩**是产品入口的默认路径**。
+ * - **改后**：不带 `--model` ⇒ **真模型**（`cli/product-model.ts`，懒代理 8089，懒建）；
+ *   `--model local` 仍是**显式**本机测试路径（进程内起停 `llama-server`，行为一字未改）；
+ *   `--model api` 仍是**未接线**骨架（可见失败）；
+ *   **`--model stub` ⇒ 用法错（退出 2）**：桩只许出现在负控制脚本（`app/scripts/f1-stub-negcontrol.mjs`）。
+ * - **不改的**：`--deadline` 必填、留档字段形状、`--model local` 的起停与残留核对、退出码表。
+ * - **已知红（不在本单写域）**：`app/selfcheck/check-turn-model.mjs` 判的就是「`--model stub` 逃生口」，
+ *   本单按硬口径取消该逃生口 ⇒ 那份检查作废，需由写域含 `app/selfcheck/**` 的一单重写（见报告）。
  *
  * ## 口径（C3 回正：默认行为不变＝stub；见 `app/reports/task-c3-recon.md`）
+ * ⇒ ⚠️ 上一条**已被 F1 订正**：默认不再是 stub；保留原文只为记录改前口径。
  * - **默认＝stub**：不带 `--model` 或 `--model stub` 走桩（**默认行为与 C3 之前一致**）；
  *   **`--model local` 才走本机端点**（**本地测试路径**，须显式给参数）；
  *   **`--model api`＝API 路线的最小骨架**（`task-c3-impl2`）：只做**读点＋形状**，
@@ -41,12 +53,13 @@ import { argv, env, exit, stderr, stdout } from 'node:process';
 import { createHostHttpPost } from '../adapters/http-post.js';
 import { readStateFile } from '../adapters/file-inputs.js';
 import { createLocalEndpointModel } from '../adapters/model-local-endpoint.js';
-import { createStubModel } from '../adapters/stub-model.js';
+// `F1`：默认路改真模型（懒代理 8089）；桩不再进本入口（只许在负控制脚本）。
+import { createProductModel, PRODUCT_MODEL_ENDPOINT } from './product-model.js';
 import { createPluginHost } from '../core/plugin/index.js';
 import { openEvent } from '../core/event/entry.js';
 import { runTurn } from '../core/turn.js';
 
-const USAGE = '用法: turn-local --turn "<一句>" --deadline <绝对截止时刻(秒)> [--model stub|local|api] [--out-dir app/data] [--endpoint <url>] [--no-start] [--port 8085]（默认走 stub；--model local 为本机测试路径；--model api＝API 最小骨架，未接线；--deadline 必填＝宿主给绝对时刻，服务端不自造预算）';
+const USAGE = '用法: turn-local --turn "<一句>" --deadline <绝对截止时刻(秒)> [--model local|api] [--out-dir app/data] [--endpoint <url>] [--no-start] [--port 8085]（缺省＝真模型·懒代理 127.0.0.1:8089；--model local＝本机测试路径；--model api＝API 最小骨架，未接线；--deadline 必填＝宿主给绝对时刻，服务端不自造预算；--model stub 已取消：桩只在负控制脚本里）';
 const SERVER_FALLBACK = 'E:\\local-ai\\runtime\\llama-server.exe';
 const MODEL_FALLBACK = 'E:\\local-ai\\models\\Qwen2.5-7B-Instruct-Q5_K_M.gguf';
 /** **API 路线的凭证变量名**（`--model api` 未给 `DSH_API_MODEL_KEY_ENV` 时的读点；**只放变量名，不放密钥**）。 */
@@ -76,12 +89,14 @@ function requiredDeadline(raw: string | undefined): number {
   return seconds;
 }
 
-/** `--model` 取值面：`undefined`／`stub` ⇒ `stub`（**默认行为不变**）；`local` ⇒ `local`（**须显式给**）；`api` ⇒ `api`（**最小骨架、未接线**）；其他 ⇒ **用法错（绝不静默回退）**。 */
-function resolveModelKind(raw: string | undefined): 'api' | 'local' | 'stub' {
-  if (raw === undefined || raw === 'stub') return 'stub';
+/** `--model` 取值面（`F1`）：`undefined` ⇒ **真模型**（懒代理 8089，产品路径）；`local` ⇒ 本机测试路径（须显式给）；`api` ⇒ 最小骨架、未接线；
+ *  `stub` ⇒ **用法错**（桩只许在负控制脚本里）；其他 ⇒ **用法错（绝不静默回退）**。 */
+function resolveModelKind(raw: string | undefined): 'product' | 'local' | 'api' {
+  if (raw === undefined || raw === '' || raw === 'product') return 'product';
   if (raw === 'local') return 'local';
   if (raw === 'api') return 'api';
-  throw new CliError(2, `未知 --model 取值：${raw}（只接受 stub／local／api）`);
+  if (raw === 'stub') throw new CliError(2, 'stub 已取消：产品路径一律真模型（缺省＝懒代理 127.0.0.1:8089）；桩只许出现在负控制脚本 app/scripts/f1-stub-negcontrol.mjs');
+  throw new CliError(2, `未知 --model 取值：${raw}（只接受 local／api；缺省＝真模型懒代理）`);
 }
 
 /** 本机模型路径：环境变量覆盖 ＋ **现状字面量兜底**（端点不写进仓库的另一半＝可覆盖）。 */
@@ -200,8 +215,11 @@ try {
   }
 
   try {
-    // ── 跑一轮：`local` ⇒ 既有 `Llm` 接线；`stub`（**仅显式参数**）⇒ 桩
-    const llm = modelKind === 'local' ? createLocalEndpointModel({ url: endpoint, model: 'Qwen2.5-7B-Instruct-Q5_K_M', httpPost: createHostHttpPost(), nowMilliseconds: () => Date.now() }) : createStubModel();
+    // ── 跑一轮：`local` ⇒ 既有 `Llm` 接线（本机 8085，显式）；其余（缺省＝`product`）⇒ **真模型口**（懒代理 8089）。
+    //    **桩不在本入口的取值面上**（`--model stub` ⇒ 用法错；桩只许在负控制脚本里）。
+    const llm = modelKind === 'local'
+      ? createLocalEndpointModel({ url: endpoint, model: 'Qwen2.5-7B-Instruct-Q5_K_M', httpPost: createHostHttpPost(), nowMilliseconds: () => Date.now() })
+      : createProductModel({ nowMilliseconds: () => Date.now() });
     const archive = JSON.parse(readFileSync(join(outDir, 'archive.sample.json'), 'utf8')) as { blocks: Record<string, unknown> };
     // 状态用**既有适配器**读（`readStateFile` 会做形状规范化；直接 `JSON.parse` 会缺字段）
     const state = readStateFile('app/selfcheck/fixtures/state-a.json');
@@ -210,21 +228,21 @@ try {
       { archive: archive as never, state: state as never, sentence, constraint: '只输出台词', deadline: { __kind: 'timestamp', epochSeconds: deadlineSeconds } },
     );
 
-    const usage = typeof (llm as { takeUsage?: () => unknown }).takeUsage === 'function' ? (llm as { takeUsage: () => unknown }).takeUsage() : null;
+    const usage = typeof (llm as unknown as { takeUsage?: () => unknown }).takeUsage === 'function' ? (llm as unknown as { takeUsage: () => unknown }).takeUsage() : null;
     const stamp = new Date().toISOString().replace(/[:.]/gu, '-');
     const recordPath = join(outDir, `turn-local-${modelKind}-${stamp}.json`);
     writeFileSync(
       recordPath,
       JSON.stringify(
         {
-          structureNote: '**C3：对话一轮（默认走桩 stub）**。`--model local`＝**显式本地测试路径**。**失败不静默回退**。',
+          structureNote: '**C3／F1：对话一轮**。缺省＝**真模型**（懒代理 127.0.0.1:8089）；`--model local`＝**显式本地测试路径**。**失败不静默回退**；桩已不在本入口（负控制脚本里才有）。',
           modelKind,
-          endpoint: modelKind === 'local' ? endpoint : null,
-          model: modelKind === 'local' ? 'Qwen2.5-7B-Instruct-Q5_K_M' : 'stub',
+          endpoint: modelKind === 'local' ? endpoint : PRODUCT_MODEL_ENDPOINT,
+          model: modelKind === 'local' ? 'Qwen2.5-7B-Instruct-Q5_K_M' : (env['DSH_LOCAL_MODEL_GGUF'] ?? '（取自端点 /v1/models 首项）'),
           prompt: { constraint: '只输出台词', sentence },
           rawResponse: result.response,
           usage,
-          isStub: modelKind === 'stub',
+          isStub: false,
           timestamp: stamp,
         },
         null,

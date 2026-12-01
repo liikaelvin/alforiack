@@ -19,6 +19,8 @@ export {
 export type { GodBehaviorClass } from './god-behavior.js';
 export {
   DIMENSION_WALL_SOURCES,
+  SEMANTIC_FAILURE_CODES,
+  SEMANTIC_FAILURE_REASONS,
   SEMANTIC_NOT_WIRED_CODE,
   SEMANTIC_UNCLASSIFIED_CODE,
   WALL_MOTTO,
@@ -26,6 +28,7 @@ export {
   createSemanticFilterFromModel,
   createUnwiredSemanticFilter,
   crossDimensionWall,
+  semanticFailureCode,
 } from './dimension-wall.js';
 // ★ 语义闸:模型答案的**严格 schema 校验(fail-closed)**——所有者 2026-10-16 指令
 // 「让模型输出能被软件读的固定答案格式……小心」；格式坏／缺字段／越域／超长 ⇒ 拦
@@ -33,6 +36,7 @@ export {
   SEMANTIC_ANSWER_CODES,
   SEMANTIC_ANSWER_KEY,
   SEMANTIC_BEHAVIOR_VOCABULARY,
+  classifySemanticFailure,
   judgeSemanticAnswer,
   renderSemanticAnswer,
 } from './semantic-answer-schema.js';
@@ -49,6 +53,13 @@ export {
   refusalSignalFrom,
 } from './refusal-visibility.js';
 export type { RefusalDetails, RefusalNotice } from './refusal-visibility.js';
+// L7 越界被拦：壁结论 → **可见拒绝**（①用户一句 ②角色面只知"有件事被拒" ③细节不外泄；`CLOSED-LOOP.md` L7 行）
+export {
+  assertVisibleTextClean,
+  gateRefusedTurn,
+  gateUserTurn,
+} from './refusal-turn-gate.js';
+export type { RefusalTurn } from './refusal-turn-gate.js';
 export type {
   DimensionFlag,
   DimensionWallDeps,

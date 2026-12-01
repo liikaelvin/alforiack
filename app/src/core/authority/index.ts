@@ -34,6 +34,7 @@ export {
   ascensionCooldownComplete,
   beginAscension,
   cancelAscension,
+  canStillRun,
   checkAscendedAction,
   confirmAscension,
   detectAscensionTrigger,
@@ -46,11 +47,15 @@ export type { BoundaryVerdict, ProtectedSide, Writer } from './boundary.js';
 export { ATTRIBUTION_UNDECIDED_REASON, BYPASS_FORMS, isBypassForm, judgeBypassAttribution } from './bypass-attribution.js';
 export type { BypassFormRow } from './bypass-attribution.js';
 // impl-tomb：墓碑只读面（扫墓：日记备份｜那具身体）＋「留一句告别」接口占位（写入口不增）
-export { FAREWELL_WIRING_STATE, SWEEP_ACTION, SWEEP_READ_SLOTS, farewellPlaceholder, isOffFaceAction, sweepRead } from './tomb.js';
-export type { FarewellPlaceholder, SweepReadSlot, SweepView } from './tomb.js';
+export { FAREWELL_ENTRY, FAREWELL_MAX_CHARS, FAREWELL_MAX_COUNT, FAREWELL_WIRING_STATE, SWEEP_ACTION, SWEEP_READ_SLOTS, farewellPlaceholder, isOffFaceAction, leaveFarewell, sweepRead } from './tomb.js';
+export type { FarewellOutcome, FarewellPlaceholder, FarewellRecord, SweepReadSlot, SweepView } from './tomb.js';
+// L8⑤：告别**只判形状**（团队区间 ≤1 条／≤200 字，`team/spec-trap-margin.md` L24／L25）；占位 `farewellPlaceholder` 保留＝补不是替换
 // miss-safety8①：墓碑**进不了任何运行时的读取路径**（`墓碑.md` L18／L24／L27；读者闭集＋模块侧恒空）
 export { TOMB_MODULE_READERS, TOMB_NO_RUNTIME_READ_PATH, TOMB_ONLY_HUMAN_READER, TOMB_READERS, TOMB_READER_ROW, TOMB_SYSTEM_BLIND, judgeTombReader } from './tomb-read-path.js';
 export type { TombReaderDecision, TombReaderVerdict } from './tomb-read-path.js';
+// snap-tomb：**尸体＝断面副本**（`team/spec-snapshot.md` §四 L58／L59；飞升落盘复制、只读、不含运行路径）
+export { TOMB_COPY_DIR, copySnapshotToTomb, readTombCopy, sealAscendedSnapshot, tombCopyPath } from './tomb-snapshot-copy.js';
+export type { TombSnapshotCopy } from './tomb-snapshot-copy.js';
 // miss-safety8②：墓碑**不是重编译的输入**（`墓碑.md` L20／L129／L138／L140／L143；单态＋消费者恒空）
 export { TOMB_COMPILE_INPUT_CONSUMERS, TOMB_COMPILE_INPUT_ROW, TOMB_NOT_COMPILE_INPUT_HEADLINE, TOMB_NOT_EVEN_INPUT, TOMB_NO_REVIVAL_ROUTE, TOMB_RELOAD_ROW, judgeTombAsCompileInput } from './tomb-input-barrier.js';
 export type { TombCompileInputDecision, TombCompileInputVerdict } from './tomb-input-barrier.js';

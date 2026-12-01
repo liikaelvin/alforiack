@@ -1,0 +1,172 @@
+{
+  "kind": "forget-ddl-table",
+  "version": 1,
+  "what": "遗忘 DDL 定档表（H312）：四条基本档（30 天／5 天／1 个时段／1 小时）＋「泛化程度」定档因子（ties）。运行时取料口＝app/src/core/memory/forget-ddl.ts:loadForgetDdlTable（纯函数表，逐项校验，坏表抛不修）；门禁＝app/scripts/h312-forget-ddl-check.mjs 逐项比对本文与代码常量。本件只给档位与依据，不含判定逻辑。",
+  "runtimeCloud": false,
+  "tag": "团队构造·可调",
+  "adjustable": true,
+  "adjustableNote": "改 ttlMs 只改存活时长，不改判定；改 rows 的 ttlTier 会改变某一程度的档位（改完重跑 h312-forget-ddl-check + tsc + layers）。所有 ttlMs 必须沿 ladder 严格递增（rank 1..4），否则加载即抛——档位顺序塌了就没法讲「降到次短」。",
+  "source": "team/spec-forgetting-ddl.md §二（四档：挂不上核心 1 小时／间接 1 个时段／直接 5 天／核心线上 30 天）；H312 所有者裁定逐字「哪里都接不上，不就说明这个记忆太泛化了吗」「接不上就是太泛」。",
+  "ownerWords": {
+    "tooGeneric": "哪里都接不上，不就说明这个记忆太泛化了吗；接不上就是太泛",
+    "tiesDecidesDdl": "泛化程度决定 DDL",
+    "noFallback": "不做兜底落桩（那是把泛化的东西硬塞进桩里，是错的）"
+  },
+  "ladder": [
+    {
+      "id": "one-hour",
+      "rank": 1,
+      "label": "1 小时",
+      "ttlMs": 3600000,
+      "basis": "team/spec-forgetting-ddl.md §二首行「挂不上核心（与核心无任何关联）⇒ 1 小时」；也是未成条池／太泛池的既有最短档（app/data/tidy-vote.json:params.unpeggedTtlMs、tooGenericTtlMs 同值 3600000）。"
+    },
+    {
+      "id": "one-daypart",
+      "rank": 2,
+      "label": "1 个时段",
+      "ttlMs": 14400000,
+      "basis": "spec §二「间接相连 ⇒ 1 个时段」；「时段」指 H274 的七个时段之一（app/src/core/subconscious/daypart.ts:DAYPART_WINDOWS：清晨 4h／上午 3h／中午 2h／下午 4h／晚上 4h／睡前 4h／熬夜 3h），段长 2–4 小时 ⇒ DDL 取表内最长段 4 小时＝14400000ms（取最长段：到期即删，用短段当尺会把还没过完的时段删掉）。团队构造·可调。"
+    },
+    {
+      "id": "five-days",
+      "rank": 3,
+      "label": "5 天",
+      "ttlMs": 432000000,
+      "basis": "spec §二「直接相连（同人物／同承诺／同物）⇒ 5 天」，5×86400×1000。"
+    },
+    {
+      "id": "thirty-days",
+      "rank": 4,
+      "label": "30 天",
+      "ttlMs": 2592000000,
+      "basis": "spec §二「核心线上 ⇒ 30 天」；30×86400×1000。"
+    }
+  ],
+  "rows": [
+    {
+      "id": "concrete-core",
+      "relation": "core",
+      "ties": 0,
+      "ttlTier": "thirty-days",
+      "when": "具体（ties=0）且挂在核心线上",
+      "basis": "spec §二「核心线上 ⇒ 30 天」；H312 简报定档表第一行逐字「具体且挂核心线 30 天」。"
+    },
+    {
+      "id": "concrete-direct",
+      "relation": "direct",
+      "ties": 0,
+      "ttlTier": "five-days",
+      "when": "具体（ties=0）且直接关联（同人物／同承诺／同物）",
+      "basis": "spec §二「直接相连 ⇒ 5 天」；H312 简报定档表第二行逐字「具体且直接关联 5 天」。"
+    },
+    {
+      "id": "concrete-indirect",
+      "relation": "indirect",
+      "ties": 0,
+      "ttlTier": "one-daypart",
+      "when": "具体（ties=0）且间接关联（通过别人的事、别的物挂上）",
+      "basis": "spec §二「间接相连 ⇒ 1 个时段」；H312 简报定档表第三行逐字「具体且间接 1 个时段」。"
+    },
+    {
+      "id": "concrete-none",
+      "relation": "none",
+      "ties": 0,
+      "ttlTier": "one-hour",
+      "when": "具体（ties=0）但挂不上核心（与核心无任何关联）",
+      "basis": "spec §二首行「挂不上核心 ⇒ 1 小时」。与 H312「接不上＝太泛」同一条尺子：接不上任何桩的任何东西都只活最短档。"
+    },
+    {
+      "id": "generic-1",
+      "relation": "*",
+      "ties": 1,
+      "ttlTier": "one-daypart",
+      "when": "泛化+1：ties=1（三跑里有一跑标了并列）⇒ DDL 降到次短档",
+      "basis": "H312 简报逐字「ties = 1 ⇒ 泛化 +1 档（DDL 降到次短）」＋定档表「泛化+1 ⇒ 1 个时段」。次短档＝ladder rank 2（1 个时段）。与关联级无关：泛化本身已把档位压到次短，不再按关联往上加。"
+    },
+    {
+      "id": "generic-2",
+      "relation": "*",
+      "ties": 2,
+      "ttlTier": "one-hour",
+      "when": "泛化+2：ties ≥ 2 ⇒ 最短档",
+      "basis": "H312 简报逐字「ties ≥ 2 ⇒ 泛化 +2 档」＋定档表「泛化+2 ⇒ 1 小时」。"
+    },
+    {
+      "id": "too-generic",
+      "relation": "*",
+      "ties": 3,
+      "ttlTier": "one-hour",
+      "when": "太泛：三跑打平（face／peg 无严格多数）或接不上任何桩（多数定到「不成条」）",
+      "basis": "所有者裁定逐字「接不上就是太泛」；H312 简报「三跑打平 或 接不上任何桩 ⇒ 判太泛 ⇒ 进太泛池 ⇒ 按遗忘最短档 1 小时 DDL 到期真删」。ties=3 是「打平」在本表的记账值（三跑三样／无严格多数），不是模型输出。"
+    }
+  ],
+  "association": {
+    "rule": "face-distance",
+    "tunable": true,
+    "what": "〔H314〕关联级（距核心几跳）的确定性算法：只看「条目的桩」与「核心线（含核心记忆条目的桩）」的面距离，不做新的语义抽取。运行时实现＝app/src/core/memory/association-rank.ts（associationOf／forgetDdlOfEntry，纯函数）；核心集形状＝app/src/core/memory/topic-store.ts:core（creedIds ≤12 按面 12 槽、entryIds 派生不限条数、pegIds 派生、setCore 校验）。本表只给映射与依据，四行的 ttlTier 一律引用本文 ladder 的档位 id（不另造档位）。",
+    "basis": "面是「处境类别」（12 个生活面）：同面＝同一类终身的问 ⇒ 更相关；不同面 ⇒ 更远；无桩 ⇒ 不承载（不成条／太泛）。",
+    "basisNote": "12 个面见 app/data/motifs.json（motifs/v3）：F01 予与取／F02 亲密／F03 位置／F04 权力／F05 认知／F06 身份／F07 时间／F08 承诺／F09 归属／F10 美与创造／F11 分寸／F12 终点。",
+    "coreSet": {
+      "field": "topic-store.ts:core",
+      "shape": "{ creedIds: [≤12], entryIds: [不限条数，派生], pegIds: [派生], updatedAt }",
+      "entryId": "segmentId#句序号（如 A#1#3,4）：库里的 entry 没有 id 字段，用 entryIdOf(peg, entry) 派生",
+      "maxEntries": 12,
+      "maxEntriesRule": "〔R61b〕容量口径＝按面 12 槽（12 个母题面每面一条核心信念，`coreMax=5` 已由所有者裁定取消）：creedIds 超 12 报错、不静默截断（setCore 抛）；entryIds 是核心信念支撑条目的派生读数，不再设条数上限",
+      "pegIdsDerived": "pegIds 由 entryIds 派生，不独立存两份真相；读盘时重算并与文件比对，不一致即抛",
+      "setter": "setCore(store, entryIds, now)：本单只给纯函数＋校验，产品调用点＝下一单"
+    },
+    "rows": [
+      {
+        "rank": 0,
+        "basis": "同桩",
+        "ttlTier": "thirty-days",
+        "label": "30 天",
+        "when": "该条目的桩 ∈ 核心线集合（核心线 ＝ 含核心记忆条目的桩）",
+        "basisText": "核心线上 ⇒ 30 天（team/spec-forgetting-ddl.md §二「核心线上」）。同桩＝这一条就在核心那条线上，是最近的关联。"
+      },
+      {
+        "rank": 1,
+        "basis": "同面",
+        "ttlTier": "five-days",
+        "label": "5 天",
+        "when": "该条目的桩与某条核心线桩同面（face 相同、peg 不同）",
+        "basisText": "同面＝同一类终身的问 ⇒ 更相关 ⇒ 5 天（对应 spec §二「直接相连」；档位＝ladder five-days）。团队构造·可调。"
+      },
+      {
+        "rank": 2,
+        "basis": "异面",
+        "ttlTier": "one-daypart",
+        "label": "1 个时段",
+        "when": "该条目的桩与所有核心线桩都不同面",
+        "basisText": "不同面 ⇒ 更远 ⇒ 1 个时段（对应 spec §二「间接相连」；档位＝ladder one-daypart）。团队构造·可调。"
+      },
+      {
+        "rank": "infinity",
+        "basis": "无桩",
+        "ttlTier": "one-hour",
+        "label": "1 小时",
+        "when": "不成条／太泛（没有桩，连面都谈不上）",
+        "basisText": "无桩 ⇒ 不承载：连桩都挂不上 ⇒ 判太泛 ⇒ 最短档 1 小时（所有者 H312 裁定逐字「接不上就是太泛」）。"
+      }
+    ],
+    "tiesOverride": {
+      "note": "泛化程度压过关联级（H312 已定，本表不重议）：只有 ties=0（具体）才按上面的四行定档；ties=1 ⇒ 1 个时段、ties≥2 ⇒ 1 小时。",
+      "source": "本件 rows 的 generic-1／generic-2／too-generic 三行"
+    },
+    "emptyCore": "核心集为空 ⇒ 没有任何核心线 ⇒ 带桩条目一律判 2（「与所有核心线桩不同面」在空集上恒真，1 个时段），不成条仍判 ∞（1 小时）。这是规则的字面结论，不是兜底默认值。",
+    "tooGenericRoute": "∞ 走 forgetDdlOf 的 tooGeneric:true（generalization=3），不走 relation:'none'（generalization=0）：两条路 ttl 同为 1 小时，但读数上「无桩＝泛化」比「具体但没关联」更贴所有者裁定；表内记账按 generalization=3。",
+    "check": "app/scripts/h314-association-check.mjs 逐项比对本文与本表代码快照（association-rank.ts:ASSOCIATION_ROWS）并跑 H302 37 条的 rank／DDL 分布"
+  },
+  "tooGeneric": {
+    "pool": "tooGenericPool",
+    "ttlMs": 3600000,
+    "expireAtRule": "进池即定 expireAt = at + ttlMs；expireGenericPools(store, now) 在 expireAt <= now 时真删（条目不在了，不是打标记）",
+    "noFallback": ["不兜底落桩", "不进检索", "不标 low confidence", "不设复投", "不参与检索、不影响桩"],
+    "keepsRuns": "池内每条保留三跑原始票（face／peg／ties）供事后核查；票只作审计，不参与检索",
+    "runtimeParam": "app/data/tidy-vote.json:params.tooGenericTtlMs（接线值；与本文 tooGeneric.ttlMs 必须同值，由 h312 自检逐项比对）",
+    "basis": "H312 简报逐字「进「太泛池」（与未成条池合并为同一池：tooGenericPool）／按遗忘最短档 1 小时 DDL 到期真删／不兜底、不落桩、不标 low confidence、不设复投」"
+  },
+  "notStored": {
+    "pendingPool": "旧「待定池」已删：三跑打平不再等人看，直接判太泛（H312 所有者裁定）。旧字段读取兼容见 app/data/topic-store-schema.json:tooGenericPool.readCompat。"
+  }
+}

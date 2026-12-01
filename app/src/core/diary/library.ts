@@ -195,18 +195,39 @@ export function annotateEntry(
   );
 }
 
-/** 逐日条目摘要(产出可见性用)。 */
-export function diarySummary(library: readonly DiaryEntry[]): readonly DiarySummaryRow[] {
+/**
+ * 【管道 13 · 读回】摘要行的**读回视图**：既有 6 栏一字不改，**追加**三栏。
+ * 类型只在本文件私有用交集扩（`types/memory.ts` 在写域外；手法同管道 12 的 `InjectionSectionsWithWorld`）
+ * ⇒ 既有消费方（`/self/diary` 路由、`cli/stage5`、自检）无须改，读面直接得到正文。
+ * - `readable`＝正文能不能给：依据 `日记系统.md` L188／L202「私密标记＝**是否愿意被 用户 看到(她自己决定)**」
+ *   ⇒ `private === true` 即不给正文（**团队构造**：以该标记为唯一门，未载处不另设判据）；
+ * - `text`＝正文：`readable` 为假时给空串（不是"没有正文"，是"这一篇不给你看"）；
+ * - `struck`＝「划掉」标记（L199–203：**不是第四态**，正文保留在系统中）。
+ */
+export interface DiaryReadableRow extends DiarySummaryRow {
+  readonly readable: boolean;
+  readonly text: string;
+  readonly struck: boolean;
+}
+
+/** 逐日条目摘要(产出可见性用)；**行内带正文**⇒ 写进去的日记读得回来（管道 13 出口）。 */
+export function diarySummary(library: readonly DiaryEntry[]): readonly DiaryReadableRow[] {
   return [...library]
     .sort((left, right) => left.date.localeCompare(right.date))
-    .map((entry) => ({
-      date: entry.date,
-      state: entry.state,
-      author: entry.author,
-      inferred: entry.inferred,
-      backfilled: entry.backfilled,
-      trace: entry.trace,
-    }));
+    .map((entry) => {
+      const readable = entry.private !== true;
+      return {
+        date: entry.date,
+        state: entry.state,
+        author: entry.author,
+        inferred: entry.inferred,
+        backfilled: entry.backfilled,
+        trace: entry.trace,
+        readable,
+        text: readable ? entry.text : '',
+        struck: entry.struck === true,
+      };
+    });
 }
 
 // ───────── 【未见211·日记(第二组)】D4 日切与巩固窗口 ─────────

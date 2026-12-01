@@ -13,6 +13,11 @@
  * | 4 | **`TODO/FIXME/HACK` = 0** | 同上范围 |
  * | 5 | **依赖方向单向**：`core/**` 不得 import `cli`／`adapters`／`selfcheck`／`verify` | 只看 import 说明符 |
  * | 6 | **写入口恰 5 条** | `adapters/ui-api.ts` 的 `WRITE_ACTIONS` |
+ * | 7 | **`app/src/**` 不得 import `testkit`**（测试专用件进不了正式版） | import 说明符 |
+ * | 8 | **生产代码无拨钟 API**（`setClock`／`useTestClock`／`overrideClock` = 0） | `app/src/**` 标识符 |
+ *
+ * 🔴 时钟边界（所有者原话，逐字）：「**这个时钟是用来代替系统时间用来测试的！！！一定明确。**」
+ * ⇒ ⑦⑧ 把"它进不了正式版"钉成机检：测试钟只在测试里用，产品路径永远用系统钟。
  *
  * **负控制（必须真报错）**：临时造样本 ⇒ 对应红线**必须 FAIL**（500 行假文件／100 行假函数／`: any`／`TODO`／
  * `core` 里 import `cli`／写入口 6 条）。**不报错 ⇒ 该步判无效。**
@@ -176,6 +181,11 @@ function evaluate(srcDir, options = {}) {
   const writes = writesMatch === null ? [] : (writesMatch[1].match(/'[^']+'/gu) ?? []).map((item) => item.replace(/'/gu, ''));
   record('⑥ 写入口恰 5 条', writes.length === writesExpected, `条数=${String(writes.length)};期望=${String(writesExpected)};清单=${JSON.stringify(writes)}`, writes.length);
 
+  // ⑦ app/src/** 不得 import testkit（测试钟只在测试里）；⑧ 正式版没有任何路径能改时间
+  const testkit = testkitHits(srcDir);
+  const clockSetters = clockSetterHits(srcDir);
+  record('⑦ app/src/** 不得 import testkit', fileCount > 0 && testkit.length === 0, `文件=${String(fileCount)};命中=${JSON.stringify(testkit)}`, fileCount);
+  record('⑧ 生产代码无拨钟 API（setClock/useTestClock/overrideClock = 0）', fileCount > 0 && clockSetters.length === 0, `文件=${String(fileCount)};命中=${JSON.stringify(clockSetters)}`, fileCount);
   quietGlobal = previousQuiet;
   return { fileCount, fnCount, writes: writes.length };
 }
@@ -219,6 +229,13 @@ try {
     return bad;
   })();
   const ncWrites = evaluate(join(root, 'app', 'src'), { uiApiText: "export const WRITE_ACTIONS: readonly string[] = ['POST /a', 'POST /b', 'POST /c', 'POST /d', 'POST /e', 'POST /f'];", quiet: true }).writes;
+  // ⑦⑧ 负控制：造"src 里 import testkit""src 里出现 setClock"⇒ 必须真报错
+  const ncClock = join(ncDir, 'clock-case');
+  mkdirSync(ncClock, { recursive: true });
+  writeFileSync(join(ncClock, 'uses-testkit.ts'), "import { TestClock } from '../../testkit/test-clock.js';\nexport const c = TestClock;\n", 'utf8');
+  writeFileSync(join(ncClock, 'clock-api.ts'), 'export function setClock(): void {}\n', 'utf8');
+  const ncTestkit = testkitHits(ncClock);
+  const ncClockSetters = clockSetterHits(ncClock);
   negativeControl = {
     bigFile: { failed: !ncBigOk, note: '临时 500 行文件 ⇒ ① 必须 FAIL' },
     longFunction: { failed: ncRatchet.newOverflow.length > 0, note: '临时 100 行函数（空债表）⇒ ② 新超线必须 FAIL' },
@@ -227,6 +244,8 @@ try {
     todoToken: { failed: ncTodoCount > 0, note: 'TODO ⇒ ④ 必须命中' },
     badDeps: { failed: ncBadDeps.length > 0, hits: ncBadDeps, note: 'core 里 import cli ⇒ ⑤ 必须 FAIL' },
     writes6: { failed: ncWrites === 6, note: '写入口 6 条 ⇒ ⑥ 必须 FAIL' },
+    testkitImport: { failed: ncTestkit.length > 0, hits: ncTestkit, note: 'src 里 import testkit ⇒ ⑦ 必须 FAIL' },
+    clockSetter: { failed: ncClockSetters.length > 0, hits: ncClockSetters, note: 'src 里出现 setClock ⇒ ⑧ 必须 FAIL' },
   };
   negativeControl.allFailed =
     negativeControl.bigFile.failed &&
@@ -235,7 +254,9 @@ try {
     negativeControl.anyToken.failed &&
     negativeControl.todoToken.failed &&
     negativeControl.badDeps.failed &&
-    negativeControl.writes6.failed;
+    negativeControl.writes6.failed &&
+    negativeControl.testkitImport.failed &&
+    negativeControl.clockSetter.failed;
 } finally {
   rmSync(ncDir, { recursive: true, force: true });
 }
@@ -274,9 +295,27 @@ function todoCount(dir) {
   return collectTs(dir).reduce((sum, file) => sum + ((readFileSync(file, 'utf8').match(/\b(?:TODO|FIXME|HACK)\b/gu) ?? []).length), 0);
 }
 
+function tag(file) {
+  return file.replace(/\\/gu, '/').split('/app/src/').slice(-1)[0];
+}
+
+function testkitHits(dir) {
+  return collectTs(dir).flatMap((file) =>
+    [...readFileSync(file, 'utf8').matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)'([^']*)'/gu)]
+      .filter((match) => /(?:^|\/)testkit(?:\/|$)/u.test(match[1]))
+      .map((match) => `${tag(file)}→${match[1]}`),
+  );
+}
+
+function clockSetterHits(dir) {
+  return collectTs(dir).flatMap((file) =>
+    [...readFileSync(file, 'utf8').matchAll(/\b(?:setClock|useTestClock|overrideClock)\b/gu)].map((match) => `${tag(file)}→${match[0]}`),
+  );
+}
+
 for (const result of results) console.log(`${result.ok ? 'PASS' : 'FAIL'}  ${result.name}  —  ${result.detail}`);
 console.log(`[check-code-health] 口径＝app/src/**/*.ts（不含 .d.ts）；取数日＝${TAKE_DATE}；文件=${String(real.fileCount)}；函数=${String(real.fnCount)}；写入口=${String(real.writes)}`);
-console.log(`[check-code-health] 负控制：500 行假文件 ⇒ ${negativeControl?.bigFile?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；100 行假函数（空债表）⇒ ${negativeControl?.longFunction?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；**陈旧例外（假条目）** ⇒ ${negativeControl?.staleException?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；:any ⇒ ${negativeControl?.anyToken?.failed === true ? '命中（有效）' : '**未报出 ⇒ 无效**'}；TODO ⇒ ${negativeControl?.todoToken?.failed === true ? '命中（有效）' : '**未报出 ⇒ 无效**'}；core 里 import cli ⇒ ${negativeControl?.badDeps?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；写入口 6 条 ⇒ ${negativeControl?.writes6?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}`);
+console.log(`[check-code-health] 负控制：500 行假文件 ⇒ ${negativeControl?.bigFile?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；100 行假函数（空债表）⇒ ${negativeControl?.longFunction?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；**陈旧例外（假条目）** ⇒ ${negativeControl?.staleException?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；:any ⇒ ${negativeControl?.anyToken?.failed === true ? '命中（有效）' : '**未报出 ⇒ 无效**'}；TODO ⇒ ${negativeControl?.todoToken?.failed === true ? '命中（有效）' : '**未报出 ⇒ 无效**'}；core 里 import cli ⇒ ${negativeControl?.badDeps?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；写入口 6 条 ⇒ ${negativeControl?.writes6?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；src 里 import testkit ⇒ ${negativeControl?.testkitImport?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；src 里出现 setClock ⇒ ${negativeControl?.clockSetter?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}`);
 
 writeFileSync(jsonOut, JSON.stringify({ takeDate: TAKE_DATE, scope: 'app/src/**/*.ts (excl .d.ts)', readings, negativeControl }, null, 2), 'utf8');
 

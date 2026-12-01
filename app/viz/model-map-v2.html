@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>模型贯通地图</title>
+<style>
+  :root{
+    --fg:#1d2129; --muted:#6b7280; --line:#d7dae0; --chip:#fff; --chipbd:#e3e6eb;
+    --ok:#137a4b; --okbg:#e8f6ef; --warn:#9a5b00; --warnbg:#fdf3e3; --bad:#a3232b; --badbg:#fdecec;
+    --gone:#6b7280; --gonebg:#f1f2f4; --edge:#9aa3af;
+  }
+  :root[data-theme='dark']{
+    --fg:#e8eaee; --muted:#9aa3af; --line:#3a3f47; --chip:#1c1f24; --chipbd:#3a3f47;
+    --ok:#58c795; --okbg:#16302a; --warn:#e0a44c; --warnbg:#33270f; --bad:#f08a8f; --badbg:#3a1c1f;
+    --gone:#9aa3af; --gonebg:#24272c; --edge:#5b6370;
+  }
+  html,body{margin:0;background:transparent;color:var(--fg);
+    font:14px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans SC",sans-serif}
+  .wrap{padding:2px 2px 10px}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;color:var(--muted);font-size:12.5px;margin-bottom:10px}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .tabs,.subtabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+  .tab{border:1px solid var(--chipbd);background:var(--chip);color:var(--fg);padding:6px 12px;
+    border-radius:999px;cursor:pointer;font-size:13px}
+  .tab[aria-selected="true"]{box-shadow:inset 0 -2px 0 var(--edge);border-color:var(--edge)}
+  .stat{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 12px;font-size:13px}
+  .stat b{font-size:17px;margin-right:4px}
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:0}
+  .node{position:relative;border:1px solid var(--chipbd);border-radius:10px;background:var(--chip);
+    padding:9px 11px;min-width:118px;max-width:200px;cursor:pointer;text-align:left}
+  .node .n{font-weight:600;font-size:13.5px}
+  .node .s{color:var(--muted);font-size:11.5px;margin-top:3px}
+  .node.ok{background:var(--okbg)}.node.warn{background:var(--warnbg)}
+  .node.bad{background:var(--badbg)}.node.gone{background:var(--gonebg);opacity:.8}
+  .arrow{display:flex;flex-direction:column;justify-content:center;color:var(--muted);
+    padding:0 7px;font-size:11px;max-width:150px;white-space:normal}
+  .arrow .lb{font-weight:600}
+  .arrow .fm{color:var(--muted);font-size:10.5px;margin-top:2px}
+  .detail{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:13px}
+  .detail h4{margin:0 0 6px;font-size:13.5px}
+  .row{border-top:1px solid var(--line);padding:7px 0;display:flex;gap:10px;align-items:flex-start}
+  .row:first-child{border-top:0}
+  .tag{flex:none;font-size:11.5px;border:1px solid var(--chipbd);border-radius:999px;padding:1px 8px;color:var(--muted)}
+  .tag.miss{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+  .tag.none{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+  .tag.undef{color:var(--gone);border-color:var(--chipbd)}
+  .where{color:var(--muted);font-size:12px}
+  ol.steps{margin:0;padding-left:18px}
+  ol.steps li{margin:5px 0}
+  .brk{color:var(--bad);font-weight:600}
+  code{background:var(--gonebg);border-radius:4px;padding:1px 5px;font-size:12.5px}
+  .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="legend">
+    <span><i class="sw" style="background:var(--ok)"></i>式子＋值齐</span>
+    <span><i class="sw" style="background:var(--warn)"></i>有式无值</span>
+    <span><i class="sw" style="background:var(--bad)"></i>无式子／未载</span>
+    <span><i class="sw" style="background:var(--gone)"></i>已删概念</span>
+    <span>点节点看出处 · 换标签看别段</span>
+  </div>
+
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="view"></div>
+</div>
+
+<script src="assets/model-map-data.js"></script>
+<script>
+const D = window.MODEL_MAP || {segments:[],breakpoints:[],closure:{},trace:[]};
+const VIEWS = [["map","① 流程地图"],["brk","② 断点清单"],["clo","③ 初值闭包"],["tra","④ 走一遍算例"]];
+let view = "map", seg = (D.segments[0]||{}).key;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+function renderTabs(){
+  $("tabs").innerHTML = "";
+  VIEWS.forEach(([k,label])=>{
+    const b=document.createElement("button");
+    b.className="tab"; b.textContent=label;
+    b.setAttribute("role","tab"); b.setAttribute("aria-selected", k===view ? "true":"false");
+    b.onclick=()=>{ view=k; render(); };
+    $("tabs").appendChild(b);
+  });
+}
+
+function render(){
+  renderTabs();
+  const v=$("view");
+  if(view==="map") return renderMap(v);
+  if(view==="brk") return renderBrk(v);
+  if(view==="clo") return renderClo(v);
+  return renderTra(v);
+}
+
+function renderMap(v){
+  const subs = document.createElement("div"); subs.className="subtabs";
+  D.segments.forEach(s=>{
+    const b=document.createElement("button");
+    b.className="tab"; b.textContent=s.label;
+    b.setAttribute("aria-selected", s.key===seg ? "true":"false");
+    b.onclick=()=>{ seg=s.key; render(); };
+    subs.appendChild(b);
+  });
+  v.innerHTML=""; v.appendChild(subs);
+  const s = D.segments.find(x=>x.key===seg);
+  if(!s) return;
+  const flow=document.createElement("div"); flow.className="flow";
+  const order=[], seen=new Set();
+  (s.edges||[]).forEach(e=>{ if(!seen.has(e.from)){seen.add(e.from);order.push(e.from);} if(!seen.has(e.to)){seen.add(e.to);order.push(e.to);} });
+  (s.nodes||[]).forEach(n=>{ if(!seen.has(n.id)) order.push(n.id); });
+  const byId = Object.fromEntries((s.nodes||[]).map(n=>[n.id,n]));
+  order.forEach(id=>{
+    const n=byId[id]; if(!n) return;
+    const el=document.createElement("button");
+    el.className="node "+(n.status||"warn");
+    el.innerHTML='<div class="n">'+esc(n.label)+'</div><div class="s">'+esc(n.sub||"")+'</div>';
+    el.onclick=()=>detail(n);
+    flow.appendChild(el);
+    const e=(s.edges||[]).find(x=>x.from===id);
+    if(e){
+      const a=document.createElement("span"); a.className="arrow";
+      a.innerHTML='<span class="lb">'+esc(e.label||"")+' →</span><span class="fm">'+esc(e.formula||"")+'</span>';
+      flow.appendChild(a);
+    }
+  });
+  v.appendChild(flow);
+  const det=document.createElement("div"); det.className="detail"; det.id="detail";
+  v.appendChild(det);
+  detail(byId[order[0]]);
+}
+function detail(n){
+  const d=$("detail"); if(!n){return;}
+  const m={ok:"式子＋值齐",warn:"有式无值",bad:"无式子／未载",gone:"已删概念"};
+  d.innerHTML='<h4>'+esc(n.label)+'　<span class="where">（'+esc(m[n.status]||"")+'）</span></h4><div>'+esc(n.detail||"")+'</div>';
+}
+
+function renderBrk(v){
+  const b = D.breakpoints||[];
+  const g = {缺值:[],无式子:[],未载:[]};
+  b.forEach(x=>{ (g[x.type]||(g[x.type]=[])).push(x); });
+  const t = {缺值:"miss",无式子:"none",未载:"undef"};
+  let h = '<div class="stat"><span><b>'+b.length+'</b>条断点</span>';
+  Object.entries(g).forEach(([k,arr])=>{ h += '<span><b>'+arr.length+'</b>'+esc(k)+'</span>'; });
+  h += '<span class="where">断点＝算不过去的地方</span></div>';
+  Object.entries(g).forEach(([k,arr])=>{
+    h += '<div class="detail"><h4>'+esc(k)+'　<span class="where">'+arr.length+' 条</span></h4>';
+    arr.forEach(x=>{
+      h += '<div class="row"><span class="tag '+(t[k]||"")+'">'+esc(x.seg||"")+'</span>'+
+           '<div><div>'+esc(x.what||"")+'</div><div class="where">'+esc(x.where||"")+'</div></div></div>';
+    });
+    h += '</div>';
+  });
+  v.innerHTML=h;
+}
+
+function renderClo(v){
+  const c = D.closure||{};
+  let h = '<div class="stat"><span><b>'+esc(c.must)+'</b>必需初值</span>'+
+          '<span><b>'+esc(c.closureInputs)+'</b>闭包输入</span>'+
+          '<span><b>'+esc(c.missing)+'</b>现清单漏列</span>'+
+          '<span><b>'+esc(c.redundant)+'</b>冗余</span></div>';
+  h += '<div class="where" style="margin-bottom:10px">必需初值＝公式要用的量里，事件当场给不了、必须一开始就有的那些。</div>';
+  const list=c.list||[];
+  h += '<div class="cols">'+list.map(x=>'<div>· '+esc(x)+'</div>').join('')+'</div>';
+  v.innerHTML=h;
+}
+
+function renderTra(v){
+  const t = D.trace||[];
+  let h = '<div class="where" style="margin-bottom:8px">拿一个具体输入，从她听到那句话开始逐步算；带 <span class="brk">红</span> 的是断了的地方。</div>';
+  h += '<ol class="steps">';
+  t.forEach(s=>{
+    const bad = s.status==="bad";
+    h += '<li'+(bad?' class="brk"':'')+'><b>'+esc(s.step||"")+'</b>'+
+         (s.formula?'　<code>'+esc(s.formula)+'</code>':'')+
+         (s.sub?'　代入：'+esc(s.sub):'')+
+         (s.result?'　→ '+esc(s.result):'')+
+         (s.where?'　<span class="where">'+esc(s.where)+'</span>':'')+'</li>';
+  });
+  h += '</ol>';
+  v.innerHTML=h;
+}
+
+render();
+</script>
+</body>
+</html>

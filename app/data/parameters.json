@@ -1,517 +1,743 @@
 {
-  "_source": "team/spec-stage2-appendix.md §3(29 项清单与量纲;由 `变量关系表` §三 / `人格分类` / `参数清单` / `变量列表` 抽取)——**R-031(`task-164`)改前→改后**:改前＝本件＝**29 项**;改后＝**29 项 ＋ 世界两维 2 项(#30 `env_nature`／#31 `env_civ`)＝31 项**(世界两维来源＝**team/spec-world-params.md §1／§2**,引 `世界标签库.md` §一／§二;id 见该件 §2·附)",
-  "_note": "本文件只登记**清单、量纲、取值范围与出处**,不含任何取值。凡附录写「未载」的,range 为 null 且 rangeStatus=undetermined。**世界两维是枚举(4 值)、不是数值格**:`range=null`、`rangeStatus=undetermined`、`kind=enum`、`hasNumberedCell=false`、取值逐字写在 `values`(`task-164`)。",
-  "_id_naming": "权威 id 对齐(task-67;依据 team/id-authority.md):23 项用权威 id(情绪 emo_* 已按 §二 拼写对齐;称呼阈值·情绪强度高＝exp_address_thr_emo);**9 项未载**(称呼阈值 2 ＋ 依恋更新速率 3 ＋ 时间感知 4)保持自拟并标 idAuthority=团队自造 · 文档未载,未推定。**另 2 项世界枚举 id**(`env_nature`／`env_civ`,#30／#31)同属**团队构造 · 文档未载**(资产未给该 id;定于 team/spec-world-params.md §2·附)。",
-  "parameters": [
-    {
-      "index": 1,
-      "group": "感情基础值",
-      "id": "aff_intimacy",
-      "name": "亲密感",
-      "dimension": "位置量(无量纲)",
-      "range": [
-        -1,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L101",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 2,
-      "group": "感情基础值",
-      "id": "aff_commitment",
-      "name": "承诺感",
-      "dimension": "位置量(无量纲)",
-      "range": [
-        -1,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L102",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 3,
-      "group": "感情基础值",
-      "id": "aff_trust",
-      "name": "信任",
-      "dimension": "位置量(无量纲)",
-      "range": [
-        -1,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L103",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 4,
-      "group": "感情基础值",
-      "id": "aff_longing",
-      "name": "渴望",
-      "dimension": "驱动量(无量纲)",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L104",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 5,
-      "group": "感情基础值",
-      "id": "aff_attach_anx",
-      "name": "依恋焦虑",
-      "dimension": "强度量(无量纲)",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L105",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 6,
-      "group": "感情基础值",
-      "id": "aff_attach_avo",
-      "name": "依恋回避",
-      "dimension": "倾向量(无量纲)",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L106",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 7,
-      "group": "称呼阈值",
-      "id": "addr_threshold_anx",
-      "name": "焦虑超阈",
-      "dimension": "阈值(落在 aff_attach_anx 区间上)",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "人格分类 L203;参数清单 L755-765",
-      "idAuthority": "团队自造 · 文档未载",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 8,
-      "group": "称呼阈值",
-      "id": "addr_threshold_avo",
-      "name": "回避低于阈",
-      "dimension": "阈值(落在 aff_attach_avo 区间上)",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "人格分类 L203;参数清单 L755-765",
-      "idAuthority": "团队自造 · 文档未载",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 9,
-      "group": "称呼阈值",
-      "id": "exp_address_thr_emo",
-      "name": "情绪强度高",
-      "dimension": "阈值(取情绪十维强度刻度)",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "人格分类 L203;变量列表 L54-65",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 10,
-      "group": "情绪静息值",
-      "id": "emo_joy",
-      "name": "喜悦静息值",
-      "dimension": "与情绪十维同刻度",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L56-65;人格分类 L202",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 11,
-      "group": "情绪静息值",
-      "id": "emo_sadness",
-      "name": "悲伤静息值",
-      "dimension": "与情绪十维同刻度",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L56-65;人格分类 L202",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 12,
-      "group": "情绪静息值",
-      "id": "emo_acceptance",
-      "name": "接纳静息值",
-      "dimension": "与情绪十维同刻度",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L56-65;人格分类 L202",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 13,
-      "group": "情绪静息值",
-      "id": "emo_disgust",
-      "name": "厌恶静息值",
-      "dimension": "与情绪十维同刻度",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L56-65;人格分类 L202",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 14,
-      "group": "情绪静息值",
-      "id": "emo_fear",
-      "name": "恐惧静息值",
-      "dimension": "与情绪十维同刻度",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L56-65;人格分类 L202",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 15,
-      "group": "情绪静息值",
-      "id": "emo_anger",
-      "name": "愤怒静息值",
-      "dimension": "与情绪十维同刻度",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L56-65;人格分类 L202",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 16,
-      "group": "情绪静息值",
-      "id": "emo_surprise",
-      "name": "惊讶静息值",
-      "dimension": "与情绪十维同刻度",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L56-65;人格分类 L202",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 17,
-      "group": "情绪静息值",
-      "id": "emo_anticipation",
-      "name": "期待静息值",
-      "dimension": "与情绪十维同刻度",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L56-65;人格分类 L202",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 18,
-      "group": "情绪静息值",
-      "id": "emo_approach",
-      "name": "趋近静息值",
-      "dimension": "与情绪十维同刻度",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L56-65;人格分类 L202",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 19,
-      "group": "情绪静息值",
-      "id": "emo_distance",
-      "name": "疏离静息值",
-      "dimension": "与情绪十维同刻度",
-      "range": [
-        0,
-        1
-      ],
-      "rangeStatus": "documented",
-      "source": "变量列表 L56-65;人格分类 L202",
-      "idAuthority": "权威(team/id-authority.md §一)",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 20,
-      "group": "动力学",
-      "id": "aff_drift_band",
-      "name": "漂移分维",
-      "dimension": "无(相对基准带宽的位置/档位)",
-      "range": null,
-      "rangeStatus": "undetermined",
-      "source": "变量关系表 §三(第七组);参数清单(漂移分维)",
-      "idAuthority": "权威（术语表 L815;并记 初始化清单 L335）",
-      "kind": "rule",
-      "hasNumberedCell": false,
-      "ruleSource": "参数清单 §6.2",
-      "ruleShape": "一组(快/中/慢三档);其值＝各维落在哪个档",
-      "ruleNote": "初始化清单 §5.5.4 判决:它是「一条规则/映射」,不是「一格待填的数」⇒ **不设数值格**;口径:29 项集合含它,「有编号项」不含它"
-    },
-    {
-      "index": 21,
-      "group": "依恋机制",
-      "id": "appr_asem_weight",
-      "name": "ASEM 分层权重",
-      "dimension": "无(权重矩阵:事件类别 × 情绪维度)",
-      "range": null,
-      "rangeStatus": "undetermined",
-      "source": "人格分类 L207;参数清单 L1020-1036",
-      "idAuthority": "权威（术语表 L805;并记 初始化清单 L326）",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 22,
-      "group": "依恋机制",
-      "id": "rate_attach_anx",
-      "name": "焦虑更新速率",
-      "dimension": "比例/单位真实时间(Δt 的函数)",
-      "range": [
-        0.02,
-        0.05
-      ],
-      "rangeStatus": "band_only",
-      "source": "人格分类 L208;参数清单 L164、L180",
-      "idAuthority": "团队自造 · 文档未载",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 23,
-      "group": "依恋机制",
-      "id": "rate_attach_avo_internal",
-      "name": "回避更新速率·内部侧",
-      "dimension": "比例/单位真实时间(Δt 的函数)",
-      "range": [
-        0.02,
-        0.05
-      ],
-      "rangeStatus": "band_only",
-      "source": "人格分类 L209;参数清单 L166",
-      "idAuthority": "团队自造 · 文档未载",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 24,
-      "group": "依恋机制",
-      "id": "rate_attach_avo_expression",
-      "name": "回避更新速率·表达侧",
-      "dimension": "比例/单位真实时间(Δt 的函数)",
-      "range": [
-        0.02,
-        0.05
-      ],
-      "rangeStatus": "band_only",
-      "source": "人格分类 L209;变量关系表 §三 注",
-      "idAuthority": "团队自造 · 文档未载",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 25,
-      "group": "调制",
-      "id": "time_percept_anx",
-      "name": "时间感知系数·焦虑",
-      "dimension": "无(倍率/乘子)",
-      "range": [
-        0.5,
-        1.5
-      ],
-      "rangeStatus": "band_only",
-      "source": "人格分类 L206;参数清单 L340；区间依据 team/dsh/numeric-intervals-20261015.md §2.2 #25–#28 ＋ team/spec-param-basis.md §2 #25–#28（团队构造：倍率的对称包络 0.5–1.5，中性＝1.0）",
-      "idAuthority": "团队自造 · 文档未载",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 26,
-      "group": "调制",
-      "id": "time_percept_longing",
-      "name": "时间感知系数·渴望",
-      "dimension": "无(倍率/乘子)",
-      "range": [
-        0.5,
-        1.5
-      ],
-      "rangeStatus": "band_only",
-      "source": "人格分类 L206;参数清单 L340；区间依据 team/dsh/numeric-intervals-20261015.md §2.2 #25–#28 ＋ team/spec-param-basis.md §2 #25–#28（团队构造：倍率的对称包络 0.5–1.5，中性＝1.0）",
-      "idAuthority": "团队自造 · 文档未载",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 27,
-      "group": "调制",
-      "id": "time_percept_commitment",
-      "name": "时间感知系数·承诺",
-      "dimension": "无(倍率/乘子)",
-      "range": [
-        0.5,
-        1.5
-      ],
-      "rangeStatus": "band_only",
-      "source": "人格分类 L206;参数清单 L340；区间依据 team/dsh/numeric-intervals-20261015.md §2.2 #25–#28 ＋ team/spec-param-basis.md §2 #25–#28（团队构造：倍率的对称包络 0.5–1.5，中性＝1.0）",
-      "idAuthority": "团队自造 · 文档未载",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 28,
-      "group": "调制",
-      "id": "time_percept_avoid",
-      "name": "时间感知系数·回避",
-      "dimension": "无(倍率/乘子)",
-      "range": [
-        0.5,
-        1.5
-      ],
-      "rangeStatus": "band_only",
-      "source": "人格分类 L206;参数清单 L340；区间依据 team/dsh/numeric-intervals-20261015.md §2.2 #25–#28 ＋ team/spec-param-basis.md §2 #25–#28（团队构造：倍率的对称包络 0.5–1.5，中性＝1.0）",
-      "idAuthority": "团队自造 · 文档未载",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 29,
-      "group": "调制",
-      "id": "appr_bias",
-      "name": "评价偏见强度",
-      "dimension": "感情偏离量 × 权重矩阵 w(6×6) → 评价六维偏移",
-      "range": null,
-      "rangeStatus": "undetermined",
-      "source": "人格分类 L201、L239;参数清单 L743-753",
-      "idAuthority": "权威（术语表 L813;并记 初始化清单 L334）",
-      "kind": "number-cell",
-      "hasNumberedCell": true
-    },
-    {
-      "index": 30,
-      "group": "世界",
-      "id": "env_nature",
-      "name": "自然环境类型",
-      "dimension": "枚举(4 类,无量纲;不是数值格)",
-      "range": null,
-      "rangeStatus": "undetermined",
-      "values": [
-        "海洋性",
-        "内陆平原",
-        "高纬",
-        "山地"
-      ],
-      "source": "世界标签库.md §一（§1.1 L16／§1.2 L46／§1.3 L75／§1.4 L103）;经 team/spec-world-params.md §1 W1–W4 转引;id 见该件 §2·附",
-      "idAuthority": "团队构造 · 文档未载",
-      "kind": "enum",
-      "kindNote": "**本表 `kind` ＝ `enum`**（枚举 4 值）。⚠️ 编译链产出里的 **`kind='rule'` 是「复用」**（`ParameterProduction.kind` 的类型联合只有 `number-cell`／`rule`；扩类型须改 `app/src/types/evidence.ts`）——**语义仍是枚举**（4 值、无编号、无数值格）；Lead 已于 `task-172` 裁定「**接受现状**」，将来要独立 `kind='enum'` **须另立单**。",
-      "hasNumberedCell": false
-    },
-    {
-      "index": 31,
-      "group": "世界",
-      "id": "env_civ",
-      "name": "人文环境类型",
-      "dimension": "枚举(4 类,无量纲;不是数值格)",
-      "range": null,
-      "rangeStatus": "undetermined",
-      "values": [
-        "城市",
-        "乡镇",
-        "孤居",
-        "府邸"
-      ],
-      "source": "世界标签库.md §二（§2.1 L151／§2.2 L187／§2.3 L211／§2.4 L236）;经 team/spec-world-params.md §1 W5–W8 转引;id 见该件 §2·附",
-      "idAuthority": "团队构造 · 文档未载",
-      "kind": "enum",
-      "kindNote": "同 #30：本表 `kind` ＝ `enum`；**编译链产出里的 `kind='rule'` 是复用、语义是枚举**（Lead `task-172` 裁「接受现状」；要独立 `kind='enum'` 另立单，涉 `app/src/types/evidence.ts`）。",
-      "hasNumberedCell": false
-    }
-  ],
-  "_counts": {
-    "initialParamCount": 31,
-    "numberedParamCount": 28,
-    "ruleParams": [
-      "aff_drift_band"
-    ],
-    "enumParams": [
-      "env_nature",
-      "env_civ"
-    ],
-    "note": "**口径区分**:31＝参数表**总项数**(附录 §3 的 29 项 ＋ 世界两维枚举 2 项,见 team/spec-world-params.md §2);28＝其中的**有编号项**(NN);**aff_drift_band 属「规则/映射」**(无编号、无数值格);**env_nature／env_civ 属「枚举」**(各 4 值、无编号、无数值格)——三者**不互相混算**。⚠️ **16 是组合数,不是参数数**(该件 §3)。"
+ "_source": "team/spec-stage2-appendix.md §3(29 项清单与量纲;由 `变量关系表` §三 / `人格分类` / `参数清单` / `变量列表` 抽取)——**R-031(`task-164`)改前→改后**:改前＝本件＝**29 项**;改后＝**29 项 ＋ 世界两维 2 项(#30 `env_nature`／#31 `env_civ`)＝31 项**(世界两维来源＝**team/spec-world-params.md §1／§2**,引 `世界标签库.md` §一／§二;id 见该件 §2·附)",
+ "_note": "本文件只登记**清单、量纲、取值范围与出处**,不含任何取值。凡附录写「未载」的,range 为 null 且 rangeStatus=undetermined。**世界两维是枚举(4 值)、不是数值格**:`range=null`、`rangeStatus=undetermined`、`kind=enum`、`hasNumberedCell=false`、取值逐字写在 `values`(`task-164`)。",
+ "_id_naming": "权威 id 对齐(task-67;依据 team/id-authority.md):23 项用权威 id(情绪 emo_* 已按 §二 拼写对齐;称呼阈值·情绪强度高＝exp_address_thr_emo);**9 项未载**(称呼阈值 2 ＋ 依恋更新速率 3 ＋ 时间感知 4)保持自拟并标 idAuthority=团队自造 · 文档未载,未推定。**另 2 项世界枚举 id**(`env_nature`／`env_civ`,#30／#31)同属**团队构造 · 文档未载**(资产未给该 id;定于 team/spec-world-params.md §2·附)。",
+ "parameters": [
+  {
+   "index": 1,
+   "group": "感情基础值",
+   "id": "aff_intimacy",
+   "name": "亲密感",
+   "dimension": "位置量(无量纲)",
+   "range": [
+    -1,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L101",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 2,
+   "group": "感情基础值",
+   "id": "aff_commitment",
+   "name": "承诺感",
+   "dimension": "位置量(无量纲)",
+   "range": [
+    -1,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L102",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 3,
+   "group": "感情基础值",
+   "id": "aff_trust",
+   "name": "信任",
+   "dimension": "位置量(无量纲)",
+   "range": [
+    -1,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L103",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 4,
+   "group": "感情基础值",
+   "id": "aff_longing",
+   "name": "渴望",
+   "dimension": "驱动量(无量纲)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L104",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 5,
+   "group": "感情基础值",
+   "id": "aff_attach_anx",
+   "name": "依恋焦虑",
+   "dimension": "强度量(无量纲)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L105",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 6,
+   "group": "感情基础值",
+   "id": "aff_attach_avo",
+   "name": "依恋回避",
+   "dimension": "倾向量(无量纲)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L106",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 7,
+   "group": "称呼阈值",
+   "id": "addr_threshold_anx",
+   "name": "焦虑超阈",
+   "dimension": "阈值(落在 aff_attach_anx 区间上)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "人格分类 L203;参数清单 L755-765",
+   "idAuthority": "团队自造 · 文档未载",
+   "kind": "number-cell",
+   "hasNumberedCell": true,
+   "status": "废止",
+   "abolishedWhy": "〔R54·G9 作废〕`team/DECISIONS-xinyun.md` #39（所有者逐字）：「G9 我现在声明作废：该怎么叫不是软件决定的，是模型根据实际情况决定的（综合语义）」。原属称呼三路选择器第 1 路（aff_attach_anx 超阈 ⇒ 防御式）的判定线；该判定已删（见报告行号），软件只给候选清单。数值键位与区间不删。"
+  },
+  {
+   "index": 8,
+   "group": "称呼阈值",
+   "id": "addr_threshold_avo",
+   "name": "回避低于阈",
+   "dimension": "阈值(落在 aff_attach_avo 区间上)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "人格分类 L203;参数清单 L755-765",
+   "idAuthority": "团队自造 · 文档未载",
+   "kind": "number-cell",
+   "hasNumberedCell": true,
+   "status": "废止",
+   "abolishedWhy": "〔R54·G9 作废〕同上：`team/DECISIONS-xinyun.md` #39。原属称呼三路选择器第 2 路（aff_attach_avo 低于阈 且 情绪强度高 ⇒ 直呼）的判定线；该判定已删（见报告行号）。数值键位与区间不删。"
+  },
+  {
+   "index": 9,
+   "group": "称呼阈值",
+   "id": "exp_address_thr_emo",
+   "name": "情绪强度高",
+   "dimension": "阈值(取情绪十维强度刻度)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "人格分类 L203;变量列表 L54-65",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true,
+   "status": "废止",
+   "abolishedWhy": "〔R54·G9 作废〕`team/DECISIONS-xinyun.md` #39。原属称呼三路选择器第 2 路的「情绪强度高」判定线（`emotionStrength > emo`）；该判定已删。另：本行的「换叫法所需的情绪阈值」语义早在 H259 被 #43 改名改义（`app/data/preset-axis.json:540`），此处一并标废止。数值键位与区间不删。"
+  },
+  {
+   "index": 10,
+   "group": "情绪静息值",
+   "id": "emo_joy",
+   "name": "喜悦静息值",
+   "dimension": "与情绪十维同刻度",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L56-65;人格分类 L202",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 11,
+   "group": "情绪静息值",
+   "id": "emo_sadness",
+   "name": "悲伤静息值",
+   "dimension": "与情绪十维同刻度",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L56-65;人格分类 L202",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 12,
+   "group": "情绪静息值",
+   "id": "emo_acceptance",
+   "name": "接纳静息值",
+   "dimension": "与情绪十维同刻度",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L56-65;人格分类 L202",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 13,
+   "group": "情绪静息值",
+   "id": "emo_disgust",
+   "name": "厌恶静息值",
+   "dimension": "与情绪十维同刻度",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L56-65;人格分类 L202",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 14,
+   "group": "情绪静息值",
+   "id": "emo_fear",
+   "name": "恐惧静息值",
+   "dimension": "与情绪十维同刻度",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L56-65;人格分类 L202",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 15,
+   "group": "情绪静息值",
+   "id": "emo_anger",
+   "name": "愤怒静息值",
+   "dimension": "与情绪十维同刻度",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L56-65;人格分类 L202",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 16,
+   "group": "情绪静息值",
+   "id": "emo_surprise",
+   "name": "惊讶静息值",
+   "dimension": "与情绪十维同刻度",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L56-65;人格分类 L202",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 17,
+   "group": "情绪静息值",
+   "id": "emo_relief",
+   "name": "舒缓静息值",
+   "dimension": "与情绪十维同刻度",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "H206 加维（所有者裁定「加第十维舒缓」）；id／静息值无文档出处 ⇒ **团队保底 · 待所有者裁**：值取既有情绪静息值（`app/data/s4-defaults.json` 8 类 × 9 维 = 72 格）的中位数 **0.5**；文档给出实值时只改这一条",
+   "idAuthority": "团队构造 · 文档未载（H206 加维；id 由所有者口径给定，team/spec-emotion-v5.md §1）",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 18,
+   "group": "情绪静息值",
+   "id": "emo_approach",
+   "name": "趋近静息值",
+   "dimension": "与情绪十维同刻度",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L56-65;人格分类 L202",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 19,
+   "group": "情绪静息值",
+   "id": "emo_distance",
+   "name": "疏离静息值",
+   "dimension": "与情绪十维同刻度",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "变量列表 L56-65;人格分类 L202",
+   "idAuthority": "权威(team/id-authority.md §一)",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 20,
+   "group": "动力学",
+   "id": "aff_drift_band",
+   "name": "漂移分维",
+   "dimension": "无(相对基准带宽的位置/档位)",
+   "range": null,
+   "rangeStatus": "undetermined",
+   "source": "变量关系表 §三(第七组);参数清单(漂移分维)",
+   "idAuthority": "权威（术语表 L815;并记 初始化清单 L335）",
+   "kind": "rule",
+   "hasNumberedCell": false,
+   "ruleSource": "参数清单 §6.2",
+   "ruleShape": "一组(快/中/慢三档);其值＝各维落在哪个档",
+   "ruleNote": "初始化清单 §5.5.4 判决:它是「一条规则/映射」,不是「一格待填的数」⇒ **不设数值格**;口径:29 项集合含它,「有编号项」不含它",
+   "rangeUndeterminedWhy": "`range=null` 是**判决**不是缺漏：本项是「一条规则／映射」（快／中／慢三档），不是一格待填的数 ⇒ 不设数值格（`ruleShape`／`ruleNote` 已载）。"
+  },
+  {
+   "index": 21,
+   "group": "依恋机制",
+   "id": "appr_asem_weight",
+   "name": "ASEM 分层权重",
+   "dimension": "无(权重矩阵:事件类别 × 情绪维度)",
+   "range": null,
+   "rangeStatus": "undetermined",
+   "source": "人格分类 L207;参数清单 L1020-1036",
+   "idAuthority": "权威（术语表 L805;并记 初始化清单 L326）",
+   "kind": "number-cell",
+   "hasNumberedCell": true,
+   "rangeUndeterminedWhy": "`range=null` 是**判决**不是缺漏：本项是**权重矩阵**（事件类别 × 情绪维度），不是单一数值格 ⇒ 不给一个区间；矩阵各格取值属点值，本表不登记点值。"
+  },
+  {
+   "index": 22,
+   "group": "依恋机制",
+   "id": "rate_attach_anx",
+   "name": "焦虑更新速率",
+   "dimension": "比例/单位真实时间(Δt 的函数)",
+   "range": [
+    0.02,
+    0.05
+   ],
+   "rangeStatus": "band_only",
+   "source": "人格分类 L208;参数清单 L164、L180",
+   "idAuthority": "团队自造 · 文档未载",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 23,
+   "group": "依恋机制",
+   "id": "rate_attach_avo_internal",
+   "name": "回避更新速率·内部侧",
+   "dimension": "比例/单位真实时间(Δt 的函数)",
+   "range": [
+    0.02,
+    0.05
+   ],
+   "rangeStatus": "band_only",
+   "source": "人格分类 L209;参数清单 L166",
+   "idAuthority": "团队自造 · 文档未载",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 24,
+   "group": "依恋机制",
+   "id": "rate_attach_avo_expression",
+   "name": "回避更新速率·表达侧",
+   "dimension": "比例/单位真实时间(Δt 的函数)",
+   "range": [
+    0.02,
+    0.05
+   ],
+   "rangeStatus": "band_only",
+   "source": "人格分类 L209;变量关系表 §三 注",
+   "idAuthority": "团队自造 · 文档未载",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 25,
+   "group": "调制",
+   "id": "time_percept_anx",
+   "name": "时间感知系数·焦虑",
+   "dimension": "无(倍率/乘子)",
+   "range": [
+    0.5,
+    1.5
+   ],
+   "rangeStatus": "band_only",
+   "source": "人格分类 L206;参数清单 L340；区间依据 team/dsh/numeric-intervals-20261015.md §2.2 #25–#28 ＋ team/spec-param-basis.md §2 #25–#28（团队构造：倍率的对称包络 0.5–1.5，中性＝1.0）",
+   "idAuthority": "团队自造 · 文档未载",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 26,
+   "group": "调制",
+   "id": "time_percept_longing",
+   "name": "时间感知系数·渴望",
+   "dimension": "无(倍率/乘子)",
+   "range": [
+    0.5,
+    1.5
+   ],
+   "rangeStatus": "band_only",
+   "source": "人格分类 L206;参数清单 L340；区间依据 team/dsh/numeric-intervals-20261015.md §2.2 #25–#28 ＋ team/spec-param-basis.md §2 #25–#28（团队构造：倍率的对称包络 0.5–1.5，中性＝1.0）",
+   "idAuthority": "团队自造 · 文档未载",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 27,
+   "group": "调制",
+   "id": "time_percept_commitment",
+   "name": "时间感知系数·承诺",
+   "dimension": "无(倍率/乘子)",
+   "range": [
+    0.5,
+    1.5
+   ],
+   "rangeStatus": "band_only",
+   "source": "人格分类 L206;参数清单 L340；区间依据 team/dsh/numeric-intervals-20261015.md §2.2 #25–#28 ＋ team/spec-param-basis.md §2 #25–#28（团队构造：倍率的对称包络 0.5–1.5，中性＝1.0）",
+   "idAuthority": "团队自造 · 文档未载",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 28,
+   "group": "调制",
+   "id": "time_percept_avoid",
+   "name": "时间感知系数·回避",
+   "dimension": "无(倍率/乘子)",
+   "range": [
+    0.5,
+    1.5
+   ],
+   "rangeStatus": "band_only",
+   "source": "人格分类 L206;参数清单 L340；区间依据 team/dsh/numeric-intervals-20261015.md §2.2 #25–#28 ＋ team/spec-param-basis.md §2 #25–#28（团队构造：倍率的对称包络 0.5–1.5，中性＝1.0）",
+   "idAuthority": "团队自造 · 文档未载",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 29,
+   "group": "调制",
+   "id": "appr_bias",
+   "name": "评价偏见强度",
+   "dimension": "感情偏离量 × 权重矩阵 w(6×6) → 评价六维偏移",
+   "range": null,
+   "rangeStatus": "undetermined",
+   "source": "人格分类 L201、L239;参数清单 L743-753",
+   "idAuthority": "权威（术语表 L813;并记 初始化清单 L334）",
+   "kind": "number-cell",
+   "hasNumberedCell": true,
+   "rangeUndeterminedWhy": "`range=null` 是**判决**不是缺漏：本项是**六维偏移的权重矩阵** `w(6×6)`（感情偏离量 → 评价六维），不是单一数值格 ⇒ 不给一个区间。"
+  },
+  {
+   "index": 30,
+   "group": "世界",
+   "id": "env_nature",
+   "name": "自然环境类型",
+   "dimension": "枚举(4 类,无量纲;不是数值格)",
+   "range": null,
+   "rangeStatus": "undetermined",
+   "values": [
+    "海洋性",
+    "内陆平原",
+    "高纬",
+    "山地"
+   ],
+   "source": "世界标签库.md §一（§1.1 L16／§1.2 L46／§1.3 L75／§1.4 L103）;经 team/spec-world-params.md §1 W1–W4 转引;id 见该件 §2·附",
+   "idAuthority": "团队构造 · 文档未载",
+   "kind": "enum",
+   "kindNote": "**本表 `kind` ＝ `enum`**（枚举 4 值）。⚠️ 编译链产出里的 **`kind='rule'` 是「复用」**（`ParameterProduction.kind` 的类型联合只有 `number-cell`／`rule`；扩类型须改 `app/src/types/evidence.ts`）——**语义仍是枚举**（4 值、无编号、无数值格）；Lead 已于 `task-172` 裁定「**接受现状**」，将来要独立 `kind='enum'` **须另立单**。",
+   "hasNumberedCell": false,
+   "status": "废止",
+   "abolishedWhy": "〔R77·#41 作废〕`team/DECISIONS-xinyun.md` #41（所有者逐字）：「世界简化到：存在性剥离。我们不虚构身体，不创造存在。她能知道自己当前的位置和天气还有时间段就足够了。」自然维不再参与表达层与提示词（建档页也不再给这个下拉；页上只剩「与现实同步 是／否」）。**数据键位（id／values／出处）不删**，只标废止。判据：`_tmp/r77/page.md`（下拉 0 命中）、`_tmp/r77/neg.md` ⑥⑦。",
+   "rangeUndeterminedWhy": "`range=null` 且 `kind=enum`：本项是**枚举**（4 值），取值逐字写在 `values`；枚举没有数值区间（也不是「缺区间」）。"
+  },
+  {
+   "index": 31,
+   "group": "世界",
+   "id": "env_civ",
+   "name": "人文环境类型",
+   "dimension": "枚举(4 类,无量纲;不是数值格)",
+   "range": null,
+   "rangeStatus": "undetermined",
+   "values": [
+    "城市",
+    "乡镇",
+    "孤居",
+    "府邸"
+   ],
+   "source": "世界标签库.md §二（§2.1 L151／§2.2 L187／§2.3 L211／§2.4 L236）;经 team/spec-world-params.md §1 W5–W8 转引;id 见该件 §2·附",
+   "idAuthority": "团队构造 · 文档未载",
+   "kind": "enum",
+   "kindNote": "同 #30：本表 `kind` ＝ `enum`；**编译链产出里的 `kind='rule'` 是复用、语义是枚举**（Lead `task-172` 裁「接受现状」；要独立 `kind='enum'` 另立单，涉 `app/src/types/evidence.ts`）。",
+   "hasNumberedCell": false,
+   "status": "废止",
+   "abolishedWhy": "〔R77·#41 作废〕同 #30：人文维（城市／乡镇／孤居／府邸）不再进表达层与提示词、建档页不再给下拉。**数据键位不删**，只标废止（「孤居」这个取值就是被取消的旧设定本身）。",
+   "rangeUndeterminedWhy": "`range=null` 且 `kind=enum`：本项是**枚举**（4 值），取值逐字写在 `values`；枚举没有数值区间（也不是「缺区间」）。"
+  },
+  {
+   "index": 32,
+   "group": "性格参数",
+   "id": "per_volatility",
+   "name": "神经质（情绪易感度）",
+   "dimension": "倾向量(无量纲)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "H238 性格轴 P1 神经质：`team/spec-axes-two-classes.md` 第二类「性格」表 P1 神经质 行；区间口径与该表 P1–P6 同（倾向量 [0,1]）",
+   "idAuthority": "团队构造 · 文档未载（P1–P6 的 id 见 team/spec-axes-two-classes.md 第二类表）",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 33,
+   "group": "性格参数",
+   "id": "per_aggression",
+   "name": "宜人（反向＝攻击性）",
+   "dimension": "倾向量(无量纲)",
+   "range": [
+    0,
+    1
+   ],
+   "deprecated": true,
+   "deprecatedWhy": "〔H259·四层拆分〕拆成两根：**当场外放多少** → `exp_expressivity`（E1 外显度，表达层）；**账多久消／火落多快** → `per_recovery`（P2 情绪回落，λ）。本行不删：id／区间 [0,1]／出处原样保留，供存档与消费侧兼容；`preset-axis.personalityAxes` 不再引用它。",
+   "rangeStatus": "documented",
+   "source": "H238 性格轴 P3 外向：`team/spec-axes-two-classes.md` 第二类「性格」表 P3 外向 行；区间口径与该表 P1–P6 同（倾向量 [0,1]）",
+   "idAuthority": "团队构造 · 文档未载（P1–P6 的 id 见 team/spec-axes-two-classes.md 第二类表）",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 34,
+   "group": "性格参数",
+   "id": "per_extraversion",
+   "name": "外向",
+   "dimension": "倾向量(无量纲)",
+   "range": [
+    0,
+    1
+   ],
+   "deprecated": true,
+   "deprecatedWhy": "〔H259·四层拆分〕外向里的**话量**迁到表达层 `exp_verbosity`（E2）：它管「说多少」（显示量），不是「被推时怎么动」。本行不删：id／区间／出处原样保留，供存档兼容；`preset-axis` 不再引用它。",
+   "rangeStatus": "documented",
+   "source": "H238 性格轴 P4 开放：`team/spec-axes-two-classes.md` 第二类「性格」表 P4 开放 行；区间口径与该表 P1–P6 同（倾向量 [0,1]）",
+   "idAuthority": "团队构造 · 文档未载（P1–P6 的 id 见 team/spec-axes-two-classes.md 第二类表）",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 35,
+   "group": "性格参数",
+   "id": "per_openness",
+   "name": "开放",
+   "dimension": "倾向量(无量纲)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "H238 性格轴 P5 尽责：`team/spec-axes-two-classes.md` 第二类「性格」表 P5 尽责 行；区间口径与该表 P1–P6 同（倾向量 [0,1]）",
+   "idAuthority": "团队构造 · 文档未载（P1–P6 的 id 见 team/spec-axes-two-classes.md 第二类表）",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 36,
+   "group": "性格参数",
+   "id": "per_conscientiousness",
+   "name": "尽责",
+   "dimension": "倾向量(无量纲)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "H238 性格轴 P6 独占：`team/spec-axes-two-classes.md` 第二类「性格」表 P6 独占 行；区间口径与该表 P1–P6 同（倾向量 [0,1]）",
+   "idAuthority": "团队构造 · 文档未载（P1–P6 的 id 见 team/spec-axes-two-classes.md 第二类表）",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 37,
+   "group": "性格参数",
+   "id": "per_possessiveness",
+   "name": "独占",
+   "dimension": "倾向量(无量纲)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "source": "H238 性格轴 P2 宜人：`team/spec-axes-two-classes.md` 第二类「性格」表 P2 宜人 行；区间口径与该表 P1–P6 同（倾向量 [0,1]）",
+   "idAuthority": "团队构造 · 文档未载（P1–P6 的 id 见 team/spec-axes-two-classes.md 第二类表）",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 38,
+   "group": "性格参数",
+   "id": "per_forgiveness",
+   "name": "宽恕（被得罪后记不记着）",
+   "dimension": "倾向量(无量纲)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "documented",
+   "deprecated": true,
+   "deprecatedNote": "〔H257·T1〕**本项已并入合并轴，不再自成一根轴**：`app/data/preset-axis.json` 的 `personalityAxes` 里旧 P2（当场还手／当场咽下）＋旧 P7（账多久放下）已合并为**一根拮抗轴 P2（爆↔隐）**，本项与 `per_aggression` 是这根轴的两条参数、沿同一根轴**同向取端**：爆端＝`per_aggression` 区间 max 且本项区间 max（当场还手＋账当场算清＝不记账）；隐端＝两条都取 min（当场咽下＋心里记着＋下次翻旧账＝记着）。**本行不删**（id／区间 [0,1]／出处原样保留，供消费侧与存档兼容），但 `preset-axis` 侧**不再有独立轴引用它**（合并轴的 `paramId` 写主参数 `per_aggression`、`paramIds` 写全两条）。口径与读数见 `app/reports/h257a-axmerge.md`。",
+   "source": "H238 单 P7：`team/spec-axes-two-classes.md` 第二类「性格」的第七根轴（P1–P6 之外的宽恕）；区间口径与该表 P1–P6 同（倾向量 [0,1]）",
+   "idAuthority": "团队构造 · 文档未载（第七根轴为本单新增；P1–P6 的 id 见 team/spec-axes-two-classes.md 第二类表）",
+   "kind": "number-cell",
+   "hasNumberedCell": true,
+   "deprecatedWhy": "〔H259·四层拆分〕不再自成一根轴：它的 **λ 调制**（`emo_anger`／`emo_disgust` 回落）并入 `per_recovery`（P2 情绪回落），「记着多久」这一半由**记忆**承担（所有者：「P2 跟记忆抢活了」）。本行不删：id／区间／出处与 `deprecatedNote` 原样保留。"
+  },
+  {
+   "index": 39,
+   "group": "性格参数",
+   "id": "per_recovery",
+   "name": "情绪回落（好不好哄）",
+   "dimension": "倾向量(无量纲，越高回落越快)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "band_only",
+   "semantics": "情绪回落的**速度**：高＝一会儿就缓过来（好哄，λ 大、火落得快）；低＝好几天缓不过来（难哄，λ 小、火拖着）。四层里属**性格层 P2**：只决定「被推之后多久回到常态」，是时间常数、不是底色 ⇒ **不进静息表**（`app/data/resting-axes.json`）。旧 `per_forgiveness` 的 λ 调制并入本参数。",
+   "source": "H259·四层拆分（run 简报「四层轴重排」；所有者裁定「让这个管外露多少的部分独立出来。完全拆分。」「P1 管的是上升多快，P2 原来是为了管下降多快。这决定了好不好哄。」）",
+   "idAuthority": "团队构造 · 文档未载（H259 新立；问句与语义逐字取所有者裁定「下降多快…决定了好不好哄」）",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 40,
+   "group": "表达参数",
+   "id": "exp_expressivity",
+   "name": "外显度",
+   "dimension": "倾向量(无量纲)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "band_only",
+   "semantics": "情绪**外露**的程度：高＝全写脸上（内部有一点就露一点）；低＝全藏（内部翻江倒海，外面看着正常）。四层里属**表达层 E1**：只决定「显示多少」，不改内部十维、不进静息表。配高 P1（波动大）＋低 E1＝腹黑／外冷内热。",
+   "source": "H259·四层拆分（run 简报「四层轴重排」；所有者裁定「让这个管外露多少的部分独立出来。完全拆分。」「P1 管的是上升多快，P2 原来是为了管下降多快。这决定了好不好哄。」）",
+   "idAuthority": "团队构造 · 文档未载（H259 新立；语义逐字取所有者裁定「管外露多少」）",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 41,
+   "group": "表达参数",
+   "id": "exp_verbosity",
+   "name": "话量",
+   "dimension": "倾向量(无量纲)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "band_only",
+   "semantics": "说多少话：高＝停不下来（冷场自己填满）；低＝问一句答半句。四层里属**表达层 E2**：只决定显示量，不改内部。由旧 P3（`per_extraversion` 外向）的话量一半迁来；`per_extraversion` 已标 `deprecated`。",
+   "source": "H259·四层拆分（run 简报「四层轴重排」；所有者裁定「让这个管外露多少的部分独立出来。完全拆分。」「P1 管的是上升多快，P2 原来是为了管下降多快。这决定了好不好哄。」）",
+   "idAuthority": "团队构造 · 文档未载（H259 由旧 P3 话量迁入）",
+   "kind": "number-cell",
+   "hasNumberedCell": true
+  },
+  {
+   "index": 42,
+   "group": "表达参数",
+   "id": "exp_address_threshold",
+   "name": "称呼门槛",
+   "dimension": "阈值(无量纲刻度 [0,1])",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "band_only",
+   "semantics": "叫出口要跨的**门槛**：高＝很难叫出口（一声要攒很久）；低＝很快愿意叫（熟了就叫得出）。四层里属**表达层 E3**：决定「叫不叫得出」＝显示量，不改内部。由原极性轴 S9 的两条阈值参数（`addr_threshold_anx`／`addr_threshold_avo`）合并为一条。",
+   "source": "H259·四层拆分（run 简报「四层轴重排」；所有者裁定「让这个管外露多少的部分独立出来。完全拆分。」「P1 管的是上升多快，P2 原来是为了管下降多快。这决定了好不好哄。」）",
+   "idAuthority": "团队构造 · 文档未载（H259 由原 S9 两条阈值合并）",
+   "kind": "number-cell",
+   "hasNumberedCell": true,
+   "status": "废止",
+   "abolishedWhy": "〔R54·G9 作废〕`team/DECISIONS-xinyun.md` #39（所有者逐字）：「G9 我现在声明作废：该怎么叫不是软件决定的，是模型根据实际情况决定的（综合语义）」。本项原承载「叫出口要跨的门槛」＝阈值判定，判定路径已删（`ADDRESS_CUT` 与 E3 的「高／低」两句一并删）；软件只提供称呼候选，用哪个由模型按语义决定。**数值键位（id／range／rangeStatus／kind）不删**，只标废止。"
+  },
+  {
+   "index": 43,
+   "group": "表达参数",
+   "id": "exp_address_sway",
+   "name": "称呼随情绪",
+   "dimension": "倾向量(无量纲，摆动幅度)",
+   "range": [
+    0,
+    1
+   ],
+   "rangeStatus": "band_only",
+   "semantics": "称呼跟着情绪**摆动**的幅度：高＝情绪一上来就换叫法（叫法本身就是情绪表）；低＝怎么都不换（叫法钉死）。四层里属**表达层 E4**：只决定显示量，不改内部。原极性轴 S10 的 `exp_address_thr_emo`（语义＝「换叫法所需的情绪阈值」）改名并改语义为本条。",
+   "source": "H259·四层拆分（run 简报「四层轴重排」；所有者裁定「让这个管外露多少的部分独立出来。完全拆分。」「P1 管的是上升多快，P2 原来是为了管下降多快。这决定了好不好哄。」）",
+   "idAuthority": "团队构造 · 文档未载（H259 由原 S10 改名改义）",
+   "kind": "number-cell",
+   "hasNumberedCell": true,
+   "status": "废止",
+   "abolishedWhy": "〔R54·G9 作废〕`team/DECISIONS-xinyun.md` #39：称呼三档触发率（含 E4「换叫法的摆动幅度」这条判定）整条停用 —— 「用哪个、什么时候换」由模型按语义决定，软件不再判定。**数值键位（id／range／rangeStatus／kind）不删**，只标废止。"
   }
+ ],
+ "_h238_note": "本单（H238·P7）只**追加** #38 `per_forgiveness`：P1–P6（#32–#37）与其余 31 项**一字未动**；`_counts` 未改（该块比的是附录 29 项＋世界两维，与性格轴条数无关，见 team/spec-axes-two-classes.md §落地代价①的 29→35 未执行）。",
+ "_counts": {
+  "initialParamCount": 31,
+  "numberedParamCount": 28,
+  "ruleParams": [
+   "aff_drift_band"
+  ],
+  "enumParams": [
+   "env_nature",
+   "env_civ"
+  ],
+  "note": "**口径区分**:31＝参数表**总项数**(附录 §3 的 29 项 ＋ 世界两维枚举 2 项,见 team/spec-world-params.md §2);28＝其中的**有编号项**(NN);**aff_drift_band 属「规则/映射」**(无编号、无数值格);**env_nature／env_civ 属「枚举」**(各 4 值、无编号、无数值格)——三者**不互相混算**。⚠️ **16 是组合数,不是参数数**(该件 §3)。"
+ },
+ "_h259_note": "〔H259·四层拆分〕本单**只追加与标废弃，不改既有 38 行的数值与区间**：① 新增 5 条（#39–#43：`per_recovery`／`exp_expressivity`／`exp_verbosity`／`exp_address_threshold`／`exp_address_sway`，各带 `semantics`；两端人话在 `app/data/preset-axis.json` 的 `personalityAxes.P2` 与 `expressionAxes.E1–E4` 的 `poles`／`axisMeaning`）；② 新组「表达参数」（#40–#43）＝表达层 E1–E4，只决定显示多少；③ 旧 3 条标 `deprecated:true` ＋ `deprecatedWhy`：`per_aggression`（拆成 E1＋P2 回落）、`per_forgiveness`（并入 P2 回落，λ 调制随迁）、`per_extraversion`（迁到 E2）；**三行都不删**（id／区间／出处原样，供消费侧与存档兼容）；④ `addr_threshold_anx`／`addr_threshold_avo` **未标 deprecated**：简报的废弃清单只点名上述三条，这两位由 E3 的 `exp_address_threshold` 合并承载、但行保留且不标废弃（口径未定，见 `app/reports/h259a-four-layers.md` 未决项）。⑤ `_counts` 未动：它比的是附录 31 项（含世界两维），#32 起的性格/表达参数按既有口径不入该计数。现表 **43 项**（原 38 ＋ 5）。",
+ "_b05_note": "〔B-05·2026-11-22 结构自洽补全〕本单**只补表自己的 schema 已要求、但这几行没写的字段；既有值（id／range／rangeStatus 旧值）一个字符未改**：① #32–#37（H238 追加的 P1–P6）补 `rangeStatus:\"documented\"`／`source`／`idAuthority`／`kind:\"number-cell\"`／`hasNumberedCell:true`——口径与 #38 `per_forgiveness` 及全表其余行同（原先缺这五键，`app/src/adapters/compile-inputs.ts:104` 的 `needString(item,'rangeStatus')` 会在读到它们时抛「rangeStatus 必须是字符串」，属**表与读取器不自洽**）；② 五条 `undetermined`（#20／#21／#29／#30／#31）补 `rangeUndeterminedWhy`（一句「为什么没有数值区间」）——判据由 `app/selfcheck/check-param-ranges.mjs` ⑦ 机检。行数仍 43（基线 `87349b6` 为 31 行）。另：顺带把 #30／#31 收尾 `},` 的多余两格缩进规范掉（纯空白）。"
 }

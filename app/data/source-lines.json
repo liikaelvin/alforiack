@@ -1,0 +1,16 @@
+{
+  "generatedAt": "2026-11-29T14:37:21.080Z",
+  "source": "脚本现算",
+  "app/src/core/init/preset-gen.ts": {
+    "export function restingOf": 213,
+    "export function affectionBaseOf": 253
+  },
+  "app/src/core/init/persona-endpoints.ts": {
+    "export function applyPersonaEndpoints": 314
+  },
+  "app/src/adapters/init-profile.ts": {
+    "export function bitsOfProfileAxes": 98,
+    "export function personaPositionsOf": 233,
+    "function axisIdsOf": 54
+  }
+}

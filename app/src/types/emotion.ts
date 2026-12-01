@@ -68,6 +68,13 @@ export interface WindowConfig {
   readonly trendEpsilon: number | null;
   /** `win_recovery` 的「低位」判据 —— **未载 ⇒ `null`**。 */
   readonly recoveryLowBand: ((peak: number) => number) | null;
+  /**
+   * 〔R62〕**逐维「低位」判据**（可选）：③ 落点线是**逐维**的（`静息 + α·(peak − 静息)`，静息逐维不同），
+   * 而 `recoveryLowBand` 只有一支函数、认不出维 ⇒ 这一格由调用方给「该维的落点函数」。
+   * 给了 ⇒ 该维优先用它（`window-stats.ts` 只在取线的那一步换了来源，**四量算式一字未动**）；
+   * 不给 ⇒ 与改前逐字相同（退回 `recoveryLowBand`）。
+   */
+  readonly recoveryLowBandByDim?: Readonly<Record<string, (peak: number) => number>> | null;
   /** `win_recovery` 的「峰值后多少轮内回落」 —— **未载 ⇒ `null`**。 */
   readonly recoveryRounds: number | null;
 }

@@ -1,0 +1,180 @@
+{
+  "kind": "topic-line-schema",
+  "version": 4,
+  "what": "H278「话题线」的数据结构（唯一形状事实源）。运行时读数处＝app/src/core/memory/topic-agent.ts（类型 TopicLine／TopicLineEntry／TopicNameChange／TopicLineRef 与本文逐项比对：app/scripts/h278-topic-agent-check.mjs T1）。遍历读数处＝app/src/core/memory/topic-trace.ts（traceLine）。本件只给形状、字段含义与依据，不含任何判定逻辑。",
+  "runtimeCloud": false,
+  "versionNote": "v2（H286）：只**新增**两处——line 上的 branchFrom／mergeFrom 两个指针，以及 cloudDecision 的五动作。旧字段一字不动；旧线旧 entry 一字不动。 v3（H290）：**新增** line 上的 `spirit`（这条线牵挂的一件事，必填非空）与 cloudDecisionV7（以牵挂为中心的四个选项及其字段 spirit／lineSpirit／mergeAt／renamedTo）。旧字段一字不动。**边界（如实登记）**：`spirit` 目前只在本数据结构与 v7 决策协议（prompts/topic-merge.v7.md）里成立；产品运行时类型 `TopicLine`（topic-agent.ts）本单未加该字段，产品落库口径仍是 H286 的五动作，接线留待后续单。 v4（H291）：**新增** cloudDecisionV8（三动作 接已有／开新线／不落线，接已有必填 `afterEventId`）；`spirit` 标 `deprecated`（判据从「牵挂」回到「某一段事件」）；cloudDecision／cloudDecisionV7 整段标 `deprecated`。`branchFrom`／`mergeFrom` 保留在本文（旧数据仍可读），模型不再产出。",
+  "params": {
+    "idPrefix": "ts:",
+    "recentSummaries": 5,
+    "summaryMaxChars": 25,
+    "renameWhyMaxChars": 40,
+    "whyMaxChars": 40,
+    "nameMaxChars": 12,
+    "virtualWords": ["东西", "事情", "时候", "那个"],
+    "maxAttempts": 3,
+    "directMax": "不截断（H285 起整段喂；旧读数 6 句已作废）",
+    "promptVersion": "h291-v8",
+    "decisionPromptVersion": "h291-v8",
+    "maxTokens": 400,
+    "temperature": 0,
+    "thinking": { "type": "disabled" }
+  },
+  "line": {
+    "id": {
+      "type": "string",
+      "pattern": "^ts:",
+      "meaning": "线的身份。归并／改名／追加都只认 id，**不认名字**：名字可以迭代，id 一生不变。",
+      "basis": "所有者裁定（H278 简报逐字）「线的身份靠 id，名字可迭代（改名留痕，旧名不丢）」"
+    },
+    "spirit": {
+      "type": "string（`deprecated`：H291 起停止产出、不进判据）",
+      "pattern": "非空串（trim 后长度 ≥1）——**仅供参考，H291 起不再校验、不再写入**",
+      "meaning": "〔H290 引入，H291 弃用〕这条线牵挂的一件事。H291 所有者裁定把归属判据压回到「乙承接的是哪一段事件」，牵挂判据同时退场；本字段留在形状里只为旧数据可读。",
+      "basis": "H290 简报「给线加 spirit」＋ H291 所有者裁定逐字「用词语完全丧失了事件级别的关联。那就这样：不分什么岔或者合并了。」",
+      "deprecated": true
+    },
+    "name": {
+      "type": "string",
+      "meaning": "线当前的名字。由云端在 new 时给，或在 merge 时给 renameTo 迭代（旧名进 nameHistory）。",
+      "basis": "简报逐字「话题名称可以迭代，形散而神不散」"
+    },
+    "nameHistory": {
+      "type": "array",
+      "items": {
+        "from": "string（旧名）",
+        "to": "string（新名）",
+        "at": "number（epoch 毫秒，改名的收尾时刻）",
+        "why": "string（≤40 字，云端给的 renameWhy）"
+      },
+      "meaning": "改名流水账，只追加不改写：旧名不丢、改名有理由；空数组＝这条线从没改过名。",
+      "basis": "简报逐字「改名留痕，旧名不丢」"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "eventId": "string（对话段的事件 id；它就是这一段的『段编号』，指针 afterEntryId 引用的就是它）",
+        "summary": "string（≤25 字，云端给的摘要）",
+        "at": "number（epoch 毫秒）"
+      },
+      "meaning": "话题线就是**一串摘要**（一条线）：每归进来一个对话段，追加一条 entry。**没有「主旨」这一层**。",
+      "basis": "所有者裁定逐字「主旨没必要存在，直接：对话段，摘要归入话题线（话题是一条线）」"
+    },
+    "branchFrom": {
+      "type": "object?（缺省＝这条线不从别处岔出）",
+      "items": {
+        "lineId": "string（分出这条支线的那条线的编号）",
+        "afterEntryId": "string（那条线上的段编号＝entry.eventId；从它之后分开）"
+      },
+      "meaning": "岔口：这条支线从 `lineId` 的 `afterEntryId` 这一段之后分出去。**只给新线加，旧线一字不动**。",
+      "basis": "所有者裁定逐字「允许拆分……就像是铁轨的岔路口……记下合并或者分岔口就行，保证一条链能从头到尾」"
+    },
+    "mergeFrom": {
+      "type": "array?（≥2 项；缺省＝这条线不是汇合来的）",
+      "items": {
+        "lineId": "string（汇入的那条线的编号）",
+        "afterEntryId": "string（那条线上的段编号＝entry.eventId；从它之后汇入）"
+      },
+      "meaning": "汇合：两条（或更多）线其实是同一件事的两头，汇成这条新线；每项记一个来源与它的汇入位置。**只给新线加，旧线一字不动**。",
+      "basis": "所有者裁定逐字「允许拆分或者合并……记下合并或者分岔口就行」"
+    },
+    "firstAt": {
+      "type": "number",
+      "meaning": "线上第一条 entry 的时刻（epoch 毫秒）。",
+      "basis": "读数用：线的生命区间左端"
+    },
+    "lastAt": {
+      "type": "number",
+      "meaning": "线上最后一条 entry 的时刻（epoch 毫秒）；每次追加都推进。",
+      "basis": "读数用：线的生命区间右端；云端取「最近 5 条摘要」也按它排序"
+    },
+    "hits": {
+      "type": "integer",
+      "meaning": "这条线被归并过几次（新建时＝1；每次 merge ＋1）。与 entries.length 同增，分开存是为了读数不依赖数组长度。",
+      "basis": "沿用 H274/H277 话题的 hits 读数口径"
+    }
+  },
+  "invariants": [
+    "id 前缀 ts:，全局唯一；新建线的序号取现有 ts: 最大序号 +1（不复用、不回填）。",
+    "**spirit 已弃用**（H291）：不再校验、不再写入；旧数据里带 spirit 的线照旧可读。",
+    "spirit 与 name 分工（H290 口径，已弃用）：spirit 说这条线牵挂的是什么（判归属用），name 说这条线现在长什么样（给人看）。改名只动 name／nameHistory，spirit 不随改名改。",
+    "〔H291〕接已有必须给 afterEventId：它是承接的那一段事件在该线上的编号（＝entry.eventId），必须在该线上真实存在；缺它或悬空＝拦下。",
+    "name 非空、非虚词表（东西／事情／时候／那个）；new 时由云端给，merge 时可迭代。",
+    "entries 只追加：不改写历史摘要、不删 entry（删＝另立一单）。",
+    "nameHistory 只追加：改名必须留下 from／to／at／why 四格。",
+    "firstAt ≤ lastAt；hits ≥ 1；hits === entries.length（本单不引入「同一 event 多次归并」）。",
+    "branchFrom 至多一项、mergeFrom 至多一组且 ≥2 项；两者不同时出现（一条线不会既是岔口又是汇合口）。",
+    "指针必须指向**真实存在**的线（lineId 在话题库里）与**真实存在**的段（afterEntryId 是该线某条 entry 的 eventId）；悬空＝拦下（写入时 ② 校验，遍历时 traceLine 再拦一道）。",
+    "指针方向只向后：lineId 是建这条新线时**已经存在**的线，afterEntryId 是它当时已经有的段——「只能接在它之前的线后」。",
+    "**时间距离不进任何判据**：线上没有任何「隔了多久」的阈值／字段；三十天接上就算接上。",
+    "历史不可重写：指针只加在新线上，旧线的 name／entries／nameHistory／firstAt／lastAt／hits 一字不动。"
+  ],
+  "cloudDecision": {
+    "deprecated": true,
+    "deprecatedNote": "H291 起模型停止产出这五个动作：分岔／合并整段退场（branchFrom／mergeFrom 字段保留在本文件里，旧数据仍可读），落线／开线／不落线改由 cloudDecisionV8 的 接已有／开新线／不落线 表达。本段保留便于对照。",
+    "what": "云端一次调用只回一行 JSON：{action, lineId, lineName, summary, renamedTo, renamedWhy, why, afterEntryId, branchFrom, mergeFrom}（字段按 action 取用）",
+    "actions": {
+      "落线": "给 lineId（必须存在于当前话题库）＋ summary；若这条线现在的内容已超出原名，可给 renamedTo ＋ renamedWhy",
+      "开线": "归不进且值得才建；lineName 要具体、不得是虚词",
+      "岔口": "给 branchFrom{lineId, afterEntryId}（都必须在当前话题库真实存在）＋ lineName ＋ summary：这段从那一条的某一段之后分出去走新支线",
+      "并线": "给 mergeFrom[{lineId, afterEntryId}, …]（≥2 源，各自必须真实存在）＋ lineName ＋ summary：两条线是同一件事的两头，汇成一条",
+      "不落线": "归不进且不值得 ⇒ 不建线；why 说明为什么没价值（这段等着按 DDL 删）"
+    },
+    "basis": "H278 简报逐字「云端一次调用的形状」＋ H286 简报逐字「动作集合扩到五种」"
+  },
+  "cloudDecisionV7": {
+    "deprecated": true,
+    "deprecatedNote": "H291 起牵挂判据退场：spirit／lineSpirit 不再由模型产出，也不再校验。本段保留便于对照。",
+    "what": "v7 决策协议（prompts/topic-merge.v7.md）：归属判据是**牵挂**。云端一次调用先答两问（乙这一段在推进一个什么牵挂／甲的哪条线牵挂着同一件事），再从四个选项里选一个，回一行 JSON：{choice, spirit, lineSpirit, lineId, branchAt, mergeLineIds, mergeAt, renamedTo, lineName, summary, why}（字段按 choice 取用）。",
+    "questions": [
+      "第一问：乙这一段在推进一个什么牵挂？（用一句话说出来）",
+      "第二问：甲的哪一条线，牵挂着同一件事？"
+    ],
+    "libraryView": "甲里每条线喂给云端时带着 `spirit`（编号｜名字｜牵挂｜最近 N 条摘要）；`spirit` 是判据的输入，不是给人看的标题。",
+    "options": {
+      "接已有": "乙推进的牵挂 ＝ 某条线已有的牵挂 ⇒ 接到那条线后面；标题随进展更新，写在 renamedTo。字段：lineId、renamedTo、spirit、lineSpirit、summary",
+      "分岔": "某条线里走着两个牵挂，乙推进的是另一个 ⇒ 从那条线分出一条支线，记下分岔位置（lineId、branchAt），并写出支线牵挂（lineSpirit）。字段：lineId、branchAt、lineName、spirit、lineSpirit、summary",
+      "合并": "甲里有两条线，它们牵挂的是同一件事 ⇒ 合成一条，记下合并位置（mergeLineIds ＋ mergeAt，一一对应），并写出合起来之后的牵挂（lineSpirit）。字段：mergeLineIds、mergeAt、lineName、spirit、lineSpirit、summary",
+      "开新线": "乙推进的牵挂与甲的每条线都不同 ⇒ 开新线，写出它的牵挂（lineSpirit）。字段：lineName、spirit、lineSpirit、summary"
+    },
+    "validation": {
+      "共通": "choice ∈ 四值；spirit 非空；lineSpirit 非空；summary 非空且 ≤25 字；事实校验（数字／专名／宾语）",
+      "接已有": "lineId 存在",
+      "分岔": "lineId 存在；branchAt 指向该线真实存在的段；lineName 非空",
+      "合并": "mergeLineIds 每条存在；mergeAt 与 mergeLineIds 一一对应且位置真实",
+      "开新线": "lineName 非空"
+    },
+    "basis": "H290 简报逐字（两问、四选项描述、输出新增 spirit／lineSpirit、补 v6 两处缺陷 mergeAt 与 renamedTo、逐项校验）"
+  },
+  "cloudDecisionV8": {
+    "what": "v8 决策协议（prompts/topic-merge.v8.md）：归属判据是**乙承接的是哪一段事件**。云端一次调用把乙与甲每条线上的每一段事件逐一对照，从三个动作里选一个，回一行 JSON：{choice, lineId, afterEventId, renamedTo, lineName, summary, why}（字段按 choice 取用）。",
+    "libraryView": "甲里每条线喂给云端时带着它的**每一段**（段编号＋摘要）；`afterEventId` 就是从中挑一个。",
+    "options": {
+      "接已有": "乙承接某条线上的某一段 ⇒ 写那条线的编号（lineId）＋你承接的那一段的编号（afterEventId，必填）；标题随进展更新写在 renamedTo。字段：lineId、afterEventId、renamedTo、summary、why",
+      "开新线": "乙与甲上任何一段都不构成承接 ⇒ 开新线；字段：lineName、summary、why",
+      "不落线": "乙只是过渡、应答、确认 ⇒ 不建线；字段：why"
+    },
+    "retired": {
+      "分岔": "停止产出：branchFrom 字段保留在本文件里，模型不再产出",
+      "合并": "停止产出：mergeFrom 字段保留在本文件里，模型不再产出"
+    },
+    "validation": {
+      "接已有": "lineId 存在；afterEventId 在该线上真实存在；summary 非空且 ≤25 字",
+      "开新线": "lineName 非空；summary 同上",
+      "不落线": "why 非空",
+      "共通": "事实校验（数字／专名／宾语）；宽容解析（H289 那套）"
+    },
+    "basis": "H291 所有者裁定逐字「用词语完全丧失了事件级别的关联。那就这样：不分什么岔或者合并了。」＋ H291 简报（三动作、afterEventId 必填、提示词 v8 正文）"
+  },
+  "trace": {
+    "what": "app/src/core/memory/topic-trace.ts：traceLine(lines, lineId) ⇒ 沿 branchFrom／mergeFrom 反向回溯到起点，并给出正向路径（逐段展开，标出岔口与汇合点）。",
+    "cutRule": "链上每段只保留到『被下一跳指到的那一段』为止（含它）；链的末端段保留全部。",
+    "basis": "H286 简报逐字「交付一个遍历函数 traceLine(lines, lineId) ⇒ 从某点沿 branchFrom／mergeFrom 反向回溯到起点，并给出正向路径」"
+  },
+  "deprecated": {
+    "theta": "H275 的字面相似度阈值 θ 在本结构里**没有位置**：话题归并已完全交云端，本地不做任何字面相似度计算。θ 在 app/data/topic-merge.json 里标 deprecated（不物理删，历史读数仍引用）。",
+    "spirit": "H290 引入、H291 弃用（见 line.spirit 的 deprecated:true）。判据回到「某一段事件」，spirit／lineSpirit 不再产出、不再校验；字段留在形状里供旧数据可读。",
+    "cloudDecision": "H286 的五动作（含岔口／并线）整段标 deprecated：branchFrom／mergeFrom 字段保留，模型不再产出（见 cloudDecisionV8.retired）。",
+    "cloudDecisionV7": "H290 的四选项（以牵挂为中心）整段标 deprecated，被 cloudDecisionV8 取代。"
+  }
+}

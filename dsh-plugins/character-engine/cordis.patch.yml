@@ -1,0 +1,17 @@
+# 角色引擎 · bundle patch
+# 只做一件事：注册一个「会话模式」（agent preset），把注入器挂在该模式下。
+# 不注册全局条目 ⇒ 其他会话不受影响。
+- insert:
+    - id: preset-character-engine
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: character-engine
+        order: 14
+        plugins:
+          - id: character-engine
+            name: '@local/character-engine'
+            config:
+              snapshotPath: >-
+                C:/Users/lenovo/Documents/deepseek-harness/default-workspace/app/runtime/snapshot.json
+              workspaceRoot: C:/Users/lenovo/Documents/deepseek-harness/default-workspace
+              complete: true

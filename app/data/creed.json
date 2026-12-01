@@ -1,0 +1,120 @@
+{
+  "_meta": {
+    "what": "〔H316〕信念归纳（creed induction）参数件：推荐／选举两次模型调用的预算，断言的形式约束参数，计票与升核心的门槛，两个提示词的路径。`app/src/core/memory/creed-recommend.ts`／`creed-elect.ts`／`creed-store.ts` 不写这些数，全部从本件读（装载口＝`app/src/adapters/creed-config.ts:loadCreedConfig`）；核心件保持零 I/O。",
+    "writer": "dev-core（H316 单）",
+    "writtenAt": "2026-11-22",
+    "primarySources": [
+      "team/spec-creed-induction.md §二（征兆→推荐→选举→立住）、§四（断言的形式约束 ①②③④）、§五（creed 数据结构）、§六（升核心 5／0／30 天／≤5）、§七（成本：每次 2 次调用）",
+      "team/dsh/RULES.md §0-1（单一事实源：参数只在本件）"
+    ],
+    "discipline": "每键写 `value` ＋ `source`；规格没写的写 `gap`，标「可调·待核验方裁」。",
+    "gapsAtAGlance": [
+      "推荐的 maxTokens：规格未给 ⇒ 团队构造 1200（输出只有一个 ≤25 字的断言，余量给思考）。",
+      "选举的 maxTokens：规格未给 ⇒ 团队构造 2000（输出是逐条票，条数随桩上事实增长）。",
+      "judgmentWords（断言①的代理判据）：规格只写「能判对错（陈述句，不是描述）」，判法未定 ⇒ 团队用一张判断词表代理；见该键 gap。",
+      "formRules 的日期／数字／专名模式：规格写「不出现具体日期／数字／专名」，具体字面由团队构造（可调）。"
+    ]
+  },
+
+  "kind": "creed",
+  "version": "creed/v1",
+  "runtimeCloud": false,
+  "tag": "团队构造·可调",
+  "adjustable": true,
+
+  "prompts": {
+    "recommend": "prompts/creed-recommend.v1.md",
+    "elect": "prompts/creed-elect.v1.md",
+    "growth": "prompts/creed-growth.v1.md",
+    "style": "全篇正向陈述、零例子、零否定式（判据：文件里不出现「不要／不许／别／禁止／不能／勿」这类否定祈使，也不出现任何示范用的断言样本；H316 自检 A7 逐条扫）"
+  },
+
+  "params": {
+    "recommend": {
+      "maxTokens": { "value": 6000, "gap": "规格未给 ⇒ 团队构造 6000：输出只有一句 ≤25 字的断言，但 deepseek-flash 的推理段会吃掉几千 token（首跑 1200 装不下，finish_reason=length、content 空 ⇒ 抬到 6000）", "adjustable": true },
+      "temperature": { "value": 0, "source": "与 H302／H305 同口径（temperature 0，同输入可复现）", "adjustable": true },
+      "reasoningEffort": { "value": "low", "source": "与 H302／H305 同口径（reasoning_effort low）", "adjustable": true },
+      "maxAttempts": { "value": 2, "gap": "规格未给重试次数 ⇒ 团队构造 2（首次＋带错重下 1 次）；断言形式不合格时把不合格项原文写回", "adjustable": true }
+    },
+    "elect": {
+      "maxTokens": { "value": 16000, "gap": "规格未给 ⇒ 团队构造 16000：输出是逐条票，条数随桩上事实增长；8000 在 6 条事实那一跑被推理段吃光（finish_reason=length、content 空）⇒ 抬到与 H302／H305 同档", "adjustable": true },
+      "temperature": { "value": 0, "source": "同上", "adjustable": true },
+      "reasoningEffort": { "value": "low", "source": "同上", "adjustable": true },
+      "maxAttempts": { "value": 2, "gap": "规格未给重试次数 ⇒ 团队构造 2；漏票／错票面时把不合格项原文写回", "adjustable": true }
+    },
+    "claimForm": {
+      "claimMaxChars": { "value": 25, "source": "spec-creed-induction.md §四③「≤25 字」", "adjustable": false },
+      "judgmentWords": {
+        "value": ["会", "总是", "从来", "永远", "一直", "都", "必然", "一律", "只", "能", "敢", "算", "是", "该", "要", "肯", "值得", "靠得住", "改不了"],
+        "gap": "§四①「能判对错（陈述句，不是描述）」的判法未定 ⇒ 团队用判断词表代理：断言里至少有一个判断词才算「能判对错」。可调；待核验方裁。",
+        "adjustable": true
+      },
+      "datePattern": {
+        "value": "(今天|明天|昨天|前天|后天|那天|去年|今年|明年|上个月|下个月|这个月|上周|下周|上回|这回|早上|下午|晚上|睡前|六月|七月|八月|九月|十月|十一月|十二月)[^，。]?",
+        "note": "判定时只判「断言里出现这些时间词」；命中的片段原样写进 blockedAt。",
+        "source": "§四②「不出现具体日期／数字／专名（那是事实，不是断言）」中「日期」一类",
+        "adjustable": true
+      },
+      "numberPattern": {
+        "value": "([0-9０-９]+|[一二两三两三四五六七八九十百千万半]+(天|日|号|点|时|分|秒|周|月|年|岁|次|遍|条|句|个|人|杯|趟))",
+        "note": "阿拉伯数字一律拦；中文数字只在带量词时拦（「一个人」算事实，「一直」不算）。",
+        "source": "§四②中「数字」一类",
+        "adjustable": true
+      },
+      "properNounSource": {
+        "value": "调用方注入（properNouns）",
+        "gap": "§四②「不出现……专名」但没有专名表 ⇒ 本件只认调用方注入的人名／地名表（H316 demo 注入「大肥鱼」）；表外的专名拦不住，这是已知边界，如实登记。",
+        "adjustable": true
+      },
+      "duplicateOverlap": {
+        "value": 0.5,
+        "unit": "字二元组包含度",
+        "source": "§四④「不与桩的问句重复（复述不是归纳）」；阈值与 H284 事实校验同档（0.5）",
+        "adjustable": true
+      }
+    },
+    "promote": {
+      "supportsLead": { "value": 5, "unit": "supports − counters", "source": "spec-creed-induction.md §六「supports − counters ≥ 5」", "adjustable": false },
+      "countersMax": { "value": 0, "source": "§六「且 counters = 0」", "adjustable": false },
+      "holdDays": { "value": 30, "unit": "天（now − since）", "source": "§六「且 now − since ≥ 30 天」", "adjustable": false },
+      "coresPerFace": { "value": 1, "unit": "条／面", "source": "〔R61b〕所有者裁定逐字「每个面一条，面内选举，懂？」「12 条，也就不存在核心信念的缺失，只会产生看法的改变。这个改变要留痕就是了」⇒ 核心位置＝12 个母题面（app/data/motifs.json F01–F12）每面 1 条；`coreMax=5` 取消（容量口径由「总数 ≤5 就报错」改为「按面 12 槽，同面比较取胜者」）", "adjustable": false },
+      "daySeconds": { "value": 86400, "source": "单位换算：1 天＝86400 秒（换算常量，不是可调阈值）", "adjustable": false }
+    },
+    "growth": {
+      "dims": {
+        "value": ["aff_intimacy", "aff_commitment", "aff_trust", "aff_longing", "aff_attach_anx", "aff_attach_avo"],
+        "source": "app/data/parameters.json 的「感情基础值」六行（index 1–6、rangeStatus=documented）——派单 ① 举例里的 aff_distance／aff_dependence 在该件里**没有登记**，故按实际清单来（逐维读数见 app/reports/h318-growth-demote.md）",
+        "gap": "派单举例与本产品登记对不上（举例 6 维含 aff_distance／aff_dependence，实登记 6 维含 aff_longing／aff_attach_avo）⇒ 维集以本键为准；改维集只改这一处",
+        "adjustable": false
+      },
+      "pushMaxAbs": {
+        "value": 0.3,
+        "unit": "单次评价对任一维的影响上限（±）",
+        "source": "派单 ①「数值区间 ±0.3（一次评价的影响上限，团队构造·可调）」",
+        "adjustable": true
+      },
+      "minFacts": { "value": 3, "unit": "条", "source": "派单 ①「支撑它的 3–5 条事实摘要」", "adjustable": true },
+      "maxFacts": { "value": 5, "unit": "条", "source": "派单 ①「支撑它的 3–5 条事实摘要」", "adjustable": true },
+      "maxTokens": { "value": 6000, "gap": "规格未给 ⇒ 团队构造 6000：输出只有一个六维短 JSON ＋ 一句话，余量留给 deepseek-flash 的推理段（与推荐同档；H316 首跑 1200 被推理段吃光）", "adjustable": true },
+      "temperature": { "value": 0, "source": "与推荐／选举同口径（temperature 0，同输入可复现）", "adjustable": true },
+      "reasoningEffort": { "value": "low", "source": "与推荐／选举同口径", "adjustable": true },
+      "maxAttempts": { "value": 2, "gap": "规格未给重试次数 ⇒ 团队构造 2（首次＋带错重下 1 次）：push 的键越界／超上限／缺 why 时把不合格项原文写回", "adjustable": true }
+    },
+    "demote": {
+      "idleDays": {
+        "value": 30,
+        "unit": "天",
+        "source": "派单 ②「core.creedIds 里某条 creed 的 lastUsedAt + 30 天 ≤ now」",
+        "adjustable": true
+      },
+      "daySeconds": { "value": 86400, "source": "单位换算：1 天＝86400 秒（换算常量，不是可调阈值）", "adjustable": false }
+    }
+  },
+
+  "cost": {
+    "price": { "inputMissPerM": 0.28, "inputHitPerM": 0.028, "outputPerM": 0.42, "unit": "USD / 1M tokens", "fxUsdCny": 7.1 },
+    "priceSource": "与 H288–H305 同源：DeepSeek 官方 deepseek-chat 档挂牌价折算读数，不是账单（app/reports 与 _tmp/h30*/cost.json 同口径）",
+    "model": "deepseek-flash",
+    "what": "一个实例＝推荐 1 次 ＋ 选举 1 次（spec §七「每次 2 次调用」）；〔H318〕成长评价是**另一次**、且只在升核心那一刻发生（频率极低，读数见 `_tmp/h318/cost.json`）"
+  }
+}

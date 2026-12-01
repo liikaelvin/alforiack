@@ -13,6 +13,10 @@
  * 行上只出现**资产里的中文情绪名**（不发明 id）；「哪一名对应哪个权威 id」由调用方给映射 ⇒ 本文件不裁。
  */
 
+import { AUTHORITATIVE_IDS } from '../id-authority.js';
+import { resolved, undeterminedBecause, undeterminedWithReason } from './undetermined.js';
+import type { Resolved } from '../../types/numeric.js';
+
 /** 评价六维的列名（L294 表头原样顺序；**列名不是 id**）。 */
 export const EMOTION_CONDITION_COLUMNS: readonly string[] = ['愉悦性', '预期性', '归因', '可控性', '应对', '重要性'];
 
@@ -74,6 +78,78 @@ export function assertEmotionConditionTable(
     throw new EmotionMappingError(`条件格数≠表头列数或行号／情绪名为空：${bad.map((row) => row.emotionName).join('／')}`);
   }
   return rows.length;
+}
+
+/* ─────────── 数值通路：评价六维 → 八维（前四对）推动量 ───────────
+ * 出处：`app/reports/spec-eval-emo-derivation.md` §1.1（F1–F7 的归一式）§1.2（门控乘子）。
+ * ⚠️ **强度系数**（`参数清单.md:101` `#3` 的 `W` 72 数＋`b` 8 数）**未载** ⇒ 本处只给**门控值**
+ *   （必要条件满足度，`[0,1]`），**不补任何系数、不发明数值**；系数到位前，门控值即推动量的
+ *   **团队构造**取值（形式取自规格，数一个未自定）。第五对（趋近/疏离）不在本表（八步第 3 步）。
+ */
+
+/** 评价六维的**权威标识符**（`变量列表.md` L38–43 原名；列名→id 的对应只此一处）。 */
+export const APPRAISAL_IDS = {
+  pleasantness: 'appr_pleasantness',
+  expectancy: 'appr_expectancy',
+  agency: 'appr_agency',
+  controllability: 'appr_controllability',
+  coping: 'appr_coping',
+  importance: 'appr_importance',
+} as const;
+
+/** 规格 §1.1 的归一特征（F1–F7；`a_env`＝F8 规格取 0，故不出现）。 */
+export interface AppraisalFeatures {
+  readonly plea: number; readonly expe: number; readonly aOther: number;
+  readonly aSelf: number; readonly ctrl: number; readonly cope: number; readonly impo: number;
+}
+
+/** 六维 → 归一特征（`(x+1)/2`／`x` 照规格 §1.1）；缺任一维 ⇒ `undetermined`（不代填）。 */
+export function appraisalFeatures(appraisal: Readonly<Record<string, number>>): Resolved<AppraisalFeatures> {
+  const missing = Object.values(APPRAISAL_IDS).filter((id) => typeof appraisal[id] !== 'number' || !Number.isFinite(appraisal[id]));
+  if (missing.length > 0) return undeterminedBecause(`评价六维缺 ${missing.join('／')}（不代填）`);
+  const at = (id: string): number => appraisal[id] as number;
+  return resolved({
+    plea: (at(APPRAISAL_IDS.pleasantness) + 1) / 2,
+    expe: at(APPRAISAL_IDS.expectancy),
+    aOther: (1 - at(APPRAISAL_IDS.agency)) / 2,
+    aSelf: (at(APPRAISAL_IDS.agency) + 1) / 2,
+    ctrl: at(APPRAISAL_IDS.controllability),
+    cope: at(APPRAISAL_IDS.coping),
+    impo: at(APPRAISAL_IDS.importance),
+  });
+}
+
+/** 一格 → 门控因子：`高`⇒`f`、`低`⇒`1−f`（§1.2）；`—`／`任意` 不进门控。 */
+function gateFactor(cell: ConditionCell, column: number, f: AppraisalFeatures): number | null {
+  if (cell === null || cell === 'any') return null;
+  if (column === 2) {
+    if (cell === '在对方') return f.aOther;
+    if (cell === '环境或自己') return f.aSelf;
+    return null; // 「环境或未知」：§1.1 F8 取 0、§1.2 不进 G_fear（规格显式留白）
+  }
+  const base = [f.plea, f.expe, f.ctrl, f.ctrl, f.cope, f.impo][column] as number;
+  if (cell === '高') return base;
+  if (cell === '低') return 1 - base;
+  throw new EmotionMappingError(`必要条件表出现规格未载的格值「${cell}」`);
+}
+
+/** **评价六维 → 八维推动量**（键＝权威 `emo_*` id；值＝门控乘积 `[0,1]`）。 */
+export function emotionPushFromAppraisal(appraisal: Readonly<Record<string, number>>): Resolved<Record<string, number>> {
+  const features = appraisalFeatures(appraisal);
+  if (features.status !== 'resolved') return undeterminedWithReason<Record<string, number>>(features.reason);
+  const idByName = new Map(AUTHORITATIVE_IDS.map((entry) => [entry.name, entry.id]));
+  const push: Record<string, number> = {};
+  for (const row of EMOTION_CONDITION_ROWS) {
+    const id = idByName.get(row.emotionName);
+    if (id === undefined) return undeterminedBecause<Record<string, number>>(`情绪「${row.emotionName}」无权威 id（不代拟）`);
+    let gate = 1;
+    row.conditions.forEach((cell, column) => {
+      const factor = gateFactor(cell, column, features.value);
+      if (factor !== null) gate *= factor;
+    });
+    push[id] = gate;
+  }
+  return resolved(push);
 }
 
 /** 引用层面：行上的情绪名必须出现在**调用方给的权威名单**里，且每名恰一行。 */

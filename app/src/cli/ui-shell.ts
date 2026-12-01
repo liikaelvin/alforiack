@@ -29,6 +29,14 @@
  *
  * 用法：`node app/dist/cli/ui-shell.js --out-dir <dir> [--port N]`
  * 退出码：0 成功 · 2 用法错 · 4 链路失败。
+ *
+ * ## `F1` 清桩（R-031：改前 → 改后）
+ * - **改前**：`:52` 引桩定义件（`adapters/` 下的那份）、`:116` `llm: 桩工厂()` ⇒ 本壳（产品面）**加载期即拉桩**，
+ *   `/turn` 由桩作答（桩文本 `[STUB·非模型回答] …`）；`/turn` 的截止时刻＝固定钟 `NOW`（桩从不检查它，故一直没暴露）。
+ * - **改后**：`llm: createProductModel(...)`——真模型口（懒代理 `http://127.0.0.1:8089`，见 `cli/product-model.ts`），
+ *   构造时不发请求、第一次 `complete()` 才连；**桩不在这条路上**。`/turn` 的截止时刻改由**宿主（本壳）按真实墙钟给**
+ *   （`HOST_TURN_BUDGET_SECONDS`），否则真模型口的截止检查会在发起前就判「已过期」。
+ * - **不改的**：页／读数／留档字段、写入口清单、世界两维与四步顺序一字未动。
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -49,7 +57,12 @@ import {
   WORLD_REQUIRED_BY_OWNER,
   validateWorld,
 } from '../core/compile/world.js';
-import { createStubModel } from '../adapters/stub-model.js';
+// `F1`：产品路径不留桩 —— 换真模型口（懒代理本地模型；桩只在负控制脚本 `app/scripts/f1-stub-negcontrol.mjs`）。
+import { createProductModel } from './product-model.js';
+// 〔R23〕**启动时记一条模型配置读数**（实际 baseUrl／model／来源 env|profile|抛错）：只读 DSH 配置，不写它。
+import { writeDshModelReading } from '../adapters/model/dsh-config.js';
+// `rate-wire`：**「打开软件」＝三个事件之一** —— 起服务之前用当时的钟算一次主动表达率并写回断面（不调模型）。
+import { refreshProactive } from '../adapters/proactive-refresh.js';
 // `fix-lines`（400 行红线）：**窗口视图 HTML 的拼装**搬到 `cli/ui-shell-view.ts`（同目录，纯函数）。
 import { renderViewHtml } from './ui-shell-view.js';
 import type { ViewInput, RequiredItem } from './ui-shell-view.js';
@@ -63,6 +76,11 @@ import { buildSmoke2, buildSmoke3 } from './ui-shell-smoke.js';
 // `fix-lines`（400 行红线）：**「她自己的东西」的呈现配置/文案**搬到 `cli/ui-shell-self.ts`（同目录，纯函数）。
 import { buildSelfConfig } from './ui-shell-self.js';
 import type { Stage5Record } from './ui-shell-self.js';import { createPluginHost } from '../core/plugin/index.js';
+// 〔H39·FC〕**装配自检**：`/turn` 的状态文件读点（`adapters/ui-api.ts` 的 `readStateFile(config.statePath)`）
+// 在缺文件时会把整轮打成 `stopped='error'` 且游标不前移（审计 `h39-C.md:35` ①-1 的 seq=60 读数）
+// ⇒ 起服务之前把「装配要交出去的 statePath 在不在」核一遍。本件**只核不造**
+// （`app/runtime/state.json` 的缺件不属本单写域，见 `h39-C.md:63` 第 9 项）。
+import { assertStatePathExists } from './state-path-check.js';
 import type { ClockSource } from '../ports/clock.js';
 import type { ExtractionRecord, ParameterSpec } from '../types/evidence.js';
 
@@ -71,6 +89,12 @@ const PAIRING_CODE = 'pair-ui-shell';
 const SESSION_TOKEN = 'sess-ui-shell';
 /** 测试输入（固定时钟；不是产品数值）。 */
 const NOW = 1759005000;
+/** `/turn` 的**宿主预算**（秒）：宿主（本壳）给的绝对截止时刻＝真实此刻＋它。
+ *  ★ 仓库内**无产品数值依据**（「不得发明默认步长」针对产品侧；本处由宿主给，属**团队构造**）——
+ *    与 `_tmp/real1/run-real1.mjs` 的宿主截止口径同值（`now+600`）。见 `app/reports/f1-stub-clean.md` 未决项。 */
+const HOST_TURN_BUDGET_SECONDS = 600;
+/** 宿主给的绝对截止时刻（真实墙钟）：真模型口的截止检查与 `/turn` 的预算都按它判。 */
+const hostDeadlineSeconds = (): number => Math.floor(Date.now() / 1000) + HOST_TURN_BUDGET_SECONDS;
 
 class CliError extends Error {
   constructor(readonly code: number, message: string) {
@@ -111,22 +135,34 @@ try {
     registry: parametersRaw.parameters,
     independentSetCount: 32,
     session,
-    llm: createStubModel(),
+    // `F1`：真模型口（懒建；本壳只在 `/turn` 那一步真调）。桩不在这条路上。
+    llm: createProductModel({ nowMilliseconds: () => Date.now() }),
     clock,
   };
 
   // ── 她的三件只读呈现（`task-122`）：日记＝既有留档；记忆库无留档 ⇒ 空库＋如实来源；关系阶段如实"判不了"。
   // `fix-lines`（400 行红线）：这份配置的**形状与文案**在 `cli/ui-shell-self.ts`；`recentLimit: 5` 原样随行。
   const stage5 = JSON.parse(readFileSync('app/data/stage5-run-a.json', 'utf8')) as Stage5Record;
-  const selfConfig = buildSelfConfig(stage5, NOW);
+  const selfConfig = buildSelfConfig(stage5, NOW); refreshProactive('app-open', { clock }); // rate-wire：「打开软件」事件（不调模型、无定时器）
 
+  // 〔H39·FC〕**起服务之前的状态文件自检**（`h39-C.md:39` 第 1 项）：读点＝`/turn` 的 `readStateFile(config.statePath)`。
+  // 缺文件时的代价是整轮 `stopped='error'` ＋ 游标不前移（`h39-C.md:35` 的 seq=60 读数）⇒ 在装配处当场拦，
+  // 报错点名「先 `/init/confirm` 或指到已有状态件」。**本件不造文件**（缺件不属本单写域）。
+  assertStatePathExists(config.statePath, 'cli/ui-shell');
+  // 〔R23〕**启动读数**：模型配置实际从哪来（env／profile／抛错）。只记一行，不阻断启动——
+  // 真调用时若读不到仍会由 `adapters/model/dsh-config.ts` 抛错（可见失败，不回退 8089）。
+  writeDshModelReading((line) => { stdout.write(line); });
   const service = await startLocalService({
     host: '127.0.0.1',
     port: Number.isFinite(port) ? port : 0,
     sessionToken: SESSION_TOKEN,
     pairingCode: PAIRING_CODE,
     // `task-159`：**唯一权威组合**（ui／write／self／pair／mobile 五组一次挂齐；不再各自拼盘子）
-    routes: buildAllRoutes({ ...config, ...selfConfig, serviceId: 'dsh-local-service', hosts: [], handshakePath: '/handshake', protocolVersion: 'v0.1' }),
+    // 〔H74〕`weatherRealityEnabled`：**产品入口**开启现实同步（`/app/open` 响应多一块 `weatherReality`：
+    //   `source`／`observedAt`／`weather`／`temperatureC`／`location`）。门禁自搓配置不给这格 ⇒ 不触网。
+    // 〔H76〕`weatherSync`：**用户开关**（默认开，见 `adapters/ui-api-wx.ts` 的 `WEATHER_SYNC_DEFAULT`）。
+    //   产品入口显式写 `true`＝现行为；用户关掉 ⇒ 该格改 `false`（块照出、零外网、`source=推算`）。
+    routes: buildAllRoutes({ ...config, ...selfConfig, serviceId: 'dsh-local-service', hosts: [], handshakePath: '/handshake', protocolVersion: 'v0.1', weatherRealityEnabled: true, weatherSync: true }),
   });
   const base = `http://127.0.0.1:${String(service.address()?.port ?? 0)}`;
   const httpGet = createHostHttpGet();
@@ -176,7 +212,7 @@ try {
   const restartAfterConfirm = await post('/init/restart', {});
   // ②③（`task-114`）：对话一轮 → 呈现她 → 装了什么看得见（**四步 smoke**：握手→对话→呈现→清单）
   // `fix-lines`（400 行红线）：两段 smoke 的**判据**在 `cli/ui-shell-smoke.ts`；这里只喂**实跑状态码**。
-  const turn = await post('/turn', { sentence: '今天过得怎么样？', deadlineEpochSeconds: NOW }); // ★ 2026-10-16 裁定：截止时刻由宿主给（服务端不再自造 60 秒）
+  const turn = await post('/turn', { sentence: '今天过得怎么样？', deadlineEpochSeconds: hostDeadlineSeconds() }); // ★ 截止时刻由宿主给（真模型：必须是**真实此刻之后**的绝对时刻；固定钟 NOW 只用于读面）
   const present = await get('/present/self');
   const pluginsAgain = await get('/plugins');
   const smoke2 = buildSmoke2({ handshake: handshake.status, turn: turn.status, present: present.status, plugins: pluginsAgain.status });

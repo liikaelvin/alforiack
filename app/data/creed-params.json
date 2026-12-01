@@ -1,0 +1,117 @@
+{
+  "_meta": {
+    "what": "矛盾信条（B8）参数件：取代/解除阈值、张力曲线、状态滤镜系数、反义词表。`app/src/core/memory/creed-conflict.ts` 不写任何数值常量，全部从这里读。",
+    "writer": "dev-core（Y2 单）",
+    "writtenAt": "2026-10-21",
+    "primarySources": [
+      "team/spec-creed.md §8.1（判断）／§8.2（结构·取代3·解除5+14天）／§8.3（张力曲线 τ=21天×稳定性）／§8.4（三层·状态滤镜·四条断言）",
+      "team/dsh/RULES.md §0-1（单一事实源：参数只在本件）"
+    ],
+    "discipline": "每键写 `value` ＋ `source`（文件＋§＋原句）；规格没写的写 `gap`，不填数冒充已定。`gap` 项属团队构造，标「待核验方裁」，不写成所有者口径。",
+    "gapsAtAGlance": [
+      "反义词表内容：§8.1 只写「代码层『同主题＋反义词表』」，未给词表 ⇒ 词表由团队构造（最小可跑 4 对），待核验方裁。判不了的（§8.1 交模型三分类）本批不做。",
+      "分数起点：§8.2 给 `score:{active,standby}` 但未给初值 ⇒ 计数起点取 0（累加零元，非阈值）。",
+      "「持续 14 天」的起算时刻：§8.2 只说「持续 14 天」，未说从哪一刻起算 ⇒ 取「首次出现 |分差| ≥ 5 的那次 tick 时刻」，记在状态 `heldSince`；分差回落到 <5 则清空重计。",
+      "解除后输家的落点：§8.2「降级为普通记忆」⇒ tier 取 `long`（B2 尺子里的普通记忆等级名）。",
+      "滤镜字段名：§8.4 写「矛盾度基线」，全库无 `emo_ambivalence_baseline` 这个 id（最接近的是派生量 `emo_ambivalence`）⇒ 按键名照录规格原文，不擅自改名。",
+      "状态滤镜：§8.4 原文标题写「状态滤镜（示例）」，但 B8 派单把这四个系数当定值下发 ⇒ 本件按定值登记；若被裁为「仅示例」，改本件四个 value，不改函数。"
+    ]
+  },
+
+  "daySeconds": {
+    "value": 86400,
+    "source": "单位换算：1 天＝86400 秒（换算常量，不是可调阈值；τ 与「持续 14 天」都由「天」×本值算出）"
+  },
+
+  "conflict": {
+    "takeoverLead": {
+      "value": 3,
+      "source": "spec-creed.md §8.2「取代门槛：分数反超 ≥ 3 ⇒ standby 变 active，原 active 变 standby（必须留痕：何时、因何）」"
+    },
+    "resolveLead": {
+      "value": 5,
+      "source": "spec-creed.md §8.2「彻底解决：分数差 ≥ 5 且持续 14 天」"
+    },
+    "resolveHoldDays": {
+      "value": 14,
+      "source": "spec-creed.md §8.2「分数差 ≥ 5 且持续 14 天 ⇒ 输的那条降级为普通记忆，矛盾解除，张力归零」"
+    },
+    "hitScoreGain": {
+      "value": 1,
+      "source": "spec-creed.md §8.2「相关话题被提起 ⇒ 命中的那条 +1 分」（步长，非阈值）"
+    },
+    "initialScore": {
+      "value": 0,
+      "gap": "§8.2 未给 score 初值 ⇒ 取累加计数的零元 0（不是可调阈值）；团队构造，待核验方裁"
+    },
+    "tierOnResolve": {
+      "value": "long",
+      "source": "spec-creed.md §8.2「输的那条降级为普通记忆」；「普通记忆」的等级名取 memory-schema.json／evolution.ts 的 `long`"
+    }
+  },
+
+  "tension": {
+    "tauBaseDays": {
+      "value": 21,
+      "source": "spec-creed.md §8.3「τ = 21天 × 稳定性」；同节「21 天 = 所有稳定性参数拉满的『理想绝对稳定』」"
+    },
+    "curve": {
+      "value": "1-exp(-elapsed/tau)",
+      "description": "张力 t = 1 − exp(−距今 ÷ τ)；距今＝now − 状态建立时刻（§8.3 原式）",
+      "source": "spec-creed.md §8.3「张力(t) = 1 − exp(−距今 ÷ τ)」"
+    },
+    "stabilityFormula": {
+      "value": "(1-aff_attach_anx)*(1-aff_attach_avo)*aff_trust",
+      "source": "spec-creed.md §8.3「稳定性 = (1−依恋焦虑) × (1−依恋回避) × 信任」",
+      "gap": "规格只写中文名；三个输入字段名取 core/base-value-roster.ts 六基础值 id（aff_attach_anx／aff_attach_avo／aff_trust）。稳定性由调用方算好传入，本件不读基础值。"
+    },
+    "thresholds": {
+      "value": "none",
+      "source": "spec-creed.md §8.3「无爆发阈值、无软门：张力即表现强度；基线连续偏移」"
+    },
+    "onResolveTension": {
+      "value": 0,
+      "source": "spec-creed.md §8.2「矛盾解除，张力归零」"
+    }
+  },
+
+  "stateFilter": {
+    "emo_fear": {
+      "value": 0.12,
+      "source": "spec-creed.md §8.4「恐惧 += 0.12·张力」"
+    },
+    "aff_trust": {
+      "value": -0.1,
+      "source": "spec-creed.md §8.4「信任 −= 0.10·张力」（负号＝减，已并入系数）"
+    },
+    "emo_ambivalence_baseline": {
+      "value": 0.15,
+      "source": "spec-creed.md §8.4「矛盾度基线 += 0.15·张力」",
+      "gap": "字段名照录 §8.4 原文；全库无此 id（最接近派生量 emo_ambivalence），改名与否待核验方裁"
+    },
+    "emo_distance": {
+      "value": 0.04,
+      "source": "spec-creed.md §8.4「疏离 += 0.04·张力」（疏离＝emo_distance）"
+    },
+    "form": {
+      "value": "offset = coeff * tension",
+      "source": "spec-creed.md §8.4 表：有效基线 = 实际底色 ⊕ 状态滤镜(张力)；本件只返回偏移量，不改任何基线"
+    }
+  },
+
+  "antonym": {
+    "pairs": {
+      "value": [
+        ["留下", "离开"],
+        ["原谅", "记恨"],
+        ["亲近", "疏远"],
+        ["相信", "怀疑"]
+      ],
+      "gap": "§8.1 只写「代码层『同主题＋反义词表』」，未给词表内容 ⇒ 词表由团队构造（最小可跑 4 对），待核验方裁。判不出的（§8.1 交模型三分类并冻结成表）本批不做。"
+    },
+    "topicRule": {
+      "value": "sameTopic",
+      "source": "spec-creed.md §8.1「同主题＋反义词表」⇒ 同主题由调用方以 topic 参数保证，本件只查反义"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "kind": "tidy-params",
+  "version": 1,
+  "what": "〔memory-v2·R4〕整理链的**模型调用参数**（原来在 app/data/tidy-vote.json:params 里，随投票机一起退役后搬到这里）。运行时取料口＝app/src/core/memory/tidy-params.ts:loadTidyParams。值一个没改。",
+  "runtimeCloud": false,
+  "tag": "团队构造·可调",
+  "adjustable": true,
+  "params": {
+    "retriesPerRun": 3,
+    "summaryMaxChars": 30,
+    "maxTokens": 16000,
+    "reasoningEffort": "low",
+    "temperature": 0
+  },
+  "rationale": {
+    "retriesPerRun": "〔H309〕每一跑被 ②⑤⑦⑧⑨ 拦下后的重试次数（硬上限 3，逐跑累计）。原在 tidy-vote.json:params.retriesPerRun，值没变。",
+    "summaryMaxChars": "摘要长度上限（字）。**提示词 v22 起摘要一律空串**，这个上限只作「模型还写了摘要时」的兜底校验；值没变。",
+    "maxTokens": "单次整理调用的输出上限。值没变。",
+    "reasoningEffort": "推理强度（`low`）：整理是结构化抽取，不需要长思考。值没变。",
+    "temperature": "0：整理要可复现（同一段两次整理应给出同样的面/桩）。值没变。"
+  },
+  "discipline": {
+    "whyThisFile": "tidy-vote 整体废弃（规格 §11.2）：投票本体、runs／minValidRuns 已删；但**模型调用参数**不是投票的东西，得留着 ⇒ 单独立件，免得以后又混进别的数据件。",
+    "noRuns": "**这里没有 `runs`**：单跑直采（所有者 2026-11-29 裁定）已写死在代码里（`daypart-close-tidy.ts` 只跑一次）。要恢复多跑就得同时恢复投票机——那是一次设计变更，不是改一个数。",
+    "ttlElsewhere": "三档遗忘 TTL 不在这里，在 app/data/forget-ttl.json（第 20 轮搬的）。"
+  }
+}

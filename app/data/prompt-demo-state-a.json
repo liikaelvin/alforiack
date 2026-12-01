@@ -21,5 +21,6 @@
     "changed": [
       "expression.主动=0.5"
     ]
-  }
+  },
+  "world": {"nature":"山地","civ":"孤居","seed":"93847423-29ff-4da7-96db-a9f6614fbc7a","seedSource":"random","description":"山上的哨所：视野最远,而路最少","weatherWeights":[{"name":"晴","weight":30},{"name":"多云","weight":20},{"name":"雨","weight":20},{"name":"雾","weight":15},{"name":"雪","weight":5},{"name":"风暴","weight":5},{"name":"阴","weight":5}]}
 }

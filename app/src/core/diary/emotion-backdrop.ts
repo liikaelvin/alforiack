@@ -16,9 +16,12 @@ export interface BackdropRule {
   readonly mechanism: string;
 }
 
-/** 书写时的情绪(十维名),用作 `BackdropRule.tone` 的**词表**;**顺序取自情绪十维既有名单**。 */
+/** 书写时的情绪(十维名),用作 `BackdropRule.tone` 的**词表**;**顺序取自情绪十维既有名单**。
+ *  〔R05〕**口径对齐 v4**：情绪十维现为 喜悦／悲伤／接纳／厌恶／恐惧／愤怒／惊讶／**舒缓**／趋近／疏离——
+ *  旧表里的「期待」（`emo_anticipation`）已随所有者定稿摘除、换成「舒缓」（`emo_relief`）；
+ *  这里只改**词表口径**，不新增情绪名、不改任何分流规则（`rows` 由调用方给）。 */
 export const WRITING_TONE_NAMES: readonly string[] = [
-  '喜悦', '悲伤', '接纳', '厌恶', '恐惧', '愤怒', '惊讶', '期待', '趋近', '疏离',
+  '喜悦', '悲伤', '接纳', '厌恶', '恐惧', '愤怒', '惊讶', '舒缓', '趋近', '疏离',
 ];
 
 export function assertBackdropTable(rows: readonly BackdropRule[]): readonly BackdropRule[] {

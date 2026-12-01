@@ -27,6 +27,19 @@
 export const PRESET_PRODUCTS = ['区域配置', '景观配置', '天气集合'] as const;
 export type PresetProduct = (typeof PRESET_PRODUCTS)[number];
 
+/**
+ * 〔H73〕两段**自由描述**：`室内环境`（**仅限室内**、一段话、**不是房间清单**）／
+ * `室外固定景色`（一段话，住所之外的固定外景）。名字逐字照所有者裁定。
+ *
+ * 出处：所有者裁定（H73）；文档侧对应 `初始化清单.md:82`（区域配置）／`:83`（景观配置）与
+ * `世界系统.md:352-370`（§4.1 生活空间是一个整体，**不细分位置**）／`:372-390`（§4.2 外景：可见但不可达）。
+ * **不并入 {@link PRESET_PRODUCTS}**：L79「一套区域 / 景观 / 天气集合」逐字三件，建档回执的「预设产物：3 件」按它读。
+ * 两键**可选**（缺 ⇒ 不抛）：产品默认路径根本不给预设产物（`cli/init-first.ts`「给了才塞」）⇒ 不改变既有行为。
+ * **暂无消费者**（本件不落盘、不接 HTTP）；「待接心云」登记在 `app/data/` 下的 H73 待接台账（纯数据、无运行时读取方）。
+ */
+export const FREE_TEXT_FIELDS = ['室内环境', '室外固定景色'] as const;
+export type FreeTextField = (typeof FREE_TEXT_FIELDS)[number];
+
 /** `区域配置` 的两件（L82「一个**住所** + 一个**过渡空间**」**逐字两件**）。 */
 export const REGION_CONFIG_PARTS = ['住所', '过渡空间'] as const;
 export type RegionConfigPart = (typeof REGION_CONFIG_PARTS)[number];
@@ -55,6 +68,10 @@ export interface PresetProducts {
   readonly 景观配置: LandscapeOfPreset;
   /** 天气集合（L84）——**「哪几种」的名称级集合，内容由既有七名集合负责**。 */
   readonly 天气集合: readonly string[];
+  /** 〔H73〕室内环境：**可选**一段话，仅限室内（见 {@link FREE_TEXT_FIELDS}）。 */
+  readonly 室内环境?: string;
+  /** 〔H73〕室外固定景色：**可选**一段话，住所之外的固定外景。 */
+  readonly 室外固定景色?: string;
 }
 
 const text = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
@@ -91,8 +108,30 @@ export function assertRegionConfig(region: unknown): Readonly<Record<RegionConfi
 }
 
 /**
+ * 〔H73〕断言两段**自由描述**（`FREE_TEXT_FIELDS`）的形态：**给了就必须是单段、非空、无换行的字符串**。
+ * 缺键 ⇒ 不算错（可选键，产品默认路径逐字不变）；空串／纯空白／含换行／非字符串 ⇒ **真抛**。
+ * **不判内容**（是不是房间清单、写成什么，出处在数据件与文档，不在本守卫）。
+ */
+export function assertFreeDescriptions(products: unknown): void {
+  if (products === null || typeof products !== 'object' || Array.isArray(products)) return;
+  const bag = products as Record<string, unknown>;
+  for (const field of FREE_TEXT_FIELDS) {
+    const value = bag[field];
+    if (value === undefined) continue;
+    if (!text(value)) {
+      throw new Error(`${field} 不得为空：H73 自由描述须是一段非空文本（所有者裁定）`);
+    }
+    if (/[\r\n]/u.test(value)) {
+      throw new Error(`${field} 必须是**单段**文本：H73 自由描述不拆段（所有者裁定「一段话」）`);
+    }
+  }
+}
+
+/**
  * 断言一个预设给出的**一套**产物：三件齐（L79）、区域两件合形（L82）、景观非空（L83）、天气集合非空（L84）。
  * 任一件缺、任一件空、区域不合形 ⇒ **真抛**。
+ * 〔H73〕白名单＝三件 ∪ {@link FREE_TEXT_FIELDS}：两段自由描述**可选**、只放宽这两格；
+ * **第三个多余键仍真抛**（`assertPresetProducts` 的「多出」判定不因此松口）。
  * 不判「天气名是否合法」（那是既有七名集合的守卫，本件不复制其名单）。
  */
 export function assertPresetProducts(products: unknown): PresetProducts {
@@ -101,7 +140,8 @@ export function assertPresetProducts(products: unknown): PresetProducts {
   }
   const bag = products as Record<string, unknown>;
   const keys = Object.keys(bag);
-  const extra = keys.filter((key) => !(PRESET_PRODUCTS as readonly string[]).includes(key));
+  const allowed: readonly string[] = [...PRESET_PRODUCTS, ...FREE_TEXT_FIELDS];
+  const extra = keys.filter((key) => !allowed.includes(key));
   if (extra.length > 0) {
     throw new Error(`预设产物多出 ${extra.join(' / ')}：初始化清单.md L79 恰三件（区域 / 景观 / 天气集合）`);
   }
@@ -117,5 +157,6 @@ export function assertPresetProducts(products: unknown): PresetProducts {
       throw new Error(`${name} 必须是非空集合：初始化清单.md L83／L84`);
     }
   }
+  assertFreeDescriptions(bag);
   return products as unknown as PresetProducts;
 }

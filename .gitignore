@@ -1,0 +1,90 @@
+# ============================================================
+# 心云 · 版本库范围（2026-12-01 建立）
+#
+# 收录：app/ 的源码 · 数据件 · 脚本 · 自检，team/、docs/、prompts/、
+#       theory/、phone/ 源码、dsh-plugins/、product/desktop 启动器与门铃源码，
+#       以及根目录的中文设计文档。
+# 不收：成品与运行时、个人档案、构建产物、临时/归档/参考、其它项目。
+#
+# 规则改这里一处即可；改完用 `git status` 复核，别把大文件或 token 收进来。
+# ============================================================
+
+# ── 依赖 / 构建产物（可随时重建，不进历史） ──
+node_modules/
+**/node_modules/
+.pnpm-store/
+app/dist/
+app/.h*-dist-before/
+product/app/dist/
+phone/out/
+phone/out-check/
+
+# ── 运行时数据（含记忆库、聊天记录、token；随档案走，不进历史） ──
+app/runtime/
+product/app/runtime/
+
+# ── 临时 / 一次性 / 外部参考 / 归档 ──
+# 注意：_tmp 在根目录和 app/ 下都有，这里不锚定根，按目录名匹配任意层级
+_tmp/
+/_verify/
+/_asar/
+/_out/
+/_ref/
+/_tools/
+/_models/
+/_备份/
+/归档/
+/_杂项/
+/archive/
+/.toolchain-phone/
+/.dsh-swarm/
+/state/
+/user-files/
+/harness/
+/dsh-docs/
+/tools/
+/core/
+/fh6-backup/
+
+# ── 不属于本产品的其它小项目 ──
+/maogai/
+/fh6-neckfx/
+/mousejump/
+/font-probe/
+/eqapo-rollback/
+/lan-anan-plugin/
+
+# ── 产品成品（整包 7GB＋个人档案＋登录 token）──
+# 只保留桌面启动器源码（*.mjs）、它的自检目录、门铃插件源码、启动 bat。
+product/*
+!product/desktop/
+product/desktop/*
+!product/desktop/*.mjs
+!product/desktop/_check/
+!product/desktop/handoff-plugin/
+!product/启动.bat
+
+# ── 大文件 / 日志 / 备份 ──
+*.zip
+*.log
+*.tmp
+*.bak
+
+# ── 实验产物（每轮会自动生成，不收） ──
+app/data/turn-local-*
+app/verify/out/
+team/ui/_snap/
+
+# ── 根目录杂项（一次性脚本、抓取记录、0 字节文件等） ──
+/package.json
+/.err
+/.txt
+/_sample.txt
+/p-01.fixed.txt
+/swarm-smoke-test.txt
+/audio-rawprobe.ps1
+/fetch.mjs
+/probe-asar.mjs
+/probe-zstd.mjs
+/forgetting_curve_fit.py
+/local-model-perf-card.png

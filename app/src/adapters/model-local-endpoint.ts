@@ -17,6 +17,10 @@
  * - **失败只有一种表示**：`Promise` reject（错误原文保留）。
  */
 
+import { env } from 'node:process';
+
+import type { SsePost } from './model/sse-post.js';
+
 import type { Llm } from '../ports/llm.js';
 import type { LlmRequest } from '../types/llm.js';
 import type { HttpPost } from './model-remote.js';
@@ -28,12 +32,21 @@ export interface LocalEndpointConfig {
   readonly model: string;
   /** 注入的 HTTP 能力（**唯一外部依赖**）。 */
   readonly httpPost: HttpPost;
+  /** 〔流式〕可选：能读 `text/event-stream` 的 POST（不给 ⇒ 不实现 `stream`，调用方退回 `complete`）。 */
+  readonly ssePost?: SsePost;
   /** 毫秒墙钟（测量／截止检查用；由宿主给）。 */
   readonly nowMilliseconds: () => number;
   /** 可选：`max_tokens`（不传则不发该字段）。 */
   readonly maxTokens?: number;
   /** 可选：`temperature`（本地取证建议 0；不传则不发该字段）。 */
   readonly temperature?: number;
+  /**
+   * 〔R38〕可选：额外请求头（**唯一用途＝云端的 `authorization`**）。
+   * 本地路不给 ⇒ 与改前逐字相同（只发 `content-type`，不发 `authorization`）。
+   * ⚠️ 调用方只许把 `dsh-config.ts:readDshModelApiKey()` 的 key 拼进 `Authorization` 头；
+   *    **不许打印、不许写日志／读数／错误消息**。
+   */
+  readonly headers?: Readonly<Record<string, string>>;
 }
 
 /** 本地端点的模型适配器（**无凭据**；OpenAI 兼容）。 */
@@ -41,7 +54,7 @@ export function createLocalEndpointModel(
   config: LocalEndpointConfig,
 ): Llm & { takeUsage?(): { readonly inputTokens: number; readonly outputTokens: number } | null } {
   let lastUsage: { inputTokens: number; outputTokens: number } | null = null;
-  return {
+  const model: Llm & { takeUsage?(): { readonly inputTokens: number; readonly outputTokens: number } | null } = {
     takeUsage: () => lastUsage,
     async complete(request: LlmRequest): Promise<string> {
       lastUsage = null;
@@ -63,7 +76,9 @@ export function createLocalEndpointModel(
 
       const response = await config.httpPost({
         url: config.url,
-        headers: { 'content-type': 'application/json' }, // ★ 本地：不发 authorization
+        // 本地路（`headers` 不给）：只发 content-type，不发 authorization（改前口径逐字不变）。
+        // 〔R38〕云端路：`headers.authorization` 由调用方从 DSH 凭据取，只进这一处。
+        headers: { 'content-type': 'application/json', ...config.headers },
         body: JSON.stringify(payload),
       });
       if (response.status < 200 || response.status >= 300) {
@@ -71,9 +86,73 @@ export function createLocalEndpointModel(
       }
       const parsed: unknown = JSON.parse(response.body);
       lastUsage = extractUsage(parsed);
+      // 〔⑤ 拒答标识〕把 finish_reason 交出去（调用方没给回调就什么都不做）
+      // 〔测试入口〕`PRODUCT_FAKE_FINISH_REASON=refusal` 只在验证时用：让一次真实调用"被拒"，
+      // 从而能在不造假内容、不动世界状态的前提下验证"收到拒绝之后我们怎么表现"。
+      // 生产不设这个变量 ⇒ 与改前逐字相同。
+      const fakeReason = typeof env['PRODUCT_FAKE_FINISH_REASON'] === 'string' ? env['PRODUCT_FAKE_FINISH_REASON'].trim() : '';
+      if (request.onFinishReason !== undefined) {
+        const reason = fakeReason !== '' ? fakeReason : finishReasonOf(parsed);
+        if (reason !== null) request.onFinishReason(reason);
+      }
       return extractText(parsed);
     },
   };
+  if (config.ssePost !== undefined) {
+    const sse = config.ssePost;
+    model.stream = async (request: LlmRequest, onDelta: (delta: string) => void, onReasoning?: (text: string) => void): Promise<string> => {
+      lastUsage = null;
+      if (config.nowMilliseconds() >= request.deadline.epochSeconds * 1000) throw new Error('deadline-exceeded(发起前即已过期)');
+      const payload: Record<string, unknown> = {
+        model: config.model,
+        messages: [
+          { role: 'system', content: request.system },
+          ...request.messages.map((message) => ({ role: message.role, content: message.content })),
+        ],
+        stream: true,
+      };
+      if (config.maxTokens !== undefined) payload['max_tokens'] = config.maxTokens;
+      if (config.temperature !== undefined) payload['temperature'] = config.temperature;
+      let text = '';
+      let finishReason: string | null = null;
+      await sse({
+        url: config.url,
+        headers: { ...config.headers },
+        body: JSON.stringify(payload),
+        deadlineEpochSeconds: request.deadline.epochSeconds,
+        onData: (data) => {
+          if (data === '[DONE]') return;
+          let parsed: unknown;
+          try { parsed = JSON.parse(data); } catch { return; } // 非 JSON 帧（心跳等）忽略
+          const choices = (parsed as { choices?: unknown }).choices;
+          if (!Array.isArray(choices) || choices.length === 0) return;
+          const first = choices[0] as { delta?: { content?: unknown; reasoning_content?: unknown; reasoning?: unknown }; finish_reason?: unknown };
+          // 〔memory-v2·R6〕**思维链**（`reasoning_content`／`reasoning`）：只交给 `onReasoning`，
+          //   **不拼进 `text`**（台词只算 `content`）、不进页面显示（§10.6 思维链不给用户看）。
+          const reasoning = first?.delta?.reasoning_content ?? first?.delta?.reasoning;
+          if (typeof reasoning === 'string' && reasoning !== '') onReasoning?.(reasoning);
+          const content = first?.delta?.content;
+          if (typeof content === 'string' && content !== '') { text += content; onDelta(content); }
+          if (typeof first?.finish_reason === 'string' && first.finish_reason !== '') finishReason = first.finish_reason;
+        },
+      });
+      const fakeReason = typeof env['PRODUCT_FAKE_FINISH_REASON'] === 'string' ? env['PRODUCT_FAKE_FINISH_REASON'].trim() : '';
+      const reason = fakeReason !== '' ? fakeReason : finishReason;
+      if (reason !== null && request.onFinishReason !== undefined) request.onFinishReason(reason);
+      return text;
+    };
+  }
+  return model;
+}
+
+/** 从响应里取 finish_reason；没有就返回 null（不猜）。 */
+function finishReasonOf(payload: unknown): string | null {
+  if (typeof payload !== 'object' || payload === null) return null;
+  const choices = (payload as { choices?: unknown }).choices;
+  if (!Array.isArray(choices) || choices.length === 0) return null;
+  const first: unknown = choices[0];
+  const reason = typeof first === 'object' && first !== null ? (first as { finish_reason?: unknown }).finish_reason : undefined;
+  return typeof reason === 'string' && reason.trim() !== '' ? reason.trim() : null;
 }
 
 /** 从响应里取文本；**取不到即失败**（不猜）。 */

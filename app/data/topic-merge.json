@@ -1,0 +1,80 @@
+{
+  "kind": "topic-merge-params",
+  "version": 1,
+  "what": "H275 主旨（规则兜底）与话题流式归并的全部可调参数。运行时读数处＝app/src/core/memory/theme-of-event.ts 与 app/src/core/memory/topic-stream.ts（两边由 app/scripts/h275-theme-topic-check.mjs T1 逐项比对）。",
+  "runtimeCloud": false,
+  "deprecated": {
+    "theta": "H278 起话题归并**完全交云端**（app/src/core/memory/topic-agent.ts）：本地不再做任何字面相似度计算，θ 在运行时已无调用点。字段按简报**不物理删**（H275 自检 T1 与历史读数仍引用 0.5 这个值），只标 deprecated。见 app/data/topic-line-schema.json 的 deprecated 段。"
+  },
+  "params": {
+    "theta": 0.5,
+    "similarity": "bigram-jaccard",
+    "themeTemplate": "他提{对象}，{结果}",
+    "themeMaxChars": 25,
+    "contextWindow": { "directMax": 6, "head": 2, "tail": 2 },
+    "objectPosOrder": ["n", "v"],
+    "stateLabels": { "fulfilled": "兑现了", "open": "没兑现" },
+    "faithfulnessMinOverlap": 0.5,
+    "faithfulnessScaffold": ["他提", "提", "兑现", "没"],
+    "demoExtractor": { "posPrefixes": ["n", "v", "a"], "excludeExact": ["ad"], "excludeSuffixes": ["g"] },
+    "cloudDemo": {
+      "model": "deepseek-flash",
+      "temperature": 0,
+      "maxTokens": 200,
+      "thinking": { "type": "disabled" },
+      "keyEnv": "DSH_LLM_API_KEY",
+      "endpoint": "https://api.deepseek.com/v1/chat/completions"
+    }
+  },
+  "rationale": {
+    "theta": {
+      "value": 0.5,
+      "basis": "字二元组 Jaccard（全串比，见 similarity）。实测四档（H275 规则主旨，同一实现同一归一化）：① 对象不同、结果相同＝0.429（「他提事，没兑现」vs「他提客，没兑现」）⇒ 不并；② 同对象、结果相反＝0.429（「他提日记，没兑现」vs「他提日记，兑现了」）⇒ 不并（**已知漏并**）；③ 同对象、结果相同＝1.0 ⇒ 并；④ 对象一个含另一个、结果相同＝0.6（「他提四十天，没兑现」vs「他提四十天远行，没兑现」）⇒ 并。θ 取 0.5＝H274 gist-topic 同值：低于 ①／② 则「对象不同也并」与「同对象也并」同时成立（两个方向都错），高于 ④ 则连详略同一件事也并不上。代价（漏并②、误并「一句话/三句话」0.556）已在 h275 报告登记。团队构造·可调；改动须重跑 h275 自检 T6。"
+    },
+    "similarity": {
+      "value": "bigram-jaccard",
+      "basis": "简报逐字「字二元组重叠 ≥ θ」⇒ 取 Jaccard（交/并）在**主旨全串**上算（模板与结果词都留在比较面，不做任何剥离）。也试过「剥掉模板再比」：那样相似关系近似等价关系，全语料 745 条主旨正序 214 话题、7 个打乱序恒 214（**做不出负控制**），且「同对象不同结果」要另立人工约定；故按简报字面在全串上比，把「漏并／误并」登记为已知代价。这条口径也保证打乱顺序会改变话题数（正序 172，6 个打乱序 168–175），负控制因此成立。团队构造·可调。"
+    },
+    "themeTemplate": {
+      "value": "他提{对象}，{结果}",
+      "basis": "简报逐字「他提{对象}，{结果} 模板」。{结果} 只取两种状态标签（见 stateLabels），不写别的措辞。"
+    },
+    "themeMaxChars": {
+      "value": 25,
+      "basis": "简报逐字「一句，≤25 字」。超长即按模板截断对象（保留结果词），读数里标 truncated。"
+    },
+    "contextWindow": {
+      "value": { "directMax": 6, "head": 2, "tail": 2 },
+      "basis": "简报逐字「≤6 条以内直接给；更长的取首 2 句＋末 2 句，并在读数里标明截断」。"
+    },
+    "objectPosOrder": {
+      "value": ["n", "v"],
+      "basis": "简报「对象取事件内首个实词」。按字面取首个实词会取到「有／件」这类不能当宾语的词（实测 A 段事件 1 首词「有」＝动词），故把「对象」限定为实词里的**对象类**：先取首个名词性词形（pos 以 n 开头），无名词退化到首个动词性（v）；两者皆无 ⇒ 该事件不出主旨（status='rejected'，不硬造）。这是对简报的一处**收窄**，团队构造·可调，已在报告「本单没做的事」登记。"
+    },
+    "stateLabels": {
+      "value": { "fulfilled": "兑现了", "open": "没兑现" },
+      "basis": "简报「结果取有无兑现」。兑现与否取事件状态机（Event.state：closed＝期间见过兑现；open＝没见过），不是从原文猜；两个标签是**结构词**，不算编造（见 faithfulnessScaffold）。"
+    },
+    "faithfulnessMinOverlap": {
+      "value": 0.5,
+      "basis": "简报逐字「逐字或字二元组重叠 ≥0.5；不满足 ⇒ 判为编造，丢弃并登记」。实现为：主旨里除结构词外的每个实词，要么在事件原文里逐字出现，要么与原文的字二元组包含度 ≥0.5；一个词不过即整句丢弃。"
+    },
+    "faithfulnessScaffold": {
+      "value": ["他提", "提", "兑现", "没"],
+      "basis": "模板与状态标签里必然出现、但可能不在原文的词。豁免的是**措辞框架**，不是对象与动作；对象与动作一律逐词校验。"
+    },
+    "demoExtractor": {
+      "value": { "posPrefixes": ["n", "v", "a"], "excludeExact": ["ad"], "excludeSuffixes": ["g"] },
+      "basis": "「实词」的取法（由调用方注入，本件不自带词表）：词性前缀 n/v/a；排除 `ad`（副形词，属虚词）与后缀 `g`（*g＝语素，不成词，实测「不切实际」曾切出碎片「际」）。团队构造·可调；改动会改变主旨对象，h275 报告里的准确率读数须重跑。"
+    },
+    "cloudDemo": {
+      "value": { "model": "deepseek-flash", "temperature": 0, "maxTokens": 200, "thinking": { "type": "disabled" }, "keyEnv": "DSH_LLM_API_KEY" },
+      "basis": "简报逐字（模型／温度／token 上限／必须带 thinking disabled／key 取 DSH_LLM_API_KEY）。**只用于离线 demo 对照，不进运行时**：app/src 内无任何调用点（h275 自检 T8 用 grep 拦）。"
+    }
+  },
+  "discipline": {
+    "streamOnly": "归并只与「已存在」话题比较；不回改历史、不做全局聚类（topic-stream.ts 的循环只读 topics 已建部分）。",
+    "compareThemesOnly": "只比主旨，不比名词；本件不读词性表、不取名词（词性表只在主旨生成那一步由调用方注入）。",
+    "runtimeZeroCloud": "运行时零云端：DSH_LLM_API_KEY／deepseek 只出现在 _tmp/h275 的离线脚本与本文档，app/src 零命中。"
+  }
+}

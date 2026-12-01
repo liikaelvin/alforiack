@@ -1,0 +1,31 @@
+{
+  "$comment": "模型档位表（U1 统一调用层）。数值出处＝team/spec-prompt.md §3.6「三处额度」表原文：本地 1600／400／150，云端 6000／1200／400，名单外＝按本地并记 gaps。本件是唯一事实源，代码只读不解释、不写死数字。",
+  "kind": "model-limits",
+  "version": 1,
+  "source": "team/spec-prompt.md §3.6 三处额度表（2026-10-21 定稿）",
+  "fallbackTier": "local",
+  "gaps": [
+    "云端模型名册未载：§3.6 只写「云端路由」，没给模型名 ⇒ 云端须由调用方显式声明档位（resolveLimits(table, model, 'cloud')）；名册外一律按本地档并记 gaps。",
+    "maxReplyChars 两处冲突：§3.5 表写本地 60／云端 200，§3.6 表写本地 150／云端 400。本件取 §3.6（任务简报同值）；§3.5 那一处待订正，团队不裁。"
+  ],
+  "tiers": {
+    "local": {
+      "label": "本地小模型",
+      "examples": ["Qwen2.5-7B", "Qwen3-8B"],
+      "inputBudgetChars": 1600,
+      "reserveChars": 400,
+      "maxReplyChars": 150
+    },
+    "cloud": {
+      "label": "云端大模型",
+      "examples": [],
+      "inputBudgetChars": 6000,
+      "reserveChars": 1200,
+      "maxReplyChars": 400
+    }
+  },
+  "models": {
+    "qwen2.5-7b": "local",
+    "qwen3-8b": "local"
+  }
+}

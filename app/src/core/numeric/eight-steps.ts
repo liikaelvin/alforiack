@@ -19,10 +19,11 @@
 import { fingerprintOf } from '../compile/fingerprint.js';
 import { composeDimension } from './compose.js';
 import { capImpactMagnitude, capImpactSteps, affectionContinuousStep } from './dynamics.js';
-import { composeVad } from './vad.js'; import { layerContinuousBatch, type LayerStepInputs } from './inertia-layer.js';
+import { composeVad } from './vad.js'; import { layerContinuousBatch, type LayerStepInputs } from './inertia-layer.js'; import { layerContinuousStepDetail, type InertiaLayer } from './inertia-layer.js';
+import type { ArousalResting } from './vad.js';
 import { asymmetryMultiplier, isFamilyByAmbiguity, stageFromAxes } from './structure.js';
 import { advanceStagePair, fromStageReachedRecord } from './stage-reached.js';
-import { undeterminedBecause } from './undetermined.js';
+import { resolved, undeterminedBecause } from './undetermined.js';
 import type { Resolved } from '../../types/numeric.js';
 
 /** 执行侧(原文标注)。 */
@@ -68,9 +69,9 @@ export const EIGHT_STEPS: readonly StepSpec[] = [
     id: 4,
     side: '代码',
     headline: '十维 → (P,N) → 净值/矛盾度/唤醒',
-    inputs: ['emo8', 'vadWeights', 'arousalLoads'],
+    inputs: ['emo8', 'vadWeights', 'arousalLoads', 'arousalResting'],
     outputs: ['valence', 'ambivalence', 'arousal'],
-    requirement: '第五对**不参与**这一步(本步由 `composeVad` 实现)',
+    requirement: '第五对**不参与**这一步(本步由 `composeVad` 实现)；唤醒只走 `arousalWithBaseline`(静息基线由 `arousalResting` 给)',
   },
   {
     id: 5,
@@ -106,6 +107,40 @@ export const EIGHT_STEPS: readonly StepSpec[] = [
   },
 ];
 
+/**
+ * 一维一步的**中间量**（E2）：`push_d`／`g(d)`／`Δ_d`／`headroom_d` 四格 ＋ 支撑它的 `rawPush`／`decay`。
+ * ★ **计算与记录同源**：数值一律取自 `layerContinuousStepDetail`（`inertia-layer.ts` 唯一那算式），
+ *   本文件**不另算一份**、不发明数值；无定 ⇒ 该格 `null`（不按 0 顶）。
+ * ★ `headroom_d` 的口径（到上界还是到下界的余量）**仓内无出处** ⇒ 只搬调用方给的值，缺 ⇒ `null`。
+ */
+export interface DimStepReading {
+  readonly rawPush: number | null;
+  readonly push: number | null;
+  readonly g: number | null;
+  readonly decay: number | null;
+  readonly delta: number | null;
+  readonly headroom: number | null;
+}
+
+/** 一维一步的入参：`LayerStepInputs` 另加**调用方给的** `headroom`（本文件不算它）。 */
+export type StepDimensionInput = LayerStepInputs & { readonly headroom?: number | null };
+
+/** 逐维中间量（键即维名；缺项不补数，值域与算式见 `DimStepReading`）。 */
+export function stepReadings(
+  layer: InertiaLayer,
+  perDimension: Readonly<Record<string, StepDimensionInput>>,
+): Readonly<Record<string, DimStepReading>> {
+  const out: Record<string, DimStepReading> = {};
+  for (const [dimension, input] of Object.entries(perDimension)) {
+    const detail = layerContinuousStepDetail(layer, input);
+    const headroom = typeof input.headroom === 'number' && Number.isFinite(input.headroom) ? input.headroom : null;
+    out[dimension] = detail.status === 'resolved'
+      ? { rawPush: detail.value.rawPush, push: detail.value.push, g: detail.value.g, decay: detail.value.decay, delta: detail.value.delta, headroom }
+      : { rawPush: null, push: null, g: null, decay: null, delta: null, headroom };
+  }
+  return out;
+}
+
 /** 一步的实现:吃整份状态,返回该步产出。 */
 export type StepImplementation = (state: Readonly<Record<string, unknown>>) => Resolved<unknown> | Promise<Resolved<unknown>>;
 
@@ -138,6 +173,8 @@ export interface AffectionStepInput {
   readonly gain: number | null | undefined;
   /** 回归/衰减速率 `r`。 */
   readonly rate: number | null | undefined;
+  /** `headroom_d`：口径仓内无出处（`c2` §5-1）⇒ 由调用方给；缺 ⇒ 该格 `null`。 */
+  readonly headroom?: number | null;
 }
 
 /** 第 5 步 · **离散通道**(冲击)入参:`θ` 被焦虑调制、`C` 封顶(L724)。 */
@@ -157,6 +194,7 @@ const DEFAULT_CODE_STEPS: Readonly<Record<number, StepImplementation>> = {
       (state['emo8'] as Readonly<Record<string, number>> | undefined) ?? {},
       (state['vadWeights'] as Readonly<Record<string, number | null | undefined>> | undefined) ?? null,
       (state['arousalLoads'] as Readonly<Record<string, number | null | undefined>> | undefined) ?? null,
+      (state['arousalResting'] as ArousalResting | undefined) ?? null,
     ),
   /**
    * 第 5 步(**两通道**,`派生量与动力学` L723–725):
@@ -190,7 +228,7 @@ const DEFAULT_CODE_STEPS: Readonly<Record<number, StepImplementation>> = {
       }
     }
     if (findings.length > 0) return undeterminedBecause<unknown>(findings.join('; '));
-    return { status: 'resolved', value: { continuous, impact } };
+    return { status: 'resolved', value: { continuous, impact, readings: stepReadings('affection', perDimension) } };
   },
   6: (state) => {
     const findings: string[] = [];
@@ -264,11 +302,14 @@ const DEFAULT_CODE_STEPS: Readonly<Record<number, StepImplementation>> = {
    * 十维里**任一维**缺 ⇒ **整步 `undetermined`**(与第 5 步同语义,不按已算的维充当整步已算)。
    */
   2: (state) => {
-    const perDimension = state['emotionInputs'] as Readonly<Record<string, LayerStepInputs>> | undefined;
+    const perDimension = state['emotionInputs'] as Readonly<Record<string, StepDimensionInput>> | undefined;
     if (perDimension === undefined) {
       return undeterminedBecause<unknown>('第 2 步:十维的连续通道入参未提供(s/d/β_emo/k/r 由调用方给;取值一律不填)');
     }
-    return layerContinuousBatch('emotion', perDimension);
+    const batch = layerContinuousBatch('emotion', perDimension);
+    // 中间量随返回值交出（E2）：`continuous` 仍是 `layerContinuousStep` 的原样产出，算式没改。
+    if (batch.status !== 'resolved') return batch;
+    return resolved({ ...batch.value, readings: stepReadings('emotion', perDimension) });
   },
 };
 

@@ -41,4 +41,16 @@ export interface Llm {
    * **超时**:由 `request.deadline` 表达(裁决三)。**适配器到点 reject**,core 不碰定时器。
    */
   complete(request: LlmRequest): Promise<string>;
+  /**
+   * 〔流式·可选〕**同一份请求**，边出边交：每来一段增量调一次 `onDelta`，最后仍回整段文本。
+   *
+   * - **可选**：不实现 ⇒ 调用方退回 `complete`，行为与改前逐字相同（清单第 1 条的要求）；
+   * - 语义仍是「失败一律 reject」，`onDelta` 抛错不吞（由调用方决定怎么处置）；
+   * - 增量是**模型输出**（不含 reasoning），拼接结果与 `complete` 同源。
+   * - 〔memory-v2·R6〕`onReasoning`：**思维链**增量（`delta.reasoning_content`／`reasoning`）。
+   *   它与 `onDelta` 严格分开：**不拼进返回文本**（台词只算 `onDelta` 那些），
+   *   也不显示给用户（`docs/memory-v2.md` §10.6「思维链不给用户看」）；实现方收不到思维链就不调它
+   *   （调用方据此落 `角色[分析]（缺）`，见 §9.3）。**第三个参数缺省可省**：不实现它的适配器照样合法。
+   */
+  stream?(request: LlmRequest, onDelta: (delta: string) => void, onReasoning?: (text: string) => void): Promise<string>;
 }

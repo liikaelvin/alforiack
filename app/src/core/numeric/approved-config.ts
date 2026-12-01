@@ -13,7 +13,17 @@ import { undeterminedBecause } from './undetermined.js';
 import type { ApprovedValue, ApprovedValuesFile } from '../../types/approved.js';
 import type { Resolved } from '../../types/numeric.js';
 
-/** 十个情绪维(与 `parameters.json` 的 `emo_*` 一致)。 */
+/**
+ * 九个情绪维(与 `parameters.json` 的 `emo_*` 一致；〔H179 v4〕「期待」维已随所有者定稿摘除)。
+ *
+ * 〔H206 如实登记〕第十维 `emo_relief` **未加入本表**：本表的每一维都要求一条已批准衰减速率
+ * `emo.decay_rate.<dim>`（`collectDecayRates` 缺项 ⇒ `undetermined`），而 `emo_relief` **没有**
+ * 所有者批准的衰减速率；实测把它们一起加进来会让 `buildApprovedConfig` 变 `undetermined`
+ * （`已批准数值缺项:emo.decay_rate.emo_relief`），进而 `buildAffectionState`
+ * （`numeric/affection-state.ts:58-59` 对非 resolved **真抛**）当场抛错。
+ * ⇒ 十维常量落在 `core/emotion10.ts:EMOTION10`；本表加维待所有者给出该衰减速率后一行补上（见
+ * `app/reports/h206-relief-dim.md`「未决」）。
+ */
 export const EMOTION_DIMENSIONS: readonly string[] = [
   'emo_joy',
   'emo_sadness',
@@ -22,7 +32,6 @@ export const EMOTION_DIMENSIONS: readonly string[] = [
   'emo_fear',
   'emo_anger',
   'emo_surprise',
-  'emo_anticipation',
   'emo_approach',
   'emo_distance',
 ];

@@ -531,13 +531,6 @@
               "basisKind": "documented-direction"
             },
             {
-              "index": 17,
-              "id": "emo_anticipation",
-              "position": null,
-              "label": "情绪第 8 维",
-              "basisKind": "documented-direction"
-            },
-            {
               "index": 18,
               "id": "emo_approach",
               "position": null,
@@ -801,13 +794,6 @@
                 "id": "emo_surprise",
                 "position": null,
                 "label": "情绪第 7 维",
-                "basisKind": "documented-direction"
-              },
-              {
-                "index": 17,
-                "id": "emo_anticipation",
-                "position": null,
-                "label": "情绪第 8 维",
                 "basisKind": "documented-direction"
               },
               {

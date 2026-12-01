@@ -1,0 +1,27 @@
+{
+  "kind": "dayparts",
+  "version": "h274-v1",
+  "timezone": "Asia/Shanghai",
+  "utcOffsetHours": 8,
+  "boundary": "left-closed/right-open",
+  "dayStartHour": 5,
+  "note": "时段只由时间戳决定，不看内容。零点跨日：22–02 睡前、02–05 熬夜按同一个逻辑日处理（逻辑日 05:00 起算，00:00–05:00 归前一日）。",
+  "dayparts": [
+    { "name": "清晨", "startHour": 5, "endHour": 9, "crossMidnight": false },
+    { "name": "上午", "startHour": 9, "endHour": 12, "crossMidnight": false },
+    { "name": "中午", "startHour": 12, "endHour": 14, "crossMidnight": false },
+    { "name": "下午", "startHour": 14, "endHour": 18, "crossMidnight": false },
+    { "name": "晚上", "startHour": 18, "endHour": 22, "crossMidnight": false },
+    { "name": "睡前", "startHour": 22, "endHour": 2, "crossMidnight": true },
+    { "name": "熬夜", "startHour": 2, "endHour": 5, "crossMidnight": true }
+  ],
+  "slots": [
+    "05–09 清晨",
+    "09–12 上午",
+    "12–14 中午",
+    "14–18 下午",
+    "18–22 晚上",
+    "22–02 睡前",
+    "02–05 熬夜"
+  ]
+}

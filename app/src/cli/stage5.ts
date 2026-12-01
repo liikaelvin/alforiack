@@ -19,7 +19,7 @@ import { writeRecordFile } from '../adapters/record-file.js';
 import { C_SECTION_IMPACT_NOTE, INJECTION_FORM_VERSION, TEAM_INVENTED_FIELDS_NOTE } from '../core/provenance.js';
 import { diarySummary, dayKey, inferGaps, backfill as diaryBackfill, trigger24h } from '../core/diary/index.js';
 import { TIMEZONE_SPLIT_STUB, GAP_TRACE } from '../core/diary/index.js';
-import { markUsed, memoryCount, requireActivation, retrieve, writeMemory, THRESHOLD_KIND } from '../core/memory/index.js';
+import { markUsed, memoryCount, requireActivation, retrieve, writeMemory, THRESHOLD_KIND } from '../core/memory/library.js';
 import type { DiaryEntry, DiaryTriggerRecord, Stage5RunRecord } from '../types/memory.js';
 
 /** 「重读」观测点相对「使用时刻」的偏移(小时)—— 见 §⑤ 的脚本层口径注。 */
@@ -102,10 +102,24 @@ function main(args: readonly string[]): number {
     Date.UTC(Number(startDate.slice(0, 4)), Number(startDate.slice(5, 7)) - 1, Number(startDate.slice(8, 10))) - offsetHours * 3600;
 
   // ① 写入 → 推进 Δt → 同一次检索里取回
-  let memoryLibrary = writeMemory([], { id: 'mem-001', text: '她说过的一件事。', atEpochSeconds: startEpochSeconds }, config);
+  const writtenText = '她说过的一件事。';
+  let memoryLibrary = writeMemory([], { id: 'mem-001', text: writtenText, atEpochSeconds: startEpochSeconds }, config);
   const retrievalAt = startEpochSeconds + deltaHours * 3600;
-  const retrieval = retrieve(memoryLibrary, retrievalAt, config);
-  const highThresholdRetrieval = retrieve(memoryLibrary, retrievalAt, { ...config, retrievalThreshold: highThreshold });
+  /**
+   * **背景记忆进检索池**（`retrieve` 第 4 参）：触发词表＋裁定「高」对应的**数值**只从夹具读
+   * （测试输入；代码里不落数、不给默认值）。夹具无 `background` ⇒ 不传（检索语义不变）。
+   * `input` 绑定本轮写入正文——相关性判定必须针对真实进去的那句话。
+   */
+  const backgroundRaw = fixture['background'];
+  const background = isRecord(backgroundRaw)
+    ? {
+        input: writtenText,
+        triggers: (Array.isArray(backgroundRaw['triggers']) ? backgroundRaw['triggers'] : []).map((word) => String(word)),
+        activation: Number(backgroundRaw['activation']),
+      }
+    : undefined;
+  const retrieval = retrieve(memoryLibrary, retrievalAt, config, background);
+  const highThresholdRetrieval = retrieve(memoryLibrary, retrievalAt, { ...config, retrievalThreshold: highThreshold }, background);
 
   // ② 24h 推进 ＋ 触发(她没来的日子:**不写任何东西**)
   let diary: readonly DiaryEntry[] = [];

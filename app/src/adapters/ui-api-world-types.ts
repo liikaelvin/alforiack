@@ -27,7 +27,32 @@ export interface InitSession {
    *   （顶层键 `world`；由 `POST /init/confirm` 写、`GET /init/world` 在会话没有时读回）。
    */
   world?: WorldSelection | null;
+  /**
+   * **世界种子**（`初始化清单.md` L78「用户填,或随机」）——`POST /init/archive` 的 `body.world.seed` 带来，
+   * `POST /init/confirm` 那一刻随**世界形状**一起落进 `statePath` 的 `world` 块。可选（缺 ⇒ 落 `''`＋`seedSource:'random'`）；
+   * **本件不抽随机**（core 零 `Math.random`），随机那一档由初始化侧抽好再给。
+   */
+  worldSeed?: string | null;
+  /**
+   * **编译回执**（`B` 单新增；可选）——`POST /init/compile` 当场把 `{fingerprint, outputKeys, outputBytes}` 记在这里，
+   * 供 `GET /init/state`（确认后的只读快照）与 `GET /init/compose` 读**同一份**。
+   * 为什么另开一个字段而不复用 `compileFingerprint`：指纹只是摘要的一部分，`outputKeys`／`outputBytes`
+   * 原先**只出现在 `/init/compile` 的响应里**（A 单 §4：确认后读不回）。旧字段一字未动，旧调用方不必改。
+   */
+  compileSummary?: { readonly fingerprint: string; readonly outputKeys: readonly string[]; readonly outputBytes: number } | null;
+  /**
+   * 〔R50〕**`/init/profile` 当次算出的那一份**（可选；`POST`／`GET /init/profile` 成功后由
+   * `adapters/ui-api-r37.ts` 存进来）。`POST /init/confirm` 拿它落进断面 `initParams` 块
+   * （`core/init/init-params.ts`）——**只搬不算**：落盘的就是这里这一份，逐位可对。
+   * - 缺（本次确认前没走 `/init/profile`）⇒ 不落盘、如实回 `written:false`，
+   *   **不拿 `classId` 现算一份顶替**（那会变成「另一份参数」）。
+   * - 字段可选：既有构造点（`cli/mobile-client-smoke.ts` 等，不在本单写域）按老形状构造会话不会被打破。
+   */
+  initProfile?: ProfileResponse | null;
 }
+
+/** 〔R50〕`/init/profile` 的返回体（＝`adapters/init-profile.ts:ProfileResponse`；这里只取类型，不成环）。 */
+export type ProfileResponse = import('./init-profile.js').ProfileResponse;
 
 /** 世界两维读回的**来源**（读数要能分辨"会话里的"还是"盘上留的"）。 */
 export type WorldReadSource = 'session' | 'state-file' | 'none';

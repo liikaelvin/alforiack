@@ -26,7 +26,9 @@ const SADNESS_DISTANCE_FEAR: readonly string[] = ['emo_sadness', 'emo_distance',
 const ANGER: readonly string[] = ['emo_anger'];
 const FEAR: readonly string[] = ['emo_fear'];
 const APPROACH: readonly string[] = ['emo_approach'];
-const LONGING: readonly string[] = ['emo_anticipation'];
+/** 〔H179 v4〕「期待」维已摘除 ⇒ 渴望组**空**（该条驱动规则随之无维度可读）；
+ *  算式一字未动，是否补一维替代**不代定值**（见 `team/spec-emotion-v4.md` §6／§7）。 */
+const LONGING: readonly string[] = [];
 
 /** 「持续偏高」读 `win_mean` / `win_freq`(L264–269 的读法;L274–275 原样句)。 */
 function highMeanFreq(dims: readonly string[]): readonly WindowCondition[] {

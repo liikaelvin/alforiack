@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path'; import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const MASTER = join(ROOT, 'app/reports/design-code-pending-master.md'), DIR = join(ROOT, 'app/reports');
+const MASTER = join(ROOT, 'app/reports/design-code-pending-master.md'), DIR = join(ROOT, 'app/reports'), ARCH = join(ROOT, 'app/reports/archive');
 const PIAN = ['DL', 'VA', 'PA', 'PB', 'PC', 'DD', 'AFA', 'AFB', 'MEM', 'SA', 'SB', 'SC', 'WS', 'WP', 'WT', 'DY', 'IL', 'RI', 'FM', 'PL', 'PRA', 'PRB'];
 const SKIP = /^###\s+(实跑|回归|证据|自验|未决|断言|负控制|指纹|交付物|增行|口径|核对|登记|豁免|总结|附|引用|交付|重复性)/;
 const norm = (s) => s.replace(/[`\s*_>｜︱·…]/g, ''), sha16 = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
@@ -58,9 +58,11 @@ function classify(text, M) {
   }
   return { ok, bad, status: ok.length ? '锚上' : bad.length || !/design-code-pending-master\.md/.test(text) ? '锚不回' : '无法判定' };
 }
-const masterText = readFileSync(MASTER, 'utf8'), M = buildMaster(masterText), files = readdirSync(DIR).filter((f) => /^impl-miss-.*\.md$/.test(f)).sort();
+// 扫描面：`app/reports/` 与 `app/reports/archive/` **两处都扫**（收敛后旧报告移入 archive，覆盖不降）
+const listDir = (dir, prefix) => { try { return readdirSync(dir).filter((f) => /^impl-miss-.*\.md$/.test(f)).sort().map((f) => [prefix + f, join(dir, f)]); } catch { return []; } };
+const masterText = readFileSync(MASTER, 'utf8'), M = buildMaster(masterText), files = [...listDir(DIR, ''), ...listDir(ARCH, 'archive/')];
 const rows = [], agg = { 锚上: 0, 锚不回: 0, 无法判定: 0 };
-for (const f of files) for (const b of blocks(readFileSync(join(DIR, f), 'utf8'))) {
+for (const [f, p] of files) for (const b of blocks(readFileSync(p, 'utf8'))) {
   const r = classify(b.text, M);
   agg[r.status] += 1;
   rows.push({ file: f, label: b.label, status: r.status, ok: r.ok, bad: r.bad });

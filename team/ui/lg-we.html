@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>玻璃材质样张 · 亮壁纸 / 暗壁纸</title>
+<!--
+  材质数值逐字复刻所有者正在使用的那套配方，未做任何改动：
+  填充 0.45 / 顶部釉光 0.16-0.05-0.02 / 背滤 url(#edge) saturate(1.8) brightness(1.04) contrast(1.01) /
+  双侧内阴影 0.32 与 0.08 / 0.5px 内描边 0.08 / 0 12px 40px rgba(0,0,0,0.12)；暗壁纸填充 ×0.4 = 0.18。
+-->
+<style>
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: #17181c;
+    background: #eef1f6;
+    overflow-x: hidden;
+    transition: color .3s ease, background-color .3s ease;
+  }
+
+  body[data-wall="dark"] {
+    color: #f2f5fa;
+    background: #0b0d12;
+  }
+
+  /* 背景层：色块壁纸，独立一层，整体 5px 模糊 */
+  .wall {
+    position: fixed;
+    inset: -8%;
+    z-index: 0;
+    filter: blur(5px);
+    pointer-events: none;
+  }
+
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    width: 62vmax;
+    height: 62vmax;
+    will-change: transform;
+  }
+
+  .b1 { top: -18%; left: -12%; background: radial-gradient(circle at 50% 50%, #f7c7b6 0%, rgba(247,199,182,0) 70%); animation: drift1 34s ease-in-out infinite alternate; }
+  .b2 { top: -10%; right: -16%; background: radial-gradient(circle at 50% 50%, #b9d2f7 0%, rgba(185,210,247,0) 70%); animation: drift2 42s ease-in-out infinite alternate; }
+  .b3 { bottom: -22%; left: 8%; background: radial-gradient(circle at 50% 50%, #bfe6d0 0%, rgba(191,230,208,0) 70%); animation: drift3 51s ease-in-out infinite alternate; }
+  .b4 { bottom: -26%; right: 2%; background: radial-gradient(circle at 50% 50%, #ecdcb4 0%, rgba(236,220,180,0) 70%); animation: drift4 47s ease-in-out infinite alternate; }
+  .b5 { top: 26%; left: 24%; background: radial-gradient(circle at 50% 50%, #dbcbf2 0%, rgba(219,203,242,0) 70%); animation: drift5 58s ease-in-out infinite alternate; }
+  .b6 { top: 34%; right: 18%; background: radial-gradient(circle at 50% 50%, #c4e3e3 0%, rgba(196,227,227,0) 70%); animation: drift6 38s ease-in-out infinite alternate; }
+
+  body[data-wall="dark"] .b1 { background: radial-gradient(circle at 50% 50%, #6d2540 0%, rgba(109,37,64,0) 70%); }
+  body[data-wall="dark"] .b2 { background: radial-gradient(circle at 50% 50%, #17375f 0%, rgba(23,55,95,0) 70%); }
+  body[data-wall="dark"] .b3 { background: radial-gradient(circle at 50% 50%, #14402f 0%, rgba(20,64,47,0) 70%); }
+  body[data-wall="dark"] .b4 { background: radial-gradient(circle at 50% 50%, #4a3a17 0%, rgba(74,58,23,0) 70%); }
+  body[data-wall="dark"] .b5 { background: radial-gradient(circle at 50% 50%, #33234f 0%, rgba(51,35,79,0) 70%); }
+  body[data-wall="dark"] .b6 { background: radial-gradient(circle at 50% 50%, #123c3c 0%, rgba(18,60,60,0) 70%); }
+
+  @keyframes drift1 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(6vmax, 4vmax, 0) scale(1.08); } }
+  @keyframes drift2 { from { transform: translate3d(0, 0, 0) scale(1.05); } to { transform: translate3d(-5vmax, 5vmax, 0) scale(0.97); } }
+  @keyframes drift3 { from { transform: translate3d(0, 0, 0) scale(0.98); } to { transform: translate3d(7vmax, -6vmax, 0) scale(1.06); } }
+  @keyframes drift4 { from { transform: translate3d(0, 0, 0) scale(1.04); } to { transform: translate3d(-6vmax, -4vmax, 0) scale(1); } }
+  @keyframes drift5 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(4vmax, -5vmax, 0) scale(1.1); } }
+  @keyframes drift6 { from { transform: translate3d(0, 0, 0) scale(1.02); } to { transform: translate3d(-4vmax, 6vmax, 0) scale(0.99); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .blob { animation: none; }
+  }
+
+  /* 玻璃：数值逐字，勿改 */
+  .glass {
+    background-color: rgba(255,255,255,0.45);
+    background-image: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05) 38%, rgba(255,255,255,0.02));
+    -webkit-backdrop-filter: url(#edge) saturate(1.8) brightness(1.04) contrast(1.01);
+    backdrop-filter: url(#edge) saturate(1.8) brightness(1.04) contrast(1.01);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), inset 0 -1px 0 rgba(255,255,255,0.08), inset 0 0 0 1px rgba(255,255,255,0.30), 0 12px 40px rgba(0,0,0,0.12), 0 0 0 1px rgba(255,255,255,0.12);
+    position: relative;
+  }
+
+  /* 顶部釉光是静态的一层，不再随指针移动 */
+
+  /* 暗壁纸：填充 ×0.4 = 0.18，其余不变 */
+  body[data-wall="dark"] .glass {
+    background-color: rgba(255,255,255,0.18);
+  }
+
+  .stage {
+    position: relative;
+    z-index: 1;
+    min-height: 100%;
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 28px 20px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .topbar {
+    display: flex;
+    gap: 8px;
+    align-self: flex-start;
+    padding: 6px;
+    border-radius: 999px;
+  }
+
+  .wall-btn {
+    appearance: none;
+    border: 0;
+    font: inherit;
+    font-size: 14px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    color: inherit;
+    background: transparent;
+    transition: transform 120ms ease, filter .25s ease, background-color .25s ease, box-shadow .25s ease;
+  }
+
+  .wall-btn[aria-pressed="true"] {
+    background: rgba(255,255,255,.34);
+  }
+
+  body[data-wall="dark"] .wall-btn[aria-pressed="true"] {
+    background: rgba(255,255,255,.28);
+    color: #f2f5fa;
+  }
+
+  .head {
+    padding: 26px 28px;
+    border-radius: 28px;
+  }
+
+  .head h1 {
+    margin: 0 0 10px;
+    font-size: 30px;
+    line-height: 1.25;
+    letter-spacing: .01em;
+  }
+
+  .head p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.7;
+    opacity: .82;
+  }
+
+  .card {
+    padding: 26px 28px;
+    border-radius: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .card h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .hint {
+    margin: 0 0 4px;
+    font-size: 14px;
+    opacity: .72;
+  }
+
+  .pill {
+    appearance: none;
+    border: 0;
+    font: inherit;
+    font-size: 15px;
+    padding: 14px 30px;
+    border-radius: 999px;
+    cursor: pointer;
+    color: inherit;
+    position: relative;
+    overflow: hidden;
+    transition: transform 120ms ease, filter .25s ease, box-shadow 120ms ease;
+  }
+
+  .foot {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.6;
+    opacity: .66;
+  }
+
+  /* 悬停：只提亮一档 + 阴影加深一档，不做位移、不加亮环（卡片无悬停反应） */
+  .pill:hover,
+  .wall-btn:hover {
+    filter: brightness(1.12);
+  }
+
+  .pill:hover {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), inset 0 -1px 0 rgba(255,255,255,0.08), inset 0 0 0 1px rgba(255,255,255,0.30), 0 16px 52px rgba(0,0,0,0.18), 0 0 0 1px rgba(255,255,255,0.12);
+  }
+
+  /* 按压：内缩一点 + 阴影收紧，不做位移 */
+  .pill:active {
+    transform: scale(0.985);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), inset 0 -1px 0 rgba(255,255,255,0.08), inset 0 0 0 1px rgba(255,255,255,0.30), 0 6px 20px rgba(0,0,0,0.14), 0 0 0 1px rgba(255,255,255,0.12);
+  }
+
+  .wall-btn:active {
+    transform: scale(0.985);
+  }
+
+  .pill:focus-visible,
+  .wall-btn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+</style>
+</head>
+<body data-wall="light">
+
+<div class="wall" aria-hidden="true">
+  <span class="blob b1"></span>
+  <span class="blob b2"></span>
+  <span class="blob b3"></span>
+  <span class="blob b4"></span>
+  <span class="blob b5"></span>
+  <span class="blob b6"></span>
+</div>
+
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position: absolute; top: 0; left: 0; width: 0; height: 0; overflow: hidden;">
+  <!-- 位移图：预生成 64×64 位图，R = 水平坡（左 0 → 右 255），G = 垂直坡（上 0 → 下 255），B = 0；通道值确定，不依赖混合模式 -->
+  <filter id="edge" x="-10%" y="-10%" width="120%" height="120%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+    <feImage href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAXUlEQVR42u3XsQkAMAgEwA/o/itng6QU4R5LLQ5tPEnqWf1rmB6vrA4AAAAAAMByQNsAAAAAAAAAAAAAAAAAAICn3gYAAAAAAAAAAAAAAAAAADz1TggAAAAAAGBDLtqUAvyVcHAXAAAAAElFTkSuQmCC" preserveAspectRatio="none" result="mapA"/>
+    <feDisplacementMap in="SourceGraphic" in2="mapA" xChannelSelector="R" yChannelSelector="G" scale="60"/>
+  </filter>
+</svg>
+
+<main class="stage">
+  <div class="topbar glass" role="group" aria-label="切换背景">
+    <button type="button" class="wall-btn" data-wall-set="light" aria-pressed="true">亮壁纸</button>
+    <button type="button" class="wall-btn" data-wall-set="dark" aria-pressed="false">暗壁纸</button>
+  </div>
+
+  <header class="head glass">
+    <h1>观感对照样张</h1>
+    <p>同一块玻璃，两种背景。点上面的按钮可以来回切，默认是亮壁纸。</p>
+  </header>
+
+  <section class="card glass" aria-label="入口">
+    <h2>开始</h2>
+    <p class="hint">选一个入口。</p>
+    <button type="button" class="pill glass" data-control-id="p1-create-role">创造角色</button>
+    <button type="button" class="pill glass" data-control-id="p1-continue">继续</button>
+    <button type="button" class="pill glass" data-control-id="p1-plugins">插件装卸入口</button>
+    <p class="foot">这是观感样张：按钮点了不跳转，也不会保存任何东西。</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  var buttons = document.querySelectorAll('[data-wall-set]');
+
+  function apply(wall) {
+    document.body.setAttribute('data-wall', wall);
+    for (var i = 0; i < buttons.length; i++) {
+      var on = buttons[i].getAttribute('data-wall-set') === wall;
+      buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener('click', function (event) {
+      apply(event.currentTarget.getAttribute('data-wall-set'));
+    });
+  }
+})();
+</script>
+</body>
+</html>

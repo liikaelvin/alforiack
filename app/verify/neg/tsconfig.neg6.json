@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["negative-6-record-without-timestamp.ts"]
+}

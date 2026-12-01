@@ -9,6 +9,7 @@
  */
 
 import { undeterminedBecause } from './undetermined.js';
+import { AFFECTION_DIMENSIONS } from './affection-impact.js';
 import type { Resolved } from '../../types/numeric.js';
 
 /** z-score 的拟合结果(均值 / 标准差)。 */
@@ -76,4 +77,60 @@ export function sameTransformDistance(
     status: 'resolved',
     value: { distance: euclidean(standardizedSample, standardizedPrototype), standardizer: fitted.value },
   };
+}
+
+// ───────────────────────── 第五对（趋近／疏离）＝只由感情六维映射 ─────────────────────────
+/** 映射表数据件：`app/data/resting-weights.json` 的 `emo_approach`／`emo_distance` 两行（逐条带 `basis`）。 */
+export const FIFTH_PAIR_ROWS_FILE = 'app/data/resting-weights.json';
+export const FIFTH_PAIR_IDS = ['emo_approach', 'emo_distance'] as const;
+/** 一条载荷：`column`＝感情维 id，`w`＝系数，`role`＝主项／修正项，`basis`＝`team/spec-resting-weights.md` §2 依据标签。 */
+export interface FifthPairTerm { readonly column: string; readonly w: number; readonly role: 'main' | 'correction'; readonly basis: readonly string[] }
+export interface FifthPairRow { readonly d: string; readonly terms: readonly FifthPairTerm[] }
+export interface FifthPairMapping { readonly approach: number; readonly distance: number; readonly gaps: readonly string[] }
+
+/** 读两行映射表**入参**（已解析对象／文件原文由装配层给）；缺行 ⇒ 抛（不代拟）。
+ *  D1：本件**不再自己读盘** —— 旧行为是模块级 `const FIFTH_PAIR_ROWS = loadFifthPairRows()`（import 期 IO），
+ *  现已删除：谁要这两行，谁把行递进来（`parseFifthPairRows` 只做**形状与缺行**校验，不碰 fs）。 */
+export function parseFifthPairRows(raw: unknown): readonly FifthPairRow[] {
+  const table = raw as { readonly rows?: readonly FifthPairRow[] } | null;
+  const all = table?.rows;
+  if (!Array.isArray(all)) throw new Error(`第五对映射：${FIFTH_PAIR_ROWS_FILE} 缺 rows 数组（不代拟）`);
+  const rows = all.filter((row) => (FIFTH_PAIR_IDS as readonly string[]).includes(row.d));
+  for (const id of FIFTH_PAIR_IDS) if (!rows.some((row) => row.d === id)) throw new Error(`第五对映射：${FIFTH_PAIR_ROWS_FILE} 缺「${id}」行（不代拟）`);
+  return rows;
+}
+
+/** 文件**原文** → 两行（去 BOM、解析、再按 `parseFifthPairRows` 校验）。**纯函数**：不读盘。 */
+export function readFifthPairRows(text: string): readonly FifthPairRow[] {
+  return parseFifthPairRows(JSON.parse(text.replace(/^\uFEFF/u, '')) as unknown);
+}
+
+/** 感情六维 → 第五对。`t=(x−min)/(max−min)`（RW-6）；`T_m=t_m(w_m>0)｜1−t_m`；
+ *  `s=clamp(|w_m|·T_m·(1+Σ_k (w_k/|w_m|)(2t_k−1)),0,1)`（RW-11）。本件只搬数据件系数，不设数值。
+ *  `参数清单` §3.1 #4 的「喜悦／恐惧」两输入**不进本映射**：本步只由感情六维映射（不经评价、不读 `emo_*`）。
+ *  `rows`＝`resting-weights.json` 的 `emo_approach`／`emo_distance` 两行（**必给**，由装配层注入）。 */
+export function mapFifthPair(
+  affection: Readonly<Record<string, number>>,
+  bounds: Readonly<Record<string, readonly [number, number]>>,
+  rows: readonly FifthPairRow[],
+): FifthPairMapping {
+  const t: Record<string, number> = {};
+  for (const id of AFFECTION_DIMENSIONS) {
+    const value = affection[id], range = bounds[id];
+    if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`第五对映射：感情维「${id}」缺值（不代拟）`);
+    if (range === undefined || !(range[1] > range[0])) throw new Error(`第五对映射：感情维「${id}」缺区间或区间非法（不代拟）`);
+    t[id] = Math.min(1, Math.max(0, (value - range[0]) / (range[1] - range[0])));
+  }
+  const slot = (column: string): number => { const value = t[column]; if (value === undefined) throw new Error(`第五对映射：映射表列「${column}」不在感情六维内（结构不符）`); return value; };
+  const out: Record<string, number> = {};
+  for (const row of rows) {
+    const main = row.terms.find((term) => term.role === 'main');
+    if (main === undefined) throw new Error(`第五对映射：「${row.d}」无 role=main（RW-10）`);
+    let factor = 1;
+    for (const term of row.terms) if (term !== main) factor += (term.w / Math.abs(main.w)) * (2 * slot(term.column) - 1);
+    out[row.d] = Math.min(1, Math.max(0, Math.abs(main.w) * (main.w > 0 ? slot(main.column) : 1 - slot(main.column)) * factor));
+  }
+  const unused = AFFECTION_DIMENSIONS.filter((id) => !rows.some((row) => row.terms.some((term) => term.column === id)));
+  const gaps = unused.length === 0 ? [] : [`映射表未载荷：${unused.join('／')}（方向未载 ⇒ 不参与，不补 0 权重）`];
+  return { approach: out['emo_approach'] as number, distance: out['emo_distance'] as number, gaps };
 }

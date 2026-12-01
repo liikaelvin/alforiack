@@ -108,6 +108,24 @@ export const UNDETERMINED_INPUTS: readonly UndeterminedInputSpec[] = [
     source: 'spec-stage3-appendix §2 第 6 条',
   },
   {
+    id: 'exp.drive_weights',
+    name: '表达层驱动权重 #14–#18',
+    reason: '**驱动源已载、权重数值未载**:只给「由谁算」(唤醒静息值／效价基线／attach_avo／intimacy),不给权重',
+    source: '`参数清单` L133–L137 #14–#18(均 ⚠);`变量关系表` L84–L88(驱动源)',
+  },
+  {
+    id: 'exp.baseline_values',
+    name: '表达基线(数值部分)#20',
+    reason: '**D 类、5 个数**的落值未载(与驱动权重 #14–#18 二选一即可落,两者皆缺)',
+    source: '`参数清单` L142 #20(⚠);`初始化清单` L139(表达六维的当前值＝表达基线)',
+  },
+  {
+    id: 'exp.address_thresholds',
+    name: '称呼的三个阈值 #21',
+    reason: '**人格参数(I)**:焦虑超阈／回避低于阈／情绪强度高三条判定分界的数值未载',
+    source: '`参数清单` L147 #21(⚠);`变量关系表` L89(称呼三阈值 = I,无基线值)',
+  },
+  {
     id: 'impact.theta_shift_shape',
     name: '阈值随焦虑下移的具体函数式',
     reason: '**部分载**(回查):「焦虑升高则下移」与「θ_min 必须存在」已载,缺的是**具体函数式**',

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>曲率畸变 · 原理验证（左右对照）</title>
+<style>
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: #eef1f6;
+    color: #17181c;
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+  }
+  #gl {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .tag {
+    position: fixed;
+    top: 22px;
+    z-index: 2;
+    pointer-events: none;
+    font-size: 15px;
+    line-height: 1.9;
+    letter-spacing: .01em;
+    color: #2a2d36;
+    background: rgba(255, 255, 255, .62);
+    border: 1px solid rgba(23, 24, 28, .10);
+    border-radius: 12px;
+    padding: 8px 14px;
+    box-shadow: 0 6px 18px rgba(23, 24, 28, .06);
+  }
+  .tag-left { left: 100px; }
+  .tag-right { left: 540px; }
+  .tag b { font-weight: 600; }
+  #fallback {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    max-width: 34em;
+    padding: 20px 24px;
+    border-radius: 14px;
+    background: #fff;
+    border: 1px solid rgba(23, 24, 28, .12);
+    color: #2a2d36;
+    font-size: 15px;
+    line-height: 1.8;
+  }
+  #fallback[hidden] { display: none; }
+</style>
+</head>
+<body>
+<canvas id="gl" width="1" height="1"></canvas>
+
+<div class="tag tag-left"><b>左：带曲率畸变</b><br>边缘内容被向外拉伸</div>
+<div class="tag tag-right"><b>右：无畸变（对照）</b><br>同一壁纸，原样采样</div>
+
+<div id="fallback" hidden>当前浏览器无法创建 3D 绘图画布（WebGL），这段对照演示无法显示。</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* 版式：全部以 CSS 像素为单位，锚定左上角，保证截图位置稳定 */
+  /* 壁纸与版式以 1280×800 版面为基准，窗口更小时只裁切不缩放，便于逐像素比对 */
+  var LAYOUT = { a: [280, 260], b: [720, 260], half: [180, 70], radius: 28 };
+  var K_RATIO = 0.6;   /* 畸变强度 = 该系数 × 矩形短边（140 CSS 像素） */
+
+  /* 壁纸：六团径向色。c=中心、r=[内径, 外径]（CSS 像素，纵轴尺度）、asp=横向拉伸 */
+  var BLOBS = [
+    { c: [150, 300], r: [10, 62], asp: 1.0, col: [0.859, 0.796, 0.949], amp: 0.95 },
+    { c: [470, 205], r: [8, 52], asp: 1.0, col: [0.725, 0.824, 0.969], amp: 0.95 },
+    { c: [930, 300], r: [8, 54], asp: 1.0, col: [0.925, 0.863, 0.706], amp: 0.95 },
+    { c: [640, 700], r: [0, 430], asp: 1.0, col: [0.769, 0.890, 0.890], amp: 0.85 },
+    { c: [280, 260], r: [34, 76], asp: 2.4, col: [0.969, 0.780, 0.714], amp: 0.97 },
+    { c: [720, 260], r: [34, 76], asp: 2.4, col: [0.749, 0.902, 0.816], amp: 0.97 }
+  ];
+
+  var canvas = document.getElementById("gl");
+  var gl = canvas.getContext("webgl", { antialias: true, alpha: false, preserveDrawingBuffer: true });
+  if (!gl) {
+    document.getElementById("fallback").hidden = false;
+    return;
+  }
+
+  var VERT = [
+    "attribute vec2 aPos;",
+    "void main() {",
+    "  gl_Position = vec4(aPos, 0.0, 1.0);",
+    "}"
+  ].join("\n");
+
+  var FRAG = [
+    "precision highp float;",
+    "",
+    "uniform vec2  uRes;",       // 画布尺寸（设备像素）
+    "uniform float uDpr;",       // 像素比
+    "uniform float uK;",         // 畸变强度（CSS 像素）
+    "uniform vec2  uCenA;",      // 左块中心（CSS 像素，左上为原点）
+    "uniform vec2  uCenB;",      // 右块中心
+    "uniform vec2  uHalf;",      // 半宽、半高
+    "uniform float uRad;",       // 圆角半径
+    "",
+    "const vec3 BASE = vec3(0.933, 0.945, 0.965);", // #eef1f6
+    "",
+    "/* 一团径向色：inner 内满色，inner→outer 平滑衰减到 0；asp 为横向拉伸系数 */",
+    "vec3 blob(vec3 base, vec2 p, vec2 c, float inner, float outer, float asp, vec3 col, float amp) {",
+    "  float d = length(vec2((p.x - c.x) / asp, p.y - c.y));",
+    "  float w = 1.0 - smoothstep(inner, outer, d);",
+    "  return mix(base, col, w * amp);",
+    "}",
+    "",
+    "/* 壁纸：六团色叠加，与原样张同一档亮配色 */",
+    "vec3 wallpaper(vec2 p) {",
+    "  vec3 c = BASE;"
+  ].concat(BLOBS.map(function (b) {
+    var f = function (v) { return v.toFixed(1); };
+    return "  c = blob(c, p, vec2(" + f(b.c[0]) + ", " + f(b.c[1]) + "), " +
+      f(b.r[0]) + ", " + f(b.r[1]) + ", " + f(b.asp || 1) + ", vec3(" + b.col.join(", ") + "), " + b.amp + ");";
+  })).concat([
+    "  return c;",
+    "}",
+    "",
+    "/* 圆角矩形距离场：内部为负，边界为 0 */",
+    "float roundRectSDF(vec2 p, vec2 halfSize, float r) {",
+    "  vec2 d = abs(p) - halfSize + vec2(r);",
+    "  return min(max(d.x, d.y), 0.0) + length(max(d, vec2(0.0))) - r;",
+    "}",
+    "",
+    "/* 玻璃层：白 45% + 顶部釉光 + 1px 亮边 */",
+    "vec3 glass(vec3 w, vec2 pl, float dfield) {",
+    "  vec3 c = mix(w, vec3(1.0), 0.45);",
+    "  float t = clamp((pl.y + uHalf.y) / (2.0 * uHalf.y), 0.0, 1.0);",
+    "  float g = mix(0.16, 0.02, smoothstep(0.0, 0.88, t));",
+    "  c = mix(c, vec3(1.0), g);",
+    "  float px = 1.0 / uDpr;",
+    "  float edge = 1.0 - smoothstep(0.0, px * 1.2, abs(dfield));",
+    "  return mix(c, vec3(1.0), 0.55 * edge);",
+    "}",
+    "",
+    "void main() {",
+    "  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uDpr;",
+    "  vec3 col = wallpaper(p);",
+    "  float px = 1.0 / uDpr;",
+    "",
+    "  /* 左块：带曲率畸变 */",
+    "  {",
+    "    vec2 pa = p - uCenA;",
+    "    float da = roundRectSDF(pa, uHalf, uRad);",
+    "    float covA = 1.0 - smoothstep(0.0, px, da);",
+    "    if (covA > 0.0) {",
+    "      vec2 q = pa / uHalf;",
+    "      float m = pow(clamp(length(q), 0.0, 1.4), 2.0);",
+    "      vec2 dir = q / max(length(q), 1e-6);",
+    "      vec2 src = pa - dir * m * uK;",
+    "      vec3 wA = wallpaper(uCenA + src);",
+    "      col = mix(col, glass(wA, pa, da), covA);",
+    "    }",
+    "  }",
+    "",
+    "  /* 右块：无畸变对照 */",
+    "  {",
+    "    vec2 pb = p - uCenB;",
+    "    float db = roundRectSDF(pb, uHalf, uRad);",
+    "    float covB = 1.0 - smoothstep(0.0, px, db);",
+    "    if (covB > 0.0) {",
+    "      vec3 wB = wallpaper(uCenB + pb);",
+    "      col = mix(col, glass(wB, pb, db), covB);",
+    "    }",
+    "  }",
+    "",
+    "  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);",
+    "}"
+  ]).join("\n");
+
+  function compile(type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(s) || "shader compile failed");
+    }
+    return s;
+  }
+
+  var prog, uni, buf;
+  try {
+    var vs = compile(gl.VERTEX_SHADER, VERT);
+    var fs = compile(gl.FRAGMENT_SHADER, FRAG);
+    prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(prog) || "program link failed");
+    }
+  } catch (err) {
+    document.getElementById("fallback").hidden = false;
+    if (window.console && console.error) console.error("[画布初始化失败] " + (err && err.message));
+    return;
+  }
+
+  gl.useProgram(prog);
+
+  uni = {
+    res: gl.getUniformLocation(prog, "uRes"),
+    dpr: gl.getUniformLocation(prog, "uDpr"),
+    k: gl.getUniformLocation(prog, "uK"),
+    cenA: gl.getUniformLocation(prog, "uCenA"),
+    cenB: gl.getUniformLocation(prog, "uCenB"),
+    half: gl.getUniformLocation(prog, "uHalf"),
+    rad: gl.getUniformLocation(prog, "uRad")
+  };
+
+  buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+    -1, -1, 1, -1, -1, 1,
+    -1, 1, 1, -1, 1, 1
+  ]), gl.STATIC_DRAW);
+  var aPos = gl.getAttribLocation(prog, "aPos");
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  /* 强度：默认取短边的 K_RATIO 倍；?k=0 关闭，?k=<系数> 覆盖 */
+  var param = new URLSearchParams(window.location.search).get("k");
+  var ratio = K_RATIO;
+  if (param !== null && param !== "") {
+    var v = parseFloat(param);
+    if (isFinite(v) && v >= 0) ratio = v;
+  }
+  var shortSide = LAYOUT.half[1] * 2;
+  var kPx = ratio * shortSide;
+
+  var dpr = Math.min(window.devicePixelRatio || 1, 3);
+
+  function resize() {
+    var w = Math.max(1, Math.round(window.innerWidth * dpr));
+    var h = Math.max(1, Math.round(window.innerHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    gl.viewport(0, 0, w, h);
+  }
+
+  function draw() {
+    resize();
+    gl.uniform2f(uni.res, canvas.width, canvas.height);
+    gl.uniform1f(uni.dpr, dpr);
+    gl.uniform1f(uni.k, kPx);
+    gl.uniform2f(uni.cenA, LAYOUT.a[0], LAYOUT.a[1]);
+    gl.uniform2f(uni.cenB, LAYOUT.b[0], LAYOUT.b[1]);
+    gl.uniform2f(uni.half, LAYOUT.half[0], LAYOUT.half[1]);
+    gl.uniform1f(uni.rad, LAYOUT.radius);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    document.title = "曲率畸变 · 位移 " + kPx.toFixed(0) + " 像素";
+  }
+
+  window.addEventListener("resize", draw);
+  draw();
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

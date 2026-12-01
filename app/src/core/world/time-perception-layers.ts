@@ -8,17 +8,37 @@
  * - L546「| **生命周期锚定** | 会话切换时 | 记录休眠时间戳 |」
  * - L552「> **时基写清:**这里的 `心跳节律` 触发在**步**上(一次模型调用),」
  *
- * 期望值**不取自本件**：校验一律比 `./time-perception-truth.js`（资产真值件），故整表同步漂移会红。
+ * 期望值**不取自名册**：校验一律比本件 `TIME_PERCEPTION_ASSET_*` 段（原 `./time-perception-truth.js`，已并入），故整表同步漂移会红。
  *
  * 边界:本件**不登记**主观时长／时间感知系数(`感情更新机制.md` §10 ＝ `core/numeric/time-perception.ts`),
  * 也**不登记**感知层跑的「轮」时基(`刺激与接口.md` §2.3.1);只登记 §6.3 这张三层表的三列。
  * 不取任何数值:层数＝表三行;触发时机／注入内容逐字取表;表外未载的一律不补。
  */
-import {
-  TIME_PERCEPTION_ASSET_ROWS,
-  TIME_PERCEPTION_ASSET_STEP_LAYER,
-  TIME_PERCEPTION_ASSET_STEP_QUOTE,
-} from './time-perception-truth.js';
+// ───────── 承接原 `core/world/time-perception-truth.ts`（33 行；WLD 合并单已删源）─────────
+// 原件头注（逐字保留，仅「分居两处」一句按合并后现状订正）：时间感知三层的**资产真值**（`世界系统.md` §6.3 逐字）。
+// 为什么要单列一段：名册 `TIME_PERCEPTION_LAYERS` 是**被测件**；若期望值也取自它，则整表同步漂移
+// （三层一起改名／改引文而资产未动）不会被任何函数抓到（`verify-partial-7.md` 第四节 3 的残余）。
+// 合并后：真值仍**独立成段**（常量逐字来自资产），`timePerceptionViolations` 一律比这几条常量，不取名册。
+// 行锚：L540「## 6.3 时间感知三层」；L544／L545／L546 三层整行；L552 步锚句。不取任何数值。
+export interface TimePerceptionTruthRow {
+  readonly layer: string;
+  readonly source: string;
+  readonly quote: string;
+  readonly trigger: string;
+  readonly injects: string;
+}
+/** 节名所在行（L540）。 */
+export const TIME_PERCEPTION_ASSET_SECTION = '## 6.3 时间感知三层';
+/** 三层表真值（L544／L545／L546，逐行整行）。 */
+export const TIME_PERCEPTION_ASSET_ROWS: readonly TimePerceptionTruthRow[] = [
+  { layer: '休眠感知', source: 'L544', trigger: '会话开始时', injects: '上次休眠时间 + 休眠时长', quote: '| **休眠感知** | 会话开始时 | 上次休眠时间 + 休眠时长 |' },
+  { layer: '心跳节律', source: 'L545', trigger: '每次模型调用前(步)', injects: '当前时间 + 会话开始时间 + 距上次心跳', quote: '| **心跳节律** | **每次模型调用前(步)** | 当前时间 + 会话开始时间 + 距上次心跳 |' },
+  { layer: '生命周期锚定', source: 'L546', trigger: '会话切换时', injects: '记录休眠时间戳', quote: '| **生命周期锚定** | 会话切换时 | 记录休眠时间戳 |' },
+];
+/** 步锚真值：L552 整行 ＋ 它指向的层名。 */
+export const TIME_PERCEPTION_ASSET_STEP_QUOTE = '> **时基写清:**这里的 `心跳节律` 触发在**步**上(一次模型调用),';
+export const TIME_PERCEPTION_ASSET_STEP_LAYER = '心跳节律';
+
 
 export interface TimePerceptionLayer {
   readonly layer: string;

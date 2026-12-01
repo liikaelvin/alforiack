@@ -15,6 +15,11 @@ export interface SelfViewConfig {
   readonly memoryLibrary: readonly MemoryEntry[];
   /** 记忆库来源说明（**读不到时如实写**，不许自拟）。 */
   readonly memorySourceNote: string;
+  /**
+   * `X3`（总表 `M3`）：**进不了读口的条目／算不出的字段**逐条写在这里（空＝一条没少）。
+   * 不给 ⇒ 读口给 `[]`（不假装「没有缺项」也由 `sourceNote` 交代，本键只是把缺项显式化）。
+   */
+  readonly memoryViewGaps?: readonly string[];
   /** 记忆检索阈值（**测试输入**）。 */
   readonly memoryConfig: MemoryConfig;
   /** 算"当前激活值"用的时刻（**由调用方给**；core 不碰真实定时器）。 */
@@ -63,6 +68,15 @@ export function buildSelfRoutes(config: SelfViewConfig): readonly ServiceRoute[]
       method: 'GET',
       path: '/self/memory',
       handler: () => {
+        // `X3`（`M3`）：激活值算不出来时**如实 null ＋ 原因**，不让整条路由 500（改前：条目为空所以永不触发）。
+        const activationNowOf = (id: string): unknown => {
+          try {
+            const value = activationOf(config.memoryLibrary, id, config.activationAtEpochSeconds, config.memoryConfig);
+            return value.status === 'resolved' ? value.value : null;
+          } catch (error) {
+            return null;
+          }
+        };
         const entries = config.memoryLibrary.map((entry) => ({
           id: entry.id,
           text: entry.text,
@@ -70,7 +84,7 @@ export function buildSelfRoutes(config: SelfViewConfig): readonly ServiceRoute[]
           lastUsedAtEpochSeconds: entry.lastUsedAtEpochSeconds,
           useCount: entry.useCount,
           activation: entry.activation,
-          activationNow: activationOf(config.memoryLibrary, entry.id, config.activationAtEpochSeconds, config.memoryConfig),
+          activationNow: activationNowOf(entry.id),
         }));
         return json({
           note: 'C3 第三类：**她自己的东西 → 长期记忆（可读、不可改）**；只呈现（**无编辑/删除入口**）',
@@ -80,6 +94,7 @@ export function buildSelfRoutes(config: SelfViewConfig): readonly ServiceRoute[]
           count: memoryCount(config.memoryLibrary),
           entries,
           sourceNote: config.memorySourceNote,
+          gaps: [...(config.memoryViewGaps ?? [])],
           thresholdKind: THRESHOLD_KIND,
           landsOn: 'core/memory/library.ts memoryCount(L33) / activationOf(L79)',
           writes: [],

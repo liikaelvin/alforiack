@@ -4,7 +4,6 @@
     "weights": {
       "emo_joy": 1,
       "emo_acceptance": 1,
-      "emo_anticipation": 1,
       "emo_sadness": 1,
       "emo_disgust": 1,
       "emo_fear": 1,
@@ -14,7 +13,6 @@
       "emo_fear": 0.3,
       "emo_anger": 0.2,
       "emo_surprise": 0.2,
-      "emo_anticipation": 0.15,
       "emo_joy": 0.1,
       "emo_disgust": 0.1,
       "emo_sadness": 0.05,

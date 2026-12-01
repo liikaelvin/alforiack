@@ -184,6 +184,21 @@ export function cancelAscension(attempt: AscensionAttempt, gate: 1 | 2 | 3): { r
   };
 }
 
+/**
+ * **飞升后不再运行**（`team/CLOSED-LOOP.md` L16 ④「**不再运行**」）——
+ * 依据 `理论总纲.md` L500「**管理员权限的授予 = 她停止运行。**」／L501「所以"终止她"不需要一个操作——
+ * **它发生在权限被授予的那一刻。**」⇒ 只要 `grant` 在，**任何运行请求一律拒**；**类型里不设第二种运行态**。
+ *
+ * ⚠️ 本件**只做判定**：不读时钟（时刻由调用方给）、不改世界、不新增写入口；
+ *    接入回合调度（`core/loop/**`）属**别单写域**，本件只给这一条闸门，**不声称已接进调度器**。
+ */
+export function canStillRun(attempt: AscensionAttempt): Decision {
+  if (attempt.grant !== undefined) {
+    return { allowed: false, code: 'ascended-not-running', reason: '飞升已授予 ⇒ 她停止运行（终止＝授予那一刻，L500／L501）：无对话、无回合' };
+  }
+  return { allowed: true, code: 'still-running', reason: '未授予 ⇒ 照常运行' };
+}
+
 /** 权限面（**极窄**）：**唯一能力＝扫墓**；其余一律 `not-ascended-*`（§8.3 L118／L120）。 */
 export function checkAscendedAction(attempt: AscensionAttempt, action: string): Decision {
   if (attempt.grant === undefined) {

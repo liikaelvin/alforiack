@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>模型地图草图</title>
+<style>
+  :root{
+    --fg:#1d2129; --muted:#6b7280; --line:#d7dae0; --chip:#fff; --chipbd:#e3e6eb;
+    --ok:#137a4b; --okbg:#e8f6ef; --warn:#9a5b00; --warnbg:#fdf3e3; --bad:#a3232b; --badbg:#fdecec; --gone:#6b7280; --gonebg:#f1f2f4;
+    --edge:#9aa3af;
+  }
+  :root[data-theme='dark']{
+    --fg:#e8eaee; --muted:#9aa3af; --line:#3a3f47; --chip:#1c1f24; --chipbd:#3a3f47;
+    --ok:#58c795; --okbg:#16302a; --warn:#e0a44c; --warnbg:#33270f; --bad:#f08a8f; --badbg:#3a1c1f; --gone:#9aa3af; --gonebg:#24272c;
+    --edge:#5b6370;
+  }
+  html,body{margin:0;background:transparent;color:var(--fg);
+    font:14px/1.5 system-ui,-apple-system,"Segoe UI","Noto Sans SC",sans-serif;}
+  .wrap{padding:2px 2px 8px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;color:var(--muted);font-size:12.5px;margin-bottom:10px}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+  .tab{border:1px solid var(--chipbd);background:var(--chip);color:var(--fg);
+    padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px}
+  .tab[aria-selected="true"]{border-color:var(--edge);box-shadow:inset 0 -2px 0 var(--edge)}
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;min-height:120px}
+  .node{position:relative;border:1px solid var(--chipbd);border-radius:10px;background:var(--chip);
+    padding:9px 11px;min-width:112px;max-width:190px;cursor:pointer;text-align:left}
+  .node:hover{border-color:var(--edge)}
+  .node .n{font-weight:600;font-size:13.5px}
+  .node .s{color:var(--muted);font-size:12px;margin-top:3px}
+  .node.ok{background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+  .node.warn{background:var(--warnbg);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+  .node.bad{background:var(--badbg);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+  .node.gone{background:var(--gonebg);border-color:var(--chipbd);opacity:.75}
+  .arrow{display:flex;align-items:center;color:var(--edge);padding:0 7px;font-size:12px;white-space:nowrap}
+  .arrow b{font-weight:600;color:var(--muted);font-size:11.5px}
+  .detail{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;color:var(--fg);font-size:13px}
+  .detail h4{margin:0 0 6px;font-size:13px}
+  .detail .k{color:var(--muted)}
+  .hint{color:var(--muted);font-size:12.5px;margin-top:8px}
+  code{background:var(--gonebg);border-radius:4px;padding:1px 5px;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="legend">
+    <span><i class="sw" style="background:var(--ok)"></i>已定</span>
+    <span><i class="sw" style="background:var(--warn)"></i>无值／待定</span>
+    <span><i class="sw" style="background:var(--bad)"></i>链断（无落点）</span>
+    <span><i class="sw" style="background:var(--gone)"></i>已删概念</span>
+    <span>点节点看详情 · 点上方标签换段</span>
+  </div>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="flow" id="flow"></div>
+  <div class="detail" id="detail"><h4>点一个节点</h4><div class="k">这里显示它的出处、是否有式子、是否缺值。</div></div>
+  <div class="hint">草图 v0：状态取自 2026-10-15/16 的审计结论（覆盖审查、贯通前置、初始化库盘点）。贯通审计跑完后按数据重绘。</div>
+</div>
+
+<script>
+const SEG = {
+  emotion: {label:"① 情绪段", nodes:[
+    {id:"in", n:"用户说一句", s:"事件入口", c:"ok", d:"修 tick 后：只在事件入口读一次真实钟（事件驱动）。"},
+    {id:"per", n:"感知／注入", s:"步：只读", c:"ok", d:"「步＝一次模型调用」，只许读状态、注入、安全判定。"},
+    {id:"appr", n:"评价六维", s:"appr_*", c:"warn", d:"六维存在；权重式子形状曾出现在待裁清单（Q-006 四条之一）。"},
+    {id:"theta", n:"冲击判定 θ", s:"阈值", c:"warn", d:"资产只给“默认 0.9”，无式子；依恋焦虑／回避只给“下移／上移”方向。"},
+    {id:"beta", n:"情绪位移 g(d)", s:"1/(1+β·d)", c:"warn", d:"公式有；β 无值且应由人格初始化推演（初始化库尚未建立）。"},
+    {id:"emo", n:"情绪十维", s:"emo_*", c:"ok", d:"十维在参数区间表里有界定（check-param-ranges 覆盖）。"}
+  ], edges:[["in","per","注入"],["per","appr","评价"],["appr","theta","≥θ 触发"],["theta","beta","冲击落值"],["beta","emo","位移"]]},
+  affect: {label:"② 感情段", nodes:[
+    {id:"win", n:"窗口统计五量", s:"win_mean 等", c:"bad", d:"资产写了五量（均/频/趋势/峰/回落），代码未见落点 ⇒ 链断。"},
+    {id:"beta2", n:"感情位移 β_aff", s:"1/(1+β·d)", c:"warn", d:"方向明确（感情比情绪难推动）；量级无据，反解需目标。"},
+    {id:"aff", n:"感情六维", s:"aff_*", c:"ok", d:"六维在参数区间表里有界定。"},
+    {id:"expr", n:"表达倾向", s:"表达层", c:"ok", d:"熔断时表达六维＝基线，写者是表达层自己（本会话已核）。"}
+  ], edges:[["win","beta2","窗口驱动"],["beta2","aff","位移"],["aff","expr","转表达"]]},
+  world: {label:"③ 世界段", nodes:[
+    {id:"seed", n:"世界种子⊕段号", s:"PRNG", c:"ok", d:"随机源＝每世界种子⊕段序号，不许直调随机。"},
+    {id:"weather", n:"七种天气", s:"静态概率", c:"bad", d:"资产给 晴35/多云25/雨15/雾10/雪5/风暴5/阴5；实现已补，概率表需按资产落定。"},
+    {id:"w2", n:"世界两维", s:"世界状态", c:"ok", d:"两维 id／取值有实现（check-invariants-world 覆盖）。"},
+    {id:"sense", n:"感知层", s:"唯一读者", c:"ok", d:"只有感知层读世界；角色与世界两头不直连。"}
+  ], edges:[["seed","weather","加权抽取"],["weather","w2","更新"],["w2","sense","读"]]},
+  time: {label:"④ 时间与记忆段", nodes:[
+    {id:"dt", n:"真实 Δt", s:"现实同步", c:"ok", d:"时间与现实同步；只增锚点推进（事件驱动）。"},
+    {id:"decay", n:"衰减", s:"速率待定", c:"warn", d:"衰减速率与“速率↔真实时间”换算依据待取（W10）。"},
+    {id:"consol", n:"巩固／睡眠", s:"“长时间”", c:"warn", d:"资产只写“长时间未互动”；已裁为区间（Lead 裁定），值需按初始化推演。"},
+    {id:"tick", n:"tick（每小时）", s:"旧概念", c:"gone", d:"已删：代码标识符层 0 处，仅存注释留痕与资产引文。"},
+    {id:"mem", n:"记忆库", s:"写／检索／重算", c:"ok", d:"写入路径与激活值式在代码里有落点（激活值形状曾判偏差）。"}
+  ], edges:[["dt","decay","按 Δt"],["decay","mem","遗忘"],["dt","consol","跨窗口"],["consol","mem","重算"],["tick","dt","已替换"]]}
+};
+
+const tabsEl = document.getElementById('tabs');
+const flowEl = document.getElementById('flow');
+const detEl  = document.getElementById('detail');
+let cur = 'emotion';
+
+function draw(){
+  tabsEl.innerHTML = '';
+  Object.entries(SEG).forEach(([k,v])=>{
+    const b=document.createElement('button');
+    b.className='tab'; b.textContent=v.label; b.setAttribute('role','tab');
+    b.setAttribute('aria-selected', k===cur ? 'true':'false');
+    b.onclick=()=>{cur=k; draw();};
+    tabsEl.appendChild(b);
+  });
+  const seg=SEG[cur];
+  const map=Object.fromEntries(seg.nodes.map(n=>[n.id,n]));
+  flowEl.innerHTML='';
+  // simple linear chain layout by edge order
+  const order=[]; const seen=new Set();
+  seg.edges.forEach(([a,b])=>{ if(!seen.has(a)){seen.add(a);order.push(a);} if(!seen.has(b)){seen.add(b);order.push(b);} });
+  seg.nodes.forEach(n=>{ if(!seen.has(n.id)) order.push(n.id); });
+  order.forEach((id,i)=>{
+    const n=map[id]; if(!n) return;
+    const el=document.createElement('button');
+    el.className='node '+n.c; el.title=n.d;
+    el.innerHTML='<div class="n">'+n.n+'</div><div class="s">'+n.s+'</div>';
+    el.onclick=()=>{ details(n); };
+    flowEl.appendChild(el);
+    const e=seg.edges.find(x=>x[0]===id);
+    if(e){
+      const a=document.createElement('span'); a.className='arrow';
+      a.innerHTML='<b>'+e[2]+'</b> →'; flowEl.appendChild(a);
+    }
+  });
+  details(seg.nodes[0]);
+}
+
+function details(n){
+  const cls = n.c==='ok'?'已定':n.c==='warn'?'无值／待定':n.c==='bad'?'链断（无落点）':'已删概念';
+  detEl.innerHTML = '<h4>'+n.n+'　<span class="k">（'+cls+'）</span></h4><div>'+n.d+'</div>';
+}
+
+draw();
+</script>
+</body>
+</html>

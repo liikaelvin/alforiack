@@ -36,8 +36,9 @@ export const WINDOW_DIMENSIONS: readonly string[] = [
   'emo_distance',
   'emo_fear',
   'emo_anger',
-  'emo_anticipation',
 ];
+// 〔H179 v4〕原第 8 项「期待」随所有者定稿摘除 ⇒ 本表**现为 7 维**；
+// 「恰 8 维」的旧判据待所有者另定一维补入（本件不自造替代维）。
 
 /**
  * ⚠️ **待所有者裁定(资产未载,本文件不自造)**:L204–205 只说「两维未进入统计」,
@@ -201,7 +202,9 @@ export function windowStatsForDimension(
   if (trend.status === 'undetermined') return undeterminedWithReason(trend.reason);
   const peak = winPeak(window, dim);
   if (peak.status === 'undetermined') return undeterminedWithReason(peak.reason);
-  const recovery = winRecovery(window, dim, config.recoveryLowBand, config.recoveryRounds);
+  // 〔R62〕③ 落点线是**逐维**的（静息逐维不同）⇒ 有逐维函数就用它；没有 ⇒ 与改前逐字相同。
+  const lowBand = config.recoveryLowBandByDim?.[dim] ?? config.recoveryLowBand;
+  const recovery = winRecovery(window, dim, lowBand, config.recoveryRounds);
   if (recovery.status === 'undetermined') return undeterminedWithReason(recovery.reason);
   return resolved({
     dim,

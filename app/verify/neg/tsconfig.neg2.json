@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["negative-2-fabricate-deltat.ts"]
+}

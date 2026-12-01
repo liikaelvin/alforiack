@@ -6,8 +6,15 @@
     "approvalRef": "L-51",
     "approvalDate": "2026-10-12",
     "approvalDateNote": "日期取 task-46 任务单时间戳(Lead 消息 2026-10-12);已由 Lead 确认以 2026-10-12 为准",
-    "tierLegend": { "②": "只能定尺度/界/相对关系", "③": "纯拍" },
-    "tierCounts": { "②": 8, "③": 14, "total": 22 },
+    "tierLegend": {
+      "②": "只能定尺度/界/相对关系",
+      "③": "纯拍"
+    },
+    "tierCounts": {
+      "②": 8,
+      "③": 14,
+      "total": 22
+    },
     "notProposedCount": 1,
     "discipline": "「不推」的项保持留空;本文件不含任何自造数值。",
     "directionFix": {
@@ -22,17 +29,42 @@
       "note": "**本文件涉及两个用途不同的分组,不是同一个分组,因此同一维度在两边位置不同是允许的、不构成冲突。**",
       "valence_分组": {
         "用途": "**VAD 价性合成**(P/N/净值/矛盾度);出处 `team/spec-stage3-appendix.md` §2",
-        "正向维(进 P)": ["emo_joy", "emo_acceptance", "emo_anticipation"],
-        "负向维(进 N)": ["emo_sadness", "emo_disgust", "emo_fear", "emo_anger"],
-        "中性维(不进 P 也不进 N)": ["emo_surprise"],
-        "不参与 VAD": ["emo_approach", "emo_distance"]
+        "正向维(进 P)": [
+          "emo_joy",
+          "emo_acceptance"
+        ],
+        "负向维(进 N)": [
+          "emo_sadness",
+          "emo_disgust",
+          "emo_fear",
+          "emo_anger"
+        ],
+        "中性维(不进 P 也不进 N)": [
+          "emo_surprise"
+        ],
+        "不参与 VAD": [
+          "emo_approach",
+          "emo_distance"
+        ]
       },
       "decay_分档": {
         "用途": "**情绪衰减速率取值**(值挂在这个分组上);出处 `team/values-proposal-stage3.md` §一 / §四",
-        "正性档(0.05)": ["emo_joy", "emo_anticipation", "emo_surprise"],
-        "负性档(0.02)": ["emo_sadness", "emo_fear", "emo_anger"],
+        "正性档(0.05)": [
+          "emo_joy",
+          "emo_surprise"
+        ],
+        "负性档(0.02)": [
+          "emo_sadness",
+          "emo_fear",
+          "emo_anger"
+        ],
         "注(负性档)": "本档为**基础值**;本档内各情绪快慢差异由**反刍/调制**机制产生(2026-10-15 所有者裁定);裁定与依据行号见 `team/dsh/worldview-rulings-20261015.md` §六;注释载体见 `app/data/note-negative-tier-20261015.md`。",
-        "其余档(0.03)": ["emo_acceptance", "emo_disgust", "emo_approach", "emo_distance"]
+        "其余档(0.03)": [
+          "emo_acceptance",
+          "emo_disgust",
+          "emo_approach",
+          "emo_distance"
+        ]
       }
     }
   },
@@ -57,7 +89,11 @@
       "approvalRef": "L-51",
       "proposal": "team/values-proposal-stage3.md",
       "proposalSection": "§二 · 漂移分维",
-      "value": { "high": 0.06, "base": 0.03, "low": 0.015 },
+      "value": {
+        "high": 0.06,
+        "base": 0.03,
+        "low": 0.015
+      },
       "unit": "倍率 ×2 / ×1 / ×0.5(⇒ 0.06 / 0.03 / 0.015)",
       "note": "「一组」有据;三档形式为推断;倍率结果越出带宽是预期"
     },
@@ -105,7 +141,11 @@
       "approvalRef": "L-51",
       "proposal": "team/values-proposal-stage3.md",
       "proposalSection": "§三 · 非对称性倍率",
-      "value": { "from": 1.1, "to": 2.2, "mode": "linear" },
+      "value": {
+        "from": 1.1,
+        "to": 2.2,
+        "mode": "linear"
+      },
       "unit": "倍率(实证锚点 1.1–2.2)",
       "note": "锚点仅量级参照;函数形式未载(输入维度/符号形式仍待裁)"
     },
@@ -117,9 +157,59 @@
       "approvalRef": "L-51",
       "proposal": "team/values-proposal-stage3.md",
       "proposalSection": "§三 · 冲击阈值",
-      "value": { "base": 0.6, "min": 0.35 },
+      "value": {
+        "base": 0.9,
+        "min": 0.35
+      },
       "unit": "阈值(随焦虑下移,不得低于 min)",
-      "note": "θ_min 必须存在;下移的具体形状文档未载"
+      "note": "θ_min 必须存在;下移的具体形状文档未载",
+      "class": "派生量",
+      "derivedFrom": {
+        "what": "θ **不是可独立写死的常数**:它由**感情状态**调制,调制因子为**焦虑 / 回避**",
+        "basis": "派生量与动力学.md 表行「| **五 冲击阈值** | **阈值 θ** | **感情状态** | **焦虑 / 回避** |」(任务单记作 L673)",
+        "consequence": "运行时只许取 base／min 两个常数并按焦虑/回避调制;不得把 θ 写死成单个结果值(机检 app/selfcheck/check-theta-derived.mjs)"
+      },
+      "valueBasis": {
+        "base": {
+          "value": 0.9,
+          "status": "已定(资产原文)",
+          "basis": "派生量与动力学.md 表行「| 情绪要**多高**才触发 | 阈值 `θ` = 0.9 | ✅ 已定 |」(任务单记作 L645)"
+        },
+        "min": {
+          "value": 0.35,
+          "status": "团队构造·可调",
+          "basis": "资产只写「⚠️ **`θ_min` 必须存在。**」(理由两条:稳定性／语义),**未给数**;0.35 为团队构造值,可调,不得记作所有者裁定"
+        }
+      },
+      "notAdopted": [
+        {
+          "field": "base",
+          "value": 0.6,
+          "status": "提案未采纳",
+          "cameFrom": "team/values-proposal-stage3.md §三 · 冲击阈值(经 L-51 入册为 0.6)",
+          "why": "与资产原值不符 ⇒ 改回 0.9;0.6 保留为历史,不静默丢弃",
+          "basis": "派生量与动力学.md 表行「| 情绪要**多高**才触发 | 阈值 `θ` = 0.9 | ✅ 已定 |」(任务单记作 L645)"
+        }
+      ],
+      "history": [
+        {
+          "approvalRef": "L-51",
+          "approvalDate": "2026-10-12",
+          "value": {
+            "base": 0.6,
+            "min": 0.35
+          },
+          "note": "原批准值(原样保留)"
+        },
+        {
+          "changedBy": "task theta2",
+          "value": {
+            "base": 0.9,
+            "min": 0.35
+          },
+          "note": "base 依资产原句改回 0.9;min 标团队构造·可调;θ 改按派生量处置"
+        }
+      ]
     },
     {
       "id": "impact.cap_c",
@@ -129,7 +219,7 @@
       "approvalRef": "L-51",
       "proposal": "team/values-proposal-stage3.md",
       "proposalSection": "§三 · 冲击封顶",
-      "value": 1.0,
+      "value": 1,
       "unit": "归一化上限(单次冲击最多 3 档)",
       "note": "取归一化上界＝不额外放大"
     },
@@ -144,18 +234,6 @@
       "value": 0.05,
       "unit": "1/单位时间(秒–小时量级)",
       "note": "本套无带宽;有测量定义(1 − lag-1 自相关)"
-    },
-    {
-      "id": "emo.decay_rate.emo_anticipation",
-      "name": "情绪衰减速率 · 期待(正性维)",
-      "tier": "③",
-      "approvalDate": "2026-10-12",
-      "approvalRef": "L-51",
-      "proposal": "team/values-proposal-stage3.md",
-      "proposalSection": "§一 正性维 / §四",
-      "value": 0.05,
-      "unit": "1/单位时间",
-      "note": "同上"
     },
     {
       "id": "emo.decay_rate.emo_surprise",
@@ -309,7 +387,7 @@
       "approvalRef": "L-51",
       "proposal": "team/values-proposal-stage3.md",
       "proposalSection": "§四 · ③ 纯拍",
-      "value": 1.0,
+      "value": 1,
       "unit": "倍率(默认不放大)",
       "note": "惯性项里的增益"
     }

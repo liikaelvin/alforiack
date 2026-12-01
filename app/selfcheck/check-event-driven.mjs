@@ -44,7 +44,7 @@ try {
   ({ advanceAnchor, elapsedSinceAnchor, advanceEventChain } = await import(new URL('core/event/anchor.js', DIST).href));
   ({ openEvent } = await import(new URL('core/event/entry.js', DIST).href));
   ({ DeltaT } = await import(new URL('core/time.js', DIST).href));
-  ({ runWorld } = await import(new URL('core/world/index.js', DIST).href));
+  ({ runWorld } = await import(new URL('core/world/world.js', DIST).href));
 } catch (error) {
   console.error(`[selfcheck] 前置条件不满足:无法加载 dist(${error && error.message ? error.message : String(error)})`);
   console.error('[selfcheck] 请先构建:tsc -p app/tsconfig.build.json');

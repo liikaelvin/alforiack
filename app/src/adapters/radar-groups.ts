@@ -46,7 +46,7 @@ const GROUP_RANGE_BOUNDS: readonly { readonly group: string; readonly min: numbe
 /** 一组在 `/init/radar` 里的呈现（**空组带 `zeroNote`** = 如实标注为什么 0 项，不偷填）。 */
 export interface RadarGroupView {
   readonly group: string;
-  readonly items: readonly { readonly index: number; readonly id: string; readonly position: null; readonly label: string; readonly basisKind: string }[];
+  readonly items: readonly { readonly index: number; readonly id: string; readonly position: number | null; readonly label: string; readonly basisKind: string }[];
   readonly zeroNote?: string;
 }
 
@@ -103,10 +103,21 @@ export function labelOf(index: number): string {
 /**
  * 六组 ＋ 逐项（**空组如实 0 项**；`zeroNote` 写清"本组在参数表里是什么"）。
  * ⚠️ 缺口项**不走 `groupOf`**（缺口项**不在区间面**，`groupOf` 只认区间面的 index）。
+ *
+ * `positions`（B 单）：**当前草稿**里该参数的**真实值**（键＝参数 id）；**没有就 `null`**——
+ * 本函数**不补值、不取区间中点、不按 0 顶**：`null` 只表示"此刻没有依据"，不是数值 0。
  */
-export function groupViews(bands: readonly { readonly index: number; readonly id: string; readonly basisKind: string }[], gaps: readonly { readonly index: number; readonly id: string; readonly trigger: string }[]): readonly RadarGroupView[] {
+export function groupViews(
+  bands: readonly { readonly index: number; readonly id: string; readonly basisKind: string }[],
+  gaps: readonly { readonly index: number; readonly id: string; readonly trigger: string }[],
+  positions: Readonly<Record<string, number>> = {},
+): readonly RadarGroupView[] {
   return GROUPS.map((group) => {
-    const items = bands.filter((band) => groupOf(band.index) === group).map((band) => ({ index: band.index, id: band.id, position: null as null, label: labelOf(band.index), basisKind: band.basisKind }));
+    const items = bands.filter((band) => groupOf(band.index) === group).map((band) => {
+      const value = positions[band.id];
+      const position = typeof value === 'number' && Number.isFinite(value) ? value : null;
+      return { index: band.index, id: band.id, position, label: labelOf(band.index), basisKind: band.basisKind };
+    });
     if (items.length > 0) return { group, items };
     const groupGaps = gaps.filter((gap) => groupOfGap(gap.index) === group);
     const members = memberIndicesOf(group);
@@ -120,11 +131,16 @@ export function groupViews(bands: readonly { readonly index: number; readonly id
   });
 }
 
-/** **图**（最小 SVG；**不做美化**：无配色/动效，只画组名与"未定"占位；**空组画"0 项·见零项注"**）。 */
+/**
+ * **图**（最小 SVG；**不做美化**：无配色/动效；**空组画"0 项·见零项注"**）。
+ * B 单：右侧读数按**有没有真实位置**变——有值就写「已给 k/n」，一个都没有就写「位置：未定」；
+ * **不画任何比例尺、不把 null 画成 0**。
+ */
 export function radarFigure(groups: readonly RadarGroupView[]): { readonly kind: 'svg'; readonly svg: string } {
   const rows = groups.map((view, index) => {
-    const right = view.items.length === 0 ? '0 项（见「零项注」）' : '位置：未定';
+    const known = view.items.filter((item) => item.position !== null).length;
+    const right = view.items.length === 0 ? '0 项（见「零项注」）' : `位置：${known}/${view.items.length} 已给`;
     return `<text x="8" y="${String(24 + index * 18)}" font-size="12">${view.group}</text><line x1="120" y1="${String(20 + index * 18)}" x2="380" y2="${String(20 + index * 18)}" stroke="black" stroke-width="0.5"/><text x="388" y="${String(24 + index * 18)}" font-size="12">${right}</text>`;
   }).join('');
-  return { kind: 'svg', svg: `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="${String(30 + groups.length * 18)}"><text x="8" y="14" font-size="12">她此刻的可见量（六组；位置未定；空组＝0 项）</text>${rows}</svg>` };
+  return { kind: 'svg', svg: `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="${String(30 + groups.length * 18)}"><text x="8" y="14" font-size="12">她此刻的可见量（六组；有草稿给真值、无草稿未定；空组＝0 项）</text>${rows}</svg>` };
 }

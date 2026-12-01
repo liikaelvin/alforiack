@@ -12,6 +12,8 @@
 declare module 'node:fs' {
   export function readFileSync(path: string, encoding: 'utf8'): string;
   export function writeFileSync(path: string, data: string, encoding: 'utf8'): void;
+  /** memory-v2 追加:行式剧本**追加**写(历史只往后接,不覆写;`adapters/memory-record-file.ts`)。 */
+  export function appendFileSync(path: string, data: string, encoding: 'utf8'): void;
   /** 阶段 8 追加:场景留档目录。 */
   export function mkdirSync(path: string, options?: { recursive?: boolean }): void;
   /** 阶段 9 追加:遍历核心源码树(只读,用于核心哈希)。 */
@@ -27,9 +29,11 @@ declare module 'node:fs' {
   export function existsSync(path: string): boolean;
 }
 
-/** 阶段 8 追加:路径拼接(场景留档)。 */
+/** 阶段 8 追加:路径拼接(场景留档)。〔R83〕追加 `resolve`:幅度表缓存的键要用绝对路径。 */
 declare module 'node:path' {
   export function join(...parts: string[]): string;
+  /** R83 追加:相对 → 绝对(缓存键;不解析符号链接之外的任何语义)。 */
+  export function resolve(...parts: string[]): string;
 }
 
 /** task-139 追加:**本机网卡地址**(只用于"私网可达性"读数;不改任何监听规则)。 */
@@ -71,6 +75,8 @@ declare module 'node:crypto' {
     update(data: string, encoding: 'utf8'): { digest(encoding: 'hex'): string };
     digest(encoding: 'hex'): string;
   };
+  /** `T3` 追加:给用户消息造**唯一** `messageId`(只声明用到的形状;Node ≥14.17 自带)。 */
+  export function randomUUID(): string;
 }
 
 declare module 'node:process' {

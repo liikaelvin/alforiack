@@ -1,0 +1,50 @@
+{
+  "schema": "trigger-config/1",
+  "provenance": "团队构造·待确认",
+  "note": "B-17 触发器的到期阈值、发出顺序与承载信号。所有数值均为团队构造，待所有者确认（简报：到期判定与阈值全部进数据件，标团队构造·待确认）。本件是触发器唯一的数值来源：代码里没有第二份间隔/时点。",
+  "seenLimit": 8,
+  "order": [
+    "heartbeat",
+    "self-act",
+    "sleep-consolidate",
+    "period-consolidate",
+    "user-info"
+  ],
+  "tasks": [
+    {
+      "id": "heartbeat",
+      "carrier": "s14.time",
+      "provenance": "团队构造·待确认",
+      "note": "心跳：距上次触发满 intervalSeconds 即到期；承载信号沿用既有 tick 的 s14.time（日记的空闲复查已听它）。",
+      "params": { "intervalSeconds": 300 }
+    },
+    {
+      "id": "self-act",
+      "carrier": "turn.open",
+      "provenance": "裁定·DECISIONS #70③（不要固定间隔）＋ 团队构造·待确认（承载信号）",
+      "note": "自主行动（旧名 self-initiate，已改名）：**无参数、无固定间隔**——每拍都发请求，到不到点由状态腿判（core/self-act.ts:selfActLegsOf 的 时间腿／情绪腿，闸门取 app/data/proactive-config.json 的 heartbeat.rateFallback.threshold）。下辖两个行为的条件在 app/data/self-act-config.json。承载信号沿用既有轮起点 turn.open。",
+      "params": {}
+    },
+    {
+      "id": "sleep-consolidate",
+      "carrier": "s13.diary",
+      "provenance": "团队构造·待确认",
+      "note": "睡眠整理：当地时（offsetHours）过 hourOfDay 且当日还没整理过，即到期；整理链仍走既有 s13.diary 处理器。",
+      "params": { "hourOfDay": 4, "offsetHours": 8 }
+    },
+    {
+      "id": "period-consolidate",
+      "carrier": "s13.diary",
+      "provenance": "团队构造·待确认",
+      "note": "时段整理：距上次整理满 periodSeconds 即到期；与睡眠整理同一条整理链，靠 payload.event 区分。",
+      "params": { "periodSeconds": 3600 }
+    },
+    {
+      "id": "user-info",
+      "carrier": "s8.memory-write",
+      "provenance": "团队构造·待确认",
+      "note": "用户信息：距上次刷新满 intervalSeconds 即到期；承载信号取既有的记忆写入 s8.memory-write（人资料落记忆）。",
+      "params": { "intervalSeconds": 86400 }
+    }
+  ]
+}

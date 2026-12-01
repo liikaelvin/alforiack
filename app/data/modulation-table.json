@@ -1,0 +1,221 @@
+{
+  "kind": "modulation-table",
+  "version": "b06-v1",
+  "note": "环境调制逐项判定表（B-06）。判的不是「表怎么写」，而是「每一项还成不成立」：天气项按 #54 整表废止（她不在那个天气里），时段项保留但幅度未载（设计只给记号、不给「一档＝多少」）。代码侧唯一实现：app/src/core/numeric/modulation.ts（DAYPART_STEPS；WEATHER_STEPS 已删）；判据脚本：app/scripts/b06-modulation-judge.mjs。",
+  "judgedBy": {
+    "weather": "team/DECISIONS-xinyun.md #54 ①②（天气不偏移她自己的情绪基线／她不在那个天气里：不许有「我好冷」「我喜欢下雨」这类自身感受；天气只作为他正在经历的处境进入判断）",
+    "daypart": "team/DECISIONS-xinyun.md #59／#60／#61（时间轴驱动：一切时机＝时间轴上的某个点，不用「每 N 秒」；时段是她的处境，仍成立）"
+  },
+  "amplitude": {
+    "status": "未载",
+    "reading": "调制未载（缺振幅）",
+    "missingWhat": "「一档＝多少」＝参数清单 #39 幅度表：全仓无来源（app/data 下 0 条 modulationAmplitude 取值；docs/origin/世界系统.md §2.4 乙 只给 ↓↓／↓／↑ 记号，不给数字）。要接上需所有者给出五类幅度（appraisal／negativeRate／arousal／ambiguityThreshold／expression）各一个非负数，且 negativeRate 必须 >0（applyModulation 的硬闸）。",
+    "source": "参数清单 #39（幅度表未载）；app/src/core/numeric/modulation.ts:AMPLITUDE_MISSING_READING"
+  },
+  "rows": [
+    {
+      "id": "weather.晴",
+      "kind": "天气",
+      "row": "晴",
+      "status": "废止",
+      "designAt": "docs/origin/世界系统.md:179",
+      "was": "appraisalPleasantness +1（正向敏感度提升 → 评价输入偏移）",
+      "ruling": "#54",
+      "abolishedWhy": "〔B-06·#54 废止〕裁定：她没有身体、不在那个天气里，天气对她自己无意义（她也无从感受）。「晴 → 她的评价输入更正向」正是拿天气改她自己的判断，属 #54 ①「天气不偏移她自己的情绪基线」的同一类（改的是她自己，不是他的处境）⇒ 整行废止，代码里不再落档。"
+    },
+    {
+      "id": "weather.雨",
+      "kind": "天气",
+      "row": "雨",
+      "status": "废止",
+      "designAt": "docs/origin/世界系统.md:180",
+      "was": "decayNegativeRate +1（负面衰减速率降低 → 改时间常数）",
+      "ruling": "#54",
+      "abolishedWhy": "〔B-06·#54 废止〕「雨 → 她的负面情绪衰减变慢」＝天气改她自己的情绪动力学，正是 #54 ① 禁止的那类接线（她不在雨里，雨不该让她的火消得慢）⇒ 整行废止。"
+    },
+    {
+      "id": "weather.雾",
+      "kind": "天气",
+      "row": "雾",
+      "status": "废止",
+      "designAt": "docs/origin/世界系统.md:181",
+      "was": "appraisalAmbiguity +1／thresholdAmbiguity −1（模糊信号敏感度 → 评价/阈值）",
+      "ruling": "#54",
+      "abolishedWhy": "〔B-06·#54 废止〕「雾 → 她对模糊信号更敏感、门槛更低」＝天气改她自己的感知与判定阈，同属 #54 ①（天气不碰她自己）⇒ 整行废止。"
+    },
+    {
+      "id": "weather.雪",
+      "kind": "天气",
+      "row": "雪",
+      "status": "废止",
+      "designAt": "docs/origin/世界系统.md:182",
+      "was": "exprActionDensity −1／exprSentenceLength −1（动作密度、句长）",
+      "ruling": "#54",
+      "abolishedWhy": "〔B-06·#54 废止〕「雪 → 她动作更少、句更短」＝拿天气改她自己的表达（也暗示她在雪里冷）。#54 ②④ 明确：她不许有自身感受，表达只因他的处境而变 ⇒ 整行废止。R116 已先删掉同行的 baselineArousal（#54 ①），本单把剩下的表达两项一并废止。"
+    },
+    {
+      "id": "weather.风暴",
+      "kind": "天气",
+      "row": "风暴",
+      "status": "废止",
+      "designAt": "docs/origin/世界系统.md:183",
+      "was": "exprInitiative −1（主动行为减少）",
+      "ruling": "#54",
+      "abolishedWhy": "〔B-06·#54 废止〕「风暴 → 她更少主动」＝天气改她自己的行为倾向；她不经历风暴，只有他那边在下雨 ⇒ 整行废止。"
+    },
+    {
+      "id": "weather.阴",
+      "kind": "天气",
+      "row": "阴",
+      "status": "废止",
+      "designAt": "docs/origin/世界系统.md:184",
+      "was": "exprSelfDisclosure −1（自我暴露降低）",
+      "ruling": "#54",
+      "abolishedWhy": "〔B-06·#54 废止〕「阴 → 她更少自我暴露」＝天气改她自己的表达（经典的「天气影响心情」句式，#54 ① ②正是要删掉它）⇒ 整行废止。"
+    },
+    {
+      "id": "weather.多云",
+      "kind": "天气",
+      "row": "多云",
+      "status": "废止",
+      "designAt": "docs/origin/世界系统.md:185",
+      "was": "无调制（资产原样：这一行本就是空的）",
+      "ruling": "#54",
+      "abolishedWhy": "〔B-06·#54 废止〕本行原本就无调制（空表）；按 #54 统一登记为废止 —— 七名整表同一条判定，不留「空着但还算一项」的模糊态。"
+    },
+    {
+      "id": "daypart.凌晨",
+      "kind": "时段",
+      "row": "凌晨",
+      "status": "未载",
+      "designAt": "docs/origin/世界系统.md:193",
+      "marks": {
+        "wakeBaseline": "↓↓",
+        "sentenceLength": "↓",
+        "selfDisclosure": "↑"
+      },
+      "steps": {
+        "baselineArousal": -2,
+        "exprSentenceLength": -1,
+        "exprSelfDisclosure": 1
+      },
+      "missingFor": "「一档＝多少」（参数清单 #39）：设计只给 ↓↓／↓／↑ 记号；幅度未给 ⇒ 只产档、不落值，读数「调制未载（缺振幅）」。"
+    },
+    {
+      "id": "daypart.清晨",
+      "kind": "时段",
+      "row": "清晨",
+      "status": "未载",
+      "designAt": "docs/origin/世界系统.md:195",
+      "marks": {
+        "wakeBaseline": "↑",
+        "sentenceLength": "——",
+        "selfDisclosure": "——"
+      },
+      "steps": {
+        "baselineArousal": 1
+      },
+      "missingFor": "同上（#39 幅度表未载）。"
+    },
+    {
+      "id": "daypart.上午",
+      "kind": "时段",
+      "row": "上午",
+      "status": "未载",
+      "designAt": "docs/origin/世界系统.md:196",
+      "marks": {
+        "wakeBaseline": "↑",
+        "sentenceLength": "——",
+        "selfDisclosure": "——"
+      },
+      "steps": {
+        "baselineArousal": 1
+      },
+      "missingFor": "同上（#39 幅度表未载）；设计原文把「上午 / 中午」并为一行，本表拆两行、记号照抄。"
+    },
+    {
+      "id": "daypart.中午",
+      "kind": "时段",
+      "row": "中午",
+      "status": "未载",
+      "designAt": "docs/origin/世界系统.md:196",
+      "marks": {
+        "wakeBaseline": "↑",
+        "sentenceLength": "——",
+        "selfDisclosure": "——"
+      },
+      "steps": {
+        "baselineArousal": 1
+      },
+      "missingFor": "同上（#39 幅度表未载）；与「上午」同一资产行。"
+    },
+    {
+      "id": "daypart.下午",
+      "kind": "时段",
+      "row": "下午",
+      "status": "未载",
+      "designAt": "docs/origin/世界系统.md:197",
+      "marks": {
+        "wakeBaseline": "——",
+        "sentenceLength": "——",
+        "selfDisclosure": "——"
+      },
+      "steps": {},
+      "missingFor": "本行资产给的是「不调制」（三列皆 ——）⇒ 档位全 0；幅度仍未载，故整表读数仍是「调制未载（缺振幅）」。"
+    },
+    {
+      "id": "daypart.傍晚",
+      "kind": "时段",
+      "row": "傍晚",
+      "status": "未载",
+      "designAt": "docs/origin/世界系统.md:198",
+      "marks": {
+        "wakeBaseline": "↓",
+        "sentenceLength": "——",
+        "selfDisclosure": "——"
+      },
+      "steps": {
+        "baselineArousal": -1
+      },
+      "missingFor": "同上（#39 幅度表未载）。"
+    },
+    {
+      "id": "daypart.夜晚",
+      "kind": "时段",
+      "row": "夜晚",
+      "status": "未载",
+      "designAt": "docs/origin/世界系统.md:199",
+      "marks": {
+        "wakeBaseline": "↓",
+        "sentenceLength": "——",
+        "selfDisclosure": "——"
+      },
+      "steps": {
+        "baselineArousal": -1
+      },
+      "missingFor": "同上（#39 幅度表未载）。"
+    },
+    {
+      "id": "daypart.深夜",
+      "kind": "时段",
+      "row": "深夜",
+      "status": "未载",
+      "designAt": "docs/origin/世界系统.md:194",
+      "marks": {
+        "wakeBaseline": "↓",
+        "sentenceLength": "↓",
+        "selfDisclosure": "↑"
+      },
+      "steps": {
+        "baselineArousal": -1,
+        "exprSentenceLength": -1,
+        "exprSelfDisclosure": 1
+      },
+      "missingFor": "同上（#39 幅度表未载）。"
+    }
+  ],
+  "_meta": {
+    "status": "团队构造值",
+    "statusWhy": "团队构造值（时段项未载；天气项已废止 #54）—— 所有者裁定 #70⑦"
+  }
+}

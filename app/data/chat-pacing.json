@@ -1,0 +1,12 @@
+{
+  "about": "〔R99〕连发：前端逐条呈现的节奏参数（按字数加延迟）。一条消息的等待时长 = clamp(baseMs + 字数 × perCharMs, minMs, maxMs)。字数＝该条正文的码点数（与 core/multi-message.ts 的计数口径一致）。",
+  "status": "团队构造·待确认",
+  "baseMs": 120,
+  "perCharMs": 45,
+  "minMs": 300,
+  "maxMs": 4000,
+  "_meta": {
+    "status": "团队构造值",
+    "statusWhy": "团队构造值（打字节奏 base／perChar／上下限）—— 所有者裁定 #70⑦"
+  }
+}

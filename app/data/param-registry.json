@@ -1,0 +1,3928 @@
+{
+  "schema": "param-registry/1",
+  "version": "v1",
+  "generatedBy": "_tmp/a1/gen-registry.mjs（A1 首版；只登记不改值）",
+  "scope": "断面全部字段（输入／状态／派生）＋ 生产者直接读的数据件与代码常量 ＋ 成长/演化/信条/结算/主动的在册参数（class=learned）。测试夹具与一次性 stage*.json 不在本版范围。",
+  "counts": {
+    "total": 147,
+    "derived": 61,
+    "framework": 25,
+    "persona": 13,
+    "state": 17,
+    "learned": 31,
+    "derivedSnapshot": 54,
+    "derivedIntermediate": 7
+  },
+  "fieldOrder": [
+    "id",
+    "class",
+    "range",
+    "source",
+    "producer",
+    "consumers",
+    "droppable"
+  ],
+  "sourceFingerprints": {
+    "app/data/preset-axis.json": "3bf7f8a85cb3114a",
+    "app/data/resting-weights.json": "9cf2a56e86e49b50",
+    "app/data/affection-weights.json": "46ce0ff222c545a3",
+    "app/data/vad-loads.json": "d1d4d3314830dd7e",
+    "app/data/parameters.json": "4c1cacb9c29a67ce",
+    "app/data/archive-form.json": "25415d222c8b7165",
+    "app/runtime/snapshot.json": "dc7be0369992f82e",
+    "app/reports/d6-init-audit.md": "670f0078f5c839c5"
+  },
+  "rangeGaps": {
+    "preset.values.aff_drift_band": "档位型（非数值）：app/data/parameters.json #20 range=null／rangeStatus=undetermined ⇒ 无区间可登记",
+    "character.expression.addressForm": "档名（枚举：防御式／直呼／默认），非数值，无区间",
+    "character.memory.count": "条数：文档未载上限；由 prose 条目数决定，无区间依据",
+    "world.weather": "七名枚举（WEATHER_NAMES），非数值",
+    "world.daypart": "八段名枚举（DAYPART_NAMES），非数值",
+    "world.section": "组合文本行（自然×人文×天气×时段），非数值",
+    "world.description": "十六格文本（世界标签库 §一×§二），非数值",
+    "world.weatherWeights": "7 项 {name,weight} 表（合计 100）；单值区间无依据",
+    "gaps": "文本列表（逐条口径说明，22 条现状），非数值",
+    "pending": "文本列表（待定项说明），非数值",
+    "schema": "常量字符串（snapshot/1），非数值",
+    "classId": "10 轴极性逐字拼接（如 LLRRRRRLLL），非数值；取值域＝2^10 极性组合",
+    "preset.version": "版本号字符串（预设生成器版本），非数值",
+    "preset.pending": "待定项名列表（字符串数组），非数值",
+    "character.archive.name": "表单原值（文本／枚举／日期／年月），非数值区间",
+    "character.archive.self_claim": "表单原值（文本／枚举／日期／年月），非数值区间",
+    "character.archive.birthday": "表单原值（文本／枚举／日期／年月），非数值区间",
+    "character.archive.user_name": "表单原值（文本／枚举／日期／年月），非数值区间",
+    "character.archive.user_gender": "表单原值（文本／枚举／日期／年月），非数值区间",
+    "character.archive.user_birth_month": "表单原值（文本／枚举／日期／年月），非数值区间",
+    "at": "时钟读数（epoch 秒），非数值区间；一次性取值不可再取（d6 §3）",
+    "turn": "回合计数（初始化硬置 0，此后递增），文档未载上限",
+    "world.nature": "四类枚举（海洋性／内陆平原／高纬／山地），非数值",
+    "world.civ": "四类枚举（孤居／城市／乡镇／府邸），非数值",
+    "world.seed": "字符串种子，非数值",
+    "world.seedSource": "来源标签（user-entered／random），非数值",
+    "derived.emo_ambivalence": "矛盾度（min(P,N)）：界未载",
+    "derived.emo_arousal": "唤醒（基线＋负载）：界未载",
+    "derived.emotionStrength": "情绪强度＝十维最大值；口径之一、界未载",
+    "memory.seed.count": "种子记忆条数（由 prose 切分得出），非数值",
+    "memory.seed.prose": "散文正文（长文本），非数值；只在建档输入与草稿里，不在断面",
+    "address.thresholds": "三个称呼阈值（anx／avo／emo）：初始化链未由调用方给出（省略 ⇒ 三路判不了，记 gap），文档未载可调区间",
+    "preset-axis.axes": "轴表（id／极性端点取向），非数值",
+    "preset-axis.formulas": "式子表（形状／取向），非数值",
+    "preset-axis._band.cutpoints": "切点表（切档用），界未载",
+    "resting.weights": "10 行×29 列稀疏权重矩阵，非单一数值",
+    "affection.weights": "6 行×29 列稀疏权重矩阵，非单一数值",
+    "vad.loads": "八维负载表，非单一数值",
+    "emotion.pn.weights": "P／N 组内等分权重，非单一数值",
+    "expression.driveSigns": "方向表（键名＋正负号），非数值",
+    "expression.equalShare.weights": "等分权重表（结构量派生），非单一数值",
+    "world.shape.natures": "四行自然×四列人文的文本与天气权重表，非单一数值",
+    "world.weather.staticPercent": "七项静态概率表，非单一数值",
+    "world.weather.wxDomain": "PRNG 域名（字符串），非数值",
+    "daypart.startHours": "八个起始整点（0..23），表而非单值",
+    "archive-form.fields": "六个字段规格表，非单一数值",
+    "growth.tierOffset.strong": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "growth.tierOffset.mid": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "growth.tierOffset.weak": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "growth.cap": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "growth.maxAxesPerCreed": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "mem.forgetting.baseDays": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "mem.forgetting.weightCoeff": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "mem.forgetting.arousalCoeff": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "mem.forgetting.recallCountCoeff": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "mem.forgetting.archiveAt": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "mem.activation.tauADays": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "mem.activation.weightCoeff": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "mem.activation.rankCap": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "mem.recall.activationBase": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "mem.recall.recallCountGain": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "mem.duplicate.tokenOverlap": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "creed.conflict.takeoverLead": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "creed.conflict.resolveLead": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "creed.conflict.resolveHoldDays": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "creed.tension.tauBaseDays": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "creed.stateFilter.emo_fear": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "creed.stateFilter.aff_trust": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "creed.stateFilter.emo_distance": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "refresh.skip.minElapsedSeconds": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "refresh.dayCut.splitHour": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "refresh.dayCut.offsetHours": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "refresh.consolidation.periodSeconds": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "proactive.recallThreshold": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "proactive.decay.halfLifeHours": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "proactive.batch.maxCandidates": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）",
+    "proactive.batch.gapSeconds": "规格／数据件给点值或阈值；未声明该参数本身的可调区间（本表不发明）"
+  },
+  "rangeBasis": {
+    "character.emotionResting.emo_joy": "非文档范围：由 resting.floor（RESTING_FLOOR）与 resting.band（resting-weights.json.r）＋该维区间下界符号算得（无符号维 [floor, r]／有符号维 [−r, r]）",
+    "character.emotionResting.emo_sadness": "非文档范围：由 resting.floor（RESTING_FLOOR）与 resting.band（resting-weights.json.r）＋该维区间下界符号算得（无符号维 [floor, r]／有符号维 [−r, r]）",
+    "character.emotionResting.emo_acceptance": "非文档范围：由 resting.floor（RESTING_FLOOR）与 resting.band（resting-weights.json.r）＋该维区间下界符号算得（无符号维 [floor, r]／有符号维 [−r, r]）",
+    "character.emotionResting.emo_disgust": "非文档范围：由 resting.floor（RESTING_FLOOR）与 resting.band（resting-weights.json.r）＋该维区间下界符号算得（无符号维 [floor, r]／有符号维 [−r, r]）",
+    "character.emotionResting.emo_fear": "非文档范围：由 resting.floor（RESTING_FLOOR）与 resting.band（resting-weights.json.r）＋该维区间下界符号算得（无符号维 [floor, r]／有符号维 [−r, r]）",
+    "character.emotionResting.emo_anger": "非文档范围：由 resting.floor（RESTING_FLOOR）与 resting.band（resting-weights.json.r）＋该维区间下界符号算得（无符号维 [floor, r]／有符号维 [−r, r]）",
+    "character.emotionResting.emo_approach": "非文档范围：由 resting.floor（RESTING_FLOOR）与 resting.band（resting-weights.json.r）＋该维区间下界符号算得（无符号维 [floor, r]／有符号维 [−r, r]）",
+    "character.emotionResting.emo_distance": "非文档范围：由 resting.floor（RESTING_FLOOR）与 resting.band（resting-weights.json.r）＋该维区间下界符号算得（无符号维 [floor, r]／有符号维 [−r, r]）",
+    "character.affectionBase.aff_intimacy": "非文档范围：由 affection.band／affection.floor 与 resting-weights RW-7 量纲换算（min + s·跨度）对该维区间算得",
+    "character.affectionBase.aff_commitment": "非文档范围：由 affection.band／affection.floor 与 resting-weights RW-7 量纲换算（min + s·跨度）对该维区间算得",
+    "character.affectionBase.aff_trust": "非文档范围：由 affection.band／affection.floor 与 resting-weights RW-7 量纲换算（min + s·跨度）对该维区间算得",
+    "character.affectionBase.aff_longing": "非文档范围：由 affection.band／affection.floor 与 resting-weights RW-7 量纲换算（min + s·跨度）对该维区间算得",
+    "character.affectionBase.aff_attach_anx": "非文档范围：由 affection.band／affection.floor 与 resting-weights RW-7 量纲换算（min + s·跨度）对该维区间算得",
+    "character.affectionBase.aff_attach_avo": "非文档范围：由 affection.band／affection.floor 与 resting-weights RW-7 量纲换算（min + s·跨度）对该维区间算得",
+    "character.expression.actionDensity": "界＝EXPRESSION_SCALAR_BOUNDS（变量定义 §3.1–3.6 界 0–1，代码常量），不是新数",
+    "character.expression.metaphorTemperature": "界＝EXPRESSION_SCALAR_BOUNDS（变量定义 §3.1–3.6 界 0–1，代码常量），不是新数",
+    "character.expression.selfDisclosure": "界＝EXPRESSION_SCALAR_BOUNDS（变量定义 §3.1–3.6 界 0–1，代码常量），不是新数",
+    "character.expression.initiative": "界＝EXPRESSION_SCALAR_BOUNDS（变量定义 §3.1–3.6 界 0–1，代码常量），不是新数",
+    "derived.emo_valence": "效价（P−N 质量差）：文档未给 0–1 之外的界，暂按 0–1 登记待核",
+    "derived.exp_self_disclosure": "自我暴露的中间值（回填句长驱动）；两趟同法",
+    "derived.expression.sentenceLength": "句长区间（宽度未载 ⇒ 两端同值；不落断面，走 gaps）"
+  },
+  "droppableExceptions": {
+    "character.memory.count": "d6 §8：唯一不可重算的派生（输入 prose 不在断面；删后仅凭断面无法逐字复原，需 memory.json 条目数）。spec-params §2「derived⇒true」的例外，已上报口径。"
+  },
+  "thresholdSites": [
+    {
+      "param": "preset.values.addr_threshold_anx",
+      "site": {
+        "file": "app/src/core/expression-derivation.ts",
+        "line": 197,
+        "anchor": "if (hits > anx)"
+      },
+      "role": "称呼第 1 路判定：aff_attach_anx 超阈值 ⇒ 防御式（变量定义 L774–782）"
+    },
+    {
+      "param": "preset.values.addr_threshold_avo",
+      "site": {
+        "file": "app/src/core/expression-derivation.ts",
+        "line": 198,
+        "anchor": "avoids < avo && input.emotionStrength > emo"
+      },
+      "role": "称呼第 2 路判定：aff_attach_avo 低于阈值且情绪强度高 ⇒ 直呼"
+    },
+    {
+      "param": "preset.values.exp_address_thr_emo",
+      "site": {
+        "file": "app/src/core/expression-derivation.ts",
+        "line": 198,
+        "anchor": "avoids < avo && input.emotionStrength > emo"
+      },
+      "role": "称呼第 2 路的情绪强度阈值"
+    }
+  ],
+  "openIssues": [
+    "rule3 字面读法 vs learned 阈值：spec-params §3「range=null 不许当阈值」若按字面推广到 learned 类（如 mem.forgetting.archiveAt=0.9、mem.duplicate.tokenOverlap=0.6、creed.conflict.takeoverLead=3）则这些在册阈值都在「用未载界卡人」。本版只把**判定位点**登记为 thresholdSites（三处称呼阈值，均有已载区间 [0,1]），learned 的那些未列入 ⇒ 未作判断，交核验方/口径方裁。",
+    "character.memory.count 的 droppable=false 是 spec-params §2「derived⇒true」的唯一例外（d6 §8 证据：输入 prose 不在断面）。已登记在 droppableExceptions，未改 spec。",
+    "resting.floor=0.02 在代码里自陈「无 spec 依据」；本表如实登记其来源与缺口，未改值、未补依据。",
+    "grade 说明：producer.at 同时给内容锚与行号；以内容锚为准（RULES §2）。行号由锚实时算出，锚漂移即生成失败。"
+  ],
+  "entries": [
+    {
+      "id": "preset.values.aff_attach_anx",
+      "class": "derived",
+      "range": [
+        0.24,
+        0.614
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.aff_attach_avo",
+      "class": "derived",
+      "range": [
+        0.122,
+        0.518
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.aff_intimacy",
+      "class": "derived",
+      "range": [
+        -1,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.aff_commitment",
+      "class": "derived",
+      "range": [
+        -1,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.aff_trust",
+      "class": "derived",
+      "range": [
+        -1,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.aff_longing",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.emo_joy",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.emo_sadness",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.addr_threshold_anx",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.addr_threshold_avo",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.exp_address_thr_emo",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.rate_attach_anx",
+      "class": "derived",
+      "range": [
+        0.02,
+        0.05
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.rate_attach_avo_internal",
+      "class": "derived",
+      "range": [
+        0.02,
+        0.05
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.rate_attach_avo_expression",
+      "class": "derived",
+      "range": [
+        0.02,
+        0.05
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.time_percept_anx",
+      "class": "derived",
+      "range": [
+        0.5,
+        1.5
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.time_percept_longing",
+      "class": "derived",
+      "range": [
+        0.5,
+        1.5
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.time_percept_commitment",
+      "class": "derived",
+      "range": [
+        0.5,
+        1.5
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.time_percept_avoid",
+      "class": "derived",
+      "range": [
+        0.5,
+        1.5
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.emo_fear",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.emo_approach",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.emo_distance",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.emo_acceptance",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.emo_disgust",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.emo_anger",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "preset.values.aff_drift_band",
+      "class": "derived",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（轴→参数）＋ app/data/preset-axis.json axes/formulas；区间读 app/src/core/compile/param-ranges.ts PARAM_RANGE_BANDS"
+      },
+      "producer": {
+        "fn": "presetOf/valuesFrom",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 81,
+          "anchor": "function valuesFrom("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "preset-axis._band.cutpoints"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.emotionResting.emo_joy",
+      "class": "derived",
+      "range": [
+        0.02,
+        0.35
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §5（RW-10..RW-17）＋ app/data/resting-weights.json；d6 §8 逐条"
+      },
+      "producer": {
+        "fn": "restingOf",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 162,
+          "anchor": "export function restingOf("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "resting.band",
+          "resting.floor",
+          "resting.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.emotionResting.emo_sadness",
+      "class": "derived",
+      "range": [
+        0.02,
+        0.35
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §5（RW-10..RW-17）＋ app/data/resting-weights.json；d6 §8 逐条"
+      },
+      "producer": {
+        "fn": "restingOf",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 162,
+          "anchor": "export function restingOf("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "resting.band",
+          "resting.floor",
+          "resting.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.emotionResting.emo_acceptance",
+      "class": "derived",
+      "range": [
+        0.02,
+        0.35
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §5（RW-10..RW-17）＋ app/data/resting-weights.json；d6 §8 逐条"
+      },
+      "producer": {
+        "fn": "restingOf",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 162,
+          "anchor": "export function restingOf("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "resting.band",
+          "resting.floor",
+          "resting.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.emotionResting.emo_disgust",
+      "class": "derived",
+      "range": [
+        0.02,
+        0.35
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §5（RW-10..RW-17）＋ app/data/resting-weights.json；d6 §8 逐条"
+      },
+      "producer": {
+        "fn": "restingOf",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 162,
+          "anchor": "export function restingOf("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "resting.band",
+          "resting.floor",
+          "resting.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.emotionResting.emo_fear",
+      "class": "derived",
+      "range": [
+        0.02,
+        0.35
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §5（RW-10..RW-17）＋ app/data/resting-weights.json；d6 §8 逐条"
+      },
+      "producer": {
+        "fn": "restingOf",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 162,
+          "anchor": "export function restingOf("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "resting.band",
+          "resting.floor",
+          "resting.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.emotionResting.emo_anger",
+      "class": "derived",
+      "range": [
+        0.02,
+        0.35
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §5（RW-10..RW-17）＋ app/data/resting-weights.json；d6 §8 逐条"
+      },
+      "producer": {
+        "fn": "restingOf",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 162,
+          "anchor": "export function restingOf("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "resting.band",
+          "resting.floor",
+          "resting.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.emotionResting.emo_approach",
+      "class": "derived",
+      "range": [
+        0.02,
+        0.35
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §5（RW-10..RW-17）＋ app/data/resting-weights.json；d6 §8 逐条"
+      },
+      "producer": {
+        "fn": "restingOf",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 162,
+          "anchor": "export function restingOf("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "resting.band",
+          "resting.floor",
+          "resting.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.emotionResting.emo_distance",
+      "class": "derived",
+      "range": [
+        0.02,
+        0.35
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §5（RW-10..RW-17）＋ app/data/resting-weights.json；d6 §8 逐条"
+      },
+      "producer": {
+        "fn": "restingOf",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 162,
+          "anchor": "export function restingOf("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "resting.band",
+          "resting.floor",
+          "resting.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.affectionBase.aff_intimacy",
+      "class": "derived",
+      "range": [
+        -0.85,
+        0.85
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §8（RW-10..RW-17）＋ app/data/affection-weights.json；d6 §8 逐条"
+      },
+      "producer": {
+        "fn": "affectionBaseOf",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 198,
+          "anchor": "export function affectionBaseOf("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "affection.band",
+          "affection.floor",
+          "affection.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/adapters/preset-feed.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.affectionBase.aff_commitment",
+      "class": "derived",
+      "range": [
+        -0.85,
+        0.85
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §8（RW-10..RW-17）＋ app/data/affection-weights.json；d6 §8 逐条"
+      },
+      "producer": {
+        "fn": "affectionBaseOf",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 198,
+          "anchor": "export function affectionBaseOf("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "affection.band",
+          "affection.floor",
+          "affection.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/adapters/preset-feed.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.affectionBase.aff_trust",
+      "class": "derived",
+      "range": [
+        -0.85,
+        0.85
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §8（RW-10..RW-17）＋ app/data/affection-weights.json；d6 §8 逐条"
+      },
+      "producer": {
+        "fn": "affectionBaseOf",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 198,
+          "anchor": "export function affectionBaseOf("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "affection.band",
+          "affection.floor",
+          "affection.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/adapters/preset-feed.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.affectionBase.aff_longing",
+      "class": "derived",
+      "range": [
+        0.15,
+        0.85
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §8（RW-10..RW-17）＋ app/data/affection-weights.json；d6 §8 逐条"
+      },
+      "producer": {
+        "fn": "affectionBaseOf",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 198,
+          "anchor": "export function affectionBaseOf("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "affection.band",
+          "affection.floor",
+          "affection.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/adapters/preset-feed.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.affectionBase.aff_attach_anx",
+      "class": "derived",
+      "range": [
+        0.2961,
+        0.5579000000000001
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §8（RW-10..RW-17）＋ app/data/affection-weights.json；d6 §8 逐条"
+      },
+      "producer": {
+        "fn": "affectionBaseOf",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 198,
+          "anchor": "export function affectionBaseOf("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "affection.band",
+          "affection.floor",
+          "affection.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/adapters/preset-feed.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.affectionBase.aff_attach_avo",
+      "class": "derived",
+      "range": [
+        0.1814,
+        0.4586
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §8（RW-10..RW-17）＋ app/data/affection-weights.json；d6 §8 逐条"
+      },
+      "producer": {
+        "fn": "affectionBaseOf",
+        "at": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 198,
+          "anchor": "export function affectionBaseOf("
+        },
+        "inputs": [
+          "classId",
+          "preset-axis.axes",
+          "preset-axis.formulas",
+          "affection.band",
+          "affection.floor",
+          "affection.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/adapters/preset-feed.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.expression.actionDensity",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/spec-expression-derivation.md §3＋变量定义 L615–782；w_{D,k} 未载 ⇒ 等分权重（团队构造·可调）"
+      },
+      "producer": {
+        "fn": "expressionBaselineOf",
+        "at": {
+          "file": "app/src/core/expression-derivation.ts",
+          "line": 138,
+          "anchor": "export function expressionBaselineOf("
+        },
+        "inputs": [
+          "derived.emo_arousal",
+          "derived.emo_ambivalence",
+          "expression.scalarBounds",
+          "expression.equalShare.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/core/compile/derived-current.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.expression.metaphorTemperature",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/spec-expression-derivation.md §3＋变量定义 L615–782；w_{D,k} 未载 ⇒ 等分权重（团队构造·可调）"
+      },
+      "producer": {
+        "fn": "expressionBaselineOf",
+        "at": {
+          "file": "app/src/core/expression-derivation.ts",
+          "line": 138,
+          "anchor": "export function expressionBaselineOf("
+        },
+        "inputs": [
+          "derived.emo_valence",
+          "character.affectionBase.aff_intimacy",
+          "character.emotionResting.emo_sadness",
+          "character.emotionResting.emo_disgust",
+          "expression.scalarBounds",
+          "expression.equalShare.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/core/compile/derived-current.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.expression.selfDisclosure",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/spec-expression-derivation.md §3＋变量定义 L615–782；w_{D,k} 未载 ⇒ 等分权重（团队构造·可调）"
+      },
+      "producer": {
+        "fn": "expressionBaselineOf",
+        "at": {
+          "file": "app/src/core/expression-derivation.ts",
+          "line": 138,
+          "anchor": "export function expressionBaselineOf("
+        },
+        "inputs": [
+          "character.affectionBase.aff_attach_avo",
+          "character.affectionBase.aff_attach_anx",
+          "character.emotionResting.emo_acceptance",
+          "character.affectionBase.aff_intimacy",
+          "expression.scalarBounds",
+          "expression.equalShare.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/core/compile/derived-current.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.expression.initiative",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/spec-expression-derivation.md §3＋变量定义 L615–782；w_{D,k} 未载 ⇒ 等分权重（团队构造·可调）"
+      },
+      "producer": {
+        "fn": "expressionBaselineOf",
+        "at": {
+          "file": "app/src/core/expression-derivation.ts",
+          "line": 138,
+          "anchor": "export function expressionBaselineOf("
+        },
+        "inputs": [
+          "character.affectionBase.aff_attach_avo",
+          "character.affectionBase.aff_intimacy",
+          "character.emotionResting.emo_joy",
+          "character.emotionResting.emo_sadness",
+          "expression.scalarBounds",
+          "expression.equalShare.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/core/compile/derived-current.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.expression.addressForm",
+      "class": "derived",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/spec-expression-derivation.md §3＋变量定义 L615–782；w_{D,k} 未载 ⇒ 等分权重（团队构造·可调）"
+      },
+      "producer": {
+        "fn": "expressionBaselineOf",
+        "at": {
+          "file": "app/src/core/expression-derivation.ts",
+          "line": 138,
+          "anchor": "export function expressionBaselineOf("
+        },
+        "inputs": [
+          "address.thresholds",
+          "character.affectionBase.aff_attach_anx",
+          "character.affectionBase.aff_attach_avo",
+          "derived.emotionStrength"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/core/compile/derived-current.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "character.memory.count",
+      "class": "derived",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8（唯一不可重算项）"
+      },
+      "producer": {
+        "fn": "seedMemory.length",
+        "at": {
+          "file": "app/src/cli/init-first.ts",
+          "line": 180,
+          "anchor": "memory: { count: seeds.length }"
+        },
+        "inputs": [
+          "memory.seed.count"
+        ]
+      },
+      "consumers": [
+        "app/src/core/init/memory-seed.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/adapters/snapshot-entry.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "world.weather",
+      "class": "derived",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8＋世界系统/世界标签库"
+      },
+      "producer": {
+        "fn": "initialWeather",
+        "at": {
+          "file": "app/src/core/world/weather.ts",
+          "line": 98,
+          "anchor": "export function initialWeather("
+        },
+        "inputs": [
+          "world.seed",
+          "world.weatherWeights",
+          "world.weather.w0Step",
+          "world.weather.wxDomain"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/perception/world-state.ts",
+        "app/src/core/snapshot.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "world.daypart",
+      "class": "derived",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8＋世界系统/世界标签库"
+      },
+      "producer": {
+        "fn": "daypartOf",
+        "at": {
+          "file": "app/src/core/world/daypart.ts",
+          "line": 60,
+          "anchor": "export function daypartOf("
+        },
+        "inputs": [
+          "at",
+          "daypart.startHours",
+          "daypart.utcOffsetHours"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/perception/world-state.ts",
+        "app/src/core/snapshot.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "world.section",
+      "class": "derived",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8＋世界系统/世界标签库"
+      },
+      "producer": {
+        "fn": "worldBriefOf",
+        "at": {
+          "file": "app/src/core/world/context-brief.ts",
+          "line": 52,
+          "anchor": "export function worldBriefOf("
+        },
+        "inputs": [
+          "world.nature",
+          "world.civ",
+          "world.seed",
+          "world.weatherWeights",
+          "world.weather",
+          "world.daypart",
+          "world.shape.natures",
+          "daypart.startHours"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/perception/world-state.ts",
+        "app/src/core/snapshot.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "world.description",
+      "class": "derived",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8＋世界系统/世界标签库"
+      },
+      "producer": {
+        "fn": "shapeOf",
+        "at": {
+          "file": "app/src/core/perception/world-shape.ts",
+          "line": 76,
+          "anchor": "export function shapeOf("
+        },
+        "inputs": [
+          "world.nature",
+          "world.civ",
+          "world.shape.natures"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/perception/world-state.ts",
+        "app/src/core/snapshot.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "world.weatherWeights",
+      "class": "derived",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8＋世界系统/世界标签库"
+      },
+      "producer": {
+        "fn": "shapeOf",
+        "at": {
+          "file": "app/src/core/perception/world-shape.ts",
+          "line": 76,
+          "anchor": "export function shapeOf("
+        },
+        "inputs": [
+          "world.nature",
+          "world.shape.natures"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/perception/world-state.ts",
+        "app/src/core/snapshot.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "gaps",
+      "class": "derived",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8（gaps 逐条重跑可复现）"
+      },
+      "producer": {
+        "fn": "gapsOf",
+        "at": {
+          "file": "app/src/cli/init-first.ts",
+          "line": 95,
+          "anchor": "const gapsOf = (pending"
+        },
+        "inputs": [
+          "preset.pending",
+          "character.memory.count",
+          "character.emotionResting.emo_joy",
+          "character.emotionResting.emo_sadness",
+          "character.affectionBase.aff_attach_anx",
+          "world.weather",
+          "world.daypart",
+          "derived.expression.sentenceLength"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/snapshot.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "pending",
+      "class": "derived",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8（pending 逐条重跑可复现）"
+      },
+      "producer": {
+        "fn": "pendingOf",
+        "at": {
+          "file": "app/src/cli/init-first.ts",
+          "line": 91,
+          "anchor": "const pendingOf = (expressionPending"
+        },
+        "inputs": [
+          "preset.pending",
+          "derived.expression.sentenceLength"
+        ]
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/snapshot.ts",
+        "app/src/core/init/snapshot-selfcheck.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "schema",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-snapshot.md §一／§二（schema 版本号）"
+      },
+      "producer": {
+        "external": "code-constant",
+        "ref": {
+          "file": "app/src/core/snapshot.ts",
+          "line": 24,
+          "anchor": "export const SNAPSHOT_SCHEMA"
+        }
+      },
+      "consumers": [
+        "app/src/core/snapshot.ts",
+        "app/src/adapters/snapshot-entry.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "classId",
+      "class": "persona",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/preset-axis.json _source（所有者裁定逐字：「预设＝极性组合；库＝函数、不存表；滑块＝无极偏移、不翻转极性；不偏＝区间中点；保留 classId」）"
+      },
+      "producer": {
+        "external": "form",
+        "ref": "建档表单（10 轴极性）"
+      },
+      "consumers": [
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/snapshot-emotion.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "preset.version",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/src/core/init/preset-gen.ts PRESET_GEN_VERSION"
+      },
+      "producer": {
+        "external": "code-constant",
+        "ref": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 20,
+          "anchor": "export const PRESET_GEN_VERSION"
+        }
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "preset.pending",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/preset-axis.json pending（预设待裁项只记名、不代拟）"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/preset-axis.json",
+          "jsonPath": "pending"
+        }
+      },
+      "consumers": [
+        "app/src/adapters/draft-store.ts",
+        "app/src/adapters/init-preset.ts",
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.emotion.emo_joy",
+      "class": "state",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/parameters.json 该维文档范围 0–1；初始化时从静息值拷贝一次，此后独立（d6 §8「真正该存的输入与状态」）"
+      },
+      "producer": {
+        "external": "state-copy",
+        "ref": "snapshot-emotion.ts copyOnce（初始化拷贝一次，之后不追平）"
+      },
+      "consumers": [
+        "app/src/core/numeric/emotion-round.ts",
+        "app/src/adapters/turn-assembly.ts",
+        "app/src/core/numeric/modulation.ts",
+        "app/src/core/pipeline.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.emotion.emo_sadness",
+      "class": "state",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/parameters.json 该维文档范围 0–1；初始化时从静息值拷贝一次，此后独立（d6 §8「真正该存的输入与状态」）"
+      },
+      "producer": {
+        "external": "state-copy",
+        "ref": "snapshot-emotion.ts copyOnce（初始化拷贝一次，之后不追平）"
+      },
+      "consumers": [
+        "app/src/core/numeric/emotion-round.ts",
+        "app/src/adapters/turn-assembly.ts",
+        "app/src/core/numeric/modulation.ts",
+        "app/src/core/pipeline.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.emotion.emo_acceptance",
+      "class": "state",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/parameters.json 该维文档范围 0–1；初始化时从静息值拷贝一次，此后独立（d6 §8「真正该存的输入与状态」）"
+      },
+      "producer": {
+        "external": "state-copy",
+        "ref": "snapshot-emotion.ts copyOnce（初始化拷贝一次，之后不追平）"
+      },
+      "consumers": [
+        "app/src/core/numeric/emotion-round.ts",
+        "app/src/adapters/turn-assembly.ts",
+        "app/src/core/numeric/modulation.ts",
+        "app/src/core/pipeline.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.emotion.emo_disgust",
+      "class": "state",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/parameters.json 该维文档范围 0–1；初始化时从静息值拷贝一次，此后独立（d6 §8「真正该存的输入与状态」）"
+      },
+      "producer": {
+        "external": "state-copy",
+        "ref": "snapshot-emotion.ts copyOnce（初始化拷贝一次，之后不追平）"
+      },
+      "consumers": [
+        "app/src/core/numeric/emotion-round.ts",
+        "app/src/adapters/turn-assembly.ts",
+        "app/src/core/numeric/modulation.ts",
+        "app/src/core/pipeline.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.emotion.emo_fear",
+      "class": "state",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/parameters.json 该维文档范围 0–1；初始化时从静息值拷贝一次，此后独立（d6 §8「真正该存的输入与状态」）"
+      },
+      "producer": {
+        "external": "state-copy",
+        "ref": "snapshot-emotion.ts copyOnce（初始化拷贝一次，之后不追平）"
+      },
+      "consumers": [
+        "app/src/core/numeric/emotion-round.ts",
+        "app/src/adapters/turn-assembly.ts",
+        "app/src/core/numeric/modulation.ts",
+        "app/src/core/pipeline.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.emotion.emo_anger",
+      "class": "state",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/parameters.json 该维文档范围 0–1；初始化时从静息值拷贝一次，此后独立（d6 §8「真正该存的输入与状态」）"
+      },
+      "producer": {
+        "external": "state-copy",
+        "ref": "snapshot-emotion.ts copyOnce（初始化拷贝一次，之后不追平）"
+      },
+      "consumers": [
+        "app/src/core/numeric/emotion-round.ts",
+        "app/src/adapters/turn-assembly.ts",
+        "app/src/core/numeric/modulation.ts",
+        "app/src/core/pipeline.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.emotion.emo_approach",
+      "class": "state",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/parameters.json 该维文档范围 0–1；初始化时从静息值拷贝一次，此后独立（d6 §8「真正该存的输入与状态」）"
+      },
+      "producer": {
+        "external": "state-copy",
+        "ref": "snapshot-emotion.ts copyOnce（初始化拷贝一次，之后不追平）"
+      },
+      "consumers": [
+        "app/src/core/numeric/emotion-round.ts",
+        "app/src/adapters/turn-assembly.ts",
+        "app/src/core/numeric/modulation.ts",
+        "app/src/core/pipeline.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.emotion.emo_distance",
+      "class": "state",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/parameters.json 该维文档范围 0–1；初始化时从静息值拷贝一次，此后独立（d6 §8「真正该存的输入与状态」）"
+      },
+      "producer": {
+        "external": "state-copy",
+        "ref": "snapshot-emotion.ts copyOnce（初始化拷贝一次，之后不追平）"
+      },
+      "consumers": [
+        "app/src/core/numeric/emotion-round.ts",
+        "app/src/adapters/turn-assembly.ts",
+        "app/src/core/numeric/modulation.ts",
+        "app/src/core/pipeline.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.archive.name",
+      "class": "persona",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/archive-form.json fields（表单字段规格）＋ d6 §8 对照表"
+      },
+      "producer": {
+        "external": "form",
+        "ref": "建档表单原值（死档案 WORM 封存）"
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/archive-form.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.archive.self_claim",
+      "class": "persona",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/archive-form.json fields（表单字段规格）＋ d6 §8 对照表"
+      },
+      "producer": {
+        "external": "form",
+        "ref": "建档表单原值（死档案 WORM 封存）"
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/archive-form.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.archive.birthday",
+      "class": "persona",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/archive-form.json fields（表单字段规格）＋ d6 §8 对照表"
+      },
+      "producer": {
+        "external": "form",
+        "ref": "建档表单原值（死档案 WORM 封存）"
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/archive-form.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.archive.user_name",
+      "class": "persona",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/archive-form.json fields（表单字段规格）＋ d6 §8 对照表"
+      },
+      "producer": {
+        "external": "form",
+        "ref": "建档表单原值（死档案 WORM 封存）"
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/archive-form.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.archive.user_gender",
+      "class": "persona",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/archive-form.json fields（表单字段规格）＋ d6 §8 对照表"
+      },
+      "producer": {
+        "external": "form",
+        "ref": "建档表单原值（死档案 WORM 封存）"
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/archive-form.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.archive.user_birth_month",
+      "class": "persona",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/archive-form.json fields（表单字段规格）＋ d6 §8 对照表"
+      },
+      "producer": {
+        "external": "form",
+        "ref": "建档表单原值（死档案 WORM 封存）"
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/archive-form.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.affection.aff_intimacy",
+      "class": "state",
+      "range": [
+        -1,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/parameters.json 该维范围；初始化时从感情基线拷贝一次，此后独立"
+      },
+      "producer": {
+        "external": "state-copy",
+        "ref": "snapshot-emotion.ts copyOnce（初始化拷贝一次，之后不追平）"
+      },
+      "consumers": [
+        "app/src/core/numeric/affection-state.ts",
+        "app/src/adapters/turn-assembly.ts",
+        "app/src/core/pipeline.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.affection.aff_commitment",
+      "class": "state",
+      "range": [
+        -1,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/parameters.json 该维范围；初始化时从感情基线拷贝一次，此后独立"
+      },
+      "producer": {
+        "external": "state-copy",
+        "ref": "snapshot-emotion.ts copyOnce（初始化拷贝一次，之后不追平）"
+      },
+      "consumers": [
+        "app/src/core/numeric/affection-state.ts",
+        "app/src/adapters/turn-assembly.ts",
+        "app/src/core/pipeline.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.affection.aff_trust",
+      "class": "state",
+      "range": [
+        -1,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/parameters.json 该维范围；初始化时从感情基线拷贝一次，此后独立"
+      },
+      "producer": {
+        "external": "state-copy",
+        "ref": "snapshot-emotion.ts copyOnce（初始化拷贝一次，之后不追平）"
+      },
+      "consumers": [
+        "app/src/core/numeric/affection-state.ts",
+        "app/src/adapters/turn-assembly.ts",
+        "app/src/core/pipeline.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.affection.aff_longing",
+      "class": "state",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/parameters.json 该维范围；初始化时从感情基线拷贝一次，此后独立"
+      },
+      "producer": {
+        "external": "state-copy",
+        "ref": "snapshot-emotion.ts copyOnce（初始化拷贝一次，之后不追平）"
+      },
+      "consumers": [
+        "app/src/core/numeric/affection-state.ts",
+        "app/src/adapters/turn-assembly.ts",
+        "app/src/core/pipeline.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.affection.aff_attach_anx",
+      "class": "state",
+      "range": [
+        0.24,
+        0.614
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/parameters.json 该维范围；初始化时从感情基线拷贝一次，此后独立"
+      },
+      "producer": {
+        "external": "state-copy",
+        "ref": "snapshot-emotion.ts copyOnce（初始化拷贝一次，之后不追平）"
+      },
+      "consumers": [
+        "app/src/core/numeric/affection-state.ts",
+        "app/src/adapters/turn-assembly.ts",
+        "app/src/core/pipeline.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "character.affection.aff_attach_avo",
+      "class": "state",
+      "range": [
+        0.122,
+        0.518
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/parameters.json 该维范围；初始化时从感情基线拷贝一次，此后独立"
+      },
+      "producer": {
+        "external": "state-copy",
+        "ref": "snapshot-emotion.ts copyOnce（初始化拷贝一次，之后不追平）"
+      },
+      "consumers": [
+        "app/src/core/numeric/affection-state.ts",
+        "app/src/adapters/turn-assembly.ts",
+        "app/src/core/pipeline.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "at",
+      "class": "state",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8 对照表（输入·时钟读数）"
+      },
+      "producer": {
+        "external": "clock",
+        "ref": "调用方传入的墙钟读数（init-first.mjs 缺省 Date.now()/1000）"
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/perception/world-state.ts",
+        "app/src/core/snapshot.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "turn",
+      "class": "state",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8 对照表（状态·常数起点）"
+      },
+      "producer": {
+        "external": "state",
+        "ref": "初始化置 0；回合推进由主循环写"
+      },
+      "consumers": [
+        "app/src/core/snapshot.ts",
+        "app/src/adapters/snapshot-entry.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "world.nature",
+      "class": "persona",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "世界标签库.md §一（四类自然）＋ app/data/parameters.json #30 env_nature"
+      },
+      "producer": {
+        "external": "form",
+        "ref": "建档输入（世界两维／种子）"
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/perception/world-state.ts",
+        "app/src/core/snapshot.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "world.civ",
+      "class": "persona",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "世界标签库.md §二（四类人文）＋ app/data/parameters.json #31 env_civ"
+      },
+      "producer": {
+        "external": "form",
+        "ref": "建档输入（世界两维／种子）"
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/perception/world-state.ts",
+        "app/src/core/snapshot.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "world.seed",
+      "class": "persona",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "世界预设库.md（种子）；d6 §3：随机来源时是唯一一份"
+      },
+      "producer": {
+        "external": "form",
+        "ref": "建档输入（世界两维／种子）"
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/perception/world-state.ts",
+        "app/src/core/snapshot.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "world.seedSource",
+      "class": "persona",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/src/core/init/world-seed.ts SEED_SOURCES"
+      },
+      "producer": {
+        "external": "form",
+        "ref": "建档输入（世界两维／种子）"
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/perception/world-state.ts",
+        "app/src/core/snapshot.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "derived.emo_valence",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8 的输入链；app/src/core/numeric/vad.ts 与初始化链"
+      },
+      "producer": {
+        "fn": "mass",
+        "at": {
+          "file": "app/src/core/numeric/vad.ts",
+          "line": 55,
+          "anchor": "export function mass("
+        },
+        "inputs": [
+          "character.emotionResting.emo_joy",
+          "character.emotionResting.emo_sadness",
+          "character.emotionResting.emo_acceptance",
+          "character.emotionResting.emo_disgust",
+          "character.emotionResting.emo_fear",
+          "character.emotionResting.emo_anger",
+          "character.emotionResting.emo_approach",
+          "character.emotionResting.emo_distance",
+          "emotion.pn.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/core/numeric/vad.ts",
+        "app/src/core/compile/derived-current.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "derived.emo_ambivalence",
+      "class": "derived",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8 的输入链；app/src/core/numeric/vad.ts 与初始化链"
+      },
+      "producer": {
+        "fn": "mass",
+        "at": {
+          "file": "app/src/core/numeric/vad.ts",
+          "line": 55,
+          "anchor": "export function mass("
+        },
+        "inputs": [
+          "character.emotionResting.emo_joy",
+          "character.emotionResting.emo_sadness",
+          "character.emotionResting.emo_acceptance",
+          "character.emotionResting.emo_disgust",
+          "character.emotionResting.emo_fear",
+          "character.emotionResting.emo_anger",
+          "character.emotionResting.emo_approach",
+          "character.emotionResting.emo_distance",
+          "emotion.pn.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/core/numeric/vad.ts",
+        "app/src/core/compile/derived-current.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "derived.emo_arousal",
+      "class": "derived",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8 的输入链；app/src/core/numeric/vad.ts 与初始化链"
+      },
+      "producer": {
+        "fn": "arousalWithBaseline",
+        "at": {
+          "file": "app/src/core/numeric/vad.ts",
+          "line": 217,
+          "anchor": "export function arousalWithBaseline("
+        },
+        "inputs": [
+          "character.emotionResting.emo_joy",
+          "character.emotionResting.emo_sadness",
+          "character.emotionResting.emo_acceptance",
+          "character.emotionResting.emo_disgust",
+          "character.emotionResting.emo_fear",
+          "character.emotionResting.emo_anger",
+          "character.emotionResting.emo_approach",
+          "character.emotionResting.emo_distance",
+          "vad.loads",
+          "vad.resting"
+        ]
+      },
+      "consumers": [
+        "app/src/core/numeric/vad.ts",
+        "app/src/core/compile/derived-current.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "derived.emotionStrength",
+      "class": "derived",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8 的输入链；app/src/core/numeric/vad.ts 与初始化链"
+      },
+      "producer": {
+        "fn": "emotionStrengthOf",
+        "at": {
+          "file": "app/src/core/expression-derivation.ts",
+          "line": 147,
+          "anchor": "export function emotionStrengthOf("
+        },
+        "inputs": [
+          "character.emotionResting.emo_joy",
+          "character.emotionResting.emo_sadness",
+          "character.emotionResting.emo_acceptance",
+          "character.emotionResting.emo_disgust",
+          "character.emotionResting.emo_fear",
+          "character.emotionResting.emo_anger",
+          "character.emotionResting.emo_approach",
+          "character.emotionResting.emo_distance"
+        ]
+      },
+      "consumers": [
+        "app/src/core/numeric/vad.ts",
+        "app/src/core/compile/derived-current.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "derived.exp_self_disclosure",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8 的输入链；app/src/core/numeric/vad.ts 与初始化链"
+      },
+      "producer": {
+        "fn": "expressionBaselineOf",
+        "at": {
+          "file": "app/src/core/expression-derivation.ts",
+          "line": 138,
+          "anchor": "export function expressionBaselineOf("
+        },
+        "inputs": [
+          "character.affectionBase.aff_attach_avo",
+          "character.affectionBase.aff_attach_anx",
+          "character.emotionResting.emo_acceptance",
+          "character.affectionBase.aff_intimacy",
+          "expression.scalarBounds",
+          "expression.equalShare.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/core/expression-derivation.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "derived.expression.sentenceLength",
+      "class": "derived",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8 的输入链；app/src/core/numeric/vad.ts 与初始化链"
+      },
+      "producer": {
+        "fn": "expressionBaselineOf",
+        "at": {
+          "file": "app/src/core/expression-derivation.ts",
+          "line": 138,
+          "anchor": "export function expressionBaselineOf("
+        },
+        "inputs": [
+          "derived.exp_self_disclosure",
+          "derived.emo_arousal",
+          "character.emotionResting.emo_joy",
+          "character.emotionResting.emo_sadness",
+          "character.emotionResting.emo_anger",
+          "character.affectionBase.aff_attach_avo",
+          "expression.scalarBounds",
+          "expression.equalShare.weights"
+        ]
+      },
+      "consumers": [
+        "app/src/core/expression-derivation.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "memory.seed.count",
+      "class": "derived",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8 的输入链；app/src/core/numeric/vad.ts 与初始化链"
+      },
+      "producer": {
+        "fn": "seedMemory",
+        "at": {
+          "file": "app/src/core/init/memory-seed.ts",
+          "line": 82,
+          "anchor": "export function seedMemory("
+        },
+        "inputs": [
+          "memory.seed.prose"
+        ]
+      },
+      "consumers": [
+        "app/src/core/expression-derivation.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": true
+    },
+    {
+      "id": "memory.seed.prose",
+      "class": "persona",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/reports/d6-init-audit.md §8 对照表（prose 是输入，正文不在断面）"
+      },
+      "producer": {
+        "external": "form",
+        "ref": "建档输入散文（草稿 _tmp/i1/draft.json 的 prose）"
+      },
+      "consumers": [
+        "app/src/core/init/memory-seed.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/adapters/snapshot-entry.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "address.thresholds",
+      "class": "persona",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "变量定义 L774–782（称呼三路）＋ app/src/core/expression-derivation.ts AddressThresholds"
+      },
+      "producer": {
+        "external": "form",
+        "ref": "调用方传入（当前未给 ⇒ 称呼沿用基线）"
+      },
+      "consumers": [
+        "app/src/core/expression-derivation.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "preset-axis.axes",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §1（十轴）"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/preset-axis.json",
+          "jsonPath": "axes"
+        }
+      },
+      "consumers": [
+        "app/src/core/init/preset-gen.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "preset-axis.formulas",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md §2（式子表）"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/preset-axis.json",
+          "jsonPath": "formulas"
+        }
+      },
+      "consumers": [
+        "app/src/core/init/preset-gen.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "preset-axis._band.cutpoints",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-preset-gen.md（档位切点）"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/preset-axis.json",
+          "jsonPath": "_band.cutpoints"
+        }
+      },
+      "consumers": [
+        "app/src/core/init/preset-gen.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "resting.band",
+      "class": "framework",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §5（带宽 r）＋ app/data/resting-weights.json r"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/resting-weights.json",
+          "jsonPath": "r"
+        }
+      },
+      "consumers": [
+        "app/src/core/init/preset-gen.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "resting.floor",
+      "class": "framework",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/src/core/init/preset-gen.ts RESTING_FLOOR（自陈：0.02 无 spec 依据，待依据方给定）"
+      },
+      "producer": {
+        "external": "code-constant",
+        "ref": {
+          "file": "app/src/core/init/preset-gen.ts",
+          "line": 123,
+          "anchor": "export const RESTING_FLOOR"
+        }
+      },
+      "consumers": [
+        "app/src/core/init/preset-gen.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "resting.weights",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §3（每 term 挂依据 B-1..B-6）"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/resting-weights.json",
+          "jsonPath": "rows"
+        }
+      },
+      "consumers": [
+        "app/src/core/init/preset-gen.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "affection.band",
+      "class": "framework",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/affection-weights.json _bandNote（团队构造·可调）"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/affection-weights.json",
+          "jsonPath": "band"
+        }
+      },
+      "consumers": [
+        "app/src/core/init/preset-gen.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "affection.floor",
+      "class": "framework",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/affection-weights.json _bandNote（团队构造·可调）"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/affection-weights.json",
+          "jsonPath": "floor"
+        }
+      },
+      "consumers": [
+        "app/src/core/init/preset-gen.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "affection.weights",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "team/spec-resting-weights.md §8（形态逐字）＋ app/data/affection-weights.json rows"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/affection-weights.json",
+          "jsonPath": "rows"
+        }
+      },
+      "consumers": [
+        "app/src/core/init/preset-gen.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "vad.loads",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "派生量与动力学.md §2.4（负载排序；具体值文档未载 ⇒ 文件自标团队构造·待确认）"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/vad-loads.json",
+          "jsonPath": "loads"
+        }
+      },
+      "consumers": [
+        "app/src/core/numeric/vad.ts",
+        "app/src/core/compile/derived-current.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "vad.resting",
+      "class": "framework",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "派生量与动力学.md「唤醒静息基线 0.55」（文件自标待确认）"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/vad-loads.json",
+          "jsonPath": "_meta.baseline.arousal_resting"
+        }
+      },
+      "consumers": [
+        "app/src/core/numeric/vad.ts",
+        "app/src/core/compile/derived-current.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "emotion.pn.weights",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/src/core/compile/derived-current.ts CONSTRUCTED_PN_WEIGHTS（组内等分 1/|组|，团队构造·可调）"
+      },
+      "producer": {
+        "external": "code-constant",
+        "ref": {
+          "file": "app/src/core/compile/derived-current.ts",
+          "line": 30,
+          "anchor": "export const CONSTRUCTED_PN_WEIGHTS"
+        }
+      },
+      "consumers": [
+        "app/src/core/numeric/vad.ts",
+        "app/src/core/compile/derived-current.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "expression.scalarBounds",
+      "class": "framework",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "变量定义 §3.1–3.6 界 0–1（表达式五标量的硬界）"
+      },
+      "producer": {
+        "external": "code-constant",
+        "ref": {
+          "file": "app/src/core/expression-derivation.ts",
+          "line": 96,
+          "anchor": "export const EXPRESSION_SCALAR_BOUNDS"
+        }
+      },
+      "consumers": [
+        "app/src/core/expression-derivation.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "expression.driveSigns",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "变量定义 L615–782 驱动表（只有方向、无幅度）"
+      },
+      "producer": {
+        "external": "code-constant",
+        "ref": {
+          "file": "app/src/core/expression-derivation.ts",
+          "line": 22,
+          "anchor": "export const EXPRESSION_DRIVE_SIGNS"
+        }
+      },
+      "consumers": [
+        "app/src/core/expression-derivation.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "expression.equalShare.weights",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/src/core/expression-derivation.ts EXPRESSION_EQUAL_SHARE_WEIGHTS（1/|驱动集|，团队构造·可调）"
+      },
+      "producer": {
+        "external": "code-constant",
+        "ref": {
+          "file": "app/src/core/expression-derivation.ts",
+          "line": 37,
+          "anchor": "export const EXPRESSION_EQUAL_SHARE_WEIGHTS"
+        }
+      },
+      "consumers": [
+        "app/src/core/expression-derivation.ts",
+        "app/src/cli/init-first.ts",
+        "app/src/core/compile/derived-current.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "world.shape.natures",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "世界标签库.md §一／§二；app/src/core/perception/world-shape.ts NATURES（内联常数；d6 §9 指出注释称来源 world-library.json 与实现不符）"
+      },
+      "producer": {
+        "external": "code-constant",
+        "ref": {
+          "file": "app/src/core/perception/world-shape.ts",
+          "line": 43,
+          "anchor": "const NATURES: readonly NatureRow[]"
+        }
+      },
+      "consumers": [
+        "app/src/core/perception/world-shape.ts",
+        "app/src/core/world/context-brief.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "world.weather.staticPercent",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "世界系统.md L454–460 第二列（七种天气静态概率，合计 100）"
+      },
+      "producer": {
+        "external": "code-constant",
+        "ref": {
+          "file": "app/src/core/world/weather.ts",
+          "line": 32,
+          "anchor": "export const WEATHER_STATIC_PERCENT"
+        }
+      },
+      "consumers": [
+        "app/src/core/world/weather.ts",
+        "app/src/core/world/context-brief.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "world.weather.w0Step",
+      "class": "framework",
+      "range": [
+        0,
+        0
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "世界预设库.md L132「k₀｜常数 0」"
+      },
+      "producer": {
+        "external": "code-constant",
+        "ref": {
+          "file": "app/src/core/world/weather.ts",
+          "line": 81,
+          "anchor": "export const W0_STEP"
+        }
+      },
+      "consumers": [
+        "app/src/core/world/weather.ts",
+        "app/src/core/world/context-brief.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "world.weather.wxDomain",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "世界预设库.md L134「PRNG(种子, 0, \"wx\")」"
+      },
+      "producer": {
+        "external": "code-constant",
+        "ref": {
+          "file": "app/src/core/world/weather.ts",
+          "line": 84,
+          "anchor": "export const WX_DOMAIN"
+        }
+      },
+      "consumers": [
+        "app/src/core/world/weather.ts",
+        "app/src/core/world/context-brief.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "daypart.startHours",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "世界系统.md L526–L533 八行范围表（左闭整点）"
+      },
+      "producer": {
+        "external": "code-constant",
+        "ref": {
+          "file": "app/src/core/world/daypart.ts",
+          "line": 27,
+          "anchor": "export const DAYPART_START_HOURS"
+        }
+      },
+      "consumers": [
+        "app/src/core/world/daypart.ts",
+        "app/src/core/world/context-brief.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "daypart.utcOffsetHours",
+      "class": "framework",
+      "range": [
+        -12,
+        14
+      ],
+      "source": {
+        "kind": "asset",
+        "ref": "世界系统.md L517「时区｜默认 UTC+8」"
+      },
+      "producer": {
+        "external": "code-constant",
+        "ref": {
+          "file": "app/src/core/world/daypart.ts",
+          "line": 36,
+          "anchor": "export const DEFAULT_UTC_OFFSET_HOURS"
+        }
+      },
+      "consumers": [
+        "app/src/core/world/daypart.ts",
+        "app/src/core/world/context-brief.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "archive-form.fields",
+      "class": "framework",
+      "range": null,
+      "source": {
+        "kind": "asset",
+        "ref": "app/data/archive-form.json fields（表单规格；日期上限吃墙钟＝d6 R5）"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/archive-form.json",
+          "jsonPath": "fields"
+        }
+      },
+      "consumers": [
+        "app/src/adapters/snapshot-entry.ts",
+        "app/src/core/init/archive-form.ts",
+        "app/src/cli/init-first.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "growth.tierOffset.strong",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/growth-params.json tierOffset.strong（strong 档轴偏移量（B9 派单逐字；所有者原话件未载））；consumer app/src/core/memory/growth.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/growth-params.json",
+          "jsonPath": "tierOffset.strong.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/growth.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "growth.tierOffset.mid",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/growth-params.json tierOffset.mid（mid 档轴偏移量）；consumer app/src/core/memory/growth.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/growth-params.json",
+          "jsonPath": "tierOffset.mid.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/growth.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "growth.tierOffset.weak",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/growth-params.json tierOffset.weak（weak 档轴偏移量）；consumer app/src/core/memory/growth.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/growth-params.json",
+          "jsonPath": "tierOffset.weak.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/growth.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "growth.cap",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/growth-params.json cap（十维偏移的整体封顶）；consumer app/src/core/memory/growth.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/growth-params.json",
+          "jsonPath": "cap.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/growth.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "growth.maxAxesPerCreed",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/growth-params.json maxAxesPerCreed（每条信条最多动几条轴）；consumer app/src/core/memory/growth.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/growth-params.json",
+          "jsonPath": "maxAxesPerCreed.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/growth.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "mem.forgetting.baseDays",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/evolution-params.json forgetting.baseDays（遗忘基准天数（spec-memory M-05））；consumer app/src/core/memory/evolution.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/evolution-params.json",
+          "jsonPath": "forgetting.baseDays.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/evolution.ts",
+        "app/src/adapters/memory-store.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "mem.forgetting.weightCoeff",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/evolution-params.json forgetting.weightCoeff（权重系数 0.5（M-05））；consumer app/src/core/memory/evolution.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/evolution-params.json",
+          "jsonPath": "forgetting.weightCoeff.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/evolution.ts",
+        "app/src/adapters/memory-store.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "mem.forgetting.arousalCoeff",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/evolution-params.json forgetting.arousalCoeff（唤醒系数 0.4（M-05））；consumer app/src/core/memory/evolution.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/evolution-params.json",
+          "jsonPath": "forgetting.arousalCoeff.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/evolution.ts",
+        "app/src/adapters/memory-store.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "mem.forgetting.recallCountCoeff",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/evolution-params.json forgetting.recallCountCoeff（想起次数系数 0.6（M-05））；consumer app/src/core/memory/evolution.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/evolution-params.json",
+          "jsonPath": "forgetting.recallCountCoeff.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/evolution.ts",
+        "app/src/adapters/memory-store.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "mem.forgetting.archiveAt",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/evolution-params.json forgetting.archiveAt（模糊度归档阈 0.90（M-05））；consumer app/src/core/memory/evolution.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/evolution-params.json",
+          "jsonPath": "forgetting.archiveAt.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/evolution.ts",
+        "app/src/adapters/memory-store.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "mem.activation.tauADays",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/evolution-params.json activation.tauADays（激活时间常数天数（§5／§6））；consumer app/src/core/memory/evolution.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/evolution-params.json",
+          "jsonPath": "activation.tauADays.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/evolution.ts",
+        "app/src/adapters/memory-store.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "mem.activation.weightCoeff",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/evolution-params.json activation.weightCoeff（激活权重系数 0.5）；consumer app/src/core/memory/evolution.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/evolution-params.json",
+          "jsonPath": "activation.weightCoeff.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/evolution.ts",
+        "app/src/adapters/memory-store.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "mem.activation.rankCap",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/evolution-params.json activation.rankCap（排序用封顶 5.0（§9.8））；consumer app/src/core/memory/evolution.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/evolution-params.json",
+          "jsonPath": "activation.rankCap.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/evolution.ts",
+        "app/src/adapters/memory-store.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "mem.recall.activationBase",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/evolution-params.json recall.activationBase（回想激活基 0.5（M-07））；consumer app/src/core/memory/evolution.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/evolution-params.json",
+          "jsonPath": "recall.activationBase.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/evolution.ts",
+        "app/src/adapters/memory-store.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "mem.recall.recallCountGain",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/evolution-params.json recall.recallCountGain（想起次数步长 1（M-07））；consumer app/src/core/memory/evolution.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/evolution-params.json",
+          "jsonPath": "recall.recallCountGain.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/evolution.ts",
+        "app/src/adapters/memory-store.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "mem.duplicate.tokenOverlap",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/evolution-params.json duplicate.tokenOverlap（词元重合判重阈 0.6（M-11））；consumer app/src/core/memory/evolution.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/evolution-params.json",
+          "jsonPath": "duplicate.tokenOverlap.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/evolution.ts",
+        "app/src/adapters/memory-store.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "creed.conflict.takeoverLead",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/creed-params.json conflict.takeoverLead（取代门槛（spec-creed §8.2））；consumer app/src/core/memory/creed-conflict.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/creed-params.json",
+          "jsonPath": "conflict.takeoverLead.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/creed-conflict.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "creed.conflict.resolveLead",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/creed-params.json conflict.resolveLead（彻底解决分差门槛）；consumer app/src/core/memory/creed-conflict.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/creed-params.json",
+          "jsonPath": "conflict.resolveLead.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/creed-conflict.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "creed.conflict.resolveHoldDays",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/creed-params.json conflict.resolveHoldDays（解决保持天数）；consumer app/src/core/memory/creed-conflict.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/creed-params.json",
+          "jsonPath": "conflict.resolveHoldDays.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/creed-conflict.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "creed.tension.tauBaseDays",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/creed-params.json tension.tauBaseDays（张力时间常数 21 天（§8.3））；consumer app/src/core/memory/creed-conflict.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/creed-params.json",
+          "jsonPath": "tension.tauBaseDays.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/creed-conflict.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "creed.stateFilter.emo_fear",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/creed-params.json stateFilter.emo_fear（状态滤镜·恐惧系数（§8.4））；consumer app/src/core/memory/creed-conflict.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/creed-params.json",
+          "jsonPath": "stateFilter.emo_fear.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/creed-conflict.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "creed.stateFilter.aff_trust",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/creed-params.json stateFilter.aff_trust（状态滤镜·信任系数）；consumer app/src/core/memory/creed-conflict.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/creed-params.json",
+          "jsonPath": "stateFilter.aff_trust.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/creed-conflict.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "creed.stateFilter.emo_distance",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/creed-params.json stateFilter.emo_distance（状态滤镜·疏离系数）；consumer app/src/core/memory/creed-conflict.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/creed-params.json",
+          "jsonPath": "stateFilter.emo_distance.value"
+        }
+      },
+      "consumers": [
+        "app/src/core/memory/creed-conflict.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "refresh.skip.minElapsedSeconds",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/refresh-config.json skip.minElapsedSeconds（结算跳过面（Δt 小于阈））；consumer app/src/core/refresh.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/refresh-config.json",
+          "jsonPath": "skip.minElapsedSeconds"
+        }
+      },
+      "consumers": [
+        "app/src/core/refresh.ts",
+        "app/src/adapters/snapshot-entry.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "refresh.dayCut.splitHour",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/refresh-config.json dayCut.splitHour（日切小时（参数清单 #72））；consumer app/src/core/refresh.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/refresh-config.json",
+          "jsonPath": "dayCut.splitHour"
+        }
+      },
+      "consumers": [
+        "app/src/core/refresh.ts",
+        "app/src/adapters/snapshot-entry.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "refresh.dayCut.offsetHours",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/refresh-config.json dayCut.offsetHours（日切时区偏移（团队构造·可调））；consumer app/src/core/refresh.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/refresh-config.json",
+          "jsonPath": "dayCut.offsetHours"
+        }
+      },
+      "consumers": [
+        "app/src/core/refresh.ts",
+        "app/src/adapters/snapshot-entry.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "refresh.consolidation.periodSeconds",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/refresh-config.json consolidation.periodSeconds（强制巩固周期（参数清单 #73））；consumer app/src/core/refresh.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/refresh-config.json",
+          "jsonPath": "consolidation.periodSeconds"
+        }
+      },
+      "consumers": [
+        "app/src/core/refresh.ts",
+        "app/src/adapters/snapshot-entry.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "proactive.recallThreshold",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/proactive-config.json recallThreshold（回忆阈值（approved-values-memory mem.retrieval_threshold_tau 中点））；consumer app/src/core/proactive-rate.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/proactive-config.json",
+          "jsonPath": "recallThreshold"
+        }
+      },
+      "consumers": [
+        "app/src/core/proactive-rate.ts",
+        "app/src/adapters/proactive-refresh.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "proactive.decay.halfLifeHours",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/proactive-config.json decay.halfLifeHours（激活半衰期（团队构造·可调））；consumer app/src/core/proactive-rate.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/proactive-config.json",
+          "jsonPath": "decay.halfLifeHours"
+        }
+      },
+      "consumers": [
+        "app/src/core/proactive-rate.ts",
+        "app/src/adapters/proactive-refresh.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "proactive.batch.maxCandidates",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/proactive-config.json batch.maxCandidates（一批最多几条念头）；consumer app/src/core/proactive-rate.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/proactive-config.json",
+          "jsonPath": "batch.maxCandidates"
+        }
+      },
+      "consumers": [
+        "app/src/core/proactive-rate.ts",
+        "app/src/adapters/proactive-refresh.ts"
+      ],
+      "droppable": false
+    },
+    {
+      "id": "proactive.batch.gapSeconds",
+      "class": "learned",
+      "range": null,
+      "source": {
+        "kind": "team",
+        "ref": "app/data/proactive-config.json batch.gapSeconds（连珠炮间隔秒）；consumer app/src/core/proactive-rate.ts"
+      },
+      "producer": {
+        "external": "data-file",
+        "ref": {
+          "file": "app/data/proactive-config.json",
+          "jsonPath": "batch.gapSeconds"
+        }
+      },
+      "consumers": [
+        "app/src/core/proactive-rate.ts",
+        "app/src/adapters/proactive-refresh.ts"
+      ],
+      "droppable": false
+    }
+  ]
+}

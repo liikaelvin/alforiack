@@ -37,6 +37,14 @@ export interface LlmRequest {
   /** 对话消息 */
   readonly messages: readonly LlmMessage[];
   /**
+   * 〔⑤ 拒答标识〕**可选**回执原因出口：适配器解析到 `finish_reason` 时回调一次。
+   *
+   * 为什么做成可选回调而不是改返回值：`Llm.complete` 的契约是"拿回文本"
+   * （裁决一/二），改成对象会波及所有调用点；而拒答只有少数场合需要知道。
+   * **不给 ⇒ 适配器什么都不做**，与改前逐字相同。
+   */
+  readonly onFinishReason?: (reason: string) => void;
+  /**
    * **到这一刻还没返回,就当作失败。**
    * 依据:`施工决策.md` §十四 裁决三。**它是 core 的策略,不是适配器的偏好。**
    */

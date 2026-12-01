@@ -70,7 +70,32 @@ export interface WorldSelection {
   readonly civ: string | null;
   /** 可选描述（散文；空串＝没写）。 */
   readonly description: string;
+  /**
+   * 〔R77〕**与现实同步？**（建档页那一个开关；`team/DECISIONS-xinyun.md` §41 的两种模式）。
+   * `true`／缺省 ⇒ 位置与天气来自现实；`false` ⇒ 天气走种子＋马尔可夫链、不报地名。
+   * 与 `nature`／`civ` 不同：这一格**没有默认值、也不校验枚举**（就一个布尔）。
+   */
+  readonly sync?: boolean;
 }
+
+/**
+ * 〔R77〕**自然／人文两维的废止状态**（`team/DECISIONS-xinyun.md` §41：「世界简化到：存在性剥离」）。
+ *
+ * 两维的**数据键位不删**（`app/data/parameters.json` 的 `env_nature`／`env_civ` 仍带 `status:'废止'`），
+ * 但它们**不再进表达层与提示词**：`core/world/context-brief.ts` 的 `section` 只剩天气／时段，
+ * 建档页也不再给这两个下拉。
+ */
+export const WORLD_SHAPE_RETIRED_STATUS = '废止' as const;
+
+/**
+ * 〔R77〕建档页只剩一个开关（是／否）时，落盘用的**废止占位两维**。
+ *
+ * 为什么还要给值：状态文件里的 `world` 块仍要被 `shapeOf(两维)` 解析（潮汐／月相／事件池的内部机械还挂在
+ * `core/perception/world-shape.ts` 上）⇒ 缺两维会当场抛、`/turn` 直接失败。这一对值**只是内部占位**：
+ * 不进 `section`、不进提示词、不进任何输出（判据见 `_tmp/r77/neg.md` ⑥/⑦：提示词里 grep 这两维的用例＝0）。
+ * **未了项**：把这台机械一并拆掉属另一单（登记在 `app/reports/REVIEW-R77-world-strip.md` §未了项）。
+ */
+export const RETIRED_WORLD_SHAPE = { nature: '内陆平原', civ: '城市' } as const;
 
 /** 校验结论（**拒绝必须可见**：调用方把 `message` 显出来）。 */
 export interface WorldValidation {

@@ -1,0 +1,77 @@
+{
+  "$comment": "E1 评价六维（模型只出六个数）。本件是范围与字段名的**数据面登记**；实现 side 的 `app/src/core/appraisal.ts:APPRAISAL_RANGES` 必须与本件逐项一致（对账脚本 `_tmp/e1/check.mjs`）。",
+  "kind": "appraisal-schema",
+  "version": 1,
+  "source": {
+    "entryLine": "变量定义.md L49「评价是**入口**:模型读用户输入 + 上下文,产出**六个数**,后面所有情绪计算都从这里出发」",
+    "functionLine": "变量定义.md L51「评价是「输入 × 内部状态」的函数,不是「输入」的函数」",
+    "contract": "team/dsh/RULES.md（唯一规矩入口）"
+  },
+  "dimensions": [
+    {
+      "order": 1,
+      "id": "appr_pleasantness",
+      "name": "愉悦性",
+      "min": -1,
+      "max": 1,
+      "zero": "0 = 中性(纯信息,如\"今天几号\")",
+      "sourceLine": "变量定义.md L103"
+    },
+    {
+      "order": 2,
+      "id": "appr_expectancy",
+      "name": "预期性",
+      "min": 0,
+      "max": 1,
+      "zero": "0 = 完全意料之中",
+      "sourceLine": "变量定义.md L134"
+    },
+    {
+      "order": 3,
+      "id": "appr_agency",
+      "name": "归因",
+      "min": -1,
+      "max": 1,
+      "zero": "0 = 无人导致 / 外部环境",
+      "sourceLine": "变量定义.md L190"
+    },
+    {
+      "order": 4,
+      "id": "appr_controllability",
+      "name": "可控性",
+      "min": 0,
+      "max": 1,
+      "zero": "0 = 完全不可避免,1 = 完全可以避免",
+      "sourceLine": "变量定义.md L216"
+    },
+    {
+      "order": 5,
+      "id": "appr_coping",
+      "name": "应对潜能",
+      "min": 0,
+      "max": 1,
+      "zero": "0 = 完全无从应对",
+      "sourceLine": "变量定义.md L247"
+    },
+    {
+      "order": 6,
+      "id": "appr_importance",
+      "name": "重要性",
+      "min": 0,
+      "max": 1,
+      "zero": "0 = 对关系无足轻重",
+      "sourceLine": "变量定义.md L269"
+    }
+  ],
+  "output": {
+    "shape": "single-line JSON object",
+    "fields": "exactly the six ids above, no prose, no extra keys",
+    "temperature": 0,
+    "temperatureSource": "E1 硬口径 2（本批简报）；端口 LlmRequest 无 temperature 字段 ⇒ 由 adapters/model-local-endpoint 的 LocalEndpointConfig.temperature 落地",
+    "onViolation": "throw AppraisalError（解析失败 / 非对象 / 缺字段 / 多字段 / 非数 / 越界），不给默认值",
+    "materialsOrder": ["archive", "emotion", "affection", "memories", "noticed", "world", "sentence"]
+  },
+  "unresolved": {
+    "rangeConflict": "本批简报写「每个 0–1」；资产逐维写的是 pleasantness/agency 为 −1 – +1（L103/L190），且 core/pipeline.ts 的 withPleasantness 与 numeric/emotion-mapping 的 (x+1)/2 都按有符号处理。本件按资产取逐维范围，简报那句视作概称 —— **待所有者裁定**，代码未代裁。"
+  }
+}

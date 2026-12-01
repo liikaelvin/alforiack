@@ -1,0 +1,17 @@
+{
+  "name": "dsh-xinyun-doorbell",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "门铃：只做「把一句话以普通用户消息送进一个已存在的会话」与「取回它最后一条回话」。不带人格、不带 preset、不建会话。",
+  "main": "host.js",
+  "exports": {
+    ".": "./host.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

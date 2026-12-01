@@ -8,18 +8,32 @@
 
 // 配置的形状＝适配层的既有契约（**本文件不新造形状**；改写前那两处 `as never` 原样保留）。
 import type { SelfViewConfig } from '../adapters/ui-api.js';
+// `X3`（总表 `M3`）：记忆库**不再写死空表** —— 从真库读（映射归 `memory-store.ts`，本文件只取结果）。
+import { readMemoryEntriesForSelfView } from '../adapters/memory-store.js';
+import { RUNTIME_MEMORY_FILE } from '../adapters/turn-assembly.js';
 
 /** `stage5-run-a.json` 里本件用到的两个键（其余键本件不读）。 */export interface Stage5Record {
   readonly diary?: readonly unknown[];
   readonly memoryConfig?: Record<string, unknown>;
 }
 
-/** 三件只读呈现的配置（**呈现面写入口＝0**；记忆库**无留档** ⇒ 条目为空、不自拟）。 */
-export function buildSelfConfig(stage5: Stage5Record, nowEpochSeconds: number): SelfViewConfig {
+/**
+ * 三件只读呈现的配置（**呈现面写入口＝0**）。
+ *
+ * `X3`（总表 `M3`，改前 → 改后）：
+ * - **改前**：`memoryLibrary: [] as never` ＋ `memorySourceNote` 自称「本机无记忆库留档」——
+ *   读口因此恒 `count=0`，而同一副本 `app/runtime/memory.json` 的 `entries[]` 有 3 条 ⇒ 页面永远空白且不报错。
+ * - **改后**：`memoryLibrary` 取 `readMemoryEntriesForSelfView(memoryPath).entries`（真库）；
+ *   `memorySourceNote` 由同一次读数生成（含进读口条数与旧形状映射口径）；读不到的条数记进 `memoryViewGaps`。
+ * - **不变**：日记仍取 `stage5.diary`（它的来源没变）；关系阶段仍如实「判不了」（`Q-011`／`G-012`）。
+ */
+export function buildSelfConfig(stage5: Stage5Record, nowEpochSeconds: number, memoryPath: string = RUNTIME_MEMORY_FILE): SelfViewConfig {
+  const memoryView = readMemoryEntriesForSelfView(memoryPath);
   return {
     diaryLibrary: (stage5.diary ?? []) as never,
-    memoryLibrary: [] as never,
-    memorySourceNote: '本机**无记忆库留档**（`app/data/**` 里没有记忆库文件；`stage5-run-a.json` 只有计数/激活读数，不是库）⇒ 条目为空、**不自拟**',
+    memoryLibrary: memoryView.entries as never,
+    memorySourceNote: memoryView.sourceNote,
+    memoryViewGaps: memoryView.gaps,
     memoryConfig: (stage5.memoryConfig ?? { initialActivation: 1, retrievalThreshold: 0.5, activationDecayExponent: 1, usageBoost: 1 }) as never,
     activationAtEpochSeconds: nowEpochSeconds,
     relationStage: {

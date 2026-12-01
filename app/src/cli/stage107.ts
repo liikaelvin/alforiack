@@ -9,6 +9,12 @@
  *
  * 用法：`node app/dist/cli/stage107.js --out-dir <dir> --state <state.json> [--port N]`
  * 退出码：0 成功 · 2 用法错。
+ *
+ * ## `F1` 清桩（R-031：改前 → 改后）
+ * - **改前**：`:23` 引桩定义件（`adapters/` 下的那份）、`:85` `llm: 桩工厂()` ⇒ **加载期即拉桩**
+ *   （本件只打鉴权与只读接口、从不调模型 ⇒ 桩只是被无端加载）。
+ * - **改后**：`llm: createProductModel(...)`——真模型口（懒代理 `http://127.0.0.1:8089`，见 `cli/product-model.ts`；
+ *   懒建 ⇒ 本件**零网络**）。**不改的**：路由表、鉴权四条读数、留档字段一字未动。
  */
 
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -20,7 +26,8 @@ import { createHostHttpGet, createHostHttpPost } from '../adapters/http-post.js'
 import { isAllowedListenHost, startLocalService } from '../adapters/local-service.js';
 import { LANDS_ON } from '../adapters/ui-api.js';
 import { buildAllRoutes } from '../adapters/ui-api-all.js';
-import { createStubModel } from '../adapters/stub-model.js';
+// `F1`：产品路径不留桩 —— 换真模型口（懒建；本件不调模型 ⇒ 零网络）。桩只在负控制脚本里。
+import { createProductModel } from './product-model.js';
 import { createPluginHost } from '../core/plugin/index.js';
 
 const USAGE = '用法: stage107 --out-dir <dir> --state <state.json> [--port N]';
@@ -82,7 +89,8 @@ try {
     registry: parametersRaw.parameters as never,
     independentSetCount: 32,
     session,
-    llm: createStubModel(),
+    // `F1`：真模型口（懒建；本件不调 ⇒ 不发任何请求）。桩不在这条路上。
+    llm: createProductModel({ nowMilliseconds: () => Date.now() }),
     clock,
     diaryLibrary: [] as never,
     memoryLibrary: [] as never,

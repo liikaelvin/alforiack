@@ -26,8 +26,11 @@ import { inTeamRange } from './mem-approved.js';
 import type { ForgettingCurve, TeamRange } from './mem-approved.js';
 import type { Resolved } from '../../types/numeric.js';
 
+/** 巩固级别的三个合法值（资产 `记忆系统.md` L216「普通 / 重要 / 核心」）。〔B-39〕只导出类型，点值仍在下面那张表里。 */
+export type ConsolidationLevel = '普通' | '重要' | '核心';
+
 /** 巩固上限三级点值（**已载**，本单照抄不自定：`记忆系统.md:370–373`；`参数清单.md:282` #58）。 */
-export const CAP_BY_LEVEL: Readonly<Record<'普通' | '重要' | '核心', number>> = { 普通: 100, 重要: 60, 核心: 20 };
+export const CAP_BY_LEVEL: Readonly<Record<ConsolidationLevel, number>> = { 普通: 100, 重要: 60, 核心: 20 };
 
 /** 遗忘度刻度上界（`记忆系统.md:215`「**遗忘度** ｜ **0–100**,随时间上升」）。 */
 export const FORGETTING_SCALE_MAX = 100;

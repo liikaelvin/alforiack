@@ -1,0 +1,22 @@
+{
+  "_meta": {
+    "what": "背景记忆（kind:'world-background'）进检索池的触发词表：输入句子包含任一触发词 ⇒ 视为相关、进检索；否则不进。机械判定，不调模型。",
+    "provenance": "团队构造（非资产原文、非所有者裁定）；调词只改本文件，不改代码。",
+    "consumer": "app/src/core/memory/library.ts 的 retrieve（由调用方读入并作 BackgroundRecallPool.triggers 传入）。",
+    "writer": "任务 F / dev-core"
+  },
+  "triggers": [
+    "家",
+    "住",
+    "城",
+    "山",
+    "屋子",
+    "房间",
+    "天气",
+    "窗外",
+    "家里",
+    "屋里",
+    "城里",
+    "山里"
+  ]
+}

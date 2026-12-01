@@ -1,0 +1,677 @@
+{
+  "schemaVersion": 1,
+  "artifact": "world-library",
+  "note": "16 条＝自然环境 4 类 × 人文环境 4 类（`世界标签库.md` §三 L271–L286）。天气权重随自然类给（资产口径：自然标签管 `climate`，人文标签不许出现天气），故同一自然类下四条权重相同。数值逐字取自资产 `climate` 七维表，未新造、未归一化。",
+  "weatherNames": [
+    "晴",
+    "多云",
+    "雨",
+    "雾",
+    "雪",
+    "风暴",
+    "阴"
+  ],
+  "sources": {
+    "asset": "世界标签库.md",
+    "combos": "世界标签库.md L271–L286（§三 十六种组合）",
+    "climate": "世界标签库.md L28／L56／L85／L113（§1.1–§1.4 的 climate 七维表，表头 L26／L54／L83／L111）"
+  },
+  "entries": [
+    {
+      "id": "w01",
+      "no": 1,
+      "nature": "海洋性",
+      "civ": "孤居",
+      "description": "灯塔：每天看同一片海;门内几乎无事",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 25
+        },
+        {
+          "name": "多云",
+          "weight": 25
+        },
+        {
+          "name": "雨",
+          "weight": 20
+        },
+        {
+          "name": "雾",
+          "weight": 18
+        },
+        {
+          "name": "雪",
+          "weight": 0
+        },
+        {
+          "name": "风暴",
+          "weight": 7
+        },
+        {
+          "name": "阴",
+          "weight": 5
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L271（§三 第 1 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L28（§三 之上；表头 L26：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w02",
+      "no": 2,
+      "nature": "海洋性",
+      "civ": "城市",
+      "description": "海边的公寓：外面辽阔,而窗对着别人的窗",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 25
+        },
+        {
+          "name": "多云",
+          "weight": 25
+        },
+        {
+          "name": "雨",
+          "weight": 20
+        },
+        {
+          "name": "雾",
+          "weight": 18
+        },
+        {
+          "name": "雪",
+          "weight": 0
+        },
+        {
+          "name": "风暴",
+          "weight": 7
+        },
+        {
+          "name": "阴",
+          "weight": 5
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L272（§三 第 2 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L28（§三 之上；表头 L26：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w03",
+      "no": 3,
+      "nature": "海洋性",
+      "civ": "乡镇",
+      "description": "渔村：海是背景,而人是近的",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 25
+        },
+        {
+          "name": "多云",
+          "weight": 25
+        },
+        {
+          "name": "雨",
+          "weight": 20
+        },
+        {
+          "name": "雾",
+          "weight": 18
+        },
+        {
+          "name": "雪",
+          "weight": 0
+        },
+        {
+          "name": "风暴",
+          "weight": 7
+        },
+        {
+          "name": "阴",
+          "weight": 5
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L273（§三 第 3 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L28（§三 之上；表头 L26：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w04",
+      "no": 4,
+      "nature": "海洋性",
+      "civ": "府邸",
+      "description": "临海的庄院：海在很远的地方,是景",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 25
+        },
+        {
+          "name": "多云",
+          "weight": 25
+        },
+        {
+          "name": "雨",
+          "weight": 20
+        },
+        {
+          "name": "雾",
+          "weight": 18
+        },
+        {
+          "name": "雪",
+          "weight": 0
+        },
+        {
+          "name": "风暴",
+          "weight": 7
+        },
+        {
+          "name": "阴",
+          "weight": 5
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L274（§三 第 4 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L28（§三 之上；表头 L26：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w05",
+      "no": 5,
+      "nature": "内陆平原",
+      "civ": "孤居",
+      "description": "荒原上的驿站：天地很大,而她只是一个点",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 45
+        },
+        {
+          "name": "多云",
+          "weight": 25
+        },
+        {
+          "name": "雨",
+          "weight": 12
+        },
+        {
+          "name": "雾",
+          "weight": 3
+        },
+        {
+          "name": "雪",
+          "weight": 5
+        },
+        {
+          "name": "风暴",
+          "weight": 2
+        },
+        {
+          "name": "阴",
+          "weight": 8
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L275（§三 第 5 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L56（§三 之上；表头 L54：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w06",
+      "no": 6,
+      "nature": "内陆平原",
+      "civ": "城市",
+      "description": "平原城市的公寓：什么都平,连远也一样",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 45
+        },
+        {
+          "name": "多云",
+          "weight": 25
+        },
+        {
+          "name": "雨",
+          "weight": 12
+        },
+        {
+          "name": "雾",
+          "weight": 3
+        },
+        {
+          "name": "雪",
+          "weight": 5
+        },
+        {
+          "name": "风暴",
+          "weight": 2
+        },
+        {
+          "name": "阴",
+          "weight": 8
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L276（§三 第 6 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L56（§三 之上；表头 L54：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w07",
+      "no": 7,
+      "nature": "内陆平原",
+      "civ": "乡镇",
+      "description": "平原上的独栋：最常见的日子",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 45
+        },
+        {
+          "name": "多云",
+          "weight": 25
+        },
+        {
+          "name": "雨",
+          "weight": 12
+        },
+        {
+          "name": "雾",
+          "weight": 3
+        },
+        {
+          "name": "雪",
+          "weight": 5
+        },
+        {
+          "name": "风暴",
+          "weight": 2
+        },
+        {
+          "name": "阴",
+          "weight": 8
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L277（§三 第 7 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L56（§三 之上；表头 L54：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w08",
+      "no": 8,
+      "nature": "内陆平原",
+      "civ": "府邸",
+      "description": "平原上的庄院：大而平,里面发生的事比外面多",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 45
+        },
+        {
+          "name": "多云",
+          "weight": 25
+        },
+        {
+          "name": "雨",
+          "weight": 12
+        },
+        {
+          "name": "雾",
+          "weight": 3
+        },
+        {
+          "name": "雪",
+          "weight": 5
+        },
+        {
+          "name": "风暴",
+          "weight": 2
+        },
+        {
+          "name": "阴",
+          "weight": 8
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L278（§三 第 8 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L56（§三 之上；表头 L54：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w09",
+      "no": 9,
+      "nature": "高纬",
+      "civ": "孤居",
+      "description": "雪原上的观测站：长夜;门外的变化比门内多",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 20
+        },
+        {
+          "name": "多云",
+          "weight": 20
+        },
+        {
+          "name": "雨",
+          "weight": 10
+        },
+        {
+          "name": "雾",
+          "weight": 5
+        },
+        {
+          "name": "雪",
+          "weight": 35
+        },
+        {
+          "name": "风暴",
+          "weight": 3
+        },
+        {
+          "name": "阴",
+          "weight": 7
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L279（§三 第 9 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L85（§三 之上；表头 L83：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w10",
+      "no": 10,
+      "nature": "高纬",
+      "civ": "城市",
+      "description": "寒带城市的小公寓：冷把人往屋里赶,而屋外有别人",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 20
+        },
+        {
+          "name": "多云",
+          "weight": 20
+        },
+        {
+          "name": "雨",
+          "weight": 10
+        },
+        {
+          "name": "雾",
+          "weight": 5
+        },
+        {
+          "name": "雪",
+          "weight": 35
+        },
+        {
+          "name": "风暴",
+          "weight": 3
+        },
+        {
+          "name": "阴",
+          "weight": 7
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L280（§三 第 10 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L85（§三 之上；表头 L83：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w11",
+      "no": 11,
+      "nature": "高纬",
+      "civ": "乡镇",
+      "description": "北地的村子：雪把路封住,而邻居就在隔壁",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 20
+        },
+        {
+          "name": "多云",
+          "weight": 20
+        },
+        {
+          "name": "雨",
+          "weight": 10
+        },
+        {
+          "name": "雾",
+          "weight": 5
+        },
+        {
+          "name": "雪",
+          "weight": 35
+        },
+        {
+          "name": "风暴",
+          "weight": 3
+        },
+        {
+          "name": "阴",
+          "weight": 7
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L281（§三 第 11 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L85（§三 之上；表头 L83：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w12",
+      "no": 12,
+      "nature": "高纬",
+      "civ": "府邸",
+      "description": "北地的旧宅：屋子替她挡住季节",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 20
+        },
+        {
+          "name": "多云",
+          "weight": 20
+        },
+        {
+          "name": "雨",
+          "weight": 10
+        },
+        {
+          "name": "雾",
+          "weight": 5
+        },
+        {
+          "name": "雪",
+          "weight": 35
+        },
+        {
+          "name": "风暴",
+          "weight": 3
+        },
+        {
+          "name": "阴",
+          "weight": 7
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L282（§三 第 12 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L85（§三 之上；表头 L83：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w13",
+      "no": 13,
+      "nature": "山地",
+      "civ": "孤居",
+      "description": "山上的哨所：视野最远,而路最少",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 30
+        },
+        {
+          "name": "多云",
+          "weight": 20
+        },
+        {
+          "name": "雨",
+          "weight": 20
+        },
+        {
+          "name": "雾",
+          "weight": 15
+        },
+        {
+          "name": "雪",
+          "weight": 5
+        },
+        {
+          "name": "风暴",
+          "weight": 5
+        },
+        {
+          "name": "阴",
+          "weight": 5
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L283（§三 第 13 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L113（§三 之上；表头 L111：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w14",
+      "no": 14,
+      "nature": "山地",
+      "civ": "城市",
+      "description": "山城的高层：山在窗外,人也在窗外",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 30
+        },
+        {
+          "name": "多云",
+          "weight": 20
+        },
+        {
+          "name": "雨",
+          "weight": 20
+        },
+        {
+          "name": "雾",
+          "weight": 15
+        },
+        {
+          "name": "雪",
+          "weight": 5
+        },
+        {
+          "name": "风暴",
+          "weight": 5
+        },
+        {
+          "name": "阴",
+          "weight": 5
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L284（§三 第 14 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L113（§三 之上；表头 L111：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w15",
+      "no": 15,
+      "nature": "山地",
+      "civ": "乡镇",
+      "description": "山坳里的房子：山把一切都挡掉一半",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 30
+        },
+        {
+          "name": "多云",
+          "weight": 20
+        },
+        {
+          "name": "雨",
+          "weight": 20
+        },
+        {
+          "name": "雾",
+          "weight": 15
+        },
+        {
+          "name": "雪",
+          "weight": 5
+        },
+        {
+          "name": "风暴",
+          "weight": 5
+        },
+        {
+          "name": "阴",
+          "weight": 5
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L285（§三 第 15 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L113（§三 之上；表头 L111：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    },
+    {
+      "id": "w16",
+      "no": 16,
+      "nature": "山地",
+      "civ": "府邸",
+      "description": "山里的庄院：山是它的围墙",
+      "weatherWeights": [
+        {
+          "name": "晴",
+          "weight": 30
+        },
+        {
+          "name": "多云",
+          "weight": 20
+        },
+        {
+          "name": "雨",
+          "weight": 20
+        },
+        {
+          "name": "雾",
+          "weight": 15
+        },
+        {
+          "name": "雪",
+          "weight": 5
+        },
+        {
+          "name": "风暴",
+          "weight": 5
+        },
+        {
+          "name": "阴",
+          "weight": 5
+        }
+      ],
+      "source": {
+        "description": "世界标签库.md L286（§三 第 16 格：它像哪／她的日子是什么性质）",
+        "weatherWeights": "世界标签库.md L113（§三 之上；表头 L111：晴|多云|雨|雾|雪|风暴|阴）"
+      }
+    }
+  ]
+}

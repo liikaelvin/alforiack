@@ -22,3 +22,15 @@ export {
   ManifestationError,
 } from './manifestation.js';
 export type { ManifestationCriterion, ManifestationEntry, QuantityClass } from './manifestation.js';
+// 六类刺激 × 需要模型 ＋ 六种落点 A–F × 时间行为（`刺激与接口.md` L21／L124；纯登记、不做实现）
+export {
+  STIMULUS_CLASSES,
+  LANDING_POINTS,
+  CLASS_LANDING_CODES,
+  APPRAISAL_LANDING_ROWS,
+  landingsOfStimulus,
+  targetDimensionsOf,
+  assertStimulusLandingTable,
+  StimulusLandingError,
+} from './stimulus-classes.js';
+export type { StimulusClass, LandingPoint } from './stimulus-classes.js';

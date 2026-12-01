@@ -1,0 +1,33 @@
+{
+  "schema": "refresh-config/1",
+  "_meta": {
+    "what": "结算核心（core/refresh.ts 的 settle）配置：跳过面阈值、日切、巩固周期、穿越阈值；本文件只放数值，代码内无默认值",
+    "numberSources": [
+      "skip.minElapsedSeconds=300：沿用 app/runtime/proactive.json 的 checkIntervalMinutes=5（该件自标「团队构造·可调」）换算成秒，作为「Δt 小于阈值」的比较尺；文档未载结算间隔 ⇒ 团队构造·可调",
+      "dayCut.splitHour=4：参数清单.md #72「\"一天\"的切点｜默认凌晨 4 点｜框架｜✅」（已载）",
+      "dayCut.offsetHours=8：团队构造·可调（本机时区 UTC+8；脚本侧取法见 app/scripts/l6-day.mjs 的 offsetHours，纯函数不自行读时区）",
+      "consolidation.periodSeconds=86400：参数清单.md #73「强制触发周期｜24 小时｜框架｜✅」；把它用作「巩固周期到」的判据属团队构造映射（记忆侧巩固三触发＝情感强度≥8／连续≥3轮／//记住，均非时间周期）",
+      "rate：指向 app/data/proactive-config.json（率与两腿的唯一数值源，本文件不复制其数值）",
+      "memory：指向 app/runtime/memory.json 的 memories（每条 id／initialActivation／lastMentionedAt，无新增数值）"
+    ],
+    "gaps": [
+      "proactive_cross 的穿越阈值未载：spec-refresh.md §2 只写「主动表达率穿越阈值」，spec-proactive.md §6 Q2「概率函数的形状／上限」待所有者定 ⇒ 本文件记 null，settle 不产该类事件并把「未产（阈值未载）」写进 reason；不代填默认值",
+      "emotion_settle 的「回落到静息附近」容差未载 ⇒ 本文件记 null；且情绪随时间的收敛曲线不在 core/refresh.ts（属 core/numeric/** 动力学），故该类事件本件不产",
+      "跳过面阈值 300s 与巩固周期 86400s 的映射依据见 numberSources，非资产原文；改判据＝改本节"
+    ]
+  },
+  "rateConfigFile": "app/data/proactive-config.json",
+  "memoryFile": "app/runtime/memory.json",
+  "skip": {
+    "minElapsedSeconds": 300
+  },
+  "dayCut": {
+    "offsetHours": 8,
+    "splitHour": 4
+  },
+  "consolidation": {
+    "periodSeconds": 86400
+  },
+  "proactiveCrossThreshold": null,
+  "emotionSettleTolerance": null
+}

@@ -70,6 +70,39 @@ export interface ServiceRoute {
    */
   readonly raw?: boolean;
   readonly contentType?: string;
+  /**
+   * 〔R24〕**按请求决定 Content-Type**（可选；只有 `raw:true` 的路由用得上）。
+   * 为什么需要：OpenAI 兼容端点同一个 path 要按 `body.stream` 回两种类型（`application/json`／`text/event-stream`），
+   * 而 `contentType` 是静态字符串。给了本字段 ⇒ 优先用它；**不给 ⇒ 与改前逐字相同**（既有路由一个都没设）。
+   */
+  readonly contentTypeOf?: (request: ServiceRequest) => string;
+  /**
+   * 〔R37〕**自持信封的响应**（可选；只有 `raw:true` 的路由用得上）。
+   * 为什么需要：建档案页的三条路由要把「参数错／渲染解析失败」回成 **HTTP 400 ＋ `{code,reason}`**
+   * （业务拒绝不是服务端故障，不能落成 500），而 `raw` 支原来恒 `200`。
+   * 给了本字段 ⇒ 用它算出的 `httpStatus` 与 `body` 发回；**不给 ⇒ 与改前逐字相同**（既有路由一个都没设）。
+   */
+  readonly responseOf?: (result: unknown) => ServiceResponse;
+  /**
+   * 〔R48〕**路径模式**（可选；**只有开发者模式观察窗用**）：路由表本来是 `METHOD /path` **逐字**匹配，
+   * 装不下 `/dev/turn/<轮号>` 这种带路径参数的路。给了本字段 ⇒ 逐字匹配**未命中**时按插入顺序
+   * 问一遍 `matches(path)`，第一条 `true` 的接单（`path` 字段此时只作登记名）。
+   * **既有路由一条都没设它** ⇒ 未命中仍回 404 `no-such-endpoint`，行为与改前逐字相同。
+   */
+  readonly matches?: (path: string) => boolean;
+  /**
+   * 〔UI-逻辑·量速〕**分块下发**（可选；给了就跳过上面的"算完回整段"那一支）。
+   * 用法：`GET /turn/events` 这种「一边等一边报进度」的只读流。
+   * 契约：`stream()` 里自己往 `send(chunk)` 里写；**返回时服务层会 `end()`**（不会重复回信封）。
+   * 既有路由一条都没设它 ⇒ 行为与改前逐字相同。
+   */
+  readonly stream?: (request: ServiceRequest, send: (chunk: string) => void) => Promise<void>;
+}
+
+/** 〔R37〕一条路由**自持的响应**：状态码 ＋ 已序列化的正文（`raw:true` 路由的 `responseOf` 返回它）。 */
+export interface ServiceResponse {
+  readonly httpStatus: number;
+  readonly body: string;
 }
 
 export interface ServiceRequest {
@@ -116,15 +149,31 @@ const headerOf = (request: IncomingMessage, name: string): string | undefined =>
 };
 
 const send = (response: ServerResponse, status: number, payload: unknown): void => {
-  response.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
+  response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...CORS_HEADERS });
   response.end(JSON.stringify(payload));
 };
 
 /** `task-156`：**原样发回文本／文档**（给"手机页"这类路由；不套 JSON 信封）。 */
 const sendText = (response: ServerResponse, status: number, text: string, contentType: string): void => {
-  response.writeHead(status, { 'content-type': contentType });
+  response.writeHead(status, { 'content-type': contentType, ...CORS_HEADERS });
   response.end(text);
 };
+
+/**
+ * 〔R37〕**跨源读法**：建档案页（`team/ui/create.html`）是 `file://` 直开的静态页，
+ * 它要读本机服务（`http://127.0.0.1:<port>/init/profile` 等）⇒ 浏览器要求 `Access-Control-Allow-Origin`。
+ * - **不放松鉴权**：口令仍是 `Authorization: Bearer <sessionToken>`（预检 `OPTIONS` 例外，见下）；
+ * - 允许的头＝鉴权 ＋ JSON 两个必需项；方法＝`GET, POST, OPTIONS`；
+ * - 只回 `*`：本服务只监听本机／私网（`isAllowedListenHost`），且读的是**本进程自己**的令牌。
+ */
+const CORS_HEADERS: Readonly<Record<string, string>> = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, content-type',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
+};
+
+/** 预检：`OPTIONS` 不带 `Authorization`（浏览器规定），故在**鉴权之前**统一回 `204`；不暴露任何业务数据。 */
+const isPreflight = (method: string): boolean => method === 'OPTIONS';
 
 const readBody = (request: IncomingMessage): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -152,6 +201,13 @@ export async function startLocalService(config: LocalServiceConfig): Promise<Loc
     const method = request.method ?? 'GET';
     const { path, query } = parseTarget(request.url ?? '/');
 
+    // 〔R37〕浏览器预检：在鉴权之前回 204（不读 body、不碰业务、不暴露任何数据）。
+    if (isPreflight(method)) {
+      response.writeHead(204, CORS_HEADERS);
+      response.end();
+      return;
+    }
+
     if (method === 'POST' && path === '/handshake') {
       const code = headerOf(request, 'x-pairing-code');
       if (code !== config.pairingCode) {
@@ -169,7 +225,10 @@ export async function startLocalService(config: LocalServiceConfig): Promise<Loc
       return;
     }
 
-    const route = table.get(`${method} ${path}`);
+    // 〔R48〕逐字未命中 ⇒ 再问一遍带 `matches` 的路由（只有 `/dev/turn/<n>` 这类路径参数路由会声明它；
+    //   没有路由声明 ⇒ 这里恒 `undefined`，下面的 404 与改前逐字相同）。
+    const route = table.get(`${method} ${path}`)
+      ?? config.routes.find((item) => item.method === method && item.matches !== undefined && item.matches(path));
     if (route === undefined) {
       send(response, 404, { code: 'no-such-endpoint', reason: `未暴露的路径:${path}` });
       return;
@@ -188,11 +247,35 @@ export async function startLocalService(config: LocalServiceConfig): Promise<Loc
         }
       }
       try {
+        // 〔UI-逻辑·量速〕分块下发：路由自己写块，服务层只在收尾时 end（不套信封）
+        if (route.stream !== undefined) {
+          const serviceRequest: ServiceRequest = { path, method, query, body };
+          response.writeHead(200, {
+            ...CORS_HEADERS,
+            'content-type': route.contentType ?? 'text/event-stream; charset=utf-8',
+            'cache-control': 'no-store',
+            connection: 'keep-alive',
+          });
+          await route.stream(serviceRequest, (chunk) => {
+            // 服务层的 `ServerResponse` 类型面只声明了 writeHead/end ⇒ 分块写这里显式收窄一次
+            try { (response as unknown as { write: (chunk: string) => void }).write(chunk); } catch { /* 客户端断了就停写，不抛 */ }
+          });
+          response.end();
+          return;
+        }
         // ★ 必须 await：处理器可以是 async（否则 rejection 会逃出 try/catch 并打崩进程）
         const result = await route.handler({ path, method, query, body });
         // `task-156`：**原始文档路由**（如手机页 HTML）原样发回，不套 JSON 信封；既有路由行为不变
         if (route.raw === true) {
-          sendText(response, 200, String(result), route.contentType ?? 'text/plain; charset=utf-8');
+          // 〔R37〕`responseOf` 给了 ⇒ 由路由自持状态码与正文（业务拒绝要回 400）；不给 ⇒ 与改前逐字相同。
+          const own = route.responseOf?.(result);
+          if (own !== undefined) {
+            sendText(response, own.httpStatus, own.body, route.contentTypeOf?.({ path, method, query, body }) ?? route.contentType ?? 'text/plain; charset=utf-8');
+            return;
+          }
+          // 〔R24〕`contentTypeOf` 给了就按本次请求定类型（缺 ⇒ 既有静态 `contentType` ⇒ 行为不变）。
+          const body0: ServiceRequest = { path, method, query, body };
+          sendText(response, 200, String(result), route.contentTypeOf?.(body0) ?? route.contentType ?? 'text/plain; charset=utf-8');
           return;
         }
         send(response, 200, { code: 'ok', result });

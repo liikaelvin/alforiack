@@ -1,0 +1,84 @@
+{
+  "$comment": "模型路由表（M1 路由配置化）。读口＝app/src/core/model/routes.ts（纯校验）＋app/src/adapters/model/routes.ts（读盘＋造 Llm）。本件只给**路由与额度归属**，不自定超时/重试数值（见 gaps）。",
+  "kind": "model-routes",
+  "version": 1,
+  "source": "任务简报 m1「三条路由」原文 ＋ app/data/model-limits.json（三处额度唯一事实源）＋ 既有产品模型口 app/src/cli/product-model.ts（本地端点读点）",
+  "defaultRoute": "local-8089",
+  "purposes": ["chat", "background"],
+  "gaps": [
+    "timeoutMs 全库无一处登记（team/spec-stage1.md 判据表：「超时秒数文档未载（全库无一处登记）…由宿主传入，**不发明默认值**」；team/spec-stage0.md 模型端口行：「超时策略由核心定、由适配器执行…策略以数据形式（绝对时刻）下传」）⇒ 三路由一律 null＝**未载**。真正生效的截止时刻仍由调用方经 LlmRequest.deadline（绝对时刻）下传；本件不造每路超时数。",
+    "maxRetries 全库无一处登记（grep maxRetries／重试 只命中会话缺陷与写账纪律，无模型调用重试次数）⇒ 三路由一律 null＝**未载**；loader 不重试（＝现状行为，与既有适配器一致），不自定次数。",
+    "云端模型名册未载（app/data/model-limits.json 的 gaps 同款）⇒ 本件登记 DeepSeek 厂商文档的对话模型 id `deepseek-chat` 作缺省，可用环境变量 DSH_LLM_MODEL 覆盖；名册外一律按云端档（同上 gaps）。"
+  ],
+  "routes": {
+    "local-8089": {
+      "label": "本地懒代理（缺省值不变）",
+      "kind": "local",
+      "endpoint": "http://127.0.0.1:8089/v1/chat/completions",
+      "endpointSource": "app/src/cli/product-model.ts:PRODUCT_MODEL_ENDPOINT（同值；本件不改该文件，照抄读点）",
+      "model": null,
+      "modelEnv": "DSH_LOCAL_MODEL_GGUF",
+      "modelSource": "app/src/cli/product-model.ts 同一读点：未设 ⇒ 从端点 GET /v1/models 取首项 id（不发明模型名）",
+      "apiKeyEnv": null,
+      "timeoutMs": null,
+      "maxRetries": null,
+      "limitsTier": "local",
+      "limits": { "inputBudgetChars": 1600, "reserveChars": 400, "maxReplyChars": 150 },
+      "stream": false,
+      "purposes": ["chat", "background"],
+      "notes": [
+        "apiKeyEnv＝null：本地端点无鉴权（adapters/model-local-endpoint.ts 口径），本路不需要密钥，也不做密钥检查。",
+        "stream=false：本地端点按**非流式 JSON** 解析（适配器既有行为，sources.ts 记「已实测成功」）⇒ 本件不改。",
+        "算力/端点/读点原样继承，默认路由仍是本路（defaultRoute）。"
+      ]
+    },
+    "cloud-deepseek": {
+      "label": "云端 DeepSeek（OpenAI 兼容）",
+      "kind": "cloud",
+      "endpoint": "https://api.deepseek.com/v1/chat/completions",
+      "endpointEnv": "DSH_LLM_ENDPOINT",
+      "endpointSource": "任务简报给 https://api.deepseek.com；本件取 OpenAI 兼容路径 /v1/chat/completions（**实测**：该路径与 /chat/completions 都以 401 Authentication Fails 回应 ⇒ 端点存在、只差密钥；读数见 app/reports/m1-model-routes.md §4）",
+      "model": "deepseek-chat",
+      "modelEnv": "DSH_LLM_MODEL",
+      "modelSource": "DeepSeek 官方 API 文档的对话模型 id（厂商事实；可用环境变量覆盖）。非本件自定的数值。",
+      "apiKeyEnv": "DSH_LLM_API_KEY",
+      "timeoutMs": null,
+      "maxRetries": null,
+      "limitsTier": "cloud",
+      "limits": { "inputBudgetChars": 6000, "reserveChars": 1200, "maxReplyChars": 400 },
+      "stream": true,
+      "purposes": ["chat"],
+      "notes": [
+        "缺 apiKeyEnv 指向的环境变量 ⇒ 调本路**抛 model-key-missing**，**绝不回退本地**（loader 先查密钥、后造 Llm）。",
+        "密钥只读环境变量名，不落盘、不回显、不进日志/报告。",
+        "stream=true：云端 SSE 边显示边攒（M2 口径：聚合＋校验通过后才写小抄/加固/缓存）。本件只声明该值；流式的实现与聚合属 M2（本件造的 Llm 仍是既有非流式适配器）。",
+        "用户自填 API（OpenAI 兼容，H112 收口）：endpoint＝环境变量 endpointEnv（DSH_LLM_ENDPOINT，优先）→ 表 endpoint；modelName＝环境变量 modelEnv（DSH_LLM_MODEL，优先）→ 表 model；apiKey＝只从环境变量 apiKeyEnv（DSH_LLM_API_KEY）取，绝不入表入仓。读口＝app/src/adapters/model/routes.ts 的 resolveUserApiConfig（探活仪器 app/scripts/h112-api-config.mjs）。"
+      ]
+    },
+    "hybrid": {
+      "label": "混合：对话云端／后台本地",
+      "kind": "composed",
+      "compose": { "chat": "cloud-deepseek", "background": "local-8089" },
+      "composeNote": "本路由自身不平坦；本件列的平坦字段（endpoint／model／modelEnv／apiKeyEnv／timeoutMs／maxRetries／limits／stream）**逐字等于对话腿 cloud-deepseek**，仅为结构自检与展示。loader 以 compose 指向的被组合路由为准，并校验这些平坦字段与被组合路由相等（不等 ⇒ model-route-config-invalid）。",
+      "endpoint": "https://api.deepseek.com/v1/chat/completions",
+      "endpointEnv": "DSH_LLM_ENDPOINT",
+      "endpointSource": "＝对话腿（见 compose；endpointEnv 同值）",
+      "model": "deepseek-chat",
+      "modelEnv": "DSH_LLM_MODEL",
+      "modelSource": "＝对话腿（见 compose）",
+      "apiKeyEnv": "DSH_LLM_API_KEY",
+      "timeoutMs": null,
+      "maxRetries": null,
+      "limitsTier": "cloud",
+      "limits": { "inputBudgetChars": 6000, "reserveChars": 1200, "maxReplyChars": 400 },
+      "limitsByPurposeTier": { "chat": "cloud", "background": "local" },
+      "stream": true,
+      "purposes": ["chat", "background"],
+      "notes": [
+        "按用途分腿：purpose=chat ⇒ cloud-deepseek（需密钥，缺则 model-key-missing）；purpose=background ⇒ local-8089（不需密钥）。",
+        "**任何情况都不因云端缺密钥而回退本地**：想走本地须显式选 local-8089（或 purpose=background）。",
+        "两条腿各自的额度由 limitsByPurposeTier 指向 model-limits.json 的档位；本件不复制第二套语义。"
+      ]
+    }
+  }
+}

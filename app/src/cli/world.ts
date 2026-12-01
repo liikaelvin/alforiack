@@ -18,8 +18,8 @@ import { argv, exit, stderr, stdout } from 'node:process';
 
 import { writeRecordFile } from '../adapters/record-file.js';
 import { advanceEventChain } from '../core/event/anchor.js';
-import { runWorld } from '../core/world/index.js';
-import type { WeatherWeight } from '../core/world/index.js';
+import { runWorld } from '../core/world/world.js';
+import type { WeatherWeight } from '../core/world/world.js';
 import type { WorldAnchor } from '../types/world.js';
 
 const USAGE = `世界推进(阶段 4;纯代码 · 零模型调用)

@@ -1,0 +1,23 @@
+{
+  "kind": "recall-bonus",
+  "version": 1,
+  "what": "〔memory-v2·§五 规则5〕**「命中算一次被想起加分」**的加分口径。纯函数在 core/memory/recall-bonus.ts，取料口 loadRecallBonusParams。",
+  "runtimeCloud": false,
+  "tag": "团队构造·可调",
+  "adjustable": true,
+  "params": {
+    "perHit": 0.05,
+    "cap": 0.3
+  },
+  "rationale": {
+    "perHit": "每一次「被想起」给条目加多少分（加到 §五 的 base 分上）。0.05 的含义：一次命中把「挂桩 1.0 满配」的条目往上抬 5%，单独一次命中不改变档位、连中几次才明显。**这是团队构造的初值**，不是从数据反推的。",
+    "cap": "累计加分的上限。0.3 的含义：不管被想起多少次，最多抬 30%（不能靠"想得勤"把低分记忆顶到高分记忆前面去）。",
+    "whyNotMultiplicative": "不用「分 × 倍数」：base 分本身在 [0,1]，乘数会让低分条目永远追不上高分条目（0.2 × 1.3 = 0.26 仍低于 0.9），加分就失去意义。加法＋封顶才让"常被想起的旧事"有机会往前挪。",
+    "immutableBlocks": "加分**不改块**（§八-6「追加即不可改」）——块里的 `score` 是落桩时算定的 base 分；「被想起」记在**另一份计数器**里（app/runtime/recall-hits.json），读取时才合成**有效分** = base ＋ min(cap, perHit × 次数)。"
+  },
+  "discipline": {
+    "noFabrication": "计数器只增不改写块；计数文件缺 ⇒ 视作 0 次（不编、不猜）。",
+    "tieBreak": "有效分相同 ⇒ 仍按「时间新→旧，再按 ref」定序（与 recall-window 既有口径一致，可复现）。",
+    "whyDataFile": "所有者标准：数值必须可调、不许写死在代码里。"
+  }
+}

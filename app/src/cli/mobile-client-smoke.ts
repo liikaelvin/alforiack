@@ -9,6 +9,13 @@
  *
  * 用法：`node app/dist/cli/mobile-client-smoke.js --out-dir <dir> [--port N]`
  * 退出码：0 全链路成功 · 2 用法错 · 4 链路失败。
+ *
+ * ## `F1` 清桩（R-031：改前 → 改后）
+ * - **改前**：`:24` 引桩定义件（`adapters/` 下的那份）、`:73` `llm: 桩工厂()` ⇒ **加载期即拉桩**，`/turn` 由桩作答；
+ *   `/turn` 的截止时刻＝固定钟 `NOW`（桩从不检查它）。
+ * - **改后**：`llm: createProductModel(...)`——真模型口（懒代理 `http://127.0.0.1:8089`，见 `cli/product-model.ts`）；
+ *   `/turn` 的截止时刻改由**宿主（本 smoke）按真实墙钟给**（`HOST_TURN_BUDGET_SECONDS`）。
+ * - **不改的**：链路步骤、留档字段、负控制条目一字未动。
  */
 
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -21,7 +28,8 @@ import { createHostHttpGet, createHostHttpPost } from '../adapters/http-post.js'
 import { isAllowedListenHost, isPrivateAddress, startLocalService } from '../adapters/local-service.js';
 import { READ_ACTIONS, WRITE_ACTIONS, type InitSession } from '../adapters/ui-api.js';
 import { buildAllRoutes } from '../adapters/ui-api-all.js';
-import { createStubModel } from '../adapters/stub-model.js';
+// `F1`：产品路径不留桩 —— 换真模型口（懒代理本地模型；桩只在负控制脚本 `app/scripts/f1-stub-negcontrol.mjs`）。
+import { createProductModel } from './product-model.js';
 import { createMobileClient, isLocalOrPrivateBaseUrl, type MobileTransport } from '../clients/mobile/client.js';
 import { createFetchTransport, type FetchLike } from '../clients/mobile/transport-fetch.js';
 import { createMemoryTokenStore } from '../clients/mobile/token-store.js';
@@ -33,6 +41,12 @@ const USAGE = '用法: mobile-client-smoke --out-dir <dir> [--port N]';
 const PAIRING_CODE = 'pair-mobile-117';
 const SESSION_TOKEN = 'sess-mobile-117';
 const NOW = 1759006000; // 测试输入（固定；不是产品数值）
+/** `/turn` 的**宿主预算**（秒）：宿主（本 smoke）给的绝对截止时刻＝真实此刻＋它。
+ *  ★ 仓库内**无产品数值依据**（「不得发明默认步长」针对产品侧；本处由宿主给，属**团队构造**）——
+ *    与 `_tmp/real1/run-real1.mjs` 的宿主截止口径同值（`now+600`）。见 `app/reports/f1-stub-clean.md` 未决项。 */
+const HOST_TURN_BUDGET_SECONDS = 600;
+/** 宿主给的绝对截止时刻（真实墙钟）：真模型口的截止检查与 `/turn` 的预算都按它判。 */
+const hostDeadlineSeconds = (): number => Math.floor(Date.now() / 1000) + HOST_TURN_BUDGET_SECONDS;
 
 class CliError extends Error {
   constructor(readonly code: number, message: string) {
@@ -70,7 +84,8 @@ try {
     registry: parametersRaw.parameters,
     independentSetCount: 32,
     session,
-    llm: createStubModel(),
+    // `F1`：真模型口（懒建；本 smoke 只在 `/turn` 那一步真调）。桩不在这条路上。
+    llm: createProductModel({ nowMilliseconds: () => Date.now() }),
     clock,
     diaryLibrary: (JSON.parse(readFileSync('app/data/stage5-run-a.json', 'utf8')) as { diary?: readonly unknown[] }).diary as never,
     memoryLibrary: [] as never,
@@ -139,8 +154,8 @@ try {
   const confirmed = await client.initConfirm(NOW);
   steps.push({ step: 'initConfirm', status: confirmed.status });
   // ★ 2026-10-16 裁定：`/turn` 的截止时刻**必由调用方给**（服务端不发明默认值）——
-  //   本 smoke 用**自己的**固定钟读数 `NOW`（测试输入 · 非产品数值），不额外发明超时秒数。
-  const turn = await client.turn('今天过得怎么样？', NOW);
+  //   `F1` 起该调用方是**真模型**：截止时刻必须是**真实此刻之后**的绝对时刻（固定钟 `NOW` 只用于读面）。
+  const turn = await client.turn('今天过得怎么样？', hostDeadlineSeconds());
   steps.push({ step: 'turn', status: turn.status });
   const present = await client.presentSelf();
   steps.push({ step: 'presentSelf', status: present.status });

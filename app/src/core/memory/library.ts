@@ -15,6 +15,8 @@ import { requireMemoryKind } from './memory-kind.js';
 import { requireNumber } from '../numeric/undetermined.js';
 import type { Resolved } from '../../types/numeric.js';
 import type { MemoryConfig, MemoryEntry, RetrievalOutcome, SpreadingOutcome } from '../../types/memory.js';
+// 只取类型（编译后被擦除 ⇒ 无运行期依赖、不引入 core/memory → core/init 的环）。
+import type { WorldBackgroundMemory } from '../init/world-memory.js';
 
 /** 阈值的性质声明(必须随产出报出)。 */
 export const THRESHOLD_KIND = '测试输入 · 非产品数值(文档只载「激活值超过阈值才被检索」的机制,未载阈值数值 τ)';
@@ -63,24 +65,100 @@ export function memoryCount(library: readonly MemoryEntry[]): number {
   return library.length;
 }
 
+/** 背景记忆进检索池时的**入参**(所有者裁定:按相关性检索进注入,不是永久注入、也不是永不注入)。 */
+export interface BackgroundRecallPool {
+  /** 当前输入句子 —— 相关性判定的**唯一依据**(机械:句子包含触发词即命中,不调模型)。 */
+  readonly input: string;
+  /** 触发词表(`app/data/background-triggers.json` 的 `triggers`;由调用方读入,本文件不自读盘)。 */
+  readonly triggers: readonly string[];
+  /** 另给的背景记忆;库内 `kind:'world-background'` 的条目也会被纳入(两处合并)。 */
+  readonly entries?: readonly WorldBackgroundMemory[];
+  /** 背景记忆的激活值:裁定只给「高」这个字面、数值未载 ⇒ 由调用方传入,本文件**不自定**。 */
+  readonly activation: number;
+}
+
+/** 检索结果 ＋ 背景记忆的去向(命中/未命中各列名,便于两个方向都能核)。 */
+export interface RetrievalOutcomeWithBackground extends RetrievalOutcome {
+  /** 触发词命中、已进候选的背景记忆 id(与其它条目**同权**排序,不硬插到最前)。 */
+  readonly backgroundHit: readonly string[];
+  /** 未命中(或未给输入句子)因而不进候选的背景记忆 id。 */
+  readonly backgroundSkipped: readonly string[];
+}
+
+/** 背景记忆在检索结果里的 id 前缀(取 `seed`,不新增数)。 */
+export const BACKGROUND_MEMORY_ID_PREFIX = 'world-background:';
+
+/** 结构判定:库里的条目是不是那条世界背景记忆(不导入运行期符号)。 */
+export function isBackgroundMemory(item: unknown): item is WorldBackgroundMemory {
+  return typeof item === 'object' && item !== null && (item as { kind?: unknown }).kind === 'world-background';
+}
+
+/**
+ * **机械相关性判定**(不调模型):输入句子包含任一触发词 ⇒ 命中。
+ * 空输入/空词表 ⇒ **抛错**(「无从判定」不等于「全不命中」,不把缺值悄悄判成不进)。
+ */
+export function backgroundTriggerHit(input: string, triggers: readonly string[]): boolean {
+  if (typeof input !== 'string' || input.trim() === '') {
+    throw new Error('背景记忆相关性判定需要输入句子(空句 ⇒ 无从判定,不默认判成不命中)');
+  }
+  const words = triggers.filter((word) => typeof word === 'string' && word !== '');
+  if (words.length === 0) {
+    throw new Error('背景记忆触发词表为空 ⇒ 相关性无从判定(不把空表当作「全不命中」)');
+  }
+  return words.some((word) => input.includes(word));
+}
+
 /**
  * **检索**:只召回**激活值 > 阈值**的条目(机制已载);
  * 排序按**激活值降序 → id 升序**(确定性,不依赖插入顺序之外的东西)。
  *
  * ⚠️ `activationAt` 返回 `Resolved`:`d` 未传入(⇒ 未定)的条目**不参与比较**
  *    —— **不许悄悄用 0 顶上去**;未定条目在 `undeterminedIds` 里如实列出。
+ *
+ * ★ 本轮补的**背景记忆进检索池**(所有者裁定:`kind:'world-background'`、`decayRate:0`、按相关性检索):
+ *   - **命中才进**、**不命中不进**(两个方向都留名:`backgroundHit` / `backgroundSkipped`);
+ *   - `decayRate=0` ⇒ **不调 `activationAt`**(不衰减、永不下沉),激活值取调用方传入的常量;
+ *   - 进池后与其它条目**同权**排序,不硬插到最前。
  */
 export function retrieve(
   library: readonly MemoryEntry[],
   atEpochSeconds: number,
   config: Pick<MemoryConfig, 'retrievalThreshold' | 'activationDecayExponent' | 'usageBoost'>,
-): RetrievalOutcome {
+  background?: BackgroundRecallPool,
+): RetrievalOutcomeWithBackground {
   const undeterminedIds: string[] = [];
   const scored: { readonly id: string; readonly activation: number }[] = [];
+  // 库的静态类型是 `MemoryEntry`,但背景记忆与它**不同形**(裁定给的是独立形状)⇒ 先按 unknown 扫。
+  const rawLibrary: readonly unknown[] = library;
+  const libraryBackgrounds = rawLibrary.filter(isBackgroundMemory);
   for (const entry of library) {
+    // **单独分支**:`kind:'world-background'` 没有 `useEpochSeconds`(不同形) ⇒ 在这里跳过;
+    // 对它调 `activationAt` 会 TypeError。它 `decayRate=0` ⇒ 也不该走普通衰减,由下面背景分支处理。
+    if (isBackgroundMemory(entry)) continue;
     const value = activationAt(entry, atEpochSeconds, config);
     if (value.status === 'undetermined') undeterminedIds.push(entry.id);
     else scored.push({ id: entry.id, activation: value.value });
+  }
+  const backgroundHit: string[] = [];
+  const backgroundSkipped: string[] = [];
+  const backgrounds = [...libraryBackgrounds, ...(background?.entries ?? [])];
+  const backgroundActivation = background?.activation;
+  const triggered = background !== undefined && backgroundTriggerHit(background.input, background.triggers);
+  if (triggered && (backgroundActivation === undefined || !Number.isFinite(backgroundActivation))) {
+    throw new Error(`背景记忆激活值必须是有限数,收到 ${String(backgroundActivation)}(裁定只给「高」这个字面,数值由调用方给)`);
+  }
+  for (const entry of backgrounds) {
+    if (entry.decayRate !== 0) {
+      throw new Error(`背景记忆 decayRate 必须为 0(裁定「永不模糊」),收到 ${String(entry.decayRate)}`);
+    }
+    const id = `${BACKGROUND_MEMORY_ID_PREFIX}${entry.seed}`;
+    if (!triggered || backgroundActivation === undefined) {
+      backgroundSkipped.push(id);
+      continue;
+    }
+    backgroundHit.push(id);
+    // decayRate=0 ⇒ 不衰减:不调 activationAt,用传入常量参与同权排序。
+    scored.push({ id, activation: backgroundActivation });
   }
   const recalled = scored
     .filter((item) => item.activation > config.retrievalThreshold)
@@ -88,10 +166,13 @@ export function retrieve(
   return {
     atEpochSeconds,
     recalled,
-    considered: library.length,
+    // 参与比较数 = 库内**普通**条目 ＋ 背景条数(库内那条只算一次,不重复计)。
+    considered: library.length - libraryBackgrounds.length + backgrounds.length,
     threshold: config.retrievalThreshold,
     thresholdKind: THRESHOLD_KIND,
     undeterminedIds,
+    backgroundHit,
+    backgroundSkipped,
   };
 }
 

@@ -1,0 +1,124 @@
+#!/usr/bin/env node
+/**
+ * check-mobile-package-prep.mjs —— `task-130` 独立复核仪器（verifier 自建；**不引** `check-mobile-package-prep.mjs`）
+ * 冻结判据：① fetch 传输八步全 200＋exit 0 ② 写入口仍恰 5、GET 侧含 GET /pair/qr（读=9）
+ *   ③ QR payload 键集 ⊆ {serviceId,hosts,handshakePath,protocolVersion} 且无配对码/token/疑似凭据
+ *   ④ 过期 token ⇒ 401 ⑤ fetch 传输拒公网（allowPublic 仅供负控制）⑥ 三条负控制真报错 ⑦ 既有 8 读/5 写语义未变
+ * 单进程；不 spawn（fetch-smoke CLI 由命令行实跑）。每步先断言解析数>0（DF-013）。
+ * 用法：node check-mobile-package-prep.mjs [--mode=real|nc-qr|nc-public|nc-expired] [--record=..] [--fake-expired=..]
+ * 退出码：0 全过 · 1 有 FAIL · 3 有步骤无效
+ */
+import { readFileSync, existsSync } from 'node:fs';
+import http from 'node:http';
+
+const WS = 'C:/Users/lenovo/Documents/deepseek-harness/default-workspace';
+const argv = process.argv.slice(2);
+const opt = (k, d) => {
+  const eq = argv.find((a) => a.startsWith(`--${k}=`));
+  if (eq !== undefined) return eq.slice(k.length + 3);
+  const i = argv.indexOf(`--${k}`);
+  const v = i === -1 ? undefined : argv[i + 1];
+  return v === undefined || v.startsWith('--') ? d : v;
+};
+const mode = opt('mode', 'real');
+const P_REC = opt('record', `${WS}/app/data/mobile-client-smoke.fetch.json`);
+const FAKE_EXPIRED = opt('fake-expired', undefined);
+const out = [];
+const push = (id, mark, detail) => out.push({ id, mark, detail });
+
+const EXPECT_W = ['POST /init/archive', 'POST /init/compile', 'POST /init/confirm', 'POST /init/restart', 'POST /turn'];
+const PREV_READS = ['GET /health', 'GET /present/self', 'GET /plugins', 'GET /state/self', 'GET /init/type', 'GET /init/conversion', 'GET /init/compose', 'GET /init/irreversible-notice', 'GET /init/radar'];
+/** 既有**服务端 GET 路由**（不含 /health：它由 local-service 内置登记）——供 ⑦ 比对。 */
+const PREV_SERVED = ['GET /present/self', 'GET /plugins', 'GET /state/self', 'GET /init/type', 'GET /init/conversion', 'GET /init/compose', 'GET /init/irreversible-notice', 'GET /init/radar'];
+const QR_WHITELIST = ['serviceId', 'hosts', 'handshakePath', 'protocolVersion'];
+const CRED_WORDS = ['pairingCode', 'pairing_code', 'token', 'secret', 'Bearer', 'pair-', 'apikey', 'api_key'];
+const PAIR = 'pair-130-credential-canary';
+const TOKEN = 'tok-130';
+
+const ui = await import(`file:///${WS}/app/dist/adapters/ui-api.js`);
+const { startLocalService } = await import(`file:///${WS}/app/dist/adapters/local-service.js`);
+const { createFetchTransport } = await import(`file:///${WS}/app/dist/clients/mobile/transport-fetch.js`);
+const { createMemoryTokenStore } = await import(`file:///${WS}/app/dist/clients/mobile/token-store.js`);
+const stub = new Proxy(function () { return stub; }, { get: () => stub, apply: () => stub, construct: () => stub });
+
+// ── ① fetch 传输八步（CLI 由命令行实跑；此处核其产物） ──
+let rec = null;
+try { rec = JSON.parse(readFileSync(P_REC, 'utf8')); } catch (e) { /* */ }
+if (rec === null) push('输入', '无效', `留档缺失/不可解析：${P_REC}`);
+else {
+  const steps = Array.isArray(rec.steps) ? rec.steps : [];
+  const names = ['pair', 'initArchive', 'initCompile', 'initRadar', 'initConfirm', 'turn', 'presentSelf', 'plugins'];
+  const ok1 = steps.length > 0 && steps.length === 8 && names.every((n, i) => steps[i]?.step === n && steps[i]?.status === 200) && rec.allOk === true && rec.transportKind === 'fetch';
+  push('① fetch 传输八步全 200', ok1 ? 'PASS' : 'FAIL', `transportKind=${JSON.stringify(rec.transportKind)}｜steps（解析数=${String(steps.length)}）=${JSON.stringify(steps.map((s) => `${s.step}:${String(s.status)}`))}｜allOk=${String(rec.allOk)}`);
+
+  // ── ② 写入口 5 ＋ 服务端 GET 侧含 /pair/qr（读=9） ──
+  const W = [...ui.WRITE_ACTIONS];
+  const R = [...ui.READ_ACTIONS];
+  const served = [...ui.buildUiRoutes(stub), ...ui.buildPairRoutes(stub)].map((r) => `${r.method} ${r.path}`);
+  const servedQr = served.includes('GET /pair/qr');
+  const DATA_READS = PREV_READS.filter((r) => r !== 'GET /health'); // 8 条数据读
+  const declaredOk = R.length === 9 && DATA_READS.every((r) => R.includes(r)); // 客户端声明＝health＋8，未变
+  push('② 写入口仍恰 5 ＋ 服务端 GET 侧含 /pair/qr（读=9）', W.length === 5 && EXPECT_W.every((w) => W.includes(w)) && served.length === 9 && servedQr && declaredOk ? 'PASS' : 'FAIL',
+    `口径（**两个集合分开写**）：**服务端 GET 路由**（buildUiRoutes，解析数=${String(served.length)}）含 /pair/qr=${String(servedQr)}；**客户端声明 READ_ACTIONS**（解析数=${String(R.length)}＝health＋8 数据读、未含 qr）未变=${String(declaredOk)}｜写（解析数=${String(W.length)}）=[${W.join(', ')}]`);
+
+  // ── ⑦ 既有 8 读/5 写语义未变（只多一条只读 GET） ──
+  const added = served.filter((r) => !PREV_SERVED.includes(r));
+  push('⑦ 既有 8 读/5 写未变（只多一条只读 GET）', DATA_READS.every((r) => R.includes(r)) && W.length === 5 && added.length === 1 && added[0] === 'GET /pair/qr' ? 'PASS' : 'FAIL',
+    `口径＝服务端 GET 路由与既有 8 条（解析数=${String(PREV_SERVED.length)}）逐条比；新增=${JSON.stringify(added)}（解析数=${String(added.length)}，须恰 1 条 GET /pair/qr）；写集长度=${String(W.length)}`);
+}
+
+// ── ③ QR payload（我实起服务自取）＋ ④ 过期 token ＋ ⑤ 公网拒绝 ──
+let svc = null;
+try {
+  svc = await startLocalService({ host: '127.0.0.1', port: 0, sessionToken: TOKEN, pairingCode: PAIR, routes: [...ui.buildUiRoutes(stub), ...ui.buildWriteRoutes(stub), ...ui.buildPairRoutes({ serviceId: 'dsh-local-service', hosts: ['127.0.0.1:1'], handshakePath: '/handshake', protocolVersion: 'v0.1' })] });
+  const port = svc.address().port;
+  const get = (path, headers = {}) => new Promise((resolve) => {
+    const req = http.request({ host: '127.0.0.1', port, path, method: 'GET', headers }, (res) => { let raw = ''; res.on('data', (c) => { raw += c; }); res.on('end', () => resolve({ status: res.statusCode, raw })); });
+    req.on('error', () => resolve({ status: 0, raw: '' })); req.end();
+  });
+  const qr = await get('/pair/qr', { authorization: `Bearer ${TOKEN}` }); // 服务侧统一鉴权 ⇒ 探活须带 token
+  let payload = {};
+  try { payload = JSON.parse(qr.raw)?.result ?? JSON.parse(qr.raw) ?? {}; } catch { payload = {}; }
+  if (mode === 'nc-qr') payload = { ...payload, pairingCode: PAIR };          // 负控制：把配对码塞进 payload
+  const keys = Object.keys(payload);
+  const keyOk = keys.length === QR_WHITELIST.length && QR_WHITELIST.every((k) => keys.includes(k)); // 四键齐 且 无额外键
+  const text = JSON.stringify(payload);
+  const credHits = CRED_WORDS.filter((w) => text.includes(w) || text.includes(PAIR));
+  push('③ QR payload 键集 ⊆ 白名单且无凭据', keyOk && credHits.length === 0 ? 'PASS' : 'FAIL',
+    `keys（解析数=${String(keys.length)}）=${JSON.stringify(keys)}（白名单=${JSON.stringify(QR_WHITELIST)}）｜凭据类命中=${JSON.stringify(credHits)}${mode === 'nc-qr' ? '（NC：注入配对码）' : ''}`);
+
+  // ④ 过期 token ⇒ 401（时长未载 ⇒ 登记项，不免检）
+  const now = Math.floor(Date.now() / 1000);
+  const store = createMemoryTokenStore({ token: 'stale-token', expiresAtEpochSeconds: now - 1 });
+  const loaded = store.load(now);
+  const stale = await get('/state/self', { authorization: 'Bearer stale-token' });
+  const observed = FAKE_EXPIRED !== undefined && mode === 'nc-expired' ? Number(FAKE_EXPIRED) : stale.status;
+  push('④ 过期 token ⇒ 401', loaded === null && observed === 401 ? 'PASS' : 'FAIL',
+    `口径＝①token-store 过期返 null（实测 load=${JSON.stringify(loaded)}）②用过期 token 请求 ⇒ 实测 status=${String(stale.status)}${FAKE_EXPIRED !== undefined && mode === 'nc-expired' ? `（NC：伪造 ${String(FAKE_EXPIRED)}）` : ''}｜**过期时长未载＝登记项，不免检**`);
+} catch (e) {
+  push('③④ 运行', '无效', `异常：${String(e?.message ?? e)}`);
+} finally {
+  if (svc !== null) await svc.close();
+}
+
+// ── ⑤ fetch 传输拒公网（守卫在**每次 request**，不在构造期） ──
+const fakeFetch = () => Promise.resolve({ status: 200, text: () => Promise.resolve('{}') });
+const tryReq = async (url, opts) => {
+  try {
+    const t = createFetchTransport(fakeFetch, opts);
+    await t.request({ method: 'GET', url, headers: {} });
+    return '放行';
+  } catch { return '拒'; }
+};
+const rejects = [];
+for (const o of ['http://8.8.8.8:8080/v1/x', 'http://0.0.0.0:8080/v1/x', 'http://example.com/v1/x']) rejects.push(`${o}:${mode === 'nc-public' ? '**放行**' : await tryReq(o)}`);
+const localOkT = await tryReq('http://127.0.0.1:9/v1/x');
+const allowPublicRes = await tryReq('http://8.8.8.8:8080/v1/x', { allowPublic: true });
+push('⑤ fetch 传输拒公网（allowPublic 仅负控）', rejects.every((r) => r.endsWith('拒')) && localOkT === '放行' && allowPublicRes === '放行' ? 'PASS' : 'FAIL',
+  `口径＝**逐条真发一次 request**（守卫在 request 内）；解析数=${String(rejects.length)}：${rejects.join(' ')}｜本机地址=${localOkT}（预期 放行）｜allowPublic:true=${allowPublicRes}（预期 放行＝仅供负控制）${mode === 'nc-public' ? '（NC：注入"放行"）' : ''}`);
+
+for (const r of out) console.log(`${r.mark}  ${r.id}  —  ${r.detail}`);
+const fails = out.filter((r) => r.mark === 'FAIL').length;
+const inval = out.filter((r) => r.mark === '无效').length;
+console.log(`[summary] mode=${mode} 项=${String(out.length)} PASS=${String(out.filter((r) => r.mark === 'PASS').length)} FAIL=${String(fails)} 无效=${String(inval)}`);
+process.exit(inval > 0 ? 3 : fails > 0 ? 1 : 0);

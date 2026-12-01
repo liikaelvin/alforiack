@@ -10,6 +10,7 @@
  */
 
 import { validateWorld } from '../core/compile/world.js';
+import { resolveWorldSeedFromText, type ResolvedWorldSeed } from '../core/init/world-seed.js';
 import { persistWorldToStateFile } from './world-persist.js';
 import { readPersistedWorld } from './world-store.js';
 import type { InitSession, WorldRead } from './ui-api-world-types.js';
@@ -59,11 +60,26 @@ export function buildWorldRoute(config: { readonly session?: InitSession; readon
 }
 
 /**
- * **`POST /init/confirm` 里的落盘那一步**（`task-177`）：会话里有世界两维才写；没有 ⇒ `null`（**不凭空造值**）。
+ * **`POST /init/confirm` 里的落盘那一步**（`task-177`；`W5`：写的是**世界形状**＝两维＋种子＋seedSource＋描述＋权重）：
+ * 会话里有世界两维才写；没有 ⇒ `null`（**不凭空造值**）。
  * - **不新增写入口**（本条路由是既定动作之一，落盘只是新副作用）；**不新建状态文件**（沿用既有 `statePath`）。
+ * - 〔H53〕**冷启**（`statePath` 从零不存在）时，`adapters/state-bootstrap.ts` 会先在同一处
+ *   `/init/confirm` 里按既有派生出口把那份文件造出来，然后本函数才写 `world` 键——
+ *   本函数的落盘口径（`world-persist.ts`）与守卫（`validateWorld`）**一条未改**。
  * - 落盘失败 ⇒ **抛**（可见报错；**不留下"已确认但没落盘"**）——调用方在置确认时间**之前**调它。
+ *
+ * 〔H52〕**一次解析、两处共用**：本函数把「空 ⇒ 或随机」解析成 {@link ResolvedWorldSeed}（唯一判定在
+ * `core/init/world-seed.ts:resolveWorldSeedFromText`），**同时**把结果交回调用方 ⇒ 断面 `world.seed`
+ * 与状态文件 `world.seed` 是同一个非空值。改前本处传 `session.worldSeed ?? undefined`、`world-persist`
+ * 再兜 `''`，于是状态文件落空串、断面落随机值 ⇒ `/turn` 的日记保险库判「缺种子」500。
  */
-export function persistWorldAtConfirm(session: InitSession, statePath: string): ReturnType<typeof persistWorldToStateFile> | null {
+export function persistWorldAtConfirm(
+  session: InitSession,
+  statePath: string,
+  /** 〔H53〕**已解析**的种子（冷启那条路先解析一次交给断面，落盘时复用同一个；不给 ⇒ 与改前逐字相同）。 */
+  resolvedSeed?: ResolvedWorldSeed,
+): { readonly write: ReturnType<typeof persistWorldToStateFile>; readonly seed: ResolvedWorldSeed } | null {
   if (session.world === null || session.world === undefined) return null;
-  return persistWorldToStateFile(statePath, session.world);
+  const seed = resolvedSeed ?? resolveWorldSeedFromText(session.worldSeed);
+  return { write: persistWorldToStateFile(statePath, session.world, seed), seed };
 }

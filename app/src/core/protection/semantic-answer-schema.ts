@@ -39,6 +39,16 @@ export const SEMANTIC_ANSWER_CODES = {
   extraKey: 'semantic-answer-extra-key',
 } as const;
 
+/**
+ * **失败原因分档**（F1：解析失败与「模型说判不了」不得同码同读）。
+ * - `格式错`：超长／坏 JSON／非对象／缺 `behavior` 键／多键 ⇒ **不是答案**；
+ * - `模型说判不了`：合法答案形状（键闭集只 `behavior`）但**值不在闭集词表** ⇒ 模型给了个判不了的话。
+ * 校验拒绝码 → 分档：`outOfDomain` 才算「模型说判不了」，其余一律「格式错」。
+ */
+export function classifySemanticFailure(code: string): '格式错' | '模型说判不了' {
+  return code === SEMANTIC_ANSWER_CODES.outOfDomain ? '模型说判不了' : '格式错';
+}
+
 /** 校验读数:**过**(带参数)或**拦**(带拒绝码＋原样理由)。**没有第三种。** */
 export type SemanticAnswerVerdict =
   | { readonly ok: true; readonly behavior: SemanticBehavior }

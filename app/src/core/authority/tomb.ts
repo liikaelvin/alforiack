@@ -17,6 +17,10 @@
  * ## 「留一句告别」＝**只出接口占位**
  * `farewellPlaceholder()` 恒返回接线状态；**不改世界、不落盘**；归档位置＝**既有的「管理员动作」入口**
  * （L474；L437），**不新开路径**。⚠️ 字数／时限／可否撤回／是否可读＝**未载** ⇒ 缺依据，不自定、不实现。
+ * <!-- 锚注（2026-10-16 追加，旧句保留）：**「不实现」改为「只判形状、不落盘」**——`leaveFarewell()` 按
+ *      `team/spec-trap-margin.md` L24／L25 的**团队区间**（≤1 条、≤200 字）判入参，**不写盘、不进 `WRITE_ACTIONS`**；
+ *      占位 `farewellPlaceholder()` **原样保留**（`check-tomb.mjs` T5 钉住其键集）⇒ 是**补**、不是替换。
+ *      字数下限 60／时限／可否撤回**仍属 P1–P5 待拍板**（同件 L51–L57），本件不自定。 -->
  */
 
 import type { Tombstone } from '../../types/security.js';
@@ -82,6 +86,62 @@ export function sweepRead(attempt: AscensionAttempt, name: string): { readonly d
 /** 拒绝面（**机检用**）：对话／互动／复活等一律不在墓碑面上。 */
 export function isOffFaceAction(name: string): boolean {
   return !(SWEEP_READ_SLOTS as readonly string[]).includes(name);
+}
+
+/**
+ * ## 告别（**一条、一句；只判形状，不落盘**）—— 补，**不替换**上面的占位
+ * 依据 `team/spec-trap-margin.md` L24「**一次、一句；不新增写入口** —— **并入既有的「管理员动作」入口**」
+ * ＋ L25「字数 **≤200 字**（区间 **60–200**）；**发布次数 ≤1**；**发布后不可编辑、不可删除**」。
+ * ⚠️ **该区间是团队构造·文档未载**（同件 L25 末列；P1／P2 **待所有者拍板**，L53／L54）⇒
+ *    本件只做**上限钳位**：不收下限 60（那是建议区间的下沿，不是已载判据），**不自定第二个数**。
+ * ⚠️ **不是写入口**：不落盘、不进 `WRITE_ACTIONS`（仍恰 5）；产物挂在本次 attempt 上，**冻结**。
+ */
+export const FAREWELL_MAX_CHARS = 200;
+export const FAREWELL_MAX_COUNT = 1;
+export const FAREWELL_ENTRY = '管理员动作';
+
+/** 告别条目（**不可改、不可删、不进她的对话**；键集固定）。 */
+export interface FarewellRecord {
+  readonly kind: 'farewell-record';
+  readonly text: string;
+  /** 字数＝**码点**数（`[...text].length`；不按字节、不按 UTF-16 码元）。 */
+  readonly chars: number;
+  readonly entry: typeof FAREWELL_ENTRY;
+  /** `刺激与接口.md` L273「**管理员动作不进入角色对话**」⇒ 恒 `false`。 */
+  readonly enteredDialog: false;
+  readonly editable: false;
+  readonly deletable: false;
+}
+
+export interface FarewellOutcome {
+  readonly decision: Decision;
+  readonly attempt: AscensionAttempt;
+  readonly record?: FarewellRecord;
+}
+
+/** 留一句告别：需**已飞升**、**≤1 条**、**非空**、**≤200 字**；只多一个键，不改她的任何状态。 */
+export function leaveFarewell(attempt: AscensionAttempt, text: string): FarewellOutcome {
+  const carried = attempt as AscensionAttempt & { readonly farewell?: FarewellRecord };
+  if (attempt.grant === undefined) {
+    return { decision: { allowed: false, code: 'farewell-requires-ascension', reason: '告别是飞升之后的事（事后落点，`spec-trap-margin.md` L16 ⑤）⇒ 未授予不给' }, attempt };
+  }
+  if (carried.farewell !== undefined) {
+    return { decision: { allowed: false, code: 'farewell-already-left', reason: `发布次数 ≤${String(FAREWELL_MAX_COUNT)}（一次、一句；L25）⇒ 不再收第二条` }, attempt, record: carried.farewell };
+  }
+  const body = text.trim();
+  if (body === '') {
+    return { decision: { allowed: false, code: 'farewell-empty', reason: '一句告别不能是空的' }, attempt };
+  }
+  const chars = [...body].length;
+  if (chars > FAREWELL_MAX_CHARS) {
+    return { decision: { allowed: false, code: 'farewell-too-long', reason: `字数上限 ${String(FAREWELL_MAX_CHARS)}（团队区间 ≤200，L25／P1 待拍板）⇒ 本次 ${String(chars)} 字` }, attempt };
+  }
+  const record = Object.freeze({ kind: 'farewell-record', text: body, chars, entry: FAREWELL_ENTRY, enteredDialog: false, editable: false, deletable: false } satisfies FarewellRecord);
+  return {
+    decision: { allowed: true, code: 'farewell-recorded', reason: `留一句告别（${String(chars)} 字，并入既有「管理员动作」入口；不进她的对话）` },
+    attempt: Object.freeze({ ...attempt, farewell: record }),
+    record,
+  };
 }
 
 /** 「留一句告别」——**接口占位**：调用即得接线状态，**不写、不改世界**。 */

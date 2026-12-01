@@ -29,7 +29,6 @@ export const AUTHORITATIVE_IDS: readonly AuthoritativeId[] = [
   { id: 'emo_fear', name: '恐惧', source: '变量列表 L56–65' },
   { id: 'emo_anger', name: '愤怒', source: '变量列表 L56–65' },
   { id: 'emo_surprise', name: '惊讶', source: '变量列表 L56–65' },
-  { id: 'emo_anticipation', name: '期待', source: '变量列表 L56–65' },
   { id: 'emo_approach', name: '趋近', source: '变量列表 L56–65' },
   { id: 'emo_distance', name: '疏离', source: '变量列表 L56–65' },
   // 感情层 L3(6;`变量列表` L101–106)

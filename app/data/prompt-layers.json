@@ -1,0 +1,99 @@
+{
+  "$comment": "提示词三层前缀排序的**唯一映射表**（字段 → 层级）。读口＝app/src/core/workbench/cache-layers.ts:parseLayerTable（纯校验，不猜、不兜底）；本件只给映射与逐条依据，不给渲染格式（渲染格式见 app/src/core/workbench/foreground.ts 的文件头）。口径出处：team/spec-workbench-v2.md §三（L1 不变／L2 慢变／L3 每轮）。",
+  "kind": "prompt-layers",
+  "version": 1,
+  "source": "team/spec-workbench-v2.md §三（三层：L1 不变事实＋系统指令＋工具清单；L2 当前身份＋感情＋核心信念；L3 情绪人话＋时段＋用户这一句）＋ app/src/core/prompt/render.ts:SECTION_ORDER（八段材料名，字段名沿用该口径，不另造一套）",
+  "order": ["L1", "L2", "L3"],
+  "layers": {
+    "L1": "不变：一次会话内逐字相同。放最前，做缓存前缀的锚。",
+    "L2": "慢变：会话内稳定（身份来路、感情、信念），换会话才动。紧接 L1。",
+    "L3": "每轮：情绪、整体感受、说话方式、世界、记忆命中、用户这一句。**只能出现在末尾**。"
+  },
+  "fields": [
+    {
+      "field": "system.instruction",
+      "layer": "L1",
+      "why": "系统指令是规格常量（spec-workbench-v2 §三 ①），与状态无关；每轮逐字相同。"
+    },
+    {
+      "field": "tools.declaration",
+      "layer": "L1",
+      "why": "前台工具的清单与用法是编译期固定的（spec-workbench-v2 §五），工具集不变则逐字不变。"
+    },
+    {
+      "field": "persona.identity",
+      "layer": "L1",
+      "why": "人设不变事实（性别／年龄／出身／创造者），初始化后不再改写；对应 render.ts 的 persona 段中的不变部分。"
+    },
+    {
+      "field": "persona.appearance",
+      "layer": "L1",
+      "why": "外貌是不变事实，随档案落地后不动；每轮重述不产生信息量，但压在前缀里能换缓存命中。"
+    },
+    {
+      "field": "persona.traits",
+      "layer": "L1",
+      "why": "性格特质是稳定的反应方式（render.ts persona 段用途行「确定她的身份与基本反应方式」），不按轮改写。"
+    },
+    {
+      "field": "identity.current",
+      "layer": "L2",
+      "why": "当前身份随成长／升核心才换（spec-workbench-v2 §二 第 ⑥ 步），会话内稳定 ⇒ 慢变，不进 L1（会漂前缀）、不进 L3（会每轮白付一次 miss）。"
+    },
+    {
+      "field": "identity.origin",
+      "layer": "L2",
+      "why": "「当前身份及其来路」（spec v1 §三 ① 的可变身份），跟着 identity.current 一起换，同层。"
+    },
+    {
+      "field": "affection.dims",
+      "layer": "L2",
+      "why": "感情六维由时段收尾／冲击推进（后台 ③ ④），一轮内不变；放 L2 与 L1 一起进前缀，避免每轮重算前缀。"
+    },
+    {
+      "field": "creed.items",
+      "layer": "L2",
+      "why": "核心信念九条只在升核心时改写（后台 ⑥），属慢变；且禁裁（render.ts 裁剪口径），长度稳定。"
+    },
+    {
+      "field": "relation.position",
+      "layer": "L2",
+      "why": "关系位置同属亲疏远近（render.ts affection 段用途），与感情同频变化，不逐轮抖动。"
+    },
+    {
+      "field": "emotion.dims",
+      "layer": "L3",
+      "why": "情绪十维每轮推进（后台 ③），逐轮变；进 L1／L2 会打掉整条前缀缓存（`_tmp/h327/layers.md` 负控 ①）。"
+    },
+    {
+      "field": "derived.feel",
+      "layer": "L3",
+      "why": "整体感受（正负基调／内心拉扯／激活）由当轮情绪派生 ⇒ 每轮变，同 L3。"
+    },
+    {
+      "field": "expression.dims",
+      "layer": "L3",
+      "why": "说话方式六维由当轮状态派生（句长／动作密度…逐轮浮动）⇒ 每轮变。"
+    },
+    {
+      "field": "world.daypart",
+      "layer": "L3",
+      "why": "时段每轮可能跨段（前台只看得到当前时段），且提示词里以人话出现（spec v2 §三 ③）。"
+    },
+    {
+      "field": "world.weather",
+      "layer": "L3",
+      "why": "天气随世界推进变化，不能压进缓存锚。"
+    },
+    {
+      "field": "memory.recall",
+      "layer": "L3",
+      "why": "检索命中由模型当轮自己决定要不要查（spec v1 §五），有／无逐轮不同 ⇒ 只能进末尾。"
+    },
+    {
+      "field": "sentence.userLine",
+      "layer": "L3",
+      "why": "用户这一句天然每轮不同，且规格要求「L3 只在末尾」（`_tmp/h327/layers.md` 负控 ② 就是把它提到 L2 之前）。"
+    }
+  ]
+}

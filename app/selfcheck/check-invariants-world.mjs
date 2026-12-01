@@ -52,7 +52,7 @@ function evaluate(mark, palette, impl, fixture) {
 }
 
 const impl = { graph: buildImportGraph({ root: join(ROOT, 'app/src') }) };
-try { Object.assign(impl, await import(new URL('../dist/core/world/index.js', import.meta.url).href)); impl.elapsedBetweenMarks = (await import(new URL('../dist/core/time.js', import.meta.url).href)).elapsedBetweenMarks; } catch (error) { impl.error = String(error?.message ?? error); }
+try { Object.assign(impl, await import(new URL('../dist/core/world/world.js', import.meta.url).href)); impl.elapsedBetweenMarks = (await import(new URL('../dist/core/time.js', import.meta.url).href)).elapsedBetweenMarks; } catch (error) { impl.error = String(error?.message ?? error); }
 const fixture = { anchor: { seed: 'seed-audit-A' }, events: [{ atEpochSeconds: 1_000_000, elapsedSeconds: 0 }, { atEpochSeconds: 1_000_600, elapsedSeconds: 600 }, { atEpochSeconds: 1_003_600, elapsedSeconds: 3000 }], weatherWeights: impl.runWorld ? impl.weatherStaticWeights() : [], eventWeights: impl.runWorld ? impl.weatherStaticWeights() : [], anchorSha256: '审计夹具 · 非产品数据', modelCallCount: 0 };
 
 // ── 负控制：① 静态件「弄坏」（改内存文本，真文件零改动）；② 实跑件换成掷真随机的实现；③ 依赖图换成空图 ──

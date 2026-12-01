@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN" data-dsh-thin-shell="1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>角色模拟 · 连接电脑</title>
+<body>
+<h1>连接电脑上的服务</h1>
+<p class="hint">电脑上先开着服务。**在家**：填电脑显示的局域网地址（如 <code>10.65.50.240:8085</code>）；**在外面**：填隧道程序给的公网域名（如 <code>https://xxx.trycloudflare.com</code>，HTTPS 要写出来）。把地址填进来即可。</p>
+
+<div class="row">
+  <label>电脑地址／隧道域名 <input id="addr" placeholder="例如 10.65.50.240:8085 或 https://xxx.trycloudflare.com"></label>
+</div>
+<div class="row">
+  <button id="go" class="primary">连上并打开</button>
+</div>
+
+<h2>状态</h2>
+<div id="stat">薄壳已加载（还没连电脑）</div>
+<h2>日志（出错都会显示在这里）</h2>
+<pre id="log"></pre>
+
+<script>
+/* ★ 可见失败面（task-156）：薄壳只做导航，任何错误都必须在屏上看得见 */
+window.onerror = function (message, source, line, col) {
+  showError('脚本错误：' + message + ' @' + source + ':' + line + ':' + col);
+  return false;
+};
+window.addEventListener('unhandledrejection', function (event) {
+  showError('未处理的拒绝：' + (event.reason && event.reason.message ? event.reason.message : String(event.reason)));
+});
+
+function log(text) {
+  var box = document.getElementById('log');
+  box.textContent = ('[' + new Date().toLocaleTimeString() + '] ' + text + '\n' + box.textContent).slice(0, 2000);
+}
+function setStat(text) { document.getElementById('stat').textContent = text; }
+function showError(text) { setStat('出错了：' + text); log(text); }
+
+/** 只做**导航**：不 fetch、不用 ES module ⇒ 绕开 `file://` 下"模块脚本被禁"的那条路。
+ *  task-c2-mobile 改后：**保留你写的 scheme**（在家 http、在外隧道给的 https）——没有 scheme 才补 http://。
+ *  task-c2-mobile-fix 改前→改后：原 `raw.replace(/\/.*$/, '')` 把 `https://host` 截成 `https:` ⇒ 去 `https:/mobile`；
+ *  改后只砍**路径**、scheme 与 `//` 原样保留 ⇒ `https://host` → `https://host/mobile`。路径 /mobile 不动。
+ *  路径 /mobile 不动（隧道按路径转发；/mobile 是免鉴权只读页，local-service.ts L34）。 */
+function go() {
+  var raw = document.getElementById('addr').value.trim();
+  if (!raw) { showError('先填电脑地址或隧道域名'); return; }
+  var hasScheme = /^https?:\/\//i.test(raw);
+  var schemeOk = !/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) || hasScheme;
+  if (!schemeOk) {
+    showError('只支持 http/https 地址：' + raw.slice(0, 40) + '…（别的 scheme 不打）');
+    log('没导航：只认 http:// 或 https://');
+    return;
+  }
+  /* 回修 D1（task-c2-mobile-fix）：**只砍末尾的路径**，绝不碰 scheme 后面的 `//`。
+     改前 `raw.replace(/\/.*$/, '')` 在 `https://` 的**第一个斜杠**处截断 ⇒ 导航去 `https:/mobile`。
+     改后：有 scheme ⇒ 保留 scheme ＋ 主机（砍第一段路径）；无 scheme ⇒ 补 `http://` 再砍路径。 */
+  var schemeEnd = raw.indexOf('://');
+  var pathFrom = hasScheme ? schemeEnd + 3 : 0;
+  var afterSlash = raw.indexOf('/', pathFrom);
+  var base = afterSlash === -1 ? raw : raw.slice(0, afterSlash);
+  var target = (hasScheme ? base : 'http://' + base) + '/mobile';
+  setStat('正在打开 ' + target + ' …');
+  log('导航到 ' + target + '（若打不开：在家查电脑地址与同一 WiFi；在外查隧道程序还开着没、域名还对不对、电脑上的服务开着没）');
+  log('隧道地址打不开 ≠ 服务开着；两者都会长得像"连不上"——失败就停在这里，不会自动换地址');
+  try {
+    window.location.href = target;
+  } catch (error) {
+    showError('导航失败（没跳成，页面停在原处）：' + error.message);
+  }
+}
+
+document.getElementById('go').addEventListener('click', go);
+document.getElementById('addr').addEventListener('keydown', function (event) {
+  if (event.key === 'Enter') { go(); }
+});
+
+setStat('薄壳已加载（还没连电脑）');
+log('薄壳已加载：只做导航，不请求任何接口');
+</script>
+</body>
+</html>

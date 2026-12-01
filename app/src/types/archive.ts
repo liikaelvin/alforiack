@@ -17,7 +17,10 @@ export type ArchiveBlockId =
   | 'self_concept_seed'
   | 'notice_whitelist'
   | 'address_terms'
-  | 'baseline_seed';
+  | 'baseline_seed'
+  /** 〔R56〕关系锚点「TA是你的什么人」（标签式 ≤3 条）。**她把他定位成什么**——与「你是TA的什么人」分开：
+   *  后者不进档案，进**认知层**（`team/spec-address-frame.md` §五）。 */
+  | 'relation_anchor';
 
 /** 必需区块(缺 ⇒ 编译期直接拒绝)。 */
 export type RequiredBlockId = 'trait' | 'identity' | 'notice_whitelist' | 'address_terms';

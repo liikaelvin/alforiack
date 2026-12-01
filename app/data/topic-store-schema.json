@@ -1,0 +1,284 @@
+{
+  "kind": "topic-store-schema",
+  "version": 7,
+  "what": "H303「v19 整理链」的落库形状（唯一形状事实源）。运行时形状＝app/src/core/memory/topic-agent.ts 的 TidyStore／TidyPegNode／TidyPegEntry／TidyUnpeggedPool／TidyUnpeggedItem／TidyGenericPool／TidyGenericItem（本件与类型逐项同形）＋〔H314〕核心记忆集合 core（形状在 core/memory/topic-store.ts:TopicStoreCore）＋〔H316〕信念池 creeds（形状与校验在 core/memory/creed-store.ts:CreedPool；写入＝applyElection／applyVote，读＝readCreedPool，挂进库＝setCreeds）＋〔H330〕原始记录 rawRecords（形状＝topic-agent.ts:TidyRawRecord／TidyRawSentence；写入＝ingestRawRecords／markRawReferenced；删除＝unpegged-expiry.ts:expireRawRecords）；写入＝applyTidySegment()／appendTooGeneric()（纯函数，返回新库）／setCore()（核心集）；读数＝tidyTraceMarkdown()（打印全部桩与它们的 entries ＋ 未成条池 ＋ 太泛池）。本件只给形状、字段含义与依据，不含任何判定逻辑。",
+  "runtimeCloud": false,
+  "versionNote": "v1：把「桩（12 面 × 36 桩，永久存在）」与「未成条池（1 小时 DDL）」两处落点定成形状。取代 H278–H291 的「话题线 ts: ＋ entry」落库形状（app/data/topic-line-schema.json 仍在，供旧数据读）。v2（H308）：追加「待定池」——三跑投票未定的句群不落桩、不进检索，等人看（判据＝app/src/core/memory/tidy-vote.ts:voteTidy，条目＝pendingItemsOf，落库＝appendTidyPending）。**v3（H312）：待定池删除，改为「太泛池」（tooGenericPool）**——所有者裁定逐字「接不上就是太泛」：三跑打平／接不上任何桩 ⇒ 判太泛，不落桩、不兜底、不标 low confidence、不设复投，按最短档 1 小时 DDL 真删（判据＝tidy-vote.ts:voteTidy，条目＝tooGenericItemsOf，落库＝appendTooGeneric，删除＝unpegged-expiry.ts:expireGenericPools）。旧 pendingPool 只保留**读取兼容**（读旧写新，见 tooGenericPool.readCompat）。**v4（H314）：追加「核心记忆集合」core**——`{ entryIds ≤5, pegIds 派生, updatedAt }`，磁盘版本同时升 topic-store/v3（旧 v2／v1 文件读入补空 core）；关联级（距核心几跳）按面距离判定，见 app/data/forget-ddl.json:association 与 core/memory/association-rank.ts。 **v5（H316）：追加「信念池」creeds**——`{ items: CreedRecord[], guesses: CreedGuess[], updatedAt }`，磁盘版本同时升 topic-store/v4（旧 v3／v2／v1 文件读入补空 creeds，v2／v1 另补空 core）；信念＝一句断言 ＋ 支撑／反对它的条目 id ＋ 立起来的时刻，形状见 core/memory/creed-store.ts。 **v6（H317）：核心集追加「信念本体」creedIds**——`{ creedIds ≤5, entryIds ≤5, pegIds 派生, updatedAt }`，磁盘版本同时升 topic-store/v5（旧 v4 文件读入补空 creedIds；v3 另补空 creeds；v2／v1 再补空 core）；每条 creedId 必须存在于 creeds 池且 status='standing'，超 5 报错；升核心＝信念本体入核心集，撑住它的条目仍写 entryIds（兼容旧路径），见 core/memory/creed-store.ts:promoteCore 与 core/memory/topic-store.ts:setCore。 **v7（H330）：追加「原始记录」rawRecords**——所有者裁定逐字「我们给出来的应该是一堆没分类的原始记录。而且不要求摘要覆盖全部细节」「对。这样没被引用的细节条目进入 1h ddl」：整理一段时该段全部原句一条不丢地入库，摘要写入时把它引用的句号记进该句的 `referencedBy`；**没被任何摘要引用**的句子按 `at + rawTtlMs`（1 小时，与未成条池同档）到期**真删**（unpegged-expiry.ts:expireRawRecords／expireGenericPools），被引用的句子一律不删。磁盘版本同时升 topic-store/v6（旧 v5 文件读入补空 rawRecords）。「群」不再是闸门：摘要条数不设上下限、允许重叠、允许漏（topic-agent.ts:validateTidySummaries 的 ⑩ 已删），投票改按「引用句子有交集」对齐（tidy-vote.ts:voteTidy）。",
+  "upstream": {
+    "pegTable": "app/data/motifs.json（motifs/v3：12 面 × 36 桩；桩字段 topic 是肯定式定义，主语「我」）",
+    "prompt": "prompts/topic-merge.v19.md（正文＝v18 正文 + 第三步一行「过渡／应答／确认／收尾 把 peg 留空，记为不成条」）",
+    "validation": "app/src/core/memory/topic-agent.ts:validateTidySummaries（九条：① summaries 非空数组 ② summary 非空 ≤30 字（H309：25 → 30） ③ sentences 在本段范围内 ④ peg 空串或 36 桩之一 ⑤ peg 非空 ⇒ face ∈ F01..F12 且与桩同面；peg 空 ⇒ face 为空 ⑥ peg 非空 ⇒ ties ∈ 0..该面桩数−1；peg 空 ⇒ ties＝0 ⑦ peg 非空 ⇒ also 空串或 36 桩且 ≠ peg；peg 空 ⇒ also 为空 ⑧ 事实校验 ⑨ 宽容解析）"
+  },
+  "params": {
+    "summaryMaxChars": 30,
+    "maxAttempts": 4,
+    "retryMax": 3,
+    "temperature": 0,
+    "maxTokens": 16000,
+    "thinkingParams": {
+      "reasoning_effort": "low"
+    },
+    "unpeggedTtlMs": 3600000,
+    "unpeggedTtlNote": "未成条池按遗忘 DDL 最短档 1 小时过期。H310 起**真删**：app/src/core/memory/unpegged-expiry.ts:expireUnpegged（at + unpeggedTtlMs <= now ⇒ 从池里移除，不再可查），接线在 daypart-close-tidy.ts:tidyDaypartSegments 开头；可调值＝app/data/tidy-vote.json:params.unpeggedTtlMs。",
+    "tooGenericTtlMs": 3600000,
+    "tooGenericTtlNote": "〔H312〕太泛池同样按最短档 1 小时：进池即定 expireAt = at + tooGenericTtlMs，`expireAt <= now` ⇒ 真删（unpegged-expiry.ts:expireGenericPools，接在同一次时段收尾整理开头）；可调值＝app/data/tidy-vote.json:params.tooGenericTtlMs，与 app/data/forget-ddl.json:tooGeneric.ttlMs 同值。",
+    "atUnit": "epoch 毫秒",
+    "promptVersion": "v19",
+    "rawTtlMs": 3600000,
+    "rawTtlNote": "〔H330〕原始记录里**没被任何摘要引用**的句子的遗忘 DDL：at + rawTtlMs <= now ⇒ 真删（unpegged-expiry.ts:expireRawRecords，接在同一次时段收尾整理开头）；缺省与未成条池同档 1 小时；被引用的句子（referencedBy 非空）一律不删。"
+  },
+  "pegNode": {
+    "peg": {
+      "type": "string",
+      "pattern": "^F\\d{2}-P\\d$",
+      "meaning": "桩 id（面的两位编号 + 该面内桩的序号）。桩就是话题线：永久存在，事件段按时间串在它上面。",
+      "basis": "app/data/motifs.json（motifs/v3）的桩 id；简报「peg 非空 ⇒ 追加到桩」"
+    },
+    "topic": {
+      "type": "string",
+      "meaning": "该桩的肯定式定义句（从桩表原样取，不重写、不缩略）。结点的标题就是它。",
+      "basis": "app/data/motifs.json 的桩字段 topic；简报「桩表字段 topic」"
+    },
+    "entries": {
+      "type": "array",
+      "meaning": "挂在这个桩上的事件段，按 at 升序（同一 at 按 segmentId）。只追加，不改历史。",
+      "item": {
+        "segmentId": {
+          "type": "string",
+          "meaning": "来源对话段。同一段的多条摘要各落各的（同一段可以同时出现在多个桩上，或桩 + 未成条池）。",
+          "basis": "简报「同一段的多条摘要各落各的」"
+        },
+        "summary": {
+          "type": "string（trim 后非空，长度 ≤ 25）",
+          "meaning": "这条摘要本身：二十五个字以内，「我」作主语，写出这一段在我这里发生了什么。",
+          "basis": "提示词 v19 第一步；校验 ②"
+        },
+        "sentences": {
+          "type": "array<integer>",
+          "meaning": "这条摘要覆盖的句子序号（本段内 1 起，升序去重）。",
+          "basis": "提示词 v19 第一步「这句话覆盖了哪几句」；校验 ③"
+        },
+        "at": {
+          "type": "number",
+          "meaning": "整理时刻（epoch 毫秒）；时间轴的唯一排序键。",
+          "basis": "简报「entries 按时间」"
+        },
+        "ties": {
+          "type": "integer",
+          "meaning": "模型自报的并列数：同一面内与所选桩同样对得上的定义个数（0 起）。落在 entry 上，供审计「并列消解是否可信」。",
+          "basis": "提示词 v19 第三步「报并列数」；校验 ⑥"
+        },
+        "ddl": {
+          "type": "object（**可选**；缺席＝还没算过 DDL，不是永久保留）",
+          "meaning": "〔R70〕条目级遗忘 DDL：{ expiresAt, ttlMs, tierId, tierLabel, why }。expiresAt＝落桩时刻 ＋ ttlMs（epoch 毫秒），到期由整理链末尾的扫除**真删**（不是打标记）。",
+          "basis": "team/spec-forgetting-ddl.md 四档；定档转交 app/src/core/memory/association-rank.ts:forgetDdlOfEntry（不改算式），算与扫在 app/src/core/memory/entry-ddl.ts，接线点＝app/src/adapters/topic-store-file.ts:tidyDaypartPersistingStore（算，随同一次落盘）＋ closeDaypartAndPersist:sweepChainEnd（扫）。tierId 必须是 app/data/forget-ddl.json:ladder 的四档之一（topic-store.ts:readDdlOf 校验）。"
+        }
+      }
+    }
+  },
+  "unpeggedPool": {
+    "items": {
+      "type": "array",
+      "meaning": "未成条池：peg 为空串的摘要（过渡、应答、确认、收尾这类本身不承载任何一处范围的条目）。不落桩、不进检索。",
+      "item": {
+        "segmentId": {
+          "type": "string",
+          "meaning": "来源对话段。",
+          "basis": "同 entries.segmentId"
+        },
+        "summary": {
+          "type": "string（≤ 25 字）",
+          "meaning": "这条摘要本身。",
+          "basis": "校验 ②"
+        },
+        "sentences": {
+          "type": "array<integer>",
+          "meaning": "覆盖的句子序号。",
+          "basis": "校验 ③"
+        },
+        "at": {
+          "type": "number",
+          "meaning": "整理时刻（epoch 毫秒）。",
+          "basis": "同 entries.at"
+        },
+        "ddl": {
+          "type": "object（**可选**；缺席＝还没算过 DDL）",
+          "meaning": "〔R70〕同 entries[].ddl；无桩 ⇒ 定档走「太泛」最短档 1 小时（expiresAt＝落桩时刻 ＋ 1h）。",
+          "basis": "app/data/forget-ddl.json:association.rows 最后一行「无桩 ⇒ 1 小时」"
+        }
+      }
+    },
+    "expireAt": {
+      "type": "number",
+      "meaning": "池级过期时刻（epoch 毫秒）＝池内最近一条的 at + 1 小时；新条目进池即顺延（取 max）；H310 起每次 DDL 后按剩余条目重算（池空 ⇒ 0）。到点条目由 unpegged-expiry.ts:expireUnpegged 真删。",
+      "basis": "简报「未成条池 1 小时 DDL」；H310 补：判据 at + unpeggedTtlMs <= now ⇒ dropped，接线在 daypart-close-tidy.ts:tidyDaypartSegments 开头"
+    }
+  },
+  "tooGenericPool": {
+    "what": "太泛池（H312 取代 H308 的待定池 pendingPool）：同一段跑 N 次后，某句群的 face 或 peg 打平（含 1-1、1-1-1）、或有效跑数 <2 ⇒ **判不了就是「太泛」**（所有者裁定逐字「哪里都接不上，不就说明这个记忆太泛化了吗」「接不上就是太泛」）。与未成条池同属「接不上任何桩」的一类，同为遗忘最短档：进池即定 expireAt = at + tooGenericTtlMs（1 小时），到点**真删**（unpegged-expiry.ts:expireGenericPools），不是打标记。**不兜底落桩、不进检索、不标 low confidence、不设复投**；条目保留三跑原始票供事后核查（票不参与检索、不影响桩）。判据与条目＝app/src/core/memory/tidy-vote.ts（voteTidy／tooGenericItemsOf）；落库＝topic-agent.ts:appendTooGeneric()。",
+    "readCompat": "旧字段 pendingPool（H308–H311，磁盘 version=topic-store/v1）只保留**读取兼容**：fromDiskShape 读到 v1 文件时把每条待定项迁进太泛池——{segmentId, groupKey, summary:'', sentences:[], at, expireAt: at + 1 小时, runs:[{face,peg,ties}]}（旧条目没存摘要与句序号，不编造；旧 runId 不再落库）。**写出去一律是新形状**（tooGenericPool，version=topic-store/v2），不再写 pendingPool。",
+    "items": {
+      "type": "array",
+      "meaning": "太泛项，按进入顺序追加（只追加；不重试、不自动改桩；到期由 DDL 真删）。",
+      "item": {
+        "segmentId": {
+          "type": "string",
+          "meaning": "来源对话段。",
+          "basis": "同 entries.segmentId"
+        },
+        "groupKey": {
+          "type": "string",
+          "meaning": "〔H330〕对齐后的「处」的句子键：这一处所有成员摘要引用句号的**并集**（升序去重、逗号拼接，如 \"27,28\"）。对齐不再按机械句群：两跑的两条摘要引用句子集合有交集（≥1 句）⇒ 视为同一处（tidy-vote.ts:voteTidy）。",
+          "basis": "app/src/core/memory/tidy-vote.ts:voteTidy（H330 起按引用句子交集对齐）；H308 简报「以句群区间为对齐键」已作废"
+        },
+        "summary": {
+          "type": "string（可空）",
+          "meaning": "第一跑有票那条的摘要原文，只为给人看「这条讲的是哪段话」；打平语义下**不是**定下来的结果。旧 pendingPool 迁移来的条目没有摘要 ⇒ 空串。",
+          "basis": "H312 简报条目形状；tidy-vote.ts:tooGenericItemsOf"
+        },
+        "sentences": {
+          "type": "array<integer>（可空）",
+          "meaning": "与 summary 同一跑的句序号；迁移来的旧条目为空数组。",
+          "basis": "同上"
+        },
+        "at": {
+          "type": "number",
+          "meaning": "整理时刻（epoch 毫秒）。",
+          "basis": "同 entries.at"
+        },
+        "expireAt": {
+          "type": "number",
+          "meaning": "本条到期时刻（epoch 毫秒）＝at + tooGenericTtlMs（缺省 1 小时）；expireAt <= now ⇒ 真删。每条各自判（不像未成条池那样只有池级 expireAt）。",
+          "basis": "H312 简报「按遗忘最短档 1 小时 DDL 到期真删」；unpegged-expiry.ts:expireGenericPools"
+        },
+        "runs": {
+          "type": "array",
+          "meaning": "三跑原始票（有票的跑给这一群的 face/peg/ties；没票的跑不在里面）。只作审计：不参与检索、不影响桩。",
+          "item": {
+            "face": {
+              "type": "string",
+              "meaning": "该跑给的面（F01..F12）；不成条为空串。",
+              "basis": "tidySegment 结果"
+            },
+            "peg": {
+              "type": "string",
+              "meaning": "该跑给的桩（F01-P1…）；不成条为空串。",
+              "basis": "tidySegment 结果"
+            },
+            "ties": {
+              "type": "integer",
+              "meaning": "该跑自报的并列数。",
+              "basis": "校验 ⑥"
+            }
+          }
+        }
+      }
+    }
+  },
+  "core": {
+    "what": "〔H314〕核心记忆集合（≤5 条）：`{ creedIds: [≤12], entryIds: [不限条数，派生], pegIds: 派生, updatedAt }`。〔H317〕`creedIds`＝进核心的信念本体（每条必须存在于 creeds 池且 status='standing'）；`entryIds`＝撑住这些断言的条目身份键（兼容旧路径）；〔R61b〕容量口径＝按面 12 槽（12 个母题面每面一条核心）：`creedIds` 按 12 槽校验，「一面对一条」由 core/memory/creed-face.ts:electCoresByFace 保证；`entryIds` 是派生读数，不设条数上限。磁盘 version=topic-store/v3 起必有；v2／v1 文件读入时**自动补空集**（旧文件里没有核心，补空＝如实表达「没有核心」，不是编造一条）。运行时形状＝app/src/core/memory/topic-store.ts:TopicStoreCore；判定入口＝setCore(store, entryIds, now)（纯函数＋校验，本单无产品调用点）。**关联级（距核心几跳）用它**：核心线 ＝ 含核心记忆条目的桩，见 app/data/forget-ddl.json:association 与 core/memory/association-rank.ts。",
+    "entryId": {
+      "type": "string",
+      "meaning": "条目身份键＝`segmentId#句序号`（如 \"A#1#3,4\"），由 core/memory/topic-store.ts:entryIdOf(peg, entry) 派生——库里的 entry 没有 id 字段，本形状不为此新增字段。",
+      "basis": "entries 的 segmentId 与 sentences；同一段里句群不重叠 ⇒ 身份键唯一（重复即抛）"
+    },
+    "creedIds": {
+      "type": "array",
+      "maxItems": 5,
+      "meaning": "〔H317〕进核心的信念本体（creed id，如 \"creed:F08-P3#1\"）。由 core/memory/creed-face.ts:promoteCore（面内选举）的读数给；每条必须存在于 creeds 池且 status='standing'（challenged／retired／superseded ⇒ 抛），查无此条 ⇒ 抛；〔R61b〕容量口径＝按面 12 槽（12 个母题面每面一条核心，`coreMax=5` 已由所有者裁定取消），上限 12，超了报错，不静默截断。",
+      "basis": "team/spec-creed-induction.md §六「核心不是人指定的，是被事实顶住够久的那句断言」⇒ 核心集里放的是 creed id"
+    },
+    "entryIds": {
+      "type": "array",
+      "maxItems": 5,
+      "meaning": "核心记忆条目（手工／模型指定）。〔R61b〕不再是「上限 5」：它由核心信念的 supports 并集派生（条数随核心信念走，12 条核心 × ≥5 条支撑都可能），只校验「非空串、不重复、必须对得上库里的条目」；重复 id 抛。",
+      "basis": "team/spec-forgetting-ddl.md §一「核心记忆（≤5 条）」；所有者「信条是旧的设计了，被核心取代了已经」"
+    },
+    "pegIds": {
+      "type": "array",
+      "meaning": "核心线（含核心条目的桩），**由 entryIds 派生**，调用方不给、文件里不存第二份真相：读盘时重算并与文件比对，不一致即抛。",
+      "basis": "简报纪律②「pegIds 由 entryIds 派生（不独立存两份真相）」"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "meaning": "最后一次设核心集的时刻（epoch 毫秒，由调用方传入；本模块不读时钟）。空集时为 0。",
+      "basis": "params.atUnit"
+    },
+    "readCompat": "v2／v1 文件没有 core ⇒ fromDiskShape 补 `{ creedIds: [], entryIds: [], pegIds: [], updatedAt: 0 }`；v4／v3 文件没有 core.creedIds ⇒ 补空数组（那时核心集只记了撑住断言的条目）；v5 文件缺 core／core.creedIds ⇒ 抛（不静默补空，免得把「丢了核心」「丢了信念本体」当正常）。迁移读数见 `_tmp/h314/migrate.md` 与 `_tmp/h317/migrate.md`。",
+    "notWired": "applyTidySegment／appendTooGeneric 返回的新库仍不带 core（扩那两个纯函数＝下一单）；在那之前整理链写出的是空 core，见 core/memory/topic-store.ts 文件头「未接线」。"
+  },
+  "creeds": {
+    "what": "〔H316〕信念池：`{ items: CreedRecord[], guesses: CreedGuess[], updatedAt }`。磁盘 version=topic-store/v4 起必有；v3／v2／v1 文件读入时**自动补空池**（旧文件里没有信念，补空＝如实表达「没有信念」，不是编造一条）。",
+    "shape": "items[] = { id, peg, claim, supports[], counters[], status: standing|challenged|retired|superseded, since, omen:{kind,at,segmentId}, history:[{claim,changedAt,why}], supersededAt?, supersededBy? }；guesses[] = { peg, claim, votes:[{id,vote}], at }；successions[] = { at, face, oldId, oldClaim, oldSupports, oldCounters, newId, newClaim, why }（〔R61b〕换核沿革，why 带把它顶掉的那些支持条目 id）。id＝`creed:<桩>#<序号>`（creed-store.ts:creedIdOf）。",
+    "source": "team/spec-creed-induction.md §五（creed 形状）＋ §四（计票与落库）＋ H316 单（_tmp/h316/induct.md 有真跑读数）。",
+    "invariants": "① 一桩最多一条未作废（standing／challenged）的信念，改写作废的落 status=retired 并把旧断言记进新条的 history；② supports／counters 存 topic-store 的条目身份键（entryIdOf），同一条目不得同时出现在两边；③ supports>counters ⇒ 立住，since＝征兆那一刻；否则只记 guesses（不立）；④ 升核心〔R61b〕：supports−counters ≥ 5 且 counters=0 且 now−since ≥ 30 天 ⇒ 该信念是「够格」；**面内选举**同面各取一条为核（supports−counters 高者胜 → counters 少者胜 → since 早者胜），胜者的 supports 进 core.entryIds；换核时旧核转 status=superseded（不删）并写 creeds.successions 沿革记录。",
+    "notDoing": "本单未接产品调用点：时段收尾整理链仍只写 pegs／unpegged／tooGenericPool／core，creeds 段目前由 setCreeds 显式写入（与 H314 的 core 同一处置）。"
+  },
+  "rawRecords": {
+    "what": "〔H330〕原始记录：整理过的每一段的**全部原句**（一条不丢）。所有者裁定逐字「我们给出来的应该是一堆没分类的原始记录。而且不要求摘要覆盖全部细节」。摘要只引用它要用的几句（句子 id 记进 referencedBy），没被引用的句子 at + 1 小时到期**真删**（真删，不是打标记）。落库＝topic-agent.ts:ingestRawRecords／markRawReferenced；删除＝unpegged-expiry.ts:expireRawRecords（接线在 daypart-close-tidy.ts:tidyDaypartSegments 开头）。",
+    "items": {
+      "type": "array",
+      "meaning": "每段一条，按首次入库顺序追加（同段重跑按句号 upsert：已有的句原样保留，连 referencedBy 一起）。",
+      "item": {
+        "segmentId": {
+          "type": "string",
+          "meaning": "来源对话段（同一段只出现一条记录）。",
+          "basis": "同 entries.segmentId"
+        },
+        "sentences": {
+          "type": "array",
+          "meaning": "该段全部原句（句号 1 起，与本段摘要的 sentences 同一套编号）。",
+          "item": {
+            "idx": {
+              "type": "integer ≥1",
+              "meaning": "段内句号。",
+              "basis": "tidySentenceOf 的顺序"
+            },
+            "speaker": {
+              "type": "string（可空）",
+              "meaning": "讲话人（原文没给 ⇒ 空串）。",
+              "basis": "EventSentence.speaker"
+            },
+            "text": {
+              "type": "string",
+              "meaning": "原句逐字（不摘要、不改写）。",
+              "basis": "EventSentence.text"
+            },
+            "t": {
+              "type": "number|null",
+              "meaning": "这句话的时间（epoch 秒）；没有时间信息 ⇒ null。",
+              "basis": "EventSentence.t"
+            },
+            "at": {
+              "type": "number",
+              "meaning": "这句入库的时刻（epoch 毫秒）；到期判据＝at + rawTtlMs。",
+              "basis": "tidyDaypartSegments 的 now"
+            },
+            "referencedBy": {
+              "type": "array<string>",
+              "meaning": "引用过这句的摘要身份键（segmentId#句序号，与落库条目同一支 tidyEntryIdentityOf）；空数组 ⇒ 没有任何摘要引用 ⇒ 1 小时到期真删。多条摘要引同一句是合法的（重叠）。",
+              "basis": "topic-agent.ts:tidyEntryIdentityOf／markRawReferenced"
+            }
+          }
+        }
+      }
+    }
+  },
+  "notStored": {
+    "tidyPendingSegments": "段级失败（解析不出／①不过／全部条目被拦／调用失败）不写库：该段标 tidyPending，原文由调用方保留（daypart-close-tidy.ts 的 pending），下一次时段收尾带进来。",
+    "blockedItems": "被九条拦下的单条摘要不写库（读数留在 TidySegmentResult.items 里，带 blockedAt）。",
+    "pendingGroups": "H312 起：投票未定的句群不写桩、不写未成条池，只进太泛池（tooGenericPool）；**不兜底落桩、不标 low confidence、不设复投**，1 小时后真删。旧说法「只进待定池，等人看」已作废。",
+    "secondaryPeg": "副桩 also 不建索引：本形状只落主链（简报的落库形状里没有 also 的位）。also 留在读数里供审计。"
+  },
+  "blocks": {
+    "what": "〔memory-v2·R2〕记忆块链（docs/memory-v2.md §四／§八-6）。v7 起必须带；v6 及更旧读入补空数组。磁盘形状＝core/memory/blockchain.ts:MemoryBlock，校验＝verifyChain（断链/被改过 ⇒ 读盘即抛）。",
+    "shape": "{ seg: string, types?: string[], entries: [{ ref: string, peg: string, score: number(0..1), tokens: string[] }], prevHash: string, hash: string }",
+    "notes": [
+      "seg＝时段键 YYYY-MM-DD#时段名（与 daypartKeyOf 同形）；只许往后追加，同一 seg 不许再追一块。",
+      "types 省略＝还没归因（剧本行没有时刻时工作行归不到时段）⇒ 渲染印「其它」；空数组＝该时段一轮没调工具 ⇒ 印「（无工具）」。两者不许混。",
+      "hash＝sha256(canonicalJsonOf(块体))，块体含 prevHash 不含 hash；创世 prevHash＝64 个 0。",
+      "score 当前只含挂桩那一项（情绪与次元重要度的取料口尚未接线，读数里如实记 degraded）。"
+    ],
+    "basis": "所有者 2026-11-30 §八-6「区块链（硬要求）」；2026-12-01 裁定检索开、权重 6:1:3"
+  }
+}

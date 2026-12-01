@@ -1,0 +1,1926 @@
+{
+  "$comment": "A1 回合缓存字段字典＋null 码表。数据面登记：字段名／类型／必需性／null 允许的原因码（missing 一律抛）。可直接当校验尺子：遍历 stages[*].fields[*]（数组段的元素字段就在段 fields；元素对象级属性在 elements；map 段遍历 keySets[keySet] × elements）与 scalarKeys[*]（回合根标量，无子字段、不在 stages，理由见该键 $comment）逐格判 type／required／nullable／allowedNullCodes；值为 null 时按 nullEncoding 查顶层 nulls 同路径条目，码 ∈ 该字段 allowedNullCodes，否则按 missing 抛。本版追加：stages[*]＝**判据集合**（键名以写入端实际键名为准）；aliasedStages[*]＝同一量在载体里换了键名的段（不重复判）；unwrittenStages[*]＝写侧尚无落盘口的段（定义保留、不判）。107 条 ↔ 载体键的对账见 app/reports/f2-schema-align.md。\n【v4】判据＝写入端**实测**会写且写得成数的格（stages 31＋scalarKeys 0）；写侧不写／写 null 不带码的格在 unwrittenStages（68 格，judged:false）与 unjudgedScalars（arousal）里登记、不判；待定维 null 码路径见 pendingDimNulls。对账表见 app/reports/f2-schema-align.md。",
+  "kind": "turn-cache-schema",
+  "version": 4,
+  "status": "team-construct",
+  "revision": {
+    "v3": [
+      "【F2 对齐】判据集合以**写入端实际键名**为准：载体＝app/src/core/turn-context.ts:TurnContext.toJSON 的键集（turn／input／snapshotFingerprint／segments／derived／appraisal／pushes／headrooms／stiffness／deltas／composed／shock／arousal／atoms／nulls）。载体里没有的键不进 stages（判据），改存 aliasedStages（同一量换了键名）／unwrittenStages（写侧未落盘）；段定义一字未删，只改判据归属。",
+      "emotion 段并入 composed（同一份八维值两套段名 ⇒ 去重）：emotion-round.ts 的 result.emotion 与 push-capture.ts:setComposed 写的是同一个数，载体只有一个键 composed。emotion.* 的 8 格 → composed.* 的同一格，不另判。",
+      "emo_surprise 待定维放宽（出处 app/runtime/snapshot.json:preset.pending）：pushes／headrooms／stiffness／deltas／composed 五处 required:false＋nullable:true＋allowedNullCodes:[\"not_loaded\"]；「键缺席」与「null＋码」都合法，码必须是 not_loaded、why 写「preset.pending 之 emo_surprise」。其余七维不变（required:true／nullable:false）。preset.pending 变更时本件须同步。",
+      "fifthPair／modulation／affection／expression／world 五段（32 格）移入 unwrittenStages：TurnContext 无对应 setter、turn-assembly 未搬 ⇒ 写侧从不落盘；留作判据则每轮必判红（v-e2e-emotion 第②处断的直接成因）。",
+      "outOfScope 补 notJudgedSections 一条；discrepancies.turn4 末条加行尾订正（「六段列为必含」自 v3 起不成立）。"
+    ],
+    "v2": [
+      "expression：profile 补 metaphorTemperature（number）与 addressForm（enum 默认/直呼/防御式）⇒ 覆盖 ExpressionProfile 六维；并收 addressRoute／gaps（deriveExpressionProfile 的另两个返回项，s11 用 produced(tunedExpr) 整份带回），写明「收」而不是留给 A4 猜。",
+      "atoms[].shock：type 由 number 改 boolean（atom.ts:78 写的是 shock.fired，ShockReading.fired 是 boolean|null）。",
+      "atoms[].shock／arousal 的码按 atomOf 真实顺序校正（atom.ts:70-79 先 judgeShockInto 再 recordArousal 再建 atom）：headroom／derived 缺 ⇒ missing ⇒ 抛；not_yet 不可达，已删。",
+      "modulation.why：码由 not_loaded 改 not_applicable（pipeline 正常落值时 why=null ＝ 无缺失原因，不是「资产未载」）；modulation.targets／attention 补 not_applicable（未注意 ⇒ 本轮不涉及）。",
+      "shock.maxRatio／maxPush：码校正（maxRatio 只允许 not_applicable＝八维 headroom 全 ≤0 饱和；maxPush 无合法 null ⇒ pushes 空即 missing）；shock.fired 补 not_applicable 并钉住「gaps 指明 headroom 缺 ⇒ missing」。",
+      "modulation 补 thresholdShape（#37／#38／#39 的 shift／rise／steps）：shift 是函数 (anxiety)=>number、rise 含 shiftUp 函数 ⇒ 不可 JSON 落盘，缓存只登记「未载」；steps 是数值档数入参。",
+      "world 段整段 nullable:false（pipeline s12 的缺项源自调用方输入 worldShape／worldAnchor，属 missing）；world.section 同步改非空。"
+    ],
+    "v4": [
+      "【F2 二轮·按产品入口实测重划判据】上一版把 appraisal／headrooms／stiffness／deltas 当判据（67 格），但产品入口 runSnapshotTurn 实跑该四段键数 0/0/0/0（turn-assembly.ts:turnContextOf 只搬 s3→derived、s6→pushes／composed）⇒ 每轮 35 条不通过、新轮写不出。本版把这四段（6+8+8+8=30 格）整段移入 unwrittenStages（字段定义原样、judged:false、逐段写 unwrittenWhy），判据只剩写侧真写的格。",
+      "同段分册：atoms.shock／atoms.arousal／shock.fired／shock.maxRatio／shock.maxPush／shock.thresholds（6 格）写的是 null 而产品链无 setNull（盘上 nulls={}）⇒ 移入 unwrittenStages 的同名段（judged:false、partial:true），写侧接码后逐格迁回。",
+      "derived 三格 required:true→false：写侧只搬 `status:'computed'` 的行；零槽位时 derived={}，有槽位时 2 行（emo_arousal 不可算）⇒ 缺席是常态，本版只判「写了的是数」。",
+      "根标量 arousal 移入 unjudgedScalars（写 null 不带码）；scalarKeys.keys 暂空。arousal 自 v2 起不计入 107 条，故 107 守恒不受影响。",
+      "新增 pendingDimNulls：待定维 emo_surprise 的裸名→点号路径映射（pushes／headrooms／stiffness／deltas／composed 五条，码 not_loaded，出处 preset.pending），供写侧照抄；并写明「键缺席时闸门不看码」的盲点归属（trace-store.ts，F2 写域外）。",
+      "计数：stages 31 ＋ aliasedStages 8 ＋ unwrittenStages 68 ＝ 107（字段对象原样搬运；只 derived 三格与版本说明有改动）。"
+    ]
+  },
+  "appliesTo": {
+    "path": "app/runtime/turns/<turn>.json",
+    "turns": "≥1 的常规回合（逐轮整份落盘，写入口 app/src/core/trace-store.ts:writeTurnFile）",
+    "birthBaseline": "turn=0 的 0000.json 字段集与常规轮不同（at／emotionResting／affectionBase／preset／worldStatic），见 birthBaseline 段；本字典的 stages 段不覆盖这些专属键"
+  },
+  "source": {
+    "brief": "批次「缓存补全：字段字典＋中间量填满＋环境染色接线＋null 分四类校验＋完整核验」A1 条；所有者指令「把该落实的落实进去，上下游数据 null 的要分清楚」",
+    "rules": "team/dsh/RULES.md（唯一规矩入口；§0 单一事实源、§3 技术判定标「团队构造」）",
+    "writers": [
+      "app/src/core/turn-context.ts:TurnContext.toJSON —— 唯一序列化口（任何段的键都要经过它才落盘）",
+      "app/src/core/trace-store.ts:writeTurnFile —— 唯一落盘口（轮号由本件指派，不读断面 turn）",
+      "app/src/core/numeric/emotion-round.ts:emotionRound —— emotion／fifthPair／affection／expression／arousal 的产出",
+      "app/src/core/numeric/push-capture.ts:captureEmotionDimStep —— pushes／stiffness／deltas／headrooms／composed 的产出（逐维五格）",
+      "app/src/core/numeric/modulation.ts:modulationOf／applyModulation —— 环境染色档×幅度；app/src/core/affection-impact.ts:detectImpact＋dynamics.ts:thresholdUnderAnxiety —— 阈值状态调制的 shift／rise／steps 入参",
+      "app/src/core/pipeline.ts —— world 段＝s12 读数；expression 调制落点＝s11 的 withExpressionTuning／s5 的 tuning（noticed／weather／daypart／applied／baselineLanded／targets／why）",
+      "app/src/core/expression-derivation.ts:deriveExpressionProfile —— expression.profile 六维＋addressRoute＋gaps",
+      "app/src/core/memory/atom.ts:atomOf —— atoms[] 九格（shock＝shock.fired，arousal＝ctx.arousal）",
+      "app/src/core/numeric/vad.ts:composeVad —— derived 段三量（emo_valence／emo_ambivalence／emo_arousal）"
+    ]
+  },
+  "nullEncoding": {
+    "value": "缺值一律写成字面 null（数值格不混入字符串／对象；null ≠ 0）",
+    "codeKeeper": "同回合对象顶层 `nulls`：{ \"<路径>\": { \"code\": \"<四码之一>\", \"why\": \"<说明>\", \"source\": \"<出处，可选>\" } }。路径用点号，数组用 [i]，例：`modulation.amplitude`、`atoms[0].shock`",
+    "rule": "凡值为 null ⇒ `nulls` 必须有同路径条目；条目 code 必须 ∈ 该字段 allowedNullCodes；无条目、或 code=missing ⇒ 抛错（不许静默）",
+    "noNullForAbsentReason": "「本轮本无值可说」不许用 null 表达：该情形要么是 not_applicable（有码、有 why），要么字段根本不该出现（如 pushes 段不许出现第五对的键）。null 永远＝「该有值而值空」，且必须带码。",
+    "teamConstruct": true,
+    "why": "简报要求「每个 null 必须带原因码」，但未定码放哪里；本件定「值仍为 null、码进顶层 nulls」，写入校验（A4）照此判。若 A4 另定位置，须与本件同时改，不许两处并存。"
+  },
+  "nullCodes": {
+    "not_loaded": {
+      "allowed": true,
+      "meaning": "资产未载（例：调制幅度表 #39、冲击幅度表 #39、阈值调制形状 #37／#38）",
+      "requires": "source：出处（资产 id 或路径）",
+      "action": "照实写 null ＋ 本码，链上可查"
+    },
+    "not_applicable": {
+      "allowed": true,
+      "meaning": "本轮不涉及（例：第五对不算 push、未注意世界 ⇒ 不调制、headroom 全 ≤0 ⇒ 比值无定义）",
+      "requires": "why：说明为何不涉及",
+      "action": "照实写 null ＋ 本码"
+    },
+    "not_yet": {
+      "allowed": true,
+      "meaning": "尚未发生（例：turn 0 的位移）",
+      "requires": "why：说明何时才会有值",
+      "action": "照实写 null ＋ 本码"
+    },
+    "missing": {
+      "allowed": false,
+      "meaning": "应给未给（输入缺失／bug）",
+      "requires": "—",
+      "action": "一律抛错，不许静默；不许用前三码顶替"
+    }
+  },
+  "keySets": {
+    "EMOTION_8": [
+      "emo_joy",
+      "emo_sadness",
+      "emo_acceptance",
+      "emo_disgust",
+      "emo_fear",
+      "emo_anger",
+      "emo_surprise"
+    ],
+    "FIFTH_PAIR_2": [
+      "emo_approach",
+      "emo_distance"
+    ],
+    "APPRAISAL_6": [
+      "appr_pleasantness",
+      "appr_expectancy",
+      "appr_agency",
+      "appr_controllability",
+      "appr_coping",
+      "appr_importance"
+    ],
+    "AFFECTION_6": [
+      "aff_trust",
+      "aff_commitment",
+      "aff_intimacy",
+      "aff_longing",
+      "aff_attach_anx",
+      "aff_attach_avo"
+    ],
+    "DERIVED_3": [
+      "emo_valence",
+      "emo_ambivalence",
+      "emo_arousal"
+    ],
+    "MOD_KEYS_9": [
+      "appraisalPleasantness",
+      "appraisalAmbiguity",
+      "decayNegativeRate",
+      "baselineArousal",
+      "thresholdAmbiguity",
+      "exprSentenceLength",
+      "exprActionDensity",
+      "exprSelfDisclosure",
+      "exprInitiative"
+    ],
+    "WEATHER_7": [
+      "晴",
+      "多云",
+      "雨",
+      "雾",
+      "雪",
+      "风暴",
+      "阴"
+    ],
+    "DAYPART_8": [
+      "凌晨",
+      "清晨",
+      "上午",
+      "中午",
+      "下午",
+      "傍晚",
+      "夜晚",
+      "深夜"
+    ],
+    "MOON_8": [
+      "新月",
+      "娥眉月",
+      "上弦月",
+      "盈凸月",
+      "满月",
+      "亏凸月",
+      "下弦月",
+      "残月"
+    ],
+    "TIDE_STAGE_3": [
+      "涨",
+      "退",
+      "平"
+    ],
+    "ADDRESS_FORM_3": [
+      "默认",
+      "直呼",
+      "防御式"
+    ],
+    "SPEAKER_KINDS_4": [
+      "user",
+      "agent",
+      "plugin",
+      "role"
+    ],
+    "ADDRESS_ROUTE_HIT_3": [
+      1,
+      2,
+      3
+    ]
+  },
+  "stages": [
+    {
+      "order": 1,
+      "name": "input",
+      "type": "object",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "writtenBy": "app/src/core/turn-context.ts:TurnContext（constructor 的 input，调用方给；本件不补默认值）",
+      "note": "原样输入：一个字不改。缺 ⇒ missing ⇒ 抛（首轮无输入不算「没上一轮」）。下列四键是本轮要用的那几格；原样输入可能另带 sentence／epochSeconds／when 等键（atom.ts 的读法），故额外键允许、不判多余。",
+      "additionalKeysAllowed": true,
+      "fields": [
+        {
+          "name": "what",
+          "type": "string",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/runtime/turns/4.json:input.what"
+        },
+        {
+          "name": "atEpochSeconds",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/runtime/turns/4.json:input.atEpochSeconds"
+        },
+        {
+          "name": "who",
+          "type": "object",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "fields": [
+            {
+              "name": "speaker",
+              "type": "string",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            },
+            {
+              "name": "kind",
+              "type": "string",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            }
+          ]
+        },
+        {
+          "name": "where",
+          "type": "object",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "source": "app/src/core/perception/world-state.ts:WorldState.weather／daypart（世界状态未载 ⇒ 无值）",
+          "fields": [
+            {
+              "name": "weather",
+              "type": "string",
+              "enum": "WEATHER_7",
+              "required": true,
+              "nullable": true,
+              "allowedNullCodes": [
+                "not_loaded"
+              ]
+            },
+            {
+              "name": "daypart",
+              "type": "string",
+              "enum": "DAYPART_8",
+              "required": true,
+              "nullable": true,
+              "allowedNullCodes": [
+                "not_loaded"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "name": "pushes",
+      "type": "object",
+      "keySet": "EMOTION_8",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "writtenBy": "app/src/core/numeric/push-capture.ts:captureEmotionDimStep（逐维 push_d）",
+      "fieldsNote": "逐键一条：字段名＝该段真键名；type／required／nullable／allowedNullCodes 即判据（missing 一律不允许）。keySet 仅留作键集出处。",
+      "fields": [
+        {
+          "name": "emo_joy",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/push-capture.ts:setPush（dim＝emo_*，dim 取自 emotion.push 的键）；app/runtime/turns/4.json:pushes 实际键（8 键，与 EMOTION_8 一致）"
+        },
+        {
+          "name": "emo_sadness",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/push-capture.ts:setPush（dim＝emo_*，dim 取自 emotion.push 的键）；app/runtime/turns/4.json:pushes 实际键（8 键，与 EMOTION_8 一致）"
+        },
+        {
+          "name": "emo_acceptance",
+          "type": "number",
+          "required": false,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "〔R03 改口径〕**不是句子推动维**：`core/emotion10.ts:63` 的 `PULL_PAIRS` 六对里没有它（H192 裁定「接纳＝关系向度」，由 `emotion10.ts:140 acceptanceOf` 用感情＋当前情绪算，`parseAppraisalDelta` 对 `d_acceptance` 抛错点名）⇒ 十维运行链路**不产** `pushes.emo_acceptance`。改前这里是 `required:true`（八维时代 `push-capture.ts:setPush` 的键集 `EMOTION_8`），会让每一轮 `/turn` 在 `core/trace-store.ts:264` 抛「缺字段」。它的**水平**仍在 `composed.emo_acceptance`（必填）。"
+        },
+        {
+          "name": "emo_disgust",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/push-capture.ts:setPush（dim＝emo_*，dim 取自 emotion.push 的键）；app/runtime/turns/4.json:pushes 实际键（8 键，与 EMOTION_8 一致）"
+        },
+        {
+          "name": "emo_fear",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/push-capture.ts:setPush（dim＝emo_*，dim 取自 emotion.push 的键）；app/runtime/turns/4.json:pushes 实际键（8 键，与 EMOTION_8 一致）"
+        },
+        {
+          "name": "emo_anger",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/push-capture.ts:setPush（dim＝emo_*，dim 取自 emotion.push 的键）；app/runtime/turns/4.json:pushes 实际键（8 键，与 EMOTION_8 一致）"
+        },
+        {
+          "name": "emo_surprise",
+          "type": "number",
+          "required": false,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "pendingDimNote": "待定维（出处 app/runtime/snapshot.json:preset.pending 之 emo_surprise；preset 未给 appr_asem_weight／appr_bias）⇒ 允许键缺席，也允许值为 null＋码 not_loaded，why 写「preset.pending 之 emo_surprise」。其余七维仍必填非空。",
+          "source": "app/src/core/numeric/push-capture.ts:setPush（dim＝emo_*，dim 取自 emotion.push 的键）；app/runtime/turns/4.json:pushes 实际键（8 键，与 EMOTION_8 一致）"
+        }
+      ],
+      "note": "八维推动量逐项真写。第五对的键**不许出现**在此段（该键根本不该存在 ⇒ 不是 null，是不该有）。"
+    },
+    {
+      "order": 8,
+      "name": "composed",
+      "type": "object",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "keySet": "EMOTION_8",
+      "writtenBy": "app/src/core/numeric/push-capture.ts:captureEmotionDimStep（逐维合成后值）",
+      "source": "app/src/core/numeric/compose.ts:composeDimension（基线＋Σ染色，钳 [0,1]）",
+      "fieldsNote": "逐键一条：字段名＝该段真键名；type／required／nullable／allowedNullCodes 即判据（missing 一律不允许）。keySet 仅留作键集出处。",
+      "fields": [
+        {
+          "name": "emo_joy",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/runtime/turns/4.json:composed 实际键（7 键，缺 emo_surprise，见 discrepancies）；键集同 EMOTION_8"
+        },
+        {
+          "name": "emo_sadness",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/runtime/turns/4.json:composed 实际键（7 键，缺 emo_surprise，见 discrepancies）；键集同 EMOTION_8"
+        },
+        {
+          "name": "emo_acceptance",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/runtime/turns/4.json:composed 实际键（7 键，缺 emo_surprise，见 discrepancies）；键集同 EMOTION_8"
+        },
+        {
+          "name": "emo_disgust",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/runtime/turns/4.json:composed 实际键（7 键，缺 emo_surprise，见 discrepancies）；键集同 EMOTION_8"
+        },
+        {
+          "name": "emo_fear",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/runtime/turns/4.json:composed 实际键（7 键，缺 emo_surprise，见 discrepancies）；键集同 EMOTION_8"
+        },
+        {
+          "name": "emo_anger",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/runtime/turns/4.json:composed 实际键（7 键，缺 emo_surprise，见 discrepancies）；键集同 EMOTION_8"
+        },
+        {
+          "name": "emo_surprise",
+          "type": "number",
+          "required": false,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "pendingDimNote": "待定维（出处 app/runtime/snapshot.json:preset.pending 之 emo_surprise；preset 未给 appr_asem_weight／appr_bias）⇒ 允许键缺席，也允许值为 null＋码 not_loaded，why 写「preset.pending 之 emo_surprise」。其余七维仍必填非空。",
+          "source": "app/runtime/turns/4.json:composed 实际键（7 键，缺 emo_surprise，见 discrepancies）；键集同 EMOTION_8"
+        }
+      ],
+      "note": "八维逐项真写；4.json 现缺 emo_surprise，见 discrepancies。"
+    },
+    {
+      "order": 10,
+      "name": "derived",
+      "type": "object",
+      "keySet": "DERIVED_3",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "source": "app/src/core/numeric/vad.ts:composeVad（VAD_VALUE_BOUNDS 三键）",
+      "writtenBy": "app/src/core/numeric/emotion-round.ts:emotionRound（vad.value 落 ctx.derived）",
+      "fieldsNote": "逐键一条：字段名＝该段真键名；type／required／nullable／allowedNullCodes 即判据（missing 一律不允许）。keySet 仅留作键集出处。",
+      "fields": [
+        {
+          "name": "emo_valence",
+          "type": "number",
+          "required": false,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/vad.ts:composeVad（boundedVad('emo_valence')＝P−N，区间 [−1,1]）；app/src/adapters/turn-assembly.ts:34 只把 status=computed 的行 setDerived ⇒ 非 computed ⇒ 键缺 ⇒ missing",
+          "conditionalNote": "写侧只搬 s3 里 `status:'computed'` 的行（turn-assembly.ts:turnContextOf）；不可算（缺槽位／headroom 缺 ⇒ VAD 无定义）即整行不写，且产品链无 setNull ⇒ 写侧若要求「缺席必带码」须先接 nulls（见 pendingDimNulls 同款盲点）。故本版只判「写了的是不是有限数」，缺席不判。"
+        },
+        {
+          "name": "emo_ambivalence",
+          "type": "number",
+          "required": false,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/vad.ts:composeVad（emo_ambivalence＝min(P,N)，区间 [0,1]）；app/src/adapters/turn-assembly.ts:34",
+          "conditionalNote": "写侧只搬 s3 里 `status:'computed'` 的行（turn-assembly.ts:turnContextOf）；不可算（缺槽位／headroom 缺 ⇒ VAD 无定义）即整行不写，且产品链无 setNull ⇒ 写侧若要求「缺席必带码」须先接 nulls（见 pendingDimNulls 同款盲点）。故本版只判「写了的是不是有限数」，缺席不判。"
+        },
+        {
+          "name": "emo_arousal",
+          "type": "number",
+          "required": false,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/vad.ts:composeVad（emo_arousal 唯一算式，clamp 0..1）；app/src/adapters/turn-assembly.ts:34",
+          "note": "arousal 段与 atoms[].arousal 都读本键（同源，见段注）。",
+          "conditionalNote": "写侧只搬 s3 里 `status:'computed'` 的行（turn-assembly.ts:turnContextOf）；不可算（缺槽位／headroom 缺 ⇒ VAD 无定义）即整行不写，且产品链无 setNull ⇒ 写侧若要求「缺席必带码」须先接 nulls（见 pendingDimNulls 同款盲点）。故本版只判「写了的是不是有限数」，缺席不判。"
+        }
+      ],
+      "additionalKeysAllowed": true,
+      "additionalNote": "额外键（本段三键之外，若调用方另落派生量）：数值，非必填、不可空（改前 additionalElements 的同一约束：type number／required false／nullable false／allowedNullCodes []）。",
+      "note": "三量逐项真写（emo_valence∈[−1,1]、emo_ambivalence∈[0,1]、emo_arousal∈[0,1]）；arousal 段的值必须从 emo_arousal 来（同源，不另算）。\n【v4 订正】三格 required 由 true 改 false：载体实测 derived 键数 0（产品入口无槽位）／2（有槽位时 valence＋ambivalence，emo_arousal 仍不可算）⇒ 缺席是产品常态，不是漏写。"
+    },
+    {
+      "order": 15,
+      "name": "atoms",
+      "type": "array",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "writtenBy": "app/src/core/turn-context.ts:TurnContext.addAtom（id 归一在 trace-store:withAssignedTurn 写成 `<轮号>#<序号>`）；九格由 app/src/core/memory/atom.ts:atomOf 产出",
+      "note": "小抄原子：可为空数组（[] ≠ null）。逐原子字段（九格）在**本段 fields**（数组元素的字段清单，与其它段同一种遍历口径）；元素对象自身的类型/允许码/额外键开关在 elements，字段只此一份、不在两处重复。atomOf 的顺序：先 judgeShockInto（读同一份 pushes／headrooms）→ 再 recordArousal（读 ctx.derived.emo_arousal）→ 才建 atom ⇒ atom 建出来时两者都已尝试写过，`not_yet` 在本段**不可达**。",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/trace-store.ts:withAssignedTurn"
+        },
+        {
+          "name": "turn",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": []
+        },
+        {
+          "name": "when",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "atom.ts:76（input.atEpochSeconds ?? epochSeconds ?? when）",
+          "note": "input.atEpochSeconds 属必给（见 input 段）⇒ 缺即 missing ⇒ 抛。Atom 类型上的 number|null 只是读侧宽松。"
+        },
+        {
+          "name": "who",
+          "type": "object",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "fields": [
+            {
+              "name": "speaker",
+              "type": "string",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": [],
+              "note": "输入 who.speaker 必给；缺 ⇒ missing ⇒ 抛。"
+            },
+            {
+              "name": "kind",
+              "type": "string",
+              "enum": "SPEAKER_KINDS_4",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": [],
+              "note": "取值不在四名集合 ⇒ atom.ts:47 记 null ⇒ 属 missing（输入不合法）⇒ 抛，不猜。"
+            }
+          ]
+        },
+        {
+          "name": "where",
+          "type": "object",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "fields": [
+            {
+              "name": "weather",
+              "type": "string",
+              "enum": "WEATHER_7",
+              "required": true,
+              "nullable": true,
+              "allowedNullCodes": [
+                "not_loaded"
+              ]
+            },
+            {
+              "name": "daypart",
+              "type": "string",
+              "enum": "DAYPART_8",
+              "required": true,
+              "nullable": true,
+              "allowedNullCodes": [
+                "not_loaded"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "what",
+          "type": "string",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "note": "≤120 字（ATOM_MAX_CHARS 的 WHAT_MAX_CHARS）；input.what／sentence 必有 ⇒ null 属 missing。"
+        },
+        {
+          "name": "feeling",
+          "type": "array<string>",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "note": "情绪／感情维 id 表；空数组 ≠ null。"
+        }
+      ],
+      "elements": {
+        "type": "object",
+        "required": true,
+        "nullable": false,
+        "allowedNullCodes": [],
+        "additionalKeysAllowed": true,
+        "additionalNote": "原子落盘后只允许存储侧 markAtomConsumed 追加 `consumed`／`consumedInto`（atom.ts:ATOM_EDITABLE_KEYS），故额外键不算多余；九格之外的键不许改。",
+        "fieldsRef": "本段顶层 fields（数组元素的字段清单）。elements 只登记元素对象级属性，字段清单不在此重复。"
+      }
+    },
+    {
+      "order": 16,
+      "name": "shock",
+      "type": "object",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "writtenBy": "app/src/core/turn-context.ts:judgeShockInto（读同一份 pushes／headrooms，不另算）",
+      "note": "整段必写：判不了也要写出一份读数（fired=null＋gaps），不许整段缺。**每个 null 必须能在 gaps 里找到同因条目**（判不了的原因与 null 同源）。",
+      "fields": [
+        {
+          "name": "gaps",
+          "type": "array<string>",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "note": "判不了的逐条原因；空数组 ≠ null。null 与 gaps 必须同因（不许 null 无条目、也不许有 gap 却给数）。"
+        }
+      ]
+    }
+  ],
+  "aliasedStages": [
+    {
+      "order": 3,
+      "name": "emotion",
+      "aliasOf": "composed",
+      "judged": false,
+      "aliasNote": "同一份八维值：emotion-round.ts 的 result.emotion 与 push-capture.ts:setComposed 写的是同一个数，载体只有一个键 composed（app/src/core/turn-context.ts 的 #box.composed）⇒ 段名去重到 composed；本段只作旧名登记、不重复判。",
+      "type": "object",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "keySet": "EMOTION_8",
+      "writtenBy": "app/src/core/numeric/emotion-round.ts:emotionRound（EmotionRoundResult.emotion，前四对八维）",
+      "fieldsNote": "逐键一条：字段名＝该段真键名；type／required／nullable／allowedNullCodes 即判据（missing 一律不允许）。keySet 仅留作键集出处。",
+      "fields": [
+        {
+          "name": "emo_joy",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/appraisal-emotion.ts:FIRST_PAIR_EMOTION_IDS（八维；4.json 无 emotion 段，见 discrepancies）"
+        },
+        {
+          "name": "emo_sadness",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/appraisal-emotion.ts:FIRST_PAIR_EMOTION_IDS（八维；4.json 无 emotion 段，见 discrepancies）"
+        },
+        {
+          "name": "emo_acceptance",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/appraisal-emotion.ts:FIRST_PAIR_EMOTION_IDS（八维；4.json 无 emotion 段，见 discrepancies）"
+        },
+        {
+          "name": "emo_disgust",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/appraisal-emotion.ts:FIRST_PAIR_EMOTION_IDS（八维；4.json 无 emotion 段，见 discrepancies）"
+        },
+        {
+          "name": "emo_fear",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/appraisal-emotion.ts:FIRST_PAIR_EMOTION_IDS（八维；4.json 无 emotion 段，见 discrepancies）"
+        },
+        {
+          "name": "emo_anger",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/appraisal-emotion.ts:FIRST_PAIR_EMOTION_IDS（八维；4.json 无 emotion 段，见 discrepancies）"
+        },
+        {
+          "name": "emo_surprise",
+          "type": "number",
+          "required": false,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "pendingDimNote": "待定维（出处 app/runtime/snapshot.json:preset.pending 之 emo_surprise；preset 未给 appr_asem_weight／appr_bias）⇒ 允许键缺席，也允许值为 null＋码 not_loaded，why 写「preset.pending 之 emo_surprise」。其余七维仍必填非空。",
+          "source": "app/src/core/numeric/appraisal-emotion.ts:FIRST_PAIR_EMOTION_IDS（八维；4.json 无 emotion 段，见 discrepancies）"
+        }
+      ],
+      "note": "本轮八维值；第五对单列在 fifthPair，不进此段（not_applicable 的语义）。"
+    }
+  ],
+  "unwrittenStages": [
+    {
+      "order": 9,
+      "name": "fifthPair",
+      "carrierKey": null,
+      "judged": false,
+      "unwrittenWhy": "载体无此键：emotion-round.ts 算出 result.fifthPair 并只当 detectImpact／expression 的入参用；TurnContext（app/src/core/turn-context.ts）没有 fifthPair 的 setter ⇒ 从未落盘。留作判据 ⇒ 每轮必判红。",
+      "type": "object",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "keySet": "FIFTH_PAIR_2",
+      "writtenBy": "app/src/core/numeric/emotion-round.ts:emotionRound（result.fifthPair）",
+      "source": "app/src/core/numeric/distance.ts:mapFifthPair（只吃上一轮感情六维，防环唯一入口）",
+      "fieldsNote": "逐键一条：字段名＝该段真键名；type／required／nullable／allowedNullCodes 即判据（missing 一律不允许）。keySet 仅留作键集出处。",
+      "fields": [
+        {
+          "name": "emo_approach",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/distance.ts:FIFTH_PAIR_IDS（emo_approach／emo_distance）；写侧 emotion-round.ts:defaultFifthPair"
+        },
+        {
+          "name": "emo_distance",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/distance.ts:FIFTH_PAIR_IDS（emo_approach／emo_distance）；写侧 emotion-round.ts:defaultFifthPair"
+        }
+      ],
+      "note": "单列一段：第五对**不算 push**、不进 VAD／derived／arousal（not_applicable 的语义就在此）；它只影响冲击检测的输入面。"
+    },
+    {
+      "order": 11,
+      "name": "modulation",
+      "carrierKey": null,
+      "judged": false,
+      "unwrittenWhy": "载体无此键：pipeline s5 的 tuning／numeric/modulation.ts 的档×幅度只活在 runPipeline 的 readings 里，adapters/turn-assembly.ts:turnContextOf 未搬进 ctx ⇒ 从未落盘。",
+      "type": "object",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "writtenBy": "app/src/core/numeric/modulation.ts:modulationOf（档）＋ applyModulation（落值）；装配在 app/src/core/pipeline.ts:runPipeline 的 s5 tuning（noticed／weather／daypart／applied／baselineLanded／targets／why）与 s11 withExpressionTuning；thresholdShape 来自 app/src/core/numeric/affection-impact.ts:detectImpact 的入参（shift／rise／steps，emotion-round.ts:77 现写死 null）",
+      "note": "环境染色段**必写**（整段不许 null、不许缺）：档位（steps）＋「幅度未载」原因（why／amplitude）＋落值位置（landing）。将来给幅度即生效，结构不改。未注意 ⇒ 档全 0、landing 三 false、why 写「未注意」——都不是 null。若感知断面（percept.section）或世界形状未载 ⇒ 那是调用方输入缺失（s4／s12 记 missing）⇒ 整轮按 missing 抛，不许写 null 顶。",
+      "additionalKeysAllowed": true,
+      "additionalNote": "pipeline s5 的 tuning 另带 `applied`／`baselineLanded` 两键（与 landing.appraisal／landing.baseline 同源）；照抄 tuning 时允许保留，但 landing 三键仍必写且不得与它们矛盾。",
+      "fields": [
+        {
+          "name": "noticed",
+          "type": "boolean",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/pipeline.ts tuning.noticed＝perception.modulation!==null ? signal.noticed : false",
+          "note": "「她是否注意到世界」：未注意＝false（false≠null）；感知断面缺是 missing（抛），不是 noticed=null。"
+        },
+        {
+          "name": "weather",
+          "type": "string",
+          "enum": "WEATHER_7",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_applicable"
+          ],
+          "note": "只在「未注意世界」时 null（not_applicable，why 写未注意）；感知断面缺 ⇒ missing ⇒ 抛。"
+        },
+        {
+          "name": "daypart",
+          "type": "string",
+          "enum": "DAYPART_8",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_applicable"
+          ],
+          "note": "同 weather。"
+        },
+        {
+          "name": "steps",
+          "type": "map",
+          "keySet": "MOD_KEYS_9",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "elements": {
+            "type": "number",
+            "required": true,
+            "nullable": false,
+            "allowedNullCodes": [],
+            "note": "档数（↓−1／↓↓−2／↑+1，可叠加；modulation.ts:DAYPART_STEPS —— 天气项已按 #54 整表废止、不参与档位，见 app/data/modulation-table.json）；未注意 ⇒ 九键全 0（ZERO_STEPS，0 是数，不是 null）"
+          },
+          "note": "档位必须写全九键；缺键 ⇒ missing ⇒ 抛。"
+        },
+        {
+          "name": "amplitude",
+          "type": "object",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "source": "参数清单 #39（一档＝多少，资产标记未定）",
+          "note": "幅度表未载 ⇒ null＋not_loaded＋source；给了 ⇒ 五键逐项真写。",
+          "fields": [
+            {
+              "name": "appraisal",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            },
+            {
+              "name": "negativeRate",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            },
+            {
+              "name": "arousal",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            },
+            {
+              "name": "ambiguityThreshold",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            },
+            {
+              "name": "expression",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            }
+          ]
+        },
+        {
+          "name": "targets",
+          "type": "object",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded",
+            "not_applicable"
+          ],
+          "source": "app/src/core/numeric/modulation.ts:ModTargets（档×幅度 ⇒ 绝对量）",
+          "note": "两种合法的空：幅度未载 ⇒ not_loaded（只产档、不落值）；未注意世界 ⇒ not_applicable（本轮不涉及）。两者不许互换，也不许用来顶「幅度给了但算不出」这类 bug（那是 missing）。",
+          "fields": [
+            {
+              "name": "appraisal",
+              "type": "map",
+              "keySet": [
+                "pleasantnessInput",
+                "ambiguitySensitivity"
+              ],
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": [],
+              "elements": {
+                "type": "number",
+                "required": true,
+                "nullable": false,
+                "allowedNullCodes": []
+              }
+            },
+            {
+              "name": "decay",
+              "type": "map",
+              "keySet": [
+                "negativeRateFactor"
+              ],
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": [],
+              "elements": {
+                "type": "number",
+                "required": true,
+                "nullable": false,
+                "allowedNullCodes": []
+              }
+            },
+            {
+              "name": "baseline",
+              "type": "map",
+              "keySet": [
+                "arousalDelta"
+              ],
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": [],
+              "elements": {
+                "type": "number",
+                "required": true,
+                "nullable": false,
+                "allowedNullCodes": []
+              }
+            },
+            {
+              "name": "threshold",
+              "type": "map",
+              "keySet": [
+                "ambiguityDelta"
+              ],
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": [],
+              "elements": {
+                "type": "number",
+                "required": true,
+                "nullable": false,
+                "allowedNullCodes": []
+              }
+            },
+            {
+              "name": "expression",
+              "type": "map",
+              "keySet": [
+                "sentenceLengthScale",
+                "actionDensityDelta",
+                "selfDisclosureDelta",
+                "initiativeDelta"
+              ],
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": [],
+              "elements": {
+                "type": "number",
+                "required": true,
+                "nullable": false,
+                "allowedNullCodes": []
+              }
+            }
+          ]
+        },
+        {
+          "name": "landing",
+          "type": "object",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "note": "落值位置：三处各一布尔（真落值 true／未落值 false）。false 必须能用 why／targets 解释（幅度未载／未注意／该维本就缺）。",
+          "fields": [
+            {
+              "name": "appraisal",
+              "type": "boolean",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": [],
+              "note": "评价输入①：appr_pleasantness 偏移（pipeline:withPleasantness；pipeline 的 tuning.applied 与 s5 是否产出合判）"
+            },
+            {
+              "name": "baseline",
+              "type": "boolean",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": [],
+              "note": "数值基线②：vad.resting 唤醒基线（pipeline:withArousalBaseline 的 landed）"
+            },
+            {
+              "name": "expression",
+              "type": "boolean",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": [],
+              "note": "表达六维③：句长×scale／动作密度／自我暴露／主动（pipeline:withExpressionTuning 是否真执行；与 tuning.applied 同源）"
+            }
+          ]
+        },
+        {
+          "name": "thresholdShape",
+          "type": "object",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "teamConstruct": true,
+          "source": "参数清单 #37（阈值状态调制形状）／#38（回避上移）／#39（各维冲击幅度表）；app/src/core/numeric/affection-impact.ts:34-38 ImpactInput、dynamics.ts:109-116 ThresholdRiseByAvoidance",
+          "note": "run 口径里的「档位（shift／rise／steps）」＝**阈值状态调制**这一组入参，与环境染色的 steps（九键档）不是同一物：本键专门登记它们。shift 是函数 (anxiety)=>number、rise 含 shiftUp 函数 ⇒ **不可 JSON 落盘**，缓存里只能登记「未载」这一事实与出处；steps 是数值档数。三者现在都未注入（emotion-round.ts:77 写死 shift:null, rise:null, steps:null），故当前恒为 null＋not_loaded；将来给数即生效，结构不改。",
+          "fields": [
+            {
+              "name": "shift",
+              "type": "null",
+              "required": true,
+              "nullable": true,
+              "allowedNullCodes": [
+                "not_loaded"
+              ],
+              "source": "参数清单 #37；dynamics.ts:129 shift∶(anxiety)=>number",
+              "note": "函数型入参：JSON 无法承载 ⇒ 缓存恒为 null＋not_loaded（给数则改为可序列化表，届时换 type）。"
+            },
+            {
+              "name": "rise",
+              "type": "null",
+              "required": true,
+              "nullable": true,
+              "allowedNullCodes": [
+                "not_loaded"
+              ],
+              "source": "参数清单 #38；dynamics.ts:109-116 ThresholdRiseByAvoidance{avoidance, shiftUp:(avoidance)=>number, thetaMax}",
+              "note": "对象内含函数 ⇒ 不可落盘 ⇒ 恒为 null＋not_loaded。"
+            },
+            {
+              "name": "steps",
+              "type": "number",
+              "required": true,
+              "nullable": true,
+              "allowedNullCodes": [
+                "not_loaded"
+              ],
+              "note": "数值档数（#39 幅度表）：给数即落数；未载 ⇒ null＋not_loaded。与 modulation.steps 的九键档不同，别混。"
+            }
+          ]
+        },
+        {
+          "name": "attention",
+          "type": "object",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded",
+            "not_applicable"
+          ],
+          "source": "app/src/core/numeric/modulation.ts:attentionWindowOf（N／门槛；角色断面缺 ⇒ N／门槛判不了）",
+          "note": "未注意 ⇒ not_applicable（不调制就没有 N／门槛）；角色断面（initiative／arousal）未载 ⇒ not_loaded。",
+          "fields": [
+            {
+              "name": "inferenceCount",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            },
+            {
+              "name": "threshold",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            }
+          ]
+        },
+        {
+          "name": "why",
+          "type": "string",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_applicable"
+          ],
+          "source": "app/src/core/pipeline.ts s5 tuning.why（信号 null／断面缺／幅度未给三分支）",
+          "note": "「幅度未载」等原因文本（pipeline tuning.why）。正常落值 ⇒ pipeline 给 why=null ＝ **无缺失原因**（本轮不涉及「解释缺什么」这件事）⇒ not_applicable，不许标 not_loaded（那样会把已落值说成资产未载），也不许编一句。"
+        }
+      ]
+    },
+    {
+      "order": 12,
+      "name": "affection",
+      "carrierKey": null,
+      "judged": false,
+      "unwrittenWhy": "载体无此键：affectionStep 的 step.value.after 只回到 EmotionRoundResult.affection；TurnContext 无 affection setter ⇒ 从未落盘。",
+      "type": "object",
+      "keySet": "AFFECTION_6",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "writtenBy": "app/src/core/numeric/affection-impact.ts:affectionStep（step.value.after）",
+      "fieldsNote": "逐键一条：字段名＝该段真键名；type／required／nullable／allowedNullCodes 即判据（missing 一律不允许）。keySet 仅留作键集出处。",
+      "fields": [
+        {
+          "name": "aff_trust",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/affection-impact.ts:affectionStep（AFFECTION_DIMENSIONS 六维之一，step.value.after）；app/src/core/numeric/affection-state.ts:loadAffectionState（S4 默认值＋已批值）；app/runtime/turns/4.json 无 affection 段（见 discrepancies.turn4）"
+        },
+        {
+          "name": "aff_commitment",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/affection-impact.ts:affectionStep（AFFECTION_DIMENSIONS 六维之一，step.value.after）；app/src/core/numeric/affection-state.ts:loadAffectionState（S4 默认值＋已批值）；app/runtime/turns/4.json 无 affection 段（见 discrepancies.turn4）"
+        },
+        {
+          "name": "aff_intimacy",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/affection-impact.ts:affectionStep（AFFECTION_DIMENSIONS 六维之一，step.value.after）；app/src/core/numeric/affection-state.ts:loadAffectionState（S4 默认值＋已批值）；app/runtime/turns/4.json 无 affection 段（见 discrepancies.turn4）"
+        },
+        {
+          "name": "aff_longing",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/affection-impact.ts:affectionStep（AFFECTION_DIMENSIONS 六维之一，step.value.after）；app/src/core/numeric/affection-state.ts:loadAffectionState（S4 默认值＋已批值）；app/runtime/turns/4.json 无 affection 段（见 discrepancies.turn4）"
+        },
+        {
+          "name": "aff_attach_anx",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/affection-impact.ts:affectionStep（AFFECTION_DIMENSIONS 六维之一，step.value.after）；app/src/core/numeric/affection-state.ts:loadAffectionState（S4 默认值＋已批值）；app/runtime/turns/4.json 无 affection 段（见 discrepancies.turn4）"
+        },
+        {
+          "name": "aff_attach_avo",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/affection-impact.ts:affectionStep（AFFECTION_DIMENSIONS 六维之一，step.value.after）；app/src/core/numeric/affection-state.ts:loadAffectionState（S4 默认值＋已批值）；app/runtime/turns/4.json 无 affection 段（见 discrepancies.turn4）"
+        }
+      ],
+      "note": "感情六维逐项真写；冲击读数不在此段（在 shock）。每维没有合法 null：缺当前值／基础值 ⇒ affectionStep 返回 undetermined（affection-impact.ts:90-91），由调用方记 missing ⇒ 抛。"
+    },
+    {
+      "order": 13,
+      "name": "expression",
+      "carrierKey": null,
+      "judged": false,
+      "unwrittenWhy": "载体无此键：deriveExpressionProfile／withExpressionTuning 的结果只在 readings（s11）；TurnContext 无 expression setter ⇒ 从未落盘。",
+      "type": "object",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "writtenBy": "app/src/core/expression-derivation.ts:deriveExpressionProfile（pipeline 段 11；withExpressionTuning 只改 profile 的四格：sentenceLength／actionDensity／selfDisclosure／initiative）",
+      "source": "app/src/types/expression.ts:79-92 ExpressionProfile（六维：sentenceLength／actionDensity／metaphorTemperature／selfDisclosure／initiative／addressForm）＋ expression-derivation.ts:68-74 ExpressionDerivationResult（profile／addressRoute／gaps）",
+      "note": "整段必写：profile 六维全（含 metaphorTemperature／addressForm）＋ addressRoute ＋ gaps。三者同为 deriveExpressionProfile 的返回，pipeline 的 s11 用 produced(tunedExpr) 整份带回 ⇒ 缓存按这三点收；若只收 profile，provenance（称呼命中哪一路、哪些系数未载）就丢了。上游情绪／感情为空 ⇒ s11 记 missing ⇒ 整轮按 missing 抛（不许整段 null＋not_loaded 顶替）。",
+      "fields": [
+        {
+          "name": "profile",
+          "type": "object",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "fields": [
+            {
+              "name": "sentenceLength",
+              "type": "object",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": [],
+              "fields": [
+                {
+                  "name": "min",
+                  "type": "number",
+                  "required": true,
+                  "nullable": false,
+                  "allowedNullCodes": []
+                },
+                {
+                  "name": "max",
+                  "type": "number",
+                  "required": true,
+                  "nullable": false,
+                  "allowedNullCodes": []
+                }
+              ]
+            },
+            {
+              "name": "actionDensity",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            },
+            {
+              "name": "metaphorTemperature",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": [],
+              "source": "app/src/types/expression.ts:85（第 3 维·比喻温度）",
+              "note": "六维之一，此前漏收；驱动源＝派生量净值（EXPRESSION_DRIVE_SIGNS）。"
+            },
+            {
+              "name": "selfDisclosure",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            },
+            {
+              "name": "initiative",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            },
+            {
+              "name": "addressForm",
+              "type": "string",
+              "enum": "ADDRESS_FORM_3",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": [],
+              "source": "app/src/types/expression.ts:50 AddressFormChoice",
+              "note": "称呼取值＝**三名**（默认／直呼／防御式）；旧 1|2|3 序号形式已废除（types/expression.ts:39-49），不许在取值侧残留。路由序号另见 addressRoute.hit。"
+            }
+          ]
+        },
+        {
+          "name": "addressRoute",
+          "type": "object",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/expression-derivation.ts:71（命中哪一路＋原样理由）",
+          "note": "「是否入缓存」的裁决：**入**。理由：它和 profile 出自同一函数同一次返回，s11 整份带回；不收就无法核「称呼为什么是这个值」。阈值未给时会带 gaps（三路判不了、沿用基线），那是可核的 provenance，不是缺值。",
+          "fields": [
+            {
+              "name": "hit",
+              "type": "number",
+              "enum": "ADDRESS_ROUTE_HIT_3",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": [],
+              "note": "1 防御式／2 直呼／3 默认。这是**路由序号**，不是称呼取值（取值见 profile.addressForm 三名）。"
+            },
+            {
+              "name": "reason",
+              "type": "string",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            }
+          ]
+        },
+        {
+          "name": "gaps",
+          "type": "array<string>",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "note": "缺依据项（未载系数／缺取值）；**不是**错误，但不许被当 0 用。空数组 ≠ null。"
+        },
+        {
+          "name": "tuned",
+          "type": "boolean",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "note": "表达是否被环境染色真调制；必须与 modulation.landing.expression 一致（未注意／幅度未载 ⇒ false，不是 null）。"
+        }
+      ]
+    },
+    {
+      "order": 14,
+      "name": "world",
+      "carrierKey": null,
+      "judged": false,
+      "unwrittenWhy": "载体无此键：pipeline s12 的 world 读数（worldStatic／worldShape／worldAnchor 来自断面）只在 readings；TurnContext 无 world setter ⇒ 从未落盘。",
+      "type": "object",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "source": "app/src/core/pipeline.ts 段 12 读数（worldShape／worldAnchor 缺 ⇒ 段 12 记 missing）；读数类型见 app/src/core/perception/world-state.ts",
+      "note": "只回世界事实，无任何角色字段。worldShape／worldAnchor／当时世界状态缺 ⇒ 是调用方输入缺失（missing）⇒ 抛，不许整段 null＋not_loaded（资产未载指的是幅度表那类，不是初始化输入）。",
+      "fields": [
+        {
+          "name": "nature",
+          "type": "string",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "0000.json:worldStatic.nature"
+        },
+        {
+          "name": "civ",
+          "type": "string",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "0000.json:worldStatic.civ"
+        },
+        {
+          "name": "seed",
+          "type": "string",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "0000.json:worldStatic.seed"
+        },
+        {
+          "name": "weather",
+          "type": "string",
+          "enum": "WEATHER_7",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": []
+        },
+        {
+          "name": "daypart",
+          "type": "string",
+          "enum": "DAYPART_8",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": []
+        },
+        {
+          "name": "tide",
+          "type": "object",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_applicable"
+          ],
+          "source": "世界预设库 L75「水面为无的世界 ⇒ tide=null」",
+          "fields": [
+            {
+              "name": "phase",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            },
+            {
+              "name": "level",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            },
+            {
+              "name": "stage",
+              "type": "string",
+              "enum": "TIDE_STAGE_3",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            }
+          ]
+        },
+        {
+          "name": "moon",
+          "type": "object",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "fields": [
+            {
+              "name": "phase",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            },
+            {
+              "name": "illumination",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "enum": "MOON_8",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            }
+          ]
+        },
+        {
+          "name": "events",
+          "type": "array",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "note": "空数组 ≠ null：该小时没抽到事件就是 []。",
+          "elements": {
+            "type": "object",
+            "required": true,
+            "nullable": false,
+            "allowedNullCodes": [],
+            "fields": [
+              {
+                "name": "text",
+                "type": "string",
+                "required": true,
+                "nullable": false,
+                "allowedNullCodes": []
+              },
+              {
+                "name": "hour",
+                "type": "number",
+                "required": true,
+                "nullable": false,
+                "allowedNullCodes": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "spaceChanges",
+          "type": "array<string>",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "note": "只由次元壁交互写；恒空 ⇒ []，不是 null。"
+        },
+        {
+          "name": "section",
+          "type": "string",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "note": "进注入的环境描述（取段 4 感知产出）；感知缺 ⇒ s12 的读数里缺这一格 ⇒ missing ⇒ 抛（不写 null）。"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "name": "appraisal",
+      "type": "object",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "keySet": "APPRAISAL_6",
+      "writtenBy": "app/src/core/appraisal.ts（段 5 的六个数）→ emotion-round 的入参",
+      "fieldsNote": "逐键一条：字段名＝该段真键名；type／required／nullable／allowedNullCodes 即判据（missing 一律不允许）。keySet 仅留作键集出处。",
+      "fields": [
+        {
+          "name": "appr_pleasantness",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/data/appraisal-schema.json:条目 id；app/src/core/numeric/emotion-mapping.ts:APPRAISAL_IDS（4.json 的 appraisal 现为 {} ⇒ 按 missing 判，见 discrepancies）"
+        },
+        {
+          "name": "appr_expectancy",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/data/appraisal-schema.json:条目 id；app/src/core/numeric/emotion-mapping.ts:APPRAISAL_IDS（4.json 的 appraisal 现为 {} ⇒ 按 missing 判，见 discrepancies）"
+        },
+        {
+          "name": "appr_agency",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/data/appraisal-schema.json:条目 id；app/src/core/numeric/emotion-mapping.ts:APPRAISAL_IDS（4.json 的 appraisal 现为 {} ⇒ 按 missing 判，见 discrepancies）"
+        },
+        {
+          "name": "appr_controllability",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/data/appraisal-schema.json:条目 id；app/src/core/numeric/emotion-mapping.ts:APPRAISAL_IDS（4.json 的 appraisal 现为 {} ⇒ 按 missing 判，见 discrepancies）"
+        },
+        {
+          "name": "appr_coping",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/data/appraisal-schema.json:条目 id；app/src/core/numeric/emotion-mapping.ts:APPRAISAL_IDS（4.json 的 appraisal 现为 {} ⇒ 按 missing 判，见 discrepancies）"
+        },
+        {
+          "name": "appr_importance",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/data/appraisal-schema.json:条目 id；app/src/core/numeric/emotion-mapping.ts:APPRAISAL_IDS（4.json 的 appraisal 现为 {} ⇒ 按 missing 判，见 discrepancies）"
+        }
+      ],
+      "note": "六维逐项真写；值域见 app/data/appraisal-schema.json（本件不重列范围）。",
+      "judged": false,
+      "carrierKey": "appraisal",
+      "unwrittenWhy": "段容器在（TurnContext.toJSON 恒发 `appraisal:{}`），**字段写侧从不写**：app/src/adapters/turn-assembly.ts:turnContextOf 只搬 s3→derived 与 s6→pushes／composed，不调用 setAppraisal（产品入口实跑实测该段键数=0）。判据里留着 ⇒ 每轮必判红。字段定义原样保留，写侧一开口整段迁回 stages。"
+    },
+    {
+      "order": 5,
+      "name": "headrooms",
+      "type": "object",
+      "keySet": "EMOTION_8",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "writtenBy": "app/src/core/numeric/push-capture.ts:captureEmotionDimStep（headroom_d 由调用方给；口径仓内无出处，见本件 discrepancies）",
+      "fieldsNote": "逐键一条：字段名＝该段真键名；type／required／nullable／allowedNullCodes 即判据（missing 一律不允许）。keySet 仅留作键集出处。",
+      "fields": [
+        {
+          "name": "emo_joy",
+          "type": "number",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "source": "app/src/core/numeric/push-capture.ts:setHeadroom（headroom_d 由调用方给，口径仓内无出处）；app/runtime/turns/4.json:headrooms 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_sadness",
+          "type": "number",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "source": "app/src/core/numeric/push-capture.ts:setHeadroom（headroom_d 由调用方给，口径仓内无出处）；app/runtime/turns/4.json:headrooms 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_acceptance",
+          "type": "number",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "source": "app/src/core/numeric/push-capture.ts:setHeadroom（headroom_d 由调用方给，口径仓内无出处）；app/runtime/turns/4.json:headrooms 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_disgust",
+          "type": "number",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "source": "app/src/core/numeric/push-capture.ts:setHeadroom（headroom_d 由调用方给，口径仓内无出处）；app/runtime/turns/4.json:headrooms 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_fear",
+          "type": "number",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "source": "app/src/core/numeric/push-capture.ts:setHeadroom（headroom_d 由调用方给，口径仓内无出处）；app/runtime/turns/4.json:headrooms 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_anger",
+          "type": "number",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "source": "app/src/core/numeric/push-capture.ts:setHeadroom（headroom_d 由调用方给，口径仓内无出处）；app/runtime/turns/4.json:headrooms 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_surprise",
+          "type": "number",
+          "required": false,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "pendingDimNote": "待定维（出处 app/runtime/snapshot.json:preset.pending 之 emo_surprise；preset 未给 appr_asem_weight／appr_bias）⇒ 允许键缺席，也允许值为 null＋码 not_loaded，why 写「preset.pending 之 emo_surprise」。其余七维仍必填非空。",
+          "source": "app/src/core/numeric/push-capture.ts:setHeadroom（headroom_d 由调用方给，口径仓内无出处）；app/runtime/turns/4.json:headrooms 现为 {}（见 discrepancies）"
+        }
+      ],
+      "note": "八维逐项真写；缺一维 ⇒ missing ⇒ 抛（不许留空对象顶替，正是 4.json 现状的缺口）。值可为 0（0 是数，不是 null）——但 headroom=0 会让 shock 的 r_d 无定义，见 shock.maxRatio 的 not_applicable。",
+      "judged": false,
+      "carrierKey": "headrooms",
+      "unwrittenWhy": "段容器在（TurnContext.toJSON 恒发 `headrooms:{}`），**字段写侧从不写**：app/src/adapters/turn-assembly.ts:turnContextOf 只搬 s3→derived 与 s6→pushes／composed，不调用 setHeadrooms（产品入口实跑实测该段键数=0）。判据里留着 ⇒ 每轮必判红。字段定义原样保留，写侧一开口整段迁回 stages。"
+    },
+    {
+      "order": 6,
+      "name": "stiffness",
+      "type": "object",
+      "keySet": "EMOTION_8",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "source": "app/src/core/numeric/inertia-layer.ts g(d)=1/(1+β·d)（值域 (0,1]）",
+      "writtenBy": "app/src/core/numeric/push-capture.ts:captureEmotionDimStep（逐维 g）",
+      "fieldsNote": "逐键一条：字段名＝该段真键名；type／required／nullable／allowedNullCodes 即判据（missing 一律不允许）。keySet 仅留作键集出处。",
+      "fields": [
+        {
+          "name": "emo_joy",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/inertia-layer.ts:g(d)=1/(1+β·d)；app/src/core/numeric/push-capture.ts:setStiffness；4.json:stiffness 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_sadness",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/inertia-layer.ts:g(d)=1/(1+β·d)；app/src/core/numeric/push-capture.ts:setStiffness；4.json:stiffness 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_acceptance",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/inertia-layer.ts:g(d)=1/(1+β·d)；app/src/core/numeric/push-capture.ts:setStiffness；4.json:stiffness 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_disgust",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/inertia-layer.ts:g(d)=1/(1+β·d)；app/src/core/numeric/push-capture.ts:setStiffness；4.json:stiffness 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_fear",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/inertia-layer.ts:g(d)=1/(1+β·d)；app/src/core/numeric/push-capture.ts:setStiffness；4.json:stiffness 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_anger",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/inertia-layer.ts:g(d)=1/(1+β·d)；app/src/core/numeric/push-capture.ts:setStiffness；4.json:stiffness 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_surprise",
+          "type": "number",
+          "required": false,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "pendingDimNote": "待定维（出处 app/runtime/snapshot.json:preset.pending 之 emo_surprise；preset 未给 appr_asem_weight／appr_bias）⇒ 允许键缺席，也允许值为 null＋码 not_loaded，why 写「preset.pending 之 emo_surprise」。其余七维仍必填非空。",
+          "source": "app/src/core/numeric/inertia-layer.ts:g(d)=1/(1+β·d)；app/src/core/numeric/push-capture.ts:setStiffness；4.json:stiffness 现为 {}（见 discrepancies）"
+        }
+      ],
+      "note": "键名以 stiffness 为准；0000.json 用 `g`，见 discrepancies（本件不改代码／不改写历史轮）。",
+      "judged": false,
+      "carrierKey": "stiffness",
+      "unwrittenWhy": "段容器在（TurnContext.toJSON 恒发 `stiffness:{}`），**字段写侧从不写**：app/src/adapters/turn-assembly.ts:turnContextOf 只搬 s3→derived 与 s6→pushes／composed，不调用 setStiffness（产品入口实跑实测该段键数=0）。判据里留着 ⇒ 每轮必判红。字段定义原样保留，写侧一开口整段迁回 stages。"
+    },
+    {
+      "order": 7,
+      "name": "deltas",
+      "type": "object",
+      "keySet": "EMOTION_8",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "source": "Δ_d = push_d·g(d) − d·r_d（emotion-round 头注引《派生量与动力学》§九）",
+      "writtenBy": "app/src/core/numeric/push-capture.ts:captureEmotionDimStep（逐维 Δ）",
+      "fieldsNote": "逐键一条：字段名＝该段真键名；type／required／nullable／allowedNullCodes 即判据（missing 一律不允许）。keySet 仅留作键集出处。",
+      "fields": [
+        {
+          "name": "emo_joy",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/push-capture.ts:setDelta（Δ_d=push_d·g(d)−d·r_d）；4.json:deltas 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_sadness",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/push-capture.ts:setDelta（Δ_d=push_d·g(d)−d·r_d）；4.json:deltas 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_acceptance",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/push-capture.ts:setDelta（Δ_d=push_d·g(d)−d·r_d）；4.json:deltas 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_disgust",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/push-capture.ts:setDelta（Δ_d=push_d·g(d)−d·r_d）；4.json:deltas 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_fear",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/push-capture.ts:setDelta（Δ_d=push_d·g(d)−d·r_d）；4.json:deltas 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_anger",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "app/src/core/numeric/push-capture.ts:setDelta（Δ_d=push_d·g(d)−d·r_d）；4.json:deltas 现为 {}（见 discrepancies）"
+        },
+        {
+          "name": "emo_surprise",
+          "type": "number",
+          "required": false,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "pendingDimNote": "待定维（出处 app/runtime/snapshot.json:preset.pending 之 emo_surprise；preset 未给 appr_asem_weight／appr_bias）⇒ 允许键缺席，也允许值为 null＋码 not_loaded，why 写「preset.pending 之 emo_surprise」。其余七维仍必填非空。",
+          "source": "app/src/core/numeric/push-capture.ts:setDelta（Δ_d=push_d·g(d)−d·r_d）；4.json:deltas 现为 {}（见 discrepancies）"
+        }
+      ],
+      "note": "常规轮（turn≥1）八维逐项真写；turn 0 无上一轮断面 ⇒ 位移尚未发生，见 birthBaseline 段（not_yet）。",
+      "judged": false,
+      "carrierKey": "deltas",
+      "unwrittenWhy": "段容器在（TurnContext.toJSON 恒发 `deltas:{}`），**字段写侧从不写**：app/src/adapters/turn-assembly.ts:turnContextOf 只搬 s3→derived 与 s6→pushes／composed，不调用 setDeltas（产品入口实跑实测该段键数=0）。判据里留着 ⇒ 每轮必判红。字段定义原样保留，写侧一开口整段迁回 stages。"
+    },
+    {
+      "order": 15,
+      "name": "atoms",
+      "carrierKey": "atoms",
+      "judged": false,
+      "partial": true,
+      "type": "array",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "writtenBy": "app/src/core/turn-context.ts:TurnContext.addAtom（id 归一在 trace-store:withAssignedTurn 写成 `<轮号>#<序号>`）；九格由 app/src/core/memory/atom.ts:atomOf 产出",
+      "unwrittenWhy": "同段分册（只装「写 null 且载体 nulls 无条目」的格）：atomOf 在判不了时写 `shock:null`／`arousal:null`（app/src/core/memory/atom.ts），产品入口全链**无一处 setNull**（turn-assembly.ts 不搬 null 码）⇒ 盘上 nulls={} ⇒ 判据必红。写侧接上 `ctx.setNull('atoms[i].shock', …)` 后可逐格迁回 stages.atoms。",
+      "note": "同段判据见 stages.atoms：本节只列不判的 null 形态格，字段定义（type／required／nullable／allowedNullCodes／source）原样保留。",
+      "fields": [
+        {
+          "name": "shock",
+          "type": "boolean",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "atom.ts:78 写 shock.fired（ShockReading.fired: boolean|null），判据线硬编码 atom.ts:SHOCK_THRESHOLDS（ratio 0.5／push 0.05）",
+          "note": "**布尔**，不是数（此前写成 number 会被真实值 true 判成「应为有限数」）。atomOf 恒传已载的判据线 ⇒ fired 为 null 只可能因为 headroom 缺／pushes 空 ⇒ 属 missing ⇒ 抛（4.json 现状即此，修法在 A2 补 headroom，不在本件）。not_yet／not_loaded 都不可达，故不开口子。"
+        },
+        {
+          "name": "arousal",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "atom.ts:78 写 ctx.arousal（recordArousal 读 ctx.derived.emo_arousal）",
+          "note": "atom 建出来前已调 recordArousal ⇒ null 只可能因为 derived 里没有 emo_arousal ⇒ missing ⇒ 抛（not_yet 不可达）。"
+        }
+      ]
+    },
+    {
+      "order": 16,
+      "name": "shock",
+      "carrierKey": "shock",
+      "judged": false,
+      "partial": true,
+      "type": "object",
+      "required": true,
+      "nullable": false,
+      "allowedNullCodes": [],
+      "writtenBy": "app/src/core/turn-context.ts:judgeShockInto（读同一份 pushes／headrooms，不另算）",
+      "unwrittenWhy": "同段分册（只装「写 null 且载体 nulls 无条目」的格）：judgeShock 判不了时写 `fired:null`／`maxRatio:null`／`maxPush:null`（无推动量）／`thresholds:null`（判据线未给）（app/src/core/turn-context.ts:judgeShock），产品入口全链**无一处 setNull**⇒ 盘上 nulls={} ⇒ 判据必红。写侧接上 `ctx.setNull('shock.*', …)` 后可逐格迁回 stages.shock。",
+      "note": "同段判据见 stages.shock：本节只列不判的 null 形态格，字段定义（type／required／nullable／allowedNullCodes／source）原样保留。",
+      "fields": [
+        {
+          "name": "fired",
+          "type": "boolean",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded",
+            "not_applicable"
+          ],
+          "note": "not_loaded＝两条判据线未给（judgeShock 的 thresholds===null）；not_applicable＝八维 headroom 全 ≤0（饱和）⇒ 没有比值可判。**若 gaps 指明 headroom 缺（undefined）或 pushes 缺 ⇒ missing ⇒ 抛**——那正是 4.json 现状。"
+        },
+        {
+          "name": "maxRatio",
+          "type": "number",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_applicable"
+          ],
+          "source": "turn-context.ts:101（ratios 为空 ⇒ null）",
+          "note": "只有「八维 headroom 全 ≤0 ⇒ 没有 r_d 可算」这一种合法空（not_applicable）。**headroom 缺（undefined）⇒ missing ⇒ 抛**（gaps 写着「headroom 缺或 ≤0」时必须分辨：缺是 missing，≤0 是 not_applicable）。"
+        },
+        {
+          "name": "maxPush",
+          "type": "number",
+          "required": true,
+          "nullable": false,
+          "allowedNullCodes": [],
+          "source": "turn-context.ts:100（rows.length===0 ⇒ null）",
+          "note": "pushes 为空 ⇒ pushes 段已按 missing 抛（必含八键）⇒ 本键**没有合法的 null**；判据线未载不影响 maxPush。"
+        },
+        {
+          "name": "thresholds",
+          "type": "object",
+          "required": true,
+          "nullable": true,
+          "allowedNullCodes": [
+            "not_loaded"
+          ],
+          "note": "两条判据线由调用方给（judgeShock 不设默认门槛）；本批给定值见 atom.ts:SHOCK_THRESHOLDS（ratio 0.5／push 0.05）。未给 ⇒ null＋not_loaded。",
+          "fields": [
+            {
+              "name": "ratio",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            },
+            {
+              "name": "push",
+              "type": "number",
+              "required": true,
+              "nullable": false,
+              "allowedNullCodes": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "scalarKeys": {
+    "$comment": "**为什么 arousal 不在 stages**：stages 里每一项都是「段」＝TurnContext 的一个序列化小节，其不变式是「每段至少 1 个字段」。arousal 不是段，而是回合根上的**标量键**（app/src/core/turn-context.ts:27 `arousal: number | null`；5 份轮缓存 1–4.json 里都是 `\"arousal\": null` 这个标量）。标量自身没有子字段：若硬把它留在 stages，要让「每段≥1字段」成立就只能编一个 `arousal.arousal` 这样的字段出来 —— 那是给说明性/标量位置塞假字段，本批明令禁止。故按同一套三属性（type／required／nullable／allowedNullCodes）登记在此，**覆盖不丢**：校验尺子的遍历口径是 `stages[*].fields[*]`（数组段元素字段在段 fields；map 段遍历 keySets[keySet] × elements）＋ 本键 `scalarKeys[*]`（根标量，无子字段，判的就是它自身的 type／null 码）。\n【v4 订正】arousal 已移到 unjudgedScalars（写 null 不带码，判据外）；本键 keys 现为空数组——「判据集合 ⊆ 载体键」仍成立（空集），但**根标量这一路本版没有判据**，如实记此。",
+    "keys": []
+  },
+  "birthBaseline": {
+    "$comment": "turn=0 的 0000.json 是另一种形状（出生基线，写入口 trace-store:writeBirthBaseline，不收 toJSON）。本段只登记它与 stages 的差异，不改写历史文件。",
+    "path": "app/runtime/turns/0000.json",
+    "keys": [
+      "turn",
+      "at",
+      "snapshotFingerprint",
+      "emotionResting",
+      "affectionBase",
+      "preset",
+      "worldStatic",
+      "atoms",
+      "pushes",
+      "headrooms",
+      "g",
+      "deltas"
+    ],
+    "nullSemantics": {
+      "pushes": "not_yet —— 第 0 轮无用户输入、无评价 ⇒ 推动量尚未发生",
+      "headrooms": "not_yet —— 同上（无推动量，余量无从判）",
+      "g": "not_yet —— 刚度随推动源一起未发生",
+      "deltas": "not_yet —— 位移尚未发生（简报 not_yet 的原例）"
+    },
+    "note": "出生基线的 null 是布局性缺省（整轮无这一步），不是「应给未给」。它的键名 `g` 与常规轮 `stiffness` 不一致，见 discrepancies。"
+  },
+  "outOfScope": {
+    "$comment": "本件不覆盖、也不许被当成本件漏项的东西。",
+    "topLevelKeys": [
+      "turn",
+      "snapshotFingerprint",
+      "segments"
+    ],
+    "why": "turn 由 trace-store 指派（硬口径 1）；snapshotFingerprint 由调用方给；segments 是各步自留的段容器（键由步名决定，非固定集），三者不属本字典的字段字典部分。",
+    "nulls": "`nulls` 是本件约定的码表载体（见 nullEncoding），不是阶段。",
+    "notJudgedSections": "aliasedStages／unwrittenStages／unjudgedScalars 三节**不是判据**：aliasedStages 是同一载体键的旧段名（判在 stages 同名段）；unwrittenStages 是写侧不写字段的段（整段无落盘口）或同段里写 null 不带码的格（partial:true）；unjudgedScalars 是写 null 不带码的根标量。判据只看 stages[*]＋scalarKeys[*]；三节字段定义保留，供写侧开口后迁回。"
+  },
+  "discrepancies": {
+    "$comment": "读文件读出来的事实差异（不改、不判归属；修法在各自实现件）。用量：node _tmp/a1/audit-turn.mjs app/runtime/turns/4.json。",
+    "turn4": [
+      "用量（本件现读）：node _tmp/a1/audit-turn.mjs app/runtime/turns/4.json ⇒ 45 条 = 40 条『必含字段缺失』 + 3 条『null 不被允许』 + 2 条『null 无代码条目』。",
+      "app/runtime/turns/4.json:headrooms／stiffness／deltas／appraisal／derived 为空对象 {} ⇒ 各维键按本表属 missing（应给未给），不是允许的 null。",
+      "app/runtime/turns/4.json:composed 只有七键，缺 emo_surprise（pushes 有 emo_surprise=0.09）⇒ 缺键即 missing。",
+      "app/runtime/turns/4.json:arousal=null、atoms[0].arousal=null ⇒ 按 atomOf 顺序（先 judgeShockInto → 再 recordArousal → 才建 atom）两者都在写完之后才建 ⇒ missing（不是 not_yet）。",
+      "app/runtime/turns/4.json:shock.fired／shock.maxRatio=null，且无顶层 nulls 条目；其 gaps 首条写明「headroom 缺或 ≤0」——按成因是 headroom **缺** ⇒ missing，不许写 not_loaded／not_applicable 顶替。",
+      "app/runtime/turns/4.json:atoms[0].shock=null 同因（headrooms 空）⇒ missing。",
+      "app/runtime/turns/4.json 无 emotion／fifthPair／modulation／affection／expression／world 六键 ⇒ 六段全缺（本字典列为必含）；其中 modulation 段整段不许 null，属 missing。",
+      "（v3 订正）上一条「六段列为必含」自 version 3 起不成立：emotion 已并入 composed（aliasedStages），fifthPair／modulation／affection／expression／world 已移入 unwrittenStages（不判）。本条为历史读数留档，不删。"
+    ],
+    "turn0": [
+      "app/runtime/turns/0000.json:刚度键名为 g，常规轮为 stiffness ⇒ 同一量两个键名，校验尺子按常规轮名；改哪边由实现件定，本件只登记。"
+    ]
+  },
+  "unjudgedScalars": {
+    "$comment": "根标量里**写侧写 null 且不登记码**的键：本版列此、不判（判据只看 stages[*]＋scalarKeys[*]）。与 nullEncoding 的关系：值仍为 null，缺的是 nulls 条目（写侧问题）；写侧接上 setNull 后整条迁回 scalarKeys.keys。",
+    "keys": [
+      {
+        "name": "arousal",
+        "wasStageOrder": 17,
+        "type": "number",
+        "required": true,
+        "nullable": false,
+        "allowedNullCodes": [],
+        "source": "app/src/core/numeric/emotion-round.ts:emotionRound（ctx.setArousal(vad.value.arousal)，同源于 derived.emo_arousal）；落盘为回合根标量，写入口 app/src/core/turn-context.ts:TurnContext.toJSON",
+        "note": "常规轮必须是从派生量写入的数；null ⇒ missing ⇒ 抛（4.json 现状即此，修法在 A2）。VAD 三量无定 ⇒ 整轮抛，不写 null。本键登记在 scalarKeys 而非 stages：理由见本键 $comment（标量无子字段，塞字段＝造假）。",
+        "judged": false,
+        "nullForm": "写侧 `recordArousal` 只写有值（turn-context.ts:recordArousal）；判不了即保持 `null`，**无 setNull 调用** ⇒ 盘上 `arousal:null` 而 `nulls:{}`。",
+        "whyNotJudged": "本版不判（判据外）。迁回条件：写侧在写 null 的同时登记 `ctx.setNull('arousal', 'not_applicable'|'not_loaded', why)`。"
+      }
+    ]
+  },
+  "pendingDimNulls": {
+    "$comment": "硬口径「待定维允许缺席，但必须带 nullCodes」的**路径映射表**：产出侧（emotion-round.ts）以**裸维名**（`emo_surprise`）回交码，闸门（trace-store.ts:codeKeeperOf）按**点号路径**查顶层 `nulls` ⇒ 落盘前必须按本表映射。本表由 F2 定名（字典＝唯一事实源），写侧照抄。",
+    "dim": "emo_surprise",
+    "source": "app/runtime/snapshot.json:preset.pending（三项：appr_asem_weight／appr_bias／emo_surprise；本表只列情绪维）",
+    "code": "not_loaded",
+    "why": "预设待定（app/runtime/snapshot.json:preset.pending 之 emo_surprise）⇒ 该维无静息／无轴依据，不按 0／0.5 冒充",
+    "entries": [
+      {
+        "path": "pushes.emo_surprise",
+        "code": "not_loaded",
+        "why": "预设待定（app/runtime/snapshot.json:preset.pending 之 emo_surprise）⇒ 该维无静息／无轴依据，不按 0／0.5 冒充"
+      },
+      {
+        "path": "headrooms.emo_surprise",
+        "code": "not_loaded",
+        "why": "预设待定（app/runtime/snapshot.json:preset.pending 之 emo_surprise）⇒ 该维无静息／无轴依据，不按 0／0.5 冒充"
+      },
+      {
+        "path": "stiffness.emo_surprise",
+        "code": "not_loaded",
+        "why": "预设待定（app/runtime/snapshot.json:preset.pending 之 emo_surprise）⇒ 该维无静息／无轴依据，不按 0／0.5 冒充"
+      },
+      {
+        "path": "deltas.emo_surprise",
+        "code": "not_loaded",
+        "why": "预设待定（app/runtime/snapshot.json:preset.pending 之 emo_surprise）⇒ 该维无静息／无轴依据，不按 0／0.5 冒充"
+      },
+      {
+        "path": "composed.emo_surprise",
+        "code": "not_loaded",
+        "why": "预设待定（app/runtime/snapshot.json:preset.pending 之 emo_surprise）⇒ 该维无静息／无轴依据，不按 0／0.5 冒充"
+      }
+    ],
+    "writeSideTodo": "app/src/adapters/turn-assembly.ts:turnContextOf（本单写域外）在搬 s6 时把 `emotion.nulls` 的裸名按本表展开成点号路径，并调 `ctx.setNull(path, code, why)` ⇒ 载体 `nulls` 才有条目。",
+    "enforcedBy": "trace-store.ts:checkNull 只在**值为 null** 时查码；键**缺席**时不查 ⇒「缺席必带码」这一形态**没有闸门**（结构盲点，改它要动 trace-store.ts，本单写域外）。本表先把名字钉死，闸门补上后即可直接判。"
+  }
+}

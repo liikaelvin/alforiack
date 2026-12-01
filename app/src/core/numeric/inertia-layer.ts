@@ -26,16 +26,36 @@ const num = (v: number | null | undefined): v is number => typeof v === 'number'
 /** 层名守卫：不认识的层必须**真报错**（不静默当成某一层）。 */
 export const isInertiaLayer = (v: unknown): v is InertiaLayer => INERTIA_LAYERS.includes(v as InertiaLayer);
 
-/** **同一机制、按层取 β**：两层共用 `softConstraint` 这一份实现，只有 β／速率的 id 分层。 */
-export function layerContinuousStep(layer: InertiaLayer, inputs: LayerStepInputs): Resolved<number> {
+/** 一步的**中间量**（写回合对象用；与 `delta` 出自同一份算式，不另算一份）。 */
+export interface LayerStepDetail {
+  /** 原始推动量 `s×k`（未乘 `g`）。 */ readonly rawPush: number;
+  /** `g(d) = 1/(1+β·d)`。 */ readonly g: number;
+  /** **惯性推动量** `s×k×g(d)`（`dynamics.ts:inertiaPush` 同式的那个量）。 */ readonly push: number;
+  /** 回归/衰减扣减 `d×r`。 */ readonly decay: number;
+  /** 一步增量 `s×k×g(d) − d×r`（＝旧 `layerContinuousStep` 的返回值）。 */ readonly delta: number;
+}
+
+/** **同一机制、按层取 β**：两层共用 `softConstraint` 这一份实现，只有 β／速率的 id 分层。
+ *  中间量只在这里算一次；`layerContinuousStep` 取其中 `delta`。 */
+export function layerContinuousStepDetail(layer: InertiaLayer, inputs: LayerStepInputs): Resolved<LayerStepDetail> {
   if (!isInertiaLayer(layer)) {
     throw new Error(`未知层「${String(layer)}」：g(d) 只在 ${INERTIA_LAYERS.join('／')} 两层通用（派生量与动力学 L586–L597）`);
   }
-  if (!num(inputs.beta)) return undetermined<number>(LAYER_BETA_ID[layer]);
-  if (!num(inputs.rate)) return undetermined<number>(LAYER_RATE_ID[layer]);
+  if (!num(inputs.beta)) return undetermined<LayerStepDetail>(LAYER_BETA_ID[layer]);
+  if (!num(inputs.rate)) return undetermined<LayerStepDetail>(LAYER_RATE_ID[layer]);
   // 推动增益 k（`inertia.push_gain_k`）是**在册值**、不在未定输入登记表 ⇒ 用 `undeterminedBecause` 带原因返回（不补 1）。
-  if (!num(inputs.gain)) return undeterminedBecause<number>('推动增益 k 未提供(inertia.push_gain_k；取值由调用方给，本函数不补 1)');
-  return resolved(inputs.s * inputs.gain * softConstraint(inputs.d, inputs.beta) - inputs.d * inputs.rate);
+  if (!num(inputs.gain)) return undeterminedBecause<LayerStepDetail>('推动增益 k 未提供(inertia.push_gain_k；取值由调用方给，本函数不补 1)');
+  const g = softConstraint(inputs.d, inputs.beta);
+  const rawPush = inputs.s * inputs.gain;
+  const push = rawPush * g;
+  const decay = inputs.d * inputs.rate;
+  return resolved({ rawPush, g, push, decay, delta: push - decay });
+}
+
+/** 旧入口：一行增量（取自 `layerContinuousStepDetail`，算式与改前逐字相同）。 */
+export function layerContinuousStep(layer: InertiaLayer, inputs: LayerStepInputs): Resolved<number> {
+  const detail = layerContinuousStepDetail(layer, inputs);
+  return detail.status === 'resolved' ? resolved(detail.value.delta) : detail;
 }
 
 /**

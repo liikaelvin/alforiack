@@ -1,0 +1,102 @@
+{
+  "_meta": {
+    "what": "〔H316〕征兆（omen）参数件：三种征兆的阈值、表态词表、判定窗口。`app/src/core/memory/omen.ts` 不写任何阈值常量，全部从本件读（装载口＝`app/src/adapters/creed-config.ts:loadOmenConfig`）；核心件保持零 I/O。",
+    "writer": "dev-core（H316 单）",
+    "writtenAt": "2026-11-22",
+    "primarySources": [
+      "team/spec-creed-induction.md §三（三种征兆：情绪冲击／表态式话语／对方的强情绪）",
+      "team/spec-creed-induction.md §一「信念立起来之前通常是有征兆的」",
+      "team/dsh/RULES.md §0-1（单一事实源：参数只在本件）"
+    ],
+    "discipline": "每键写 `value` ＋ `source`（文件＋§＋原句）；规格没写的写 `gap`，不填数冒充已定。`gap` 项属团队构造，标「可调·待核验方裁」。",
+    "gapsAtAGlance": [
+      "otherHighTheta：规格只写「罕见地高」，没有数 ⇒ 团队构造 0.8（见该键 gap）。",
+      "表态词表：规格只写「承诺／表白／划界」，没给词表内容 ⇒ 承诺沿用 PROMISE 表（不复制、不新造）；表白与划界两张表由团队从 H302／H305 真语料里取词构造（见 statementWords 的 gap 与 hitSurface 的实测命中面）。",
+      "句长上限：规格写「句长上限」但没给数 ⇒ 团队构造 40 字（判定的扫视窗口；见 sentenceMaxChars.gap）。"
+    ]
+  },
+  "kind": "omen",
+  "version": "omen/v1",
+  "runtimeCloud": false,
+  "tag": "团队构造·可调",
+  "adjustable": true,
+  "params": {
+    "impactTheta": {
+      "value": 0.9,
+      "unit": "单维推动量 |push|（归一化幅度）",
+      "adjustable": false,
+      "source": "spec-creed-induction.md §三「情绪冲击：本轮某维推动量超阈（与心云工具的 θ 同源）」；在册值＝app/data/approved-values-stage3.json:impact.theta.value.base（θ=0.9，所有者已批，L-51）",
+      "knownLimit": "真语料读数：`_tmp/vFM/evidence-turn48.json` 一轮最大推动量 0.5024、`app/runtime/turns/*.json` 七轮最大 0.377 ⇒ 按 0.9 判，①在真实读数上一次都不触发。这是口径读数（见 _tmp/h316/omen.md §四），不是本件能改的数：θ 归所有者。"
+    },
+    "otherHighTheta": {
+      "value": 0.8,
+      "unit": "对方该轮的推动量 |push| 或该维情绪水平（归一化 0..1）",
+      "adjustable": true,
+      "gap": "规格只写「对方这一轮的推动量或情绪水平罕见地高」，没给数 ⇒ 团队构造 0.8（情绪水平的上限＝impact.cap_c 1，0.8 即最上五分之一）。可调；待核验方裁。",
+      "source": "spec-creed-induction.md §三「对方的强情绪：对方这一轮的推动量或情绪水平罕见地高」"
+    },
+    "promiseTable": {
+      "value": "app/src/core/subconscious/event-points.ts:EVENT_EDGE_TABLES.PROMISE",
+      "adjustable": false,
+      "source": "spec-creed-induction.md §三「表态式话语：承诺／表白／划界（PROMISE 表 ＋ 表态词）」；本件**不复制**该表值：装载口 `adapters/creed-config.ts` 从 `event-points.ts` 取正则源串后传给核心件（沿用 event-segmenter.ts 的「值 import 不复制」口径，见 team/spec-memory-arch-v3.md §5）",
+      "knownLimit": "表里的「会」「明天」「一定」命中面宽：H302 37 条摘要命中 6 条、103 句原文命中 12 句（见 hitSurface）。"
+    },
+    "statementWords": {
+      "declaration": {
+        "value": [
+          "喜欢你",
+          "我爱你",
+          "想你",
+          "想让你",
+          "特别想",
+          "没敢说",
+          "心里想",
+          "一直在想",
+          "说出来"
+        ],
+        "adjustable": true,
+        "gap": "规格只写「表白」这一类，没给词表 ⇒ 团队从 H302／H305 真语料取词构造（每条词在语料里有实际表白用法；命中面见 hitSurface），最小可跑；待核验方裁。"
+      },
+      "boundary": {
+        "value": [
+          "分手",
+          "离开",
+          "别再",
+          "到此为止",
+          "算了",
+          "当没听见",
+          "不认",
+          "不打断",
+          "不拦不驳"
+        ],
+        "adjustable": true,
+        "gap": "规格只写「划界」这一类，没给词表 ⇒ 团队构造（同上）。已知误判面：「算了」会命中「我算了一下」这类算法句（语料 1 句），见 hitSurface。"
+      }
+    },
+    "sentenceMaxChars": {
+      "value": 40,
+      "unit": "字",
+      "adjustable": true,
+      "gap": "规格把「句长上限」列为参数但没给数 ⇒ 团队构造 40：表态判定只看每句前 40 字（长句尾部偶然出现的「会」「想」不算表态）。待核验方裁。"
+    }
+  },
+  "hitSurface": {
+    "what": "表态判据在真语料上的命中面（H316 自检脚本每次重算，写进 _tmp/h316/omen.md §五；这里只是当次快照）",
+    "corpus": {
+      "summaries": "_tmp/h302/summaries.jsonl（37 条 H302 摘要）",
+      "texts": "_tmp/h302/run.json（6 段 103 句原文）",
+      "h305": "_tmp/h305/call-*.jsonl（A#1 的 12 群摘要）"
+    },
+    "promise": {
+      "summariesHit": 6,
+      "summariesTotal": 37,
+      "textsHit": 11,
+      "textsTotal": 103
+    },
+    "statement": {
+      "summariesWithAnyHit": 8,
+      "textsWithAnyHit": 25,
+      "note": "「任何命中」＝PROMISE 或表白词或划界词；按每句前 40 字窗口计（sentenceMaxChars）"
+    }
+  }
+}

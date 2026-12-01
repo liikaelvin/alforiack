@@ -1,0 +1,17 @@
+{
+  "name": "@local/character-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "角色引擎 · 每轮把「她此刻」「她和他之间」两段注入 system（只做适配，渲染来自产品代码）",
+  "exports": { ".": "./index.js" },
+  "meta": {
+    "title": "角色引擎",
+    "description": "每次模型调用前，用产品已有的表达层渲染器现算「她此刻」「她和他之间」，注入 system 段。"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

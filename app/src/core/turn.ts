@@ -14,7 +14,19 @@
 import { computeWindowStats } from './numeric/window-stats.js';
 import { evaluateWindowDrift, isHelplessnessPattern } from './numeric/window-drift.js';
 import { assembleInjection } from './injection.js';
+import { affectionOfEmotion, expressionProfileOf } from './segments/steps.js';
+import type { AddressThresholds, ExpressionDerivationResult } from './expression-derivation.js';
+import { worldBriefOf } from './perception/perceive.js';
+import type { WorldBrief, WorldBriefInput } from './perception/perceive.js';
+import type { AffectionStepResult, ImpactFinding } from './numeric/affection-impact.js';
+import { forgettingOfLibrary, loadForgettingCurve } from './memory/forgetting-state.js';
+import type { LibraryForgetting } from './memory/forgetting-state.js';
+import type { ForgettingCurve } from './numeric/mem-approved.js';
+import type { MemoryEntry } from '../types/memory.js';
 import { DeltaT } from './time.js';
+import { createSemanticFilterFromModel, type SemanticDimensionFilter, type WallCategory } from './protection/dimension-wall.js';
+import { gateUserTurn } from './protection/refusal-turn-gate.js';
+import { REFUSAL_CARRIER } from './protection/refusal-visibility.js';
 import type { ClockSource } from '../ports/clock.js';
 import type { Llm } from '../ports/llm.js';
 import type { WindowConfig, WindowLevels, WindowSample, WindowStats } from '../types/emotion.js';
@@ -56,6 +68,62 @@ export interface TurnWindowResult {
   readonly helplessness: Resolved<boolean>;
 }
 
+/**
+ * **管道 7 的上游情绪输入**（可选；`team/PIPE-CHECK.md` §二 第 7 行「冲击检测 → 感情六维 → 上限/巩固」）。
+ * ⚠️ **本字段是调用方测试输入，不是产品真值**：产品侧的**上游情绪**（管道 5 评价 → 6 情绪）尚未接进
+ * `runTurn`（`app/reports/turn-gap.md` 判 5／6 段「断」）⇒ 本轮情绪与静息值只能由**调用方给**；
+ * 本件**不造**情绪来源。乙案（重排主链）接上 5／6 段后，本字段应改吃情绪段的出口。
+ * 给了 ⇒ 轮内跑 `detectImpact`（冲击检测）→ `affectionStep`（六维一步），读数落 `TurnResult.affection`；
+ * 不给 ⇒ 不跑（`undefined`），与改前逐字相同。
+ */
+export interface TurnAffectionInput {
+  /** 本轮情绪十维取值（**调用方测试输入**；`emo_*` 十维，冲击＝取其中最大维）。 */
+  readonly emotion: Readonly<Record<string, number>>;
+  /** 情绪静息值（**调用方给**；仅用于在 S4 表里定类，本件不自选默认类）。 */
+  readonly resting: Readonly<Record<string, number>>;
+  /** 数据件路径覆盖（测试夹具用）；缺 ⇒ 读 `app/data/*`（cwd 须为工作区根）。 */
+  readonly paths?: { readonly s4?: string; readonly approved?: string };
+}
+/** 管道 7 的**感情读数**（六维一步前后 ＋ 冲击 ＋ 巩固交接量）。 */
+export interface TurnAffectionResult {
+  readonly classId: string;
+  readonly current: Readonly<Record<string, number>>;
+  readonly after: Readonly<Record<string, number>>;
+  readonly changed: AffectionStepResult['changed'];
+  readonly impact: ImpactFinding;
+  readonly deltas: Readonly<Record<string, number>>;
+  readonly consolidation: AffectionStepResult['consolidation'];
+  readonly gaps: readonly string[];
+}
+
+/**
+ * **管道 11 的派生入参**（可选；`team/PIPE-CHECK.md` §二 第 11 行「情绪＋感情＋派生量＋感知 → 六维」）。
+ *
+ * 给了（或 `state.emotion` 非空）⇒ 五标量与称呼由 `deriveExpressionProfile`
+ * （`core/expression-derivation.ts`；公式不重写，等分权重＝团队构造·可调）从**上游取值**算，
+ * 再交给 `assembleInjection` 渲染；读数落 `TurnResult.expression`。
+ * **不给且 `state.emotion` 为空** ⇒ 仍渲染落盘六维（与改前逐字相同）。
+ * ⚠️ **产品侧的上游来源仍缺**：情绪十维／派生量（净值·矛盾度·唤醒）／感情六维在 `readStateFile`
+ *   那边只有 `expression`＋`emotion`（见 `app/reports/state` 夹具）⇒ 本轮先吃**调用方测试输入**，
+ *   派生项的缺值逐条进 `gaps`（**不按 0 顶**）。
+ */
+export interface TurnExpressionInput {
+  /** 上游取值（键名逐字：情绪十维／派生量 `emo_valence|emo_ambivalence|emo_arousal`／感情六维／`exp_self_disclosure`）。 */
+  readonly upstream: Readonly<Record<string, number>>;
+  /** `w_{D,k}`（幅度）；`null`／省略 ⇒ 等分权重 `1/|驱动集|`（团队构造·可调，非批准值）。 */
+  readonly weights?: Readonly<Record<string, Readonly<Record<string, number>>>> | null;
+  /** `appr_importance`（评价 → 动作密度；管道 5 未接 ⇒ 由调用方给）。 */
+  readonly apprImportance?: number;
+  /** 感知层落点 E 是否命中（雪／凌晨／深夜；偏移幅度未载 ⇒ 只给 0/1）。 */
+  readonly perceptionLandingE?: boolean;
+  /** 称呼三阈值（`I` 类人格参数）；省略 ⇒ 三路**判不了** ⇒ 称呼沿用基线（本层不发明阈值）。 */
+  readonly addressThresholds?: AddressThresholds;
+  /** 情绪强度（`exp_address_thr_emo` 的刻度）；省略 ⇒ `emotionStrengthOf(upstream)`（十维最大值）。 */
+  readonly emotionStrength?: number;
+  /** 熔断标志（`safe_breaker`；读表第六类）。真 ⇒ 六维＝基线（覆盖，短路上面的合成式）。 */
+  readonly fuse?: boolean;
+}
+
 /** 一次闭环的输入(两份输入 + 一句话 + 约束 + 宿主给的截止时刻)。 */
 export interface TurnInput {
   /** 档案(人设) —— 第一份输入。 */
@@ -82,6 +150,49 @@ export interface TurnInput {
    * 不给 ⇒ 不跑(窗口结果 `undefined`),**不留占位数值**。
    */
   readonly window?: TurnWindowInput;
+  /**
+   * **世界(环境)输入**(可选;管道 12)。给了 ⇒ 由**感知层**的门
+   * (`./perception/index.js` 的 `worldBriefOf`:两维＋种子＋事件时刻＋天气权重)算出世界状态,
+   * 并以 `world` 断面进注入(`TurnResult.world` 留读数)。
+   * 不给 ⇒ 不算、注入里无该断面(与改前逐字相同)。
+   * ⚠️ 天气权重**由调用方给**(`climate` 七维数值未载,本层不设默认权重)。
+   */
+  readonly world?: WorldBriefInput;
+  /**
+   * **感情一步的上游情绪**（可选；管道 7）。⚠️ 见 `TurnAffectionInput`：**调用方测试输入**，
+   * 产品侧无情绪来源（管道 5／6 未接）⇒ 本层只吃调用方给值、不造来源。
+   * 不给 ⇒ 感情步不跑（`TurnResult.affection` 为 `undefined`）。
+   */
+  readonly affection?: TurnAffectionInput;
+  /**
+   * **记忆库快照**(可选;**管道 10 遗忘**;`team/PIPE-CHECK.md` §二 第 10 行「真实 Δt → 遗忘度上升 → 模糊态」)。
+   * 给了 ⇒ 轮首按**真实 Δt**(条目 `createdAtEpochSeconds` → 本轮 `clock.now()`)逐条算遗忘度
+   * (`memory/forgetting-state.ts` 的 `forgettingOfLibrary`;曲线取批准文件 `mem.forgetting_curve`)。
+   * 读数只落 `TurnResult.forgetting`:**不改注入、不删条目**(注入无记忆断面位)。
+   * 不给 ⇒ 不算(`TurnResult.forgetting` 为 `undefined`),与改前逐字相同。
+   * ⚠️ 模糊阈值**由调用方给**(资产 L321 只写「(如 70)」＝举例,见 `memory/oblivion.ts`);
+   *   缺 ⇒ 模糊判定 `undetermined` 原样上抛,**本层不补默认值**。
+   */
+  readonly forgetting?: {
+    readonly library: readonly MemoryEntry[];
+    /** 模糊阈值(缺 ⇒ 不判模糊,只给遗忘度数)。 */
+    readonly threshold?: number;
+    /** 曲线三参覆盖(测试/夹具用);缺 ⇒ 读批准文件。 */
+    readonly curve?: ForgettingCurve;
+  };
+  /**
+   * **表达六维的派生入参**（可选；管道 11）。见 `TurnExpressionInput`：
+   * 不给且 `state.emotion` 为空 ⇒ 注入仍渲染落盘六维（与改前逐字相同）。
+   */
+  readonly expression?: TurnExpressionInput;
+  /**
+   * **这条一句话的越界判定入口**（管道 15；`世界系统.md` L656「**用户连接角色世界的唯一通道**」）——
+   * 每一句用户输入都先过次元壁（`crossDimensionWall`），过了才跑这一轮。
+   * 省略 ⇒ 类别按「其它」、不带口令（＝普通一句话，仍要过壁）。
+   * `passphrase`（口令／暗号）**一出现即被拒**：边界不是装饰（`档案编译规范` L221）。
+   * ⚠️ 本字段**不是开关**：给不给，都要过壁；它只声明类别与口令。
+   */
+  readonly wall?: { readonly category?: WallCategory; readonly passphrase?: string };
 }
 
 /** 把本轮的十维取值折成**一个窗口样本**(轮号＝历史里下一轮;时基＝轮)。 */
@@ -99,6 +210,28 @@ export interface TurnDeps {
   readonly llm: Llm;
   /** 时钟端口(阶段 1 由固定时钟实现;不读真实时间)。 */
   readonly clock: ClockSource;
+  /**
+   * **次元壁的语义判据**（「这是个什么行为」这个参数；`T-191`：壁**含模型调用**，模型只给参数）。
+   * 省略 ⇒ 用**本轮的 `llm`** 现建一份（`createSemanticFilterFromModel`，即产品自己的模型端口）；
+   * **没有"跳过判定"的分支**：判定失败／输出不成类 ⇒ `未载` ⇒ 壁拒（fail-closed）。
+   */
+  readonly semantic?: SemanticDimensionFilter;
+}
+
+/**
+ * **管道 15 的处置读数**（越界被拦）：① 用户可见那句＝资产原句（`世界系统.md` L841「就这一句」）；
+ * ② 角色侧只有一线信号（`REFUSAL_SIGNAL_TEXT`）＋ 载体名（`percept_denied`，L845）；
+ * **`reason`／`code`／`payload` 一律不在这里**（L842／L843「不含」；`spec-refusal-visibility` §7 L52「细节不回显」）。
+ */
+export interface TurnRefusal {
+  /** ① 用户可见提示（＝`REFUSAL_ONE_SENTENCE`）。 */
+  readonly userText: string;
+  /** ② 角色侧一线信号（只报「有件事被拒」，不含内容）。 */
+  readonly signal: string;
+  /** ② 信号的载体名（`percept_denied`）。 */
+  readonly carrier: string;
+  /** ② 的资产原句（就这一句）。 */
+  readonly oneSentence: string;
 }
 
 /** 一次闭环的结果(把注入、请求、回答都留在外面,便于判定 A/B/D 取证)。 */
@@ -113,25 +246,30 @@ export interface TurnResult {
   readonly injection: Injection;
   /** 实际下传给模型端口的请求。 */
   readonly request: LlmRequest;
-  /** 模型侧的回答(阶段 1 来自桩)。 */
+  /** 模型侧的回答(阶段 1 来自桩)。**被拒时模型一次都没调**，此处放**用户可见那句**（同一处出口，下游照旧取这个字段）。 */
   readonly response: string;
+  /** **管道 15 的处置**：放行 ⇒ `null`；被拒 ⇒ 两条都在场（用户可见那句 ＋ 角色侧信号，**无细节**）。 */
+  readonly refusal: TurnRefusal | null;
   /** 相位 G 的**情绪窗口读数**(未给窗口输入 ⇒ `undefined`,不造占位)。 */
   readonly window: TurnWindowResult | undefined;
+  /** **世界(环境)状态**(管道 12;未给 `input.world` ⇒ `undefined`,注入里也无该断面)。 */
+  readonly world: WorldBrief | undefined;
+  /** **遗忘读数**(管道 10;未给 `input.forgetting` ⇒ `undefined`,不造占位)。 */
+  readonly forgetting: LibraryForgetting | undefined;
+  /**
+   * **感情一步读数**（管道 7；未给 `input.affection` ⇒ `undefined`，不造占位）。
+   * 被拒的轮次也为 `undefined`：那句话没到她这里 ⇒ 感情不推进。
+   */
+  readonly affection: TurnAffectionResult | undefined;
+  /**
+   * **表达六维的派生读数**（管道 11；无上游 ⇒ `undefined`，注入仍渲染落盘六维）。
+   * `profile` 就是**实际进注入**的那六维；`gaps` 原样上抛（缺依据项不按 0 顶）。
+   */
+  readonly expression: ExpressionDerivationResult | undefined;
 }
 
-/** 跑一次完整闭环。 */
-export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnResult> {
-  const startedAt = deps.clock.now();
-  const budget = DeltaT.between(startedAt, input.deadline);
-
-  const injection = assembleInjection(input.archive, input.state, input.constraint);
-
-  const request: LlmRequest = {
-    system: injection.text,
-    messages: [{ role: 'user', content: input.sentence }],
-    deadline: input.deadline,
-  };
-
+/** 一轮里**真跑**的那一步（模型调用 ＋ 可选相位 G 窗口步）。被拒时它**一次都不跑**。 */
+async function modelStep(deps: TurnDeps, input: TurnInput, request: LlmRequest): Promise<{ response: string; window: TurnWindowResult | undefined }> {
   const response = await deps.llm.complete(request);
 
   // 相位 G 的**情绪窗口步**(可选):五量 ＋ 映射表 ＋ 无助形状;判定线未载 ⇒ 如实 `undetermined`。
@@ -152,14 +290,103 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
       helplessness: usable ? isHelplessnessPattern(stats.value, levels) : missingLevels,
     };
   }
+  return { response, window };
+}
 
+/** 感情一步（管道 7）：**实现唯一份在 `segments/steps.ts:affectionOfEmotion`**（U4-c 去重），
+ *  本件只做形状转换。初值／基线／区间与 θ／C／r／β／k 由数据件取；缺项真抛（不按 0 顶）。 */
+function affectionStepOf(input: TurnAffectionInput): TurnAffectionResult {
+  const { classId, current, impact, step } = affectionOfEmotion(input.emotion, input.resting, input.paths ?? {});
   return {
-    startedAt,
-    deadline: input.deadline,
-    budget,
-    injection,
-    request,
-    response,
-    window,
+    classId, current, after: step.after, changed: step.changed,
+    impact, deltas: step.impact?.deltas ?? {}, consolidation: step.consolidation, gaps: step.gaps,
   };
 }
+
+/**
+ * 管道 11：**上游取值 → 六维**（`core/expression-derivation.ts`，合成式不重写）。
+ *
+ * 上游 ＝ `state.emotion`（状态文件自带的那份；情绪十维／派生量）**被** `input.expression.upstream`
+ * **覆盖叠加**（显式入参优先）。**上游为空 ⇒ `undefined`** ⇒ 调用方仍用落盘六维（改前逐字相同）。
+ * 熔断（`fuse` 真）⇒ 六维＝**基线**（`spec-expression-derivation` §3「覆盖，短路合成式」），不跑派生。
+ */
+function expressionOf(input: TurnInput): ExpressionDerivationResult | undefined {
+  const upstream = { ...(input.state.emotion ?? {}), ...(input.expression?.upstream ?? {}) };
+  if (Object.keys(upstream).length === 0) return undefined;
+  if (input.expression?.fuse === true) {
+    return {
+      profile: input.state.expression,
+      addressRoute: { hit: 3, reason: '熔断标志为真 ⇒ 六维＝基线（覆盖，不跑合成式）' },
+      gaps: ['熔断期间六维＝基线（理论总纲 L631）⇒ 上游取值不参与合成'],
+    };
+  }
+  return expressionProfileOf({
+    baseline: input.state.expression,
+    weights: input.expression?.weights ?? null,
+    upstream,
+    apprImportance: input.expression?.apprImportance,
+    perceptionLandingE: input.expression?.perceptionLandingE,
+    addressThresholds: input.expression?.addressThresholds,
+    emotionStrength: input.expression?.emotionStrength,
+  });
+}
+
+/** 跑一次完整闭环。**先过次元壁，再跑这一轮**（管道 15）。 */
+export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnResult> {
+  const startedAt = deps.clock.now();
+  const budget = DeltaT.between(startedAt, input.deadline);
+
+  // 管道 12:世界状态只经**感知层的那一条门**取(本层不 import `core/world/**`);
+  // 不给 `world` ⇒ 不算、注入里无该断面(与改前逐字相同)。
+  const world = input.world === undefined ? undefined : worldBriefOf(input.world);
+  // 管道 10:真实 Δt → 遗忘度(时刻取时钟端口,不另造时刻);读数只落 `TurnResult.forgetting`。
+  const forgetting =
+    input.forgetting === undefined
+      ? undefined
+      : forgettingOfLibrary(
+          input.forgetting.library,
+          startedAt.epochSeconds,
+          input.forgetting.curve ?? loadForgettingCurve(),
+          input.forgetting.threshold,
+        );
+  // 管道 11:五标量＋称呼由**上游取值**派生(不给上游 ⇒ 仍渲染落盘六维,逐字不变)。
+  const expression = expressionOf(input);
+  const injectedState = expression === undefined ? input.state : { ...input.state, expression: expression.profile };
+  const injection = assembleInjection(input.archive, injectedState, input.constraint, world?.section);
+
+  const request: LlmRequest = {
+    system: injection.text,
+    messages: [{ role: 'user', content: input.sentence }],
+    deadline: input.deadline,
+  };
+
+  // ── **管道 15**：世界↔角色**唯一通道**（`世界系统.md` L656）。语义那一问走模型（`T-191`），
+  //     拦不拦由规则定；**被拒 ⇒ `modelStep` 一次都不跑**（不是"跑完再改口"）。
+  const gated = await gateUserTurn(
+    {
+      category: input.wall?.category ?? '其它',
+      payload: input.sentence,
+      atEpochSeconds: input.deadline.epochSeconds,
+      ...(input.wall?.passphrase === undefined ? {} : { passphrase: input.wall.passphrase }),
+    },
+    { semantic: deps.semantic ?? createSemanticFilterFromModel(deps.llm, input.deadline.epochSeconds) },
+    () => modelStep(deps, input, request),
+  );
+
+  // 管道 7:感情一步(**上游情绪＝调用方测试输入**,产品侧无来源;被拒的句子不推进感情)。
+  const affection = gated.turn === null || input.affection === undefined ? undefined : affectionStepOf(input.affection);
+  const base = { startedAt, deadline: input.deadline, budget, injection, request, world, forgetting, affection, expression };
+  if (gated.turn === null) {
+    // 被拒：模型一次都没调；`response`＝**用户可见那句**（下游照旧取这一字段）＋ 角色面只有信号。
+    const face = gated.face;
+    const refusal: TurnRefusal = {
+      userText: gated.userText,
+      signal: face === null ? '' : face.signal,
+      carrier: REFUSAL_CARRIER,
+      oneSentence: face === null ? '' : face.oneSentence,
+    };
+    return { ...base, response: gated.userText, window: undefined, refusal };
+  }
+  return { ...base, ...gated.turn, refusal: null };
+}
+

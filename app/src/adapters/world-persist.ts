@@ -30,9 +30,22 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { validateWorld, type WorldSelection } from '../core/compile/world.js';
+import { shapeOf } from '../core/perception/world-shape.js';
+import type { WorldShape } from '../core/perception/world-shape.js';
 import { WORLD_STATE_KEY } from './world-store.js';
+// 〔H52〕种子只解析一次：本件接收**已解析**的种子（`ResolvedWorldSeed`），自己不再带 `?? ''` 兜底。
+import type { ResolvedWorldSeed } from '../core/init/world-seed.js';
 // `task-182`／A3：世界门拒绝的**细分码**（走既有错误信封的 `code` 字段）。
 import { worldRefusalError } from './world-refusal-code.js';
+
+/** 落进状态文件 `world` 块的**世界形状**：两维＋种子＋seedSource＋描述＋权重（`shapeOf` 逐字给）。 */
+export interface PersistedWorldShapeBlock {
+  readonly nature: string; readonly civ: string;
+  readonly seed: string; readonly seedSource: 'user' | 'random';
+  readonly description: string; readonly weatherWeights: WorldShape['weatherWeights'];
+  /** 〔R77〕建档页那个「与现实同步 是／否」的落点（`team/DECISIONS-xinyun.md` §41 的两种模式）。 */
+  readonly sync: boolean;
+}
 
 /** 一次落盘的结论（**给调用者当证据**：落没落、落到哪个文件的哪个键、回读是否逐字相等）。 */
 export interface PersistedWorldWrite {
@@ -40,8 +53,8 @@ export interface PersistedWorldWrite {
   readonly path: string;
   /** 落进去的那个顶层键（恒为 `world`）。 */
   readonly key: string;
-  /** 落进去的值（照写）。 */
-  readonly world: WorldSelection;
+  /** 落进去的值（照写；两维＋种子＋seedSource＋描述＋权重）。 */
+  readonly world: PersistedWorldShapeBlock;
   /** 回读校验：从**写完的文件**里再读一次，两维是否与落进去的**逐字相等**。 */
   readonly readBackVerifies: boolean;
   /** 这次是**就地替换**（文件里本来就有这个键）／**就地插入**（新加一个键）／**退回重排**。 */
@@ -116,15 +129,30 @@ function insertWorldKey(text: string, valueJson: string): string | null {
 }
 
 /**
- * 把世界两维并进既有状态文件（**新增／替换一个顶层键 `world`**）。
+ * 把**世界形状**并进既有状态文件（**新增／替换一个顶层键 `world`**）。
  * - 取值非法 ⇒ **抛**（可见拒绝；调用方不会把非法值写进盘）。
  * - 文件读不到／不是 JSON 对象 ⇒ **抛**（**不新建**一个只有 `world` 的文件——那会截断既有状态）。
  * - 成功 ⇒ 返回落盘结论（含**回读校验**：写完立刻从盘上读回比对）。
+ * - 〔H52〕`seed` **必填，且必须是已解析的种子**（`ResolvedWorldSeed`）。本件原来的 `seed ?? ''` 兜底**已删**：
+ *   空串曾让写侧落 `seed:''`、读侧（`diary-vault.ts:129`）判「缺种子」当场抛，同一次初始化里出现两个种子
+ *   （断面是随机非空值、状态文件是空串）⇒ `/turn` 500。现在「空 ⇒ 或随机」只由
+ *   `core/init/world-seed.ts:resolveWorldSeedFromText` 判一次，本件只**消费**结果、不再自带兜底。
  */
-export function persistWorldToStateFile(statePath: string, world: WorldSelection): PersistedWorldWrite {
+export function persistWorldToStateFile(statePath: string, world: WorldSelection, seed: ResolvedWorldSeed): PersistedWorldWrite {
   const verdict = validateWorld(world);
   // `task-182`／A3：同一条世界门上**再一处**抛出点，同样带细分码（文案一字未改）。
   if (!verdict.ok) throw worldRefusalError(verdict.code, `世界两维不合法（${String(verdict.code)}）：${String(verdict.message)}`);
+  if (typeof seed?.value !== 'string' || seed.value.trim() === '') {
+    throw new Error('写世界两维失败：种子必须是**已解析**的非空值（初始化清单.md L78「同一个种子必须得到同一个世界」）——先经 core/init/world-seed.ts:resolveWorldSeedFromText；本件不自带兜底');
+  }
+  // **形状**由 `shapeOf(两维)` 给（描述／权重／事件池／潮汐规则），不是调用方手写的那一份。
+  const shape = shapeOf(String(world.nature), String(world.civ));
+  const block: PersistedWorldShapeBlock = {
+    nature: shape.nature, civ: shape.civ, seed: seed.value, seedSource: seed.source === 'random' ? 'random' : 'user',
+    description: shape.description, weatherWeights: shape.weatherWeights,
+    // 〔R77〕开关缺省＝开（`team/DECISIONS-xinyun.md` §41「同一天气之下」的默认取向）；**不是**两维的默认值。
+    sync: world.sync ?? true,
+  };
   let text: string;
   try {
     text = readFileSync(statePath, 'utf8');
@@ -141,16 +169,16 @@ export function persistWorldToStateFile(statePath: string, world: WorldSelection
     throw new Error(`写世界两维失败：既有状态文件不是合法 JSON ${statePath}（${describe(error)}）`);
   }
   if (!isRecord(parsed)) throw new Error(`写世界两维失败：既有状态文件不是 JSON 对象 ${statePath}`);
-  const valueJson = JSON.stringify(world);
+  const valueJson = JSON.stringify(block);
   const replaced = spliceExistingWorld(body, valueJson);
   const inserted = replaced === null ? insertWorldKey(body, valueJson) : null;
   const kind: PersistedWorldWrite['spliceKind'] = replaced !== null ? 'replaced' : inserted !== null ? 'inserted' : 'reformatted';
-  const edited = replaced ?? inserted ?? `${JSON.stringify({ ...parsed, [WORLD_STATE_KEY]: world }, null, 2)}${endsWithNewline ? '\n' : ''}`;
+  const edited = replaced ?? inserted ?? `${JSON.stringify({ ...parsed, [WORLD_STATE_KEY]: block }, null, 2)}${endsWithNewline ? '\n' : ''}`;
   const next = kind === 'reformatted' || !endsWithNewline ? edited : `${edited.replace(/\n$/u, '')}\n`;
   writeFileSync(statePath, hasBom ? `\uFEFF${next}` : next, 'utf8');
   // 回读（**同一份盘上文件**，不是内存里的副本）：两维必须与落进去的逐字相等。
   const readBack = JSON.parse(readFileSync(statePath, 'utf8').replace(/^\uFEFF/u, '')) as Record<string, unknown>;
-  const block = isRecord(readBack[WORLD_STATE_KEY]) ? readBack[WORLD_STATE_KEY] : {};
-  const readBackVerifies = block['nature'] === world.nature && block['civ'] === world.civ;
-  return { path: statePath, key: WORLD_STATE_KEY, world, readBackVerifies, spliceKind: kind };
+  const readBackBlock = isRecord(readBack[WORLD_STATE_KEY]) ? readBack[WORLD_STATE_KEY] : {};
+  const readBackVerifies = readBackBlock['nature'] === block.nature && readBackBlock['civ'] === block.civ;
+  return { path: statePath, key: WORLD_STATE_KEY, world: block, readBackVerifies, spliceKind: kind };
 }

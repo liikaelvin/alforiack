@@ -9,6 +9,12 @@
  *
  * 用法：`node app/dist/cli/debug-page.js --out-dir <dir> [--port N]`
  * 退出码：0 成功 · 2 用法错 · 4 取数失败。
+ *
+ * ## `F1` 清桩（R-031：改前 → 改后）
+ * - **改前**：`:27` 引桩定义件（`adapters/` 下的那份）、`:113` `llm: 桩工厂()` ⇒ **加载期即拉桩**
+ *   （本页只发 GET、从不调模型 ⇒ 桩只是被无端加载）。
+ * - **改后**：`llm: createProductModel(...)`——真模型口（懒代理 `http://127.0.0.1:8089`，见 `cli/product-model.ts`；
+ *   懒建 ⇒ 本页**零网络**）。**不改的**：只读面、7 条 GET、页与读数一字未动。
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -24,11 +30,22 @@ import { PARAM_RANGE_BANDS, PARAM_RANGE_ENUMS, PARAM_RANGE_GAPS, PARAM_RANGE_TOT
 import { renderDebugPage, type DebugPageInput } from '../adapters/ui-api-debug.js';
 import { collectRecordsFromDisk } from '../adapters/ui-api-debug-records.js';
 import type { ExtractionRecord, ParameterSpec } from '../types/evidence.js';
-import { createStubModel } from '../adapters/stub-model.js';
+// `F1`：产品路径不留桩 —— 换真模型口（懒建；本页从不调模型 ⇒ 零网络）。桩只在负控制脚本里。
+import { createProductModel } from './product-model.js';
 import { createPluginHost } from '../core/plugin/index.js';
 import type { ClockSource } from '../ports/clock.js';
+import { readSnapshot, readSnapshotRaw, SNAPSHOT_FILE } from '../core/snapshot.js';
+// `X4`（总表 `M7`）：`gaps` 是**派生块**（盘上没有）⇒ 本页改取现算视图的 `gaps`，不再拿 `readSnapshot` 的「断面缺项」当它。
+import { deriveSnapshotView } from '../core/derive/snapshot-view.js';
+import { inputsOfSnapshot } from '../core/derive/slim.js';
+// `X3`（总表 `M3`）：`/self/memory` 的配置不再写死空表 —— 与 `cli/ui-shell-self.ts` 同一个映射口。
+import { readMemoryEntriesForSelfView } from '../adapters/memory-store.js';
+import { RUNTIME_MEMORY_FILE } from '../adapters/turn-assembly.js';
+import type { DebugSnapshotRead } from '../adapters/ui-api-debug.js';
+// 〔H39·FC〕**装配自检**：`/turn` 的状态文件读点缺文件时会灭掉整轮（审计 `h39-C.md:35` ①-1）⇒ 起服务前核一遍。
+import { assertStatePathExists } from './state-path-check.js';
 
-const USAGE = '用法: debug-page --out-dir <dir> [--port N] [--records <记录目录或文件>]';
+const USAGE = '用法: debug-page --out-dir <dir> [--port N] [--records <记录目录或文件>] [--snapshot <断面文件>]';
 const PAIRING_CODE = 'pair-debug-page';
 const SESSION_TOKEN = 'sess-debug-page';
 /** 固定时钟读数（测试输入；不是产品数值）。 */
@@ -82,8 +99,32 @@ try {
   const statePath = 'app/selfcheck/fixtures/state-a.json';
   const session: InitSession = { archive: null, compileFingerprint: null, confirmedAtEpochSeconds: null };
   const clock: ClockSource = { now: () => ({ __kind: 'timestamp', epochSeconds: NOW }) };
+  // **当前断面（`snap-debug`）**：`--snapshot` 不给 ⇒ 规格 §一 的单一文件（缺文件 ⇒ 初始断面＋gaps，不是错误）；
+  // 坏 JSON／坏 schema ⇒ `readSnapshot` 抛 ⇒ 本页**如实写「读不到＋原因」**，不降级成初始断面。
+  const snapIndex = argv.indexOf('--snapshot');
+  const snapshotPath = snapIndex === -1 ? SNAPSHOT_FILE : argv[snapIndex + 1] ?? '';
+  let snapshotRead: DebugSnapshotRead;
+  try {
+    // `X4`（`M7`）：**`gaps` 取现算视图**（`deriveSnapshotView(...).gaps`），与 `readDerivedSnapshot`／
+    //   `withSnapshotView` 同一条产出路径；`readSnapshot` 自带的那份「断面缺项」数组**不是**派生块 `gaps`。
+    //   断面文件不存在（＝初始断面）⇒ 沿用 `readSnapshot` 的初始断面＋它自己的缺口（与本页改前同形，不新造错误）。
+    const disk = readSnapshot(snapshotPath, clock);
+    const rawForGaps = readSnapshotRaw(snapshotPath);
+    const gaps = rawForGaps === null ? disk.gaps : deriveSnapshotView(inputsOfSnapshot(rawForGaps)).gaps;
+    snapshotRead = { path: snapshotPath, snapshot: { ...disk, gaps } };
+  } catch (error) {
+    snapshotRead = { path: snapshotPath, reason: error instanceof Error ? error.message : String(error) };
+  }
   const host = createPluginHost({ nowEpochSeconds: () => NOW });
   host.mount({ id: 'debug-page-plugin', declaredLayer: '记忆层', unloadPath: 'plugins/debug-page-plugin', note: '团队构造·演示插件' }, (surface) => `${surface}\n[plugin:debug-page-plugin]`, 'test-core-hash');
+  // `X3`（总表 `M3`）：本页的 `/self/memory` 配置改前也写死空表（`memoryLibrary: []`）⇒ 恒 0 条；
+  // 改后与 `cli/ui-shell-self.ts` 用**同一个**映射口读真库（本页只是另一个装配点，不另立口径）。
+  const selfMemoryView = readMemoryEntriesForSelfView(RUNTIME_MEMORY_FILE);
+
+  // 〔H39·FC〕**起服务之前的状态文件自检**（`h39-C.md:39` 第 1 项）：读点＝`/turn` 的 `readStateFile(config.statePath)`；
+  // 缺文件 ⇒ 整轮 `stopped='error'`、游标不前移（`h39-C.md:35`）。本页只发 GET，但装配的是**同一个**
+  // `buildAllRoutes` ⇒ 同一份配置的缺陷在这里拦下，比等到 `/turn` 那一刻 500 早。本件**不造文件**。
+  assertStatePathExists(statePath, 'cli/debug-page');
 
   const service = await startLocalService({
     host: '127.0.0.1',
@@ -98,15 +139,17 @@ try {
       registry,
       independentSetCount: 32,
       session,
-      llm: createStubModel(),
+      // `F1`：真模型口（懒建；本页不调 ⇒ 不发任何请求）。桩不在这条路上。
+      llm: createProductModel({ nowMilliseconds: () => Date.now() }),
       clock,
       serviceId: 'dsh-local-service',
       hosts: [],
       handshakePath: '/handshake',
       protocolVersion: 'v0.1',
       diaryLibrary: [],
-      memoryLibrary: [],
-      memorySourceNote: '本机**无记忆库留档**（`app/data/**` 无记忆库文件）⇒ 条目为空、**不自拟**',
+      memoryLibrary: selfMemoryView.entries as never,
+      memorySourceNote: selfMemoryView.sourceNote,
+      memoryViewGaps: selfMemoryView.gaps,
       memoryConfig: { initialActivation: 1, retrievalThreshold: 0.5, activationDecayExponent: 1, usageBoost: 1 },
       activationAtEpochSeconds: NOW,
       relationStage: { status: 'undetermined', current: null, reason: '关系阶段需 stageAxes（Q-011 未定）与 stageBoundaries（G-012 未载）⇒ **判不了**', gap: 'Q-011 / G-012', landsOn: 'core/numeric/eight-steps.ts ratchetStage(L167)' },
@@ -138,6 +181,7 @@ try {
     memory: memory as DebugPageInput['memory'],
     relation: relation as DebugPageInput['relation'],
     records,
+    snapshot: snapshotRead,
   };
   const html = renderDebugPage(input);
   writeFileSync(join(outDir, 'debug-page.html'), html, 'utf8');
@@ -159,6 +203,10 @@ try {
     worldRead: world ?? null,
     memoryRead: memory ?? null,
     relationRead: relation ?? null,
+    /** **当前断面**：页面同源的读回（**不存值副本**——§二 规则 1「数值只在此文件」）。 */
+    snapshotRead: { path: snapshotPath, read: snapshotRead.snapshot !== undefined, reason: snapshotRead.reason ?? null,
+      schema: snapshotRead.snapshot?.schema ?? null, atEpochSeconds: snapshotRead.snapshot?.at?.epochSeconds ?? null,
+      turn: snapshotRead.snapshot?.turn ?? null, gapsCount: snapshotRead.snapshot?.gaps.length ?? null },
   });
   stdout.write(`[debug-page] GET=${String(fetches.length)}（POST=0）；状态=${fetches.map((line) => line.split(' → ')[1] ?? '?').join(',')}；html=${String(html.length)} 字节；记录层=${records?.stored === true ? `stored ${String(records.records.length)} 条` : '未落盘／未给'}；写入口=0／服务端仍 5\n`);
   exit(0);
