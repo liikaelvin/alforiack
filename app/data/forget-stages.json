@@ -1,0 +1,30 @@
+{
+  "kind": "forget-stages",
+  "version": 1,
+  "what": "〔memory-v2 覆盖版·R9／R10〕**阶段遗忘的两档阀值（5 天／30 天）**。设计 `docs/memory-v2.md` §3-R9「遗忘 5 天：未挂桩条目 → 正文只剩重要词元（text 清空、tokens 保留）」／R10「遗忘 30 天：未挂桩 → 完全遗忘；挂桩 → 只剩重要词元」／§4「5 天／30 天：从条目 at 起算；30 天＝30×24h」。运行时取料口＝app/src/core/memory/forget-stages.ts:loadForgetStages；判定＝同文件 forgetVerdictOf／applyForget（纯函数，零 I/O）。本件只给两档阀值，不含判定逻辑。",
+  "runtimeCloud": false,
+  "tag": "团队构造·可调",
+  "adjustable": true,
+  "adjustableNote": "两档阀值可改（毫秒）；改完必须仍满足 fiveDaysMs < thirtyDaysMs，否则 parseForgetStages 抛。改本件会改变「什么时候只剩词元／什么时候完全遗忘」；不影响已落盘区块内容（遗忘是读取投影，块只追加不可改）。",
+  "params": {
+    "fiveDaysMs": 432000000,
+    "thirtyDaysMs": 2592000000
+  },
+  "boundary": "左闭：at + 档位 <= now ⇒ 进档（与 app/src/core/memory/forget-ttl.ts 的 `at + ttl <= now` 同一口径）。age 从条目 at 起算（epoch 秒）。",
+  "tiers": {
+    "kept": "还看得见正文（未到本档阀值）。",
+    "tokens-only": "正文清空、重要词元保留（R9 的 5 天档；R10 的 30 天挂桩档；R11 Like；R7 期待闭合）。",
+    "forgotten": "完全遗忘（不可见；仅 R10 的 30 天未挂桩档）。"
+  },
+  "basis": {
+    "unpegged": "索引里没有桩（memory-index 的 pegs 为空）⇒ 5 天只剩词元、30 天完全遗忘。",
+    "pegged": "R3 挂了桩 ⇒ 30 天只剩词元，5 天不动。",
+    "like": "R11 主动标记 like 且未挂桩 ⇒ **只影响展示与遗忘**：遗忘按挂桩档（30 天只剩词元）；不改桩归属，不进信念／期待的整理范围。Dislike 只做展示标记，不改保留档。",
+    "full-peg": "R7 期待链闭合 ⇒ 涉及条目**完整意义上按挂桩**（遗忘按挂桩档）。"
+  },
+  "discipline": {
+    "whyThisFile": "§6「不再沿用」逐字：「四档 DDL（由 5 天／30 天阶段替代；forget-ttl／forget-ddl 重做）」⇒ 五档替代四档后的尺子落在这里；旧 forget-ddl 四档口径不复活。",
+    "noFourthTier": "只有三档（kept／tokens-only／forgotten），不新增第四档；档位名写在 app/src/core/memory/forget-stages.ts:FORGET_STAGES。",
+    "noBlockWrite": "清空后的 text 绝不写回块：blockchain.ts:memoryBlockEntryOf 明确「不编空行」，块只追加不可改；遗忘只在读取侧投影。"
+  }
+}
