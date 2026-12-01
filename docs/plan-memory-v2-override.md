@@ -4,6 +4,14 @@
 > 目标：把设计落到代码；每批 `tsc 0`；集成批 `gate PASS`；旧数据不迁移、直接作废。
 > 真机核验由我本人做，**不允许 swarm 碰产品/浏览器/真实档案**。
 
+## 零、复用纪律（最高优先）
+
+- **已有内容直接用，不从头写。**
+- 能改现有文件就改现有文件；新文件只做**薄适配**（调已有函数／把纯逻辑抽出来），**不复制已有实现**。
+- 明确复用：`blockchain`（块链）、`record`／`memory-record-file`（输入行）、`daypart-close-tidy`／`tidy-run`（整理钩子）、`recall-window`（开窗）、`recall-hits`（次数）、`expectation-wire`／`creed-*`（期待/信念）、`memory-score`（权重）、`ui-api`（接线）、`steer`（插队）。
+- **禁止**：另起一套存储／链／回忆／提示词；复制旧实现改个名；为了“看起来新”而新建整条链。
+- 新增文件必须在报告里写清「为什么不能改现有」；reviewer 抽查重复实现。
+
 ## 一、范围
 
 **做**：`app/src/core/memory/**`（pack/forget/merge/belief/expectation/recall）、对应 `adapters`、
