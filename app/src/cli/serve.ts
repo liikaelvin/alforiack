@@ -37,7 +37,7 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs';
-import { argv, env, exit, stderr, stdout } from 'node:process';
+import { argv, env, exit, on, stderr, stdout } from 'node:process';
 
 import { startLocalService } from '../adapters/local-service.js';
 import type { ServiceRoute } from '../adapters/local-service.js';
@@ -59,6 +59,20 @@ import { buildSelfConfig } from './ui-shell-self.js';
 import { createPluginHost } from '../core/plugin/index.js';
 import type { ClockSource } from '../ports/clock.js';
 import type { ExtractionRecord, ParameterSpec } from '../types/evidence.js';
+// 〔B4〕**记忆章程的常驻 runtime**（`MEMORY_RUNTIME=charter` 才建；legacy 默认：一格不建、一行不改）。
+//   本件是唯一**起停点**：起服务后 `start()`、SIGINT／SIGTERM 时 `stop()`；`ui-api.ts` 的入口只读常驻句柄，
+//   在 charter 模式把每一轮翻成信号入队（不 await、不直接写盘）。
+import { createCharterRuntime, installCharterRuntime, memoryRuntimeGateOf } from '../adapters/charter-runtime.js';
+import type { CharterRuntime } from '../adapters/charter-runtime.js';
+
+/**
+ * `node:process` 的最小声明（`adapters/node-builtins.d.ts`）只声明了本仓已经用过的那几个形状，**没有 `on`**。
+ * 按同仓写法**就地补一条**（`core/charter/atomic.ts` 补 `node:fs` 亦如此），不去改公共 d.ts：
+ * 这里要的只有「挂一个信号处理器」这一件事。
+ */
+declare module 'node:process' {
+  export function on(event: 'SIGINT' | 'SIGTERM', listener: () => void): void;
+}
 
 const USAGE = '用法: serve [--port N]（其余配置走 env：PRODUCT_PORT／PRODUCT_TOKEN／PRODUCT_TURN_BUDGET_SECONDS／PRODUCT_MODEL_ID／PRODUCT_WX_TIMEOUT_MS）';
 
@@ -236,6 +250,26 @@ try {
     clock,
   };
 
+  /**
+   * 〔B4〕**记忆章程的常驻 runtime：只在 `MEMORY_RUNTIME=v2|charter` 建，legacy 默认不建**。
+   * - `memoryRuntimeGateOf()` 先过**二选一硬闸**（与 `MEMORY_RUNTIME_LEGACY=1` 同时开 ⇒ 抛，外层 catch 退出 4）；
+   * - 建好就 `installCharterRuntime`（`ui-api.ts` 的入口据此只翻译信号入队）并 `start()`（起泵 ＋ 扫台账续跑）；
+   * - legacy：`memoryRuntime === null` ⇒ 下面一个字都不执行，stdout 与改前逐字相同。
+   */
+  const memoryRuntimeGate = memoryRuntimeGateOf();
+  const memoryRuntime: CharterRuntime | null = memoryRuntimeGate.mode === 'charter'
+    ? createCharterRuntime({ llm: config.llm, log: (line) => { stdout.write(`${line}\n`); } })
+    : null;
+  if (memoryRuntime !== null) {
+    installCharterRuntime(memoryRuntime);
+    const startedRuntime = await memoryRuntime.start();
+    stdout.write('[serve] 记忆章程 runtime 起来了：'
+      + `台账 ${startedRuntime.runsDir}｜能力 ${String(startedRuntime.capabilities.length)} 个`
+      + `｜章程 ${String(startedRuntime.charters.length)} 本`
+      + `｜台账里捞回 ${String(startedRuntime.resumed.length)} 件`
+      + `${startedRuntime.resumeSkipped.length === 0 ? '' : `｜跳过 ${startedRuntime.resumeSkipped.join('、')}`}\n`);
+  }
+
   writeDshModelReading((line) => { stdout.write(`${line}\n`); });
 
   const routes = buildAllRoutes({
@@ -282,6 +316,32 @@ try {
   });
   const service = await startLocalService({ host: '127.0.0.1', port, sessionToken: token, pairingCode: 'pair-product', routes: allRoutes });
   const base = `http://127.0.0.1:${String(service.address()?.port ?? port)}`;
+
+  /**
+   * 〔B4〕**停服**：charter 模式才挂信号处理器（legacy 不动 Ctrl+C 的默认行为 ⇒ 与改前逐字相同）。
+   * 停法：停收新活 ⇒ 等在飞那一拍收尾（`stop()`）⇒ 报读数 ⇒ 退出。
+   * 队里没跑完的留在台账／队列里：下一次 `/app/open`（新的 `serve`）按台账 `params.job` 续跑。
+   */
+  if (memoryRuntime !== null) {
+    const runtime = memoryRuntime;
+    let stopping = false;
+    const shutdown = (signal: string): void => {
+      if (stopping) return;
+      stopping = true;
+      stdout.write(`[serve] 收到 ${signal}：停记忆章程 runtime（停收新活，等在飞那一拍收尾）…\n`);
+      void runtime.stop().then((stopped) => {
+        stdout.write('[serve] 记忆章程 runtime 已停：'
+          + `跑完 ${String(stopped.completed)} 件｜失败 ${String(stopped.failed)} 件｜队里还剩 ${String(stopped.queued)} 件`
+          + '（剩下的在台账里，下次起服务按台账续跑）\n');
+        exit(0);
+      }).catch((error: unknown) => {
+        stderr.write(`[serve] 停记忆章程 runtime 出错：${error instanceof Error ? error.message : String(error)}\n`);
+        exit(5);
+      });
+    };
+    on('SIGINT', () => { shutdown('SIGINT'); });
+    on('SIGTERM', () => { shutdown('SIGTERM'); });
+  }
 
   // 〔B-01〕**启动日志写清当前状态**：断面有 ⇒ 与改前一样干活；无 ⇒ 明说「可建档」（服务已起、不是错误）。
   stdout.write(session.archive === null

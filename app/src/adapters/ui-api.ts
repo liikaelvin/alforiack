@@ -315,8 +315,15 @@ import {
 } from './expectation-chain-wire.js';
 import { readMemoryIndex, writeMemoryIndex } from './memory-index-file.js';
 import { projectChainForRead } from './forget-wire.js';
+import type { ForgetProjectionReading } from './forget-wire.js';
 import { mergePreviousPeriods, type MergePreviousPeriodsReading } from './merge-wire.js';
 import type { Timestamp } from '../types/time.js';
+// 〔B3〕**同步回忆／遗忘支持库**（只读：投影／按块开窗／涌现三定位＋再记忆纯读数）。
+//   flag（`MEMORY_RUNTIME=v2|charter`）开时，`/turn` 的「涌现」与「按块回忆」的**读侧**全走这一层；
+//   不设／`legacy` ⇒ 下面 `memoryV2EmergenceWireOf` 与 `projectChainForRead`／`recallWindowOf` 原路照跑。
+import { emergenceRecallOf, recallBlockOf } from '../core/memory/read-support.js';
+import type { RecallWindowReading } from '../core/memory/recall-window.js';
+import { charterRuntimeEnabledNow, enqueueCharterSignal, residentCharterRuntime } from './charter-runtime.js';
 // 〔每轮时间快照〕一行的**唯一出处**＝`core/prompt/turn-reminder.ts:buildTurnReminder`（纯函数，不读钟）：
 //   时刻由本层给（本轮 `roundAt`×1000，main 给的，不读墙钟），轮次由本层数（当前时段已聊轮数＋1）。
 import { buildTurnReminder } from '../core/prompt/turn-reminder.js';
@@ -335,6 +342,15 @@ import { appendRecordLines } from './memory-record-file.js';
 // 〔B1〕章程式记忆写链（`charter.memory-write`：记录 → 块 → 索引链引用）。默认 legacy：
 //   `MEMORY_RUNTIME` 不设／`legacy` ⇒ 下面那条 `appendRecordLines` 原路照跑，一个字不变。
 import { memoryWriteCharterEnabled, runMemoryWriteCharter } from './charter-memory-write-wire.js';
+// 〔B2〕章程式整理／维护（`charter.daypart-tidy`：整理→挂桩→期待→信念→结账；`charter.memory-maintain`：合并/过期）。
+//   同一个 flag（`MEMORY_RUNTIME=v2|charter`）开新路径；不设／`legacy` ⇒ 下面 `memoryV2TidyWireOf` 与
+//   `mergePreviousPeriods` 原路照跑，一个字不变。
+import {
+  memoryMaintainMergeReadingOf,
+  memoryTidyReadingOf,
+  runMemoryMaintainCharter,
+  runMemoryTidyCharter,
+} from './charter-memory-tidy-wire.js';
 import {
   analysisRecordLineOf,
   herRecordLineOf,
@@ -1668,12 +1684,25 @@ async function runTurnRound(
   //   失败**不打死这一轮**：原话进读数（`memoryV2Emergence.gap`），出话照旧。
   let memoryV2Emergence: MemoryV2EmergenceWireReading | null = null;
   let memoryV2EmergenceGap: string | null = null;
+  // 〔B3〕同一个 flag（`MEMORY_RUNTIME=v2|charter`）：「涌现」在 flag 开时走**同步支持库**
+  //   （`core/memory/read-support.ts:emergenceRecallOf`：投影＋三定位＋再记忆纯读数；只读），
+  //   写侧（R15 再记忆落块／R13 记次数）仍是同一套 adapter 写口——见 `applyCharterEmergenceRecallOf`。
+  //   不设／`legacy` ⇒ 下面 `memoryV2EmergenceWireOf` 原路照跑，一个字不变。
+  const memoryRecallCharter = charterRuntimeEnabledNow();
   try {
-    memoryV2Emergence = memoryV2EmergenceWireOf({
-      queryText: sentence,
-      at: feed.readings.atEpochSeconds,
-      log: (line: string) => { stderr.write(`${line}\n`); },
-    });
+    if (memoryRecallCharter) {
+      memoryV2Emergence = applyCharterEmergenceRecallOf({
+        queryText: sentence,
+        at: feed.readings.atEpochSeconds,
+        log: (line: string) => { stderr.write(`${line}\n`); },
+      });
+    } else {
+      memoryV2Emergence = memoryV2EmergenceWireOf({
+        queryText: sentence,
+        at: feed.readings.atEpochSeconds,
+        log: (line: string) => { stderr.write(`${line}\n`); },
+      });
+    }
   } catch (error) {
     memoryV2EmergenceGap = `记忆 V2（涌现／再记忆）失败：${error instanceof Error ? error.message : String(error)}`;
     stderr.write(`[memory-v2] ${memoryV2EmergenceGap}\n`);
@@ -1714,13 +1743,30 @@ async function runTurnRound(
                 //   决定这一条还剩什么；块一个字节不改（投影只产出新块）。
                 const chainParams = loadBeliefParams('app/data/belief-params.json');
                 const chains = readExpectationChainStore(chainParams, EXPECTATION_CHAIN_STORE_FILE).chains;
-                const projected = projectChainForRead({
-                  chain: store.blocks ?? [],
-                  index,
-                  chains,
-                  now: config.clock.now().epochSeconds,
-                });
-                const reading = recallWindowOf({ chain: projected.chain, index, seg });
+                // 〔B3〕flag 开 ⇒ 读侧全走同步支持库（`read-support.ts:recallBlockOf`＝投影 ＋ 按块开窗，
+                //   同一份纯函数、只读）；默认／`legacy` ⇒ 下面那个 else 臂里 `projectChainForRead` ＋
+                //   `recallWindowOf` 两行逐字照跑。
+                let projected: ForgetProjectionReading;
+                let reading: RecallWindowReading;
+                if (memoryRecallCharter) {
+                  const support = recallBlockOf({
+                    chain: store.blocks ?? [],
+                    index,
+                    chains,
+                    now: config.clock.now().epochSeconds,
+                    seg,
+                  });
+                  projected = support.projection;
+                  reading = support.recall;
+                } else {
+                  projected = projectChainForRead({
+                    chain: store.blocks ?? [],
+                    index,
+                    chains,
+                    now: config.clock.now().epochSeconds,
+                  });
+                  reading = recallWindowOf({ chain: projected.chain, index, seg });
+                }
                 if (projected.forgotten > 0 || projected.tokensOnly > 0) {
                   stderr.write(`[memory-recall] 遗忘投影：kept=${String(projected.kept)} tokensOnly=${String(projected.tokensOnly)} forgotten=${String(projected.forgotten)}（${JSON.stringify(projected.bases)}）\n`);
                 }
@@ -2570,23 +2616,44 @@ async function postTurnWork(
   //   失败只记读数（不吞整拍、不改边界标记）：这一段是**加**上去的，整理本身已经落完了。
   let memoryV2Tidy: MemoryV2TidyWireReading | null = null;
   let memoryV2Gap: string | null = null;
+  // 〔B2〕同一个 flag 决定「这段走章程还是走原路」（`MEMORY_RUNTIME` 不设／`legacy` ⇒ 原路，逐字不变）。
+  const memoryCharter = memoryWriteCharterEnabled();
   if (daypartTidy.tidied && tidyChain !== null) {
     try {
       const readBackPegs = tidyChain.persisted?.readBack.pegs ?? [];
-      memoryV2Tidy = await memoryV2TidyWireOf({
-        seg: plan.closingDaypartKey,
-        at: nowSeconds,
-        llm: postLlm,
-        deadline: { __kind: 'timestamp' as const, epochSeconds: Math.floor(Date.now() / 1000) + perCallSeconds },
-        pegs: readBackPegs
-          .filter((node) => node.entries.some((entry) => entry.segmentId === plan.closingDaypartKey))
-          .map((node) => ({
-            peg: node.peg,
-            topic: node.topic,
-            entries: node.entries.map((entry) => ({ segmentId: entry.segmentId, sentences: entry.sentences })),
-          })),
-        log,
-      });
+      const tidyPegs = readBackPegs
+        .filter((node) => node.entries.some((entry) => entry.segmentId === plan.closingDaypartKey))
+        .map((node) => ({
+          peg: node.peg,
+          topic: node.topic,
+          entries: node.entries.map((entry) => ({ segmentId: entry.segmentId, sentences: entry.sentences })),
+        }));
+      if (memoryCharter) {
+        // 〔B2〕章程路线：五步各自落盘、各自幂等（`core/charter/memory-tidy.ts` 写死顺序与失败处理）。
+        const run = await runMemoryTidyCharter({
+          seg: plan.closingDaypartKey,
+          atEpochSeconds: nowSeconds,
+          deadlineEpochSeconds: Math.floor(Date.now() / 1000) + perCallSeconds,
+          pegs: tidyPegs,
+          llm: postLlm,
+          log,
+        });
+        memoryV2Tidy = memoryTidyReadingOf(run);
+        if (run.outcome.status !== 'completed') {
+          memoryV2Gap = `整理章程（${run.runId}）停在 '${run.outcome.stoppedAtStepId ?? '（未知）'}'`
+            + `（状态 ${run.outcome.status}；错误码 ${run.outcome.errorCode ?? '无'}）⇒ 读数来自已落盘的步骤`;
+          log(`[memory-v2] ${memoryV2Gap}`);
+        }
+      } else {
+        memoryV2Tidy = await memoryV2TidyWireOf({
+          seg: plan.closingDaypartKey,
+          at: nowSeconds,
+          llm: postLlm,
+          deadline: { __kind: 'timestamp' as const, epochSeconds: Math.floor(Date.now() / 1000) + perCallSeconds },
+          pegs: tidyPegs,
+          log,
+        });
+      }
     } catch (error) {
       memoryV2Gap = `记忆 V2（挂桩／期待／信念）失败：${error instanceof Error ? error.message : String(error)}`;
       log(`[memory-v2] ${memoryV2Gap}`);
@@ -2597,9 +2664,22 @@ async function postTurnWork(
   let memoryV2Merge: MergePreviousPeriodsReading | null = null;
   let memoryV2MergeGap: string | null = null;
   try {
-    memoryV2Merge = mergePreviousPeriods({ now: nowSeconds });
-    log(`[memory-v2] 周期合并：${String(memoryV2Merge.merged)} 块落了新块；`
-      + memoryV2Merge.levels.map((level) => `${level.level}×${String(level.mergedBlocks)}/${String(level.entries)} 条${level.reasons.length === 0 ? '' : `（${level.reasons.join(',')}）`}`).join('｜'));
+    if (memoryCharter) {
+      // 〔B2〕章程路线：合并 ＋ 期待链过期两步（`core/charter/memory-maintain.ts` 写死）。
+      const run = await runMemoryMaintainCharter({ nowEpochSeconds: nowSeconds, log });
+      memoryV2Merge = memoryMaintainMergeReadingOf(run);
+      if (memoryV2Merge === null) {
+        memoryV2MergeGap = `维护章程（${run.runId}）没跑成合并那一步（状态 ${run.outcome.status}；`
+          + `错误码 ${run.outcome.errorCode ?? '无'}）⇒ 本拍合并读数不可用`;
+        log(`[memory-v2] ${memoryV2MergeGap}`);
+      }
+    } else {
+      memoryV2Merge = mergePreviousPeriods({ now: nowSeconds });
+    }
+    if (memoryV2Merge !== null) {
+      log(`[memory-v2] 周期合并：${String(memoryV2Merge.merged)} 块落了新块；`
+        + memoryV2Merge.levels.map((level) => `${level.level}×${String(level.mergedBlocks)}/${String(level.entries)} 条${level.reasons.length === 0 ? '' : `（${level.reasons.join(',')}）`}`).join('｜'));
+    }
   } catch (error) {
     memoryV2MergeGap = `记忆 V2（周期合并）失败：${error instanceof Error ? error.message : String(error)}`;
     log(`[memory-v2] ${memoryV2MergeGap}`);
@@ -3263,17 +3343,51 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
         readonly index: unknown;
       };
     } | { readonly gap: string };
+    // 〔B1／B4〕这一轮要落的行（两个分支同一份来源；legacy 那支也用它，行序逐字不变）。
+    const memoryRecordLines = [
+      // 群聊里「她请教的那位说的」不是用户说的 ⇒ 不记成 `用户：`（与聊天记录同一口径）。
+      ...(fromTeacher ? [] : [userRecordLineOf(sentence)]),
+      analysisLine,
+      ...bundle.messages.filter((line) => line.trim() !== '').map((line) => herRecordLineOf(line)),
+    ];
     const memoryRecord = memoryWriteCharterEnabled()
       ? await (async (): Promise<MemoryRecordReadout> => {
+        // 〔B4〕**常驻 runtime 在（`serve.ts` 在 charter 模式装过）⇒ 这一处只做信号翻译**：
+        //   把这一轮翻成一条 `memory-write` 信号交给调度器**排队**，立刻返回——不 await 跑完、不直接写盘。
+        //   落盘在章程能力里，由常驻泵按入队顺序跑；断电后按台账 `params.job` 续跑（`charter-runtime.ts`）。
+        //   runtime 不在（脚本／自检直接调本入口）⇒ 走下面 B1 的同一条直跑路径，一个字不变。
+        const resident = residentCharterRuntime();
+        if (resident !== null) {
+          try {
+            const queued = enqueueCharterSignal({
+              kind: 'memory-write',
+              atEpochSeconds: config.clock.now().epochSeconds,
+              recordLines: memoryRecordLines,
+            }, resident);
+            return {
+              file: '',
+              lines: 0,
+              chars: 0,
+              analysisChars: (bundle.reasoningText ?? '').trim().length,
+              charter: {
+                runId: queued.runId,
+                status: 'queued',
+                executed: [],
+                record: null,
+                block: null,
+                index: null,
+              },
+            };
+          } catch (error) {
+            const gap = `章程写链没排上队：${error instanceof Error ? error.message : String(error)}`;
+            log(`[memory-record] ${gap}（这一轮照旧返回）`);
+            return { gap };
+          }
+        }
         try {
           const run = await runMemoryWriteCharter({
             atEpochSeconds: config.clock.now().epochSeconds,
-            recordLines: [
-              // 群聊里「她请教的那位说的」不是用户说的 ⇒ 不记成 `用户：`（与聊天记录同一口径）。
-              ...(fromTeacher ? [] : [userRecordLineOf(sentence)]),
-              analysisLine,
-              ...bundle.messages.filter((line) => line.trim() !== '').map((line) => herRecordLineOf(line)),
-            ],
+            recordLines: memoryRecordLines,
           });
           const body = (run.record ?? {}) as { readonly recordsFile?: unknown; readonly appended?: unknown; readonly chars?: unknown };
           return {
@@ -3300,12 +3414,7 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
         try {
           const written = appendRecordLines({
             atEpochSeconds: config.clock.now().epochSeconds,
-            lines: [
-              // 群聊里「她请教的那位说的」不是用户说的 ⇒ 不记成 `用户：`（与聊天记录同一口径）。
-              ...(fromTeacher ? [] : [userRecordLineOf(sentence)]),
-              analysisLine,
-              ...bundle.messages.filter((line) => line.trim() !== '').map((line) => herRecordLineOf(line)),
-            ],
+            lines: memoryRecordLines,
           });
           return { ...written, analysisChars: (bundle.reasoningText ?? '').trim().length };
         } catch (error) {
@@ -3568,6 +3677,7 @@ const MEMORY_V2_INDEX_FILE = 'app/runtime/memory-index.json';
 const MEMORY_V2_LINK_FILE = 'app/runtime/recall-links.json';
 const MEMORY_V2_EMERGENCE_PARAMS = 'app/data/recall-emergence.json';
 const MEMORY_V2_BELIEF_PARAMS = 'app/data/belief-params.json';
+const MEMORY_V2_BELIEF_FILE = 'app/runtime/beliefs.json';
 
 /**
  * **整理之后那一段**（R3／R4／R5／R6／R7）。
@@ -3775,6 +3885,90 @@ export interface MemoryV2EmergenceWireReading {
   readonly linkFile: string;
   readonly indexWritten: boolean;
   readonly gaps: readonly string[];
+}
+
+/**
+ * 〔B3〕**charter 路线的涌现 ＝ 再记忆**（`MEMORY_RUNTIME=v2|charter` 才走这里；legacy 走
+ * `memoryV2EmergenceWireOf`，一个字不变）。
+ *
+ * 分工写死：
+ * - **读侧全在 `core/memory/read-support.ts`**（`emergenceRecallOf`：投影 → 三定位 → 可见命中 →
+ *   可再记忆命中 → `rememberAgainOf` 纯读数 → 该记哪些次数）；本函数不重算任何重合／遗忘判据；
+ * - **写侧仍是同一套 adapter 写口**（`writeTopicStore`／`writeMemoryIndex`／`writeRecallLinkFile`；
+ *   索引改动用 `index-store.ts:withChainRefOf`／`withRecallHitOf`）——写口只有一套，算法零重复；
+ * - 落盘顺序与 legacy 那条逐字同序：先追加块与链引用（R15），再写链接账，最后记次数（R13）。
+ *
+ * 失败**不吞**：读不到参数件／块链坏 ⇒ 抛给调用方（`/turn` 里那圈 `try/catch` 记 `gap`，这一轮照旧出话）。
+ */
+function applyCharterEmergenceRecallOf(input: {
+  readonly queryText: string;
+  readonly at: number;
+  readonly log: (line: string) => void;
+}): MemoryV2EmergenceWireReading {
+  const params = loadBeliefParams(MEMORY_V2_BELIEF_PARAMS);
+  const rawEmergenceParams = readMemoryV2Json(MEMORY_V2_EMERGENCE_PARAMS);
+  if (rawEmergenceParams === undefined) throw new Error('[memory-v2] 读不到涌现参数件（阈值来源必须可查）');
+  const loaded = readTopicStore(TOPIC_STORE_FILE);
+  const blocks: readonly MemoryBlock[] = loaded.store.blocks ?? [];
+  let index: MemoryIndex = readMemoryIndex(MEMORY_V2_INDEX_FILE).index;
+  const beliefs = readBeliefStore(MEMORY_V2_BELIEF_FILE).beliefs;
+  const chains = readExpectationChainStore(params, EXPECTATION_CHAIN_STORE_FILE).chains;
+  const links = readRecallLinkFile(MEMORY_V2_LINK_FILE);
+  // ① 读侧：全在支持库（只读；返回「该追加什么、该记哪些次数」的读数）。
+  const support = emergenceRecallOf({
+    queryText: input.queryText,
+    chain: blocks,
+    index,
+    beliefs,
+    chains,
+    links: links.links,
+    now: input.at,
+    params: recallEmergenceParamsOf(rawEmergenceParams),
+    tokensOf: (text: string) => extractTokens(text),
+  });
+  const gaps: string[] = [...support.gaps];
+
+  // ② R15 再记忆：按支持库给的纯读数落盘（原文追加；`seg-taken` 之类如实报，不硬来）。
+  const remember = support.rememberAgain;
+  const again: MemoryV2EmergenceWireReading['rememberAgain'] = Object.freeze({
+    appended: remember.appended,
+    reason: remember.reason,
+    seg: remember.seg,
+    blockId: remember.block === null ? null : remember.block.id,
+    packedRefs: remember.packedRefs,
+    gaps: remember.gaps,
+  });
+  let appended = false;
+  if (remember.appended && remember.block !== null) {
+    const block = remember.block;
+    writeTopicStore(TOPIC_STORE_FILE, Object.freeze({ ...loaded.store, blocks: remember.chain }));
+    for (const ref of remember.packedRefs) {
+      const entry = block.entries.find((seen) => seen.ref === ref);
+      if (entry === undefined) continue;
+      index = withChainRefOf(index, ref, { blockId: block.id, seg: remember.seg, at: entry.at });
+    }
+    writeRecallLinkFile(MEMORY_V2_LINK_FILE, remember.links, input.at);
+    appended = true;
+  }
+
+  // ③ R13 命中：只记次数（不加分；完全遗忘的不计——支持库已经过滤掉）。
+  for (const ref of support.recallHitRefs) index = withRecallHitOf(index, ref);
+  const indexWritten = support.recallHitRefs.length > 0 || appended;
+  if (indexWritten) writeMemoryIndex(MEMORY_V2_INDEX_FILE, index);
+  input.log(`[memory-v2] 涌现（支持库 ${support.kind}）：命中 ${String(support.emergence.hits.length)}`
+    + `（条目 ${String(support.emergence.counts.entry)}／信念 ${String(support.emergence.counts.chain)}`
+    + `／期待 ${String(support.emergence.counts.point)}）；`
+    + `再记忆 ${remember.appended ? `已追加 ${String(remember.packedRefs.length)} 条` : `未追加(${remember.reason})`}；`
+    + `记次数 ${String(support.recallHitRefs.length)} 条`);
+
+  return Object.freeze({
+    emergence: support.emergence,
+    rememberAgain: again,
+    recallHits: support.recallHitRefs.length,
+    linkFile: MEMORY_V2_LINK_FILE,
+    indexWritten,
+    gaps: Object.freeze(gaps) as readonly string[],
+  });
 }
 
 /**
