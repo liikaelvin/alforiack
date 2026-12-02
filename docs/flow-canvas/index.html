@@ -63,7 +63,7 @@
 <body>
 <header>
   <h1>心云 · 自然语言流程</h1>
-  <span class="hint">拖动画布 · 滚轮缩放 · 拖动卡片 · 往右还有“时段之后”和“边界”</span>
+  <span class="hint">拖动画布 · 滚轮缩放 · 拖动卡片 · 往右是“时段之后/边界”，往下是“评价/情绪/调度器”</span>
   <span class="spacer"></span>
   <button id="fit">看全图</button>
   <button id="zoomOut">－</button>
@@ -94,6 +94,8 @@ const SECTIONS = [
   {id:'d', x:40,  y:640, w:880,  h:640, title:'断电 / 失败', sub:'不靠内存，靠文件与台账'},
   {id:'e', x:960, y:840, w:1080, h:560, title:'数据落在哪', sub:'她记得的东西分别在哪个文件'},
   {id:'f', x:2080,y:1060,w:1240, h:420, title:'现在只剩一条路', sub:'cutover 之后的边界'},
+  {id:'g', x:40,  y:1520,w:1960, h:560, title:'评价层 → 情绪 → 感情 → 表达', sub:'一句话进来，先被评价，再推动情绪/感情，最后决定怎么说'},
+  {id:'h', x:2040,y:1520,w:1300, h:440, title:'调度器', sub:'谁叫醒系统、谁分派、谁在后台跑'},
 ];
 
 const NODES = [
@@ -142,6 +144,22 @@ const NODES = [
   {id:'oldexp', x:2120, y:1240, w:360, sec:'f', tone:'warn', title:'旧 expectations：只做投影', body:'新期待链是唯一生产；旧文件只喂“兑现→信任→渴望”的反馈，不再自己识别期待。', tech:'expectation-chain-projection.ts'},
   {id:'noise', x:2520, y:1120, w:360, sec:'f', tone:'rule', title:'三条链不互相读解释', body:'只继承 ref/id/状态；要内容就回原文。这样噪声不会平方。', tech:'继承矩阵：无损事实 vs 回源'},
   {id:'truth', x:2520, y:1240, w:360, sec:'f', tone:'rule', title:'真相在文件', body:'内存里的因果链不算数；文件 + 时间链才是恢复依据。', tech:'每步落盘 + 台账'},
+
+  // G：评价/情绪/感情
+  {id:'appraise', x:80, y:1590, w:380, sec:'g', tone:'model', title:'先评价这句话', body:'看她说了什么、什么语气、和她的关系；先形成“评价”，不直接出话。不是关键词匹配。', tech:'core/appraisal.ts:appraise（段 5）'},
+  {id:'feel', x:80, y:1730, w:380, sec:'g', tone:'mem', title:'情绪被推动', body:'评价结果推动她当下的十维情绪；不是每句话从零重算，上一拍的情绪还在。', tech:'段 6 情绪（10 维）'},
+  {id:'relation', x:80, y:1870, w:380, sec:'g', tone:'mem', title:'感情 / 关系变化', body:'情绪再沉淀到感情与关系底色：亲近、信任、距离。变化慢，写回断面，下一轮继续用。', tech:'段 7 感情（5 维）/ 断面 character.affection'},
+  {id:'memoryEmotion', x:520, y:1590, w:420, sec:'g', tone:'data', title:'记忆里的情绪也在参与', body:'回忆排序会看索引里的情绪；挂桩、遗忘也受它影响。情绪不是只影响说话，也影响“先想起什么”。', tech:'memory-index emotion / recall-window 排序'},
+  {id:'expression', x:520, y:1730, w:420, sec:'g', tone:'model', title:'决定怎么说', body:'情绪 + 感情 + 关系 + 表达风格一起决定语气、句子长短、要不要主动；然后才拼提示词。', tech:'段 11 表达 / speech / expression profile'},
+  {id:'expectationFeedback', x:520, y:1870, w:420, sec:'g', tone:'mem', title:'期待兑现 → 信任 → 感情', body:'期待链只负责“生产”事件与闭合；旧的兑现/信任/渴望反馈仍然适用：兑现或失约，会推动信任与感情。', tech:'expectation-chain-projection → expectation-wire 反馈'},
+
+  // H：调度器
+  {id:'trigger', x:2080, y:1590, w:360, sec:'h', tone:'warn', title:'触发器：谁叫醒系统', body:'打开产品、发一句话、定时 tick。每次只敲一拍；没有“自己转”的定时器。', tech:'adapters/trigger-wire.ts / core/trigger'},
+  {id:'main', x:2080, y:1720, w:360, sec:'h', tone:'biz', title:'main：总调度', body:'把事件翻成信号，按分派表交给模块；本地道串行、云端道可并行；所有落盘只有一个写手。', tech:'core/main.ts:createWiredMain / pump'},
+  {id:'turnchain', x:2480, y:1590, w:360, sec:'h', tone:'biz', title:'16 段链', body:'滑档、建档、编译、感知、评价、情绪、感情、记忆写读、遗忘、表达、世界、日记、时间、安全、飞升。', tech:'core/pipeline.ts / turn-chain'},
+  {id:'post', x:2480, y:1720, w:360, sec:'h', tone:'warn', title:'回复之后：后台', body:'这一轮回完就返回；整理、记忆维护进后台队列，不占这一轮的等待时间。', tech:'turn.post → pumpBackground'},
+  {id:'charter', x:2880, y:1590, w:360, sec:'h', tone:'mem', title:'charter runtime：记忆调度', body:'挂桩、期待、信念、维护各自入队；有台账、有检查点；60 秒 loop 只扫没跑完的。', tech:'adapters/charter-runtime.ts'},
+  {id:'lanes', x:2880, y:1720, w:360, sec:'h', tone:'rule', title:'两条道', body:'本地道一次一段、严格串行；云端道只给模型调用，受全局并发闸限制。不是“所有模块一起上”。', tech:'local serial / cloud parallel + gatedLlm'},
 ];
 
 const EDGES = [
@@ -155,6 +173,11 @@ const EDGES = [
   ['record','records','写'],['pack','blocks','写'],['tidy','index','写'],['expect','chains','写'],['belief','beliefs','写'],['merge','blocks','写'],
   ['write','ledger','写'],['ledger','resume','重启'],['ledger','blocked','失败'],
   ['creed','oldexp','都停写'],['noise','truth','所以'],
+  // 评价 → 情绪 → 感情 → 表达
+  ['record','appraise','先评价'],['appraise','feel','推动'],['feel','relation','沉淀'],['relation','expression','决定语气'],['expression','prompt','再拼提示词'],
+  ['memoryEmotion','recall','排序/遗忘'],['expectationFeedback','belief','兑现/失约'],
+  // 调度器
+  ['trigger','main','叫一拍'],['main','turnchain','分派'],['main','record','每个事件'],['main','post','回复之后'],['post','charter','记忆任务'],['charter','loop','扫台账'],['main','lanes','两道'],
 ];
 
 // 画布
@@ -165,7 +188,7 @@ const sectionsEl = document.getElementById('sections');
 const cardsEl = document.getElementById('cards');
 const nodeById = new Map();
 const els = new Map();
-const WORLD_W = 3400, WORLD_H = 1600;
+const WORLD_W = 3400, WORLD_H = 2200;
 world.style.width = WORLD_W + 'px';
 world.style.height = WORLD_H + 'px';
 svg.setAttribute('width', WORLD_W);
@@ -299,11 +322,15 @@ document.getElementById('zoomOut').onclick = () => { view.k = Math.max(0.25, vie
 
 drawEdges();
 requestAnimationFrame(() => {
-  // 初始不缩到“全图看不清”：先给一个能读字的近景（左上两段），看全图再按按钮。
-  view.k = 0.82;
-  view.x = 24;
-  view.y = 18;
-  apply();
+  // ?view=all 直接看全图；默认给一个能读字的近景（左上两段）。
+  if (new URLSearchParams(location.search).get('view') === 'all') {
+    fit();
+  } else {
+    view.k = 0.82;
+    view.x = 24;
+    view.y = 18;
+    apply();
+  }
   drawEdges();
 });
 </script>
