@@ -292,7 +292,7 @@ for (const site of callSites) {
   if (candidates.length === 1) addEdge(site.owner.id, candidates[0].id, 'call', site.name);
 }
 
-// 路由（静态：method/path 成对出现的字面量）。
+// 路由（静态：method/path 成对出现的字面量 ＋ 门禁探测表里的全部 'METHOD /path'）。
 const routeNodes = [];
 for (const file of ['app/src/adapters/ui-api.ts', 'app/src/adapters/ui-api-all.ts']) {
   const full = path.join(ROOT, file);
@@ -312,6 +312,20 @@ for (const file of ['app/src/adapters/ui-api.ts', 'app/src/adapters/ui-api-all.t
   // 另一类装配写法：字符串里直接写 'GET /path'（ui-api-all 的 helper 路由）。
   for (const match of text.matchAll(/'(GET|POST|PUT|DELETE|PATCH) (\/[^']+)'/gu)) {
     addRoute(match[1], match[2]);
+  }
+}
+
+// 门禁的探测计划里是完整的 'METHOD /path' 表（44 条）；用它补齐 helper 装配的路由。
+const routePlanFile = path.join(ROOT, 'app/scripts/check-routes.mjs');
+if (fs.existsSync(routePlanFile)) {
+  const text = readText(routePlanFile);
+  for (const match of text.matchAll(/'(GET|POST|PUT|DELETE|PATCH) (\/[^']+)'/gu)) {
+    const id = `route:${match[1]} ${match[2]}`;
+    if (nodeIds.has(id)) continue;
+    addNode({ id, label: `${match[1]} ${match[2]}`, kind: 'route', layer: 'routes', path: 'app/scripts/check-routes.mjs' });
+    ensureLayer('routes').count += 1;
+    addEdge(id, 'file:app/src/adapters/ui-api.ts', 'route', 'handler');
+    routeNodes.push(id);
   }
 }
 

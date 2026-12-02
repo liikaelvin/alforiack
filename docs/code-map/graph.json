@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-02T15:03:33.583Z",
+  "generatedAt": "2026-12-02T15:04:27.721Z",
   "root": "C:\\Users\\lenovo\\Documents\\deepseek-harness\\default-workspace",
   "counts": {
     "files": 1084,
     "functions": 6832,
-    "nodes": 8174,
-    "edges": 11620,
+    "nodes": 8196,
+    "edges": 11642,
     "data": 154,
     "cfgs": 8
   },
@@ -1037,6 +1037,12 @@
       ]
     },
     {
+      "name": "routes",
+      "label": "HTTP 路由",
+      "count": 45,
+      "files": []
+    },
+    {
       "name": "cli",
       "label": "cli（服务入口）",
       "count": 34,
@@ -1115,12 +1121,6 @@
         "file:app/src/types/time.ts",
         "file:app/src/types/world.ts"
       ]
-    },
-    {
-      "name": "routes",
-      "label": "HTTP 路由",
-      "count": 23,
-      "files": []
     },
     {
       "name": "signals",
@@ -23604,7 +23604,7 @@
       "layer": "scripts",
       "path": "app/scripts/build-code-map.mjs",
       "kind": "js",
-      "lines": 667,
+      "lines": 681,
       "functions": [
         "fn:app/scripts/build-code-map.mjs#toPosix",
         "fn:app/scripts/build-code-map.mjs#relOf",
@@ -79107,7 +79107,7 @@
       "name": "cfgFor",
       "label": "cfgFor",
       "file": "app/scripts/build-code-map.mjs",
-      "line": 392,
+      "line": 406,
       "exported": false,
       "async": false,
       "container": null
@@ -79117,7 +79117,7 @@
       "name": "findNamedFunction",
       "label": "findNamedFunction",
       "file": "app/scripts/build-code-map.mjs",
-      "line": 508,
+      "line": 522,
       "exported": false,
       "async": false,
       "container": null
@@ -166707,6 +166707,138 @@
       "label": "handler"
     },
     {
+      "from": "route:GET /boot",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /boot/state",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /boot/skip",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /init/preview",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /proactive",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /self/diary",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /self/memory",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /self/relation",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /app/open",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /app/close",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /tick",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /init/profile",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:POST /init/profile",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:POST /init/render",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:POST /init/render/confirm",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /init/render/state",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /cognition/read",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:POST /cognition/note",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /absence/traces",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /chat/log",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /turn/state",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
+      "from": "route:GET /turn/events",
+      "to": "file:app/src/adapters/ui-api.ts",
+      "kind": "route",
+      "label": "handler"
+    },
+    {
       "from": "file:app/src/core/events.ts",
       "to": "signal:turn.open",
       "kind": "declares"
@@ -166900,7 +167032,29 @@
     "route:GET /init/world",
     "route:GET /pair/qr",
     "route:GET /mobile",
-    "route:GET /heartbeat"
+    "route:GET /heartbeat",
+    "route:GET /boot",
+    "route:GET /boot/state",
+    "route:GET /boot/skip",
+    "route:GET /init/preview",
+    "route:GET /proactive",
+    "route:GET /self/diary",
+    "route:GET /self/memory",
+    "route:GET /self/relation",
+    "route:GET /app/open",
+    "route:GET /app/close",
+    "route:GET /tick",
+    "route:GET /init/profile",
+    "route:POST /init/profile",
+    "route:POST /init/render",
+    "route:POST /init/render/confirm",
+    "route:GET /init/render/state",
+    "route:GET /cognition/read",
+    "route:POST /cognition/note",
+    "route:GET /absence/traces",
+    "route:GET /chat/log",
+    "route:GET /turn/state",
+    "route:GET /turn/events"
   ],
   "runtime": [
     {

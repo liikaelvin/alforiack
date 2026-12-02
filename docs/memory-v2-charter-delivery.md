@@ -110,3 +110,16 @@ live 档案已按所有者要求**清掉旧数据、只留角色初始化**；�
 2. **提交前跑 `gate-fast.mjs`（约 50s）**：已加；发版时再跑全量 `gate.mjs`，两者组合覆盖。
 3. **真模型抽读期待链**：跑几段有“事件后续/被满足”的对话，人工读段点与闭合。
 4. 跨天/跨周常驻 loop 观察；第二个旧档案处置。
+
+## 8. cutover 与代码图（2026-12-02 追加）
+
+- **cutover 提交 `71e9ccf`**：
+  - charter 模式旧 `creed.post` 停写（后台日志明示“旧信念链停写”）；
+  - 旧期待生产（原话/摘要识别）停写；`expectations.json` 改为 `expectation-chains.json` 的**单向投影**，旧兑现/信任/渴望反馈照旧读它；
+  - 维护章程改走常驻 `enqueue`；`serve` 起 60s 有界 loop，只扫 `running` 台账，不自动重试 blocked。
+  - 真机沙盒读数：`memory-expectation completed`、projection 落盘、`maintain completed`、旧 creed 停写。
+- **整个软件代码图**：`docs/code-map/index.html`（离线自包含；Edge headless 截图验证过）。
+  - 生成器：`app/scripts/build-code-map.mjs`；重跑：`node app/scripts/build-code-map.mjs`。
+  - 覆盖 1084 文件、6832 函数、45 条路由、23 信号/5 章程、154 数据件、30 提示词；8 个关键 CFG；真实一轮文件高亮。
+  - 盲区：动态装配/字符串调用只画唯一可解析的边；CFG 是 statement-level；运行高亮到文件级，不到分支。详见 `docs/code-map/README.md`。
+
