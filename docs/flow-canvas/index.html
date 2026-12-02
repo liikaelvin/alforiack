@@ -51,6 +51,8 @@
     border-radius:999px;padding:0 6px;margin-left:4px;font-weight:400}
   .edge{fill:none;stroke:#b3a996;stroke-width:1.6}
   .edge.dashed{stroke-dasharray:6 5}
+  .edge.parallel{stroke-dasharray:9 5;stroke:#7c8f5f}
+  .edge.data{stroke-dasharray:2 4;stroke:#b08a5a}
   .edge.hot{stroke:#b05a3c;stroke-width:2.2}
   .elabel{font-size:11px;fill:#786f61;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
   #legend{position:absolute;right:14px;bottom:14px;background:rgba(255,253,248,.92);border:1px solid var(--line);
@@ -63,7 +65,7 @@
 <body>
 <header>
   <h1>心云 · 自然语言流程</h1>
-  <span class="hint">拖动画布 · 滚轮缩放 · 拖动卡片 · 往右是“时段之后/边界”，往下是“评价/情绪/调度器”</span>
+  <span class="hint">四条横带：前台串行 / 维护并行 / 调度背板 / 状态库 · 拖动画布/滚轮缩放</span>
   <span class="spacer"></span>
   <button id="fit">看全图</button>
   <button id="zoomOut">－</button>
@@ -82,102 +84,90 @@
     <span class="lg" style="background:#7a5a9e;margin-left:10px"></span>模型
     <span class="lg" style="background:#8a6a3f;margin-left:10px"></span>文件
     <span class="lg" style="background:#b05a3c;margin-left:10px"></span>失败/边界
+    <br/><span style="color:#7c8f5f">━━</span> 并行／独立　<span style="color:#b08a5a">┈┈</span> 读/写文件
   </div>
   <div id="toast"></div>
 </div>
 
 <script>
 const SECTIONS = [
-  {id:'a', x:40,  y:40,  w:880,  h:560, title:'你和她', sub:'从打开产品到回一句话'},
-  {id:'b', x:960, y:40,  w:1080, h:760, title:'一轮对话', sub:'这句话怎么进来、要不要翻旧记忆、怎么回'},
-  {id:'c', x:2080,y:40,  w:1240, h:980, title:'时段到了之后', sub:'打包 → 整理挂桩 → 期待 → 信念 → 合并'},
-  {id:'d', x:40,  y:640, w:880,  h:640, title:'断电 / 失败', sub:'不靠内存，靠文件与台账'},
-  {id:'e', x:960, y:840, w:1080, h:560, title:'数据落在哪', sub:'她记得的东西分别在哪个文件'},
-  {id:'f', x:2080,y:1060,w:1240, h:420, title:'现在只剩一条路', sub:'cutover 之后的边界'},
-  {id:'g', x:40,  y:1520,w:1960, h:560, title:'评价层 → 情绪 → 感情 → 表达', sub:'一句话进来，先被评价，再推动情绪/感情，最后决定怎么说'},
-  {id:'h', x:2040,y:1520,w:1300, h:440, title:'调度器', sub:'谁叫醒系统、谁分派、谁在后台跑'},
+  {id:'turn',  x:40, y:40,  w:2720, h:440, title:'① 前台：一条串行主干（每轮都走）', sub:'评价 → 情绪 → 感情 → 表达 → 出话；回忆是支路'},
+  {id:'maint', x:40, y:520, w:2720, h:440, title:'② 维护：打包之后三条并行链', sub:'整理挂桩 / 期待 / 抄写各自入队；信念只等前两条'},
+  {id:'sched', x:40, y:1000,w:2720, h:300, title:'③ 调度：一条背板，模块插在上面', sub:'trigger → main → 前台/后台；charter 管记忆任务'},
+  {id:'state', x:40, y:1340,w:2720, h:320, title:'④ 状态：关系都落在文件里', sub:'实线=下一步；虚线=并行/独立；点线=读/写文件'},
 ];
 
 const NODES = [
-  // A
-  {id:'open', x:80, y:110, w:250, sec:'a', tone:'user', title:'打开产品', body:'启动器起后端、开页面。档案里只有角色初始化：她的身份、世界、情绪底色；没有旧聊天。', tech:'product/desktop/launch.mjs → app/src/cli/serve.ts'},
-  {id:'say', x:370, y:110, w:250, sec:'a', tone:'user', title:'你说一句话', body:'原话带着当前时刻进来；页面不要求你等记忆维护。', tech:'POST /turn → turnHandler'},
-  {id:'reply', x:660, y:110, w:220, sec:'a', tone:'model', title:'她回一句', body:'回复显示在页面上。此刻只完成了前台这一轮；整理在后台。', tech:'turn 片区的 response'},
-  {id:'boundary', x:80, y:300, w:250, sec:'a', tone:'rule', title:'一条边界', body:'产品启动器默认走新章程；旧的信念链与旧期待“生产”都停写了。', tech:'MEMORY_RUNTIME=charter'},
-  {id:'what', x:370, y:300, w:510, sec:'a', tone:'warn', title:'这一页只看“流程”，不看代码结构', body:'每张卡是一句人话；要看文件/函数，再开右上角“技术细节”，或回到 docs/code-map/index.html。', tech:'docs/code-map/index.html'},
+  // ① 前台串行主干
+  {id:'record', x:120, y:110, w:240, sec:'turn', tone:'mem', title:'1 原话先记下', body:'按天写进记录，带时刻和说话人。不摘要、不改写。', tech:'appendRecordLines → records/<日>.md'},
+  {id:'appraise', x:400, y:110, w:240, sec:'turn', tone:'model', title:'2 先评价', body:'看他说什么、什么语气、和她的关系；形成评价，不直接出话。', tech:'core/appraisal.ts:appraise（段 5）'},
+  {id:'feel', x:680, y:110, w:240, sec:'turn', tone:'mem', title:'3 情绪', body:'评价推动当下的十维情绪；上一拍的情绪还在，不是从零重算。', tech:'段 6 情绪（10 维）'},
+  {id:'relation', x:960, y:110, w:240, sec:'turn', tone:'mem', title:'4 感情 / 关系', body:'情绪再沉淀到亲近、信任、距离；变化慢，写回断面，下一轮继续用。', tech:'段 7 感情（5 维）/ character.affection'},
+  {id:'expression', x:1240, y:110, w:240, sec:'turn', tone:'model', title:'5 决定表达', body:'情绪＋感情＋关系＋表达风格一起决定语气、长短、要不要主动。', tech:'段 11 表达 / expression profile'},
+  {id:'prompt', x:1520, y:110, w:240, sec:'turn', tone:'biz', title:'6 拼提示词', body:'当前记录、翻到的原句、角色状态放在一起；她看到的是材料。', tech:'buildPromptLogBlock / turn prompt'},
+  {id:'model', x:1800, y:110, w:240, sec:'turn', tone:'model', title:'7 出话', body:'按提示词回一句；这是前台唯一真正等模型的步骤。', tech:'gatedLlm / speech'},
+  {id:'reply', x:2080, y:110, w:240, sec:'turn', tone:'model', title:'8 回复', body:'回复显示在页面；这一轮前台到这里结束。', tech:'turn 片区 response'},
+  {id:'persist', x:2360, y:110, w:260, sec:'turn', tone:'data', title:'9 落盘', body:'聊天记录、断面、这一轮产物写盘；整理不占等待时间。', tech:'turn-write / chat-log / snapshot'},
 
-  // B
-  {id:'record', x:1000, y:120, w:300, sec:'b', tone:'mem', title:'先把这句话原样记下', body:'按天写进记录，保留时刻和说话人。不摘要、不改写；后面整理只拿这份原话。', tech:'appendRecordLines → app/runtime/records/<日>.md'},
-  {id:'decide', x:1000, y:250, w:300, sec:'b', tone:'model', title:'要不要翻旧记忆？', body:'模型先判断这一句需不需要回忆。不需要就直接往下走，不硬凑旧事。', tech:'retrieval loop 的 decision'},
-  {id:'recall', x:1000, y:390, w:300, sec:'b', tone:'mem', title:'需要 → 按时间段翻旧块', body:'只取那个时段的原句；挂桩、情绪、被想起次数从索引读，不把块改掉。', tech:'blockRecall → read-support / projectChainForRead'},
-  {id:'prompt', x:1000, y:530, w:300, sec:'b', tone:'biz', title:'拼提示词', body:'当前记录、翻到的原句、角色状态放在一起；她看到的是“材料”，不是数据库。', tech:'buildPromptLogBlock / turn prompt'},
-  {id:'model', x:1350, y:390, w:300, sec:'b', tone:'model', title:'模型出话', body:'她按提示词回一句。这是前台唯一真正等模型的步骤。', tech:'gatedLlm / speech'},
-  {id:'persist', x:1350, y:530, w:300, sec:'b', tone:'data', title:'落盘，这一轮结束', body:'聊天记录、断面、这一轮的产物写盘。整理不占这一轮的等待时间。', tech:'turn-write / chat-log / snapshot'},
-  {id:'norecall', x:1350, y:250, w:250, sec:'b', tone:'biz', title:'不需要 → 直接拼', body:'没有旧记忆也照常回；回执里不假装“查过”。', tech:'decision=not-requested'},
+  {id:'decide', x:400, y:280, w:240, sec:'turn', tone:'warn', title:'要不要回忆？', body:'模型先判断这一句需不需要翻旧记忆；不需要就直接拼。', tech:'retrieval loop decision'},
+  {id:'recall', x:680, y:280, w:240, sec:'turn', tone:'mem', title:'按时间段翻旧块', body:'只取那个时段的原句；挂桩、情绪、次数从索引读，块不动。', tech:'blockRecall / read-support'},
+  {id:'noRecall', x:960, y:280, w:240, sec:'turn', tone:'biz', title:'不翻也照常回', body:'没有旧记忆就不硬凑；回执不假装“查过”。', tech:'decision=not-requested'},
+  {id:'memoryEmotion', x:1240, y:280, w:240, sec:'turn', tone:'data', title:'记忆里的情绪也参与', body:'回忆排序、挂桩、遗忘都会看索引里的情绪；情绪不只影响说话，也影响先想起什么。', tech:'memory-index emotion / recall-window 排序'},
 
-  // C
-  {id:'pack', x:2120, y:120, w:320, sec:'c', tone:'mem', title:'时段到了：先打包', body:'把上一段的记录打成一块。块里只有原句、时刻、词元；没有摘要。', tech:'packIntoChain → topic-store v8'},
-  {id:'tidy', x:2120, y:270, w:320, sec:'c', tone:'mem', title:'整理挂桩', body:'把指定条目挂到桩上，写进索引。它不产摘要，也不判期待。', tech:'charter.daypart-tidy：tidy.plan → peg.index'},
-  {id:'expect', x:2120, y:420, w:320, sec:'c', tone:'mem', title:'期待：独立读原文', body:'不读桩。它只从块原文判“是不是同一件事的后续”；原文体现她“被满足”才闭合。', tech:'charter.memory-expectation → expectation-chains'},
-  {id:'belief', x:2120, y:570, w:320, sec:'c', tone:'model', title:'信念：汇总', body:'继承挂桩结果和期待链的结构；要细节就回块原文、索引读数。不是读上一个人的“解释”。', tech:'charter.memory-belief → beliefs.json'},
-  {id:'merge', x:2120, y:720, w:320, sec:'c', tone:'mem', title:'周期合并', body:'天/周/月/年逐级把块拼起来。原块保留，内容不改写；漏掉的周期会补账。', tech:'mergePreviousPeriods'},
-  {id:'loop', x:2480, y:720, w:300, sec:'c', tone:'warn', title:'维护循环', body:'每 60 秒扫一次未完成台账；只补 running（断电/半路），blocked 不自动重试。', tech:'charter-runtime maintenanceIntervalMs=60000'},
-  {id:'three', x:2480, y:270, w:300, sec:'c', tone:'rule', title:'三条链不是串行', body:'整理挂桩、期待各自独立；信念等两条都完成才跑。期待不读桩，整理不判期待。', tech:'enqueueTidyRound → 三条链'},
-  {id:'failure', x:2480, y:420, w:300, sec:'c', tone:'warn', title:'失败怎么办', body:'每一步的失败处理写死在章程里：阻塞、重试、静默重试、跳过等下一批。调度器不临场决定。', tech:'onError: block/retry/silent-retry/skip-batch'},
+  // ② 维护：并行三链 + 信念/合并
+  {id:'pack', x:120, y:610, w:260, sec:'maint', tone:'mem', title:'时段到了：打包', body:'把上一段记录打成一块。块里只有原句、时刻、词元；没有摘要。', tech:'packIntoChain → topic-store v8'},
+  {id:'tidy', x:450, y:540, w:240, sec:'maint', tone:'mem', title:'整理挂桩', body:'把指定条目挂到桩上，写索引。它不产摘要，也不判期待。', tech:'charter.daypart-tidy：tidy.plan → peg.index'},
+  {id:'expect', x:450, y:660, w:240, sec:'maint', tone:'mem', title:'期待：独立读原文', body:'不读桩；从块原文判“同一件事的后续”；原文体现她“被满足”才闭合。', tech:'charter.memory-expectation → expectation-chains'},
+  {id:'scribe', x:450, y:780, w:240, sec:'maint', tone:'biz', title:'抄写：另一条独立链', body:'从对话/摘要抽认知词条；它不进信念，也不等前两条。', tech:'scribe.post / cognition-lexicon'},
+  {id:'belief', x:760, y:590, w:300, sec:'maint', tone:'model', title:'信念：等两条完成', body:'继承挂桩结果和期待链结构；要细节回块原文、索引读数。不是读上一个人的解释。', tech:'charter.memory-belief → beliefs.json'},
+  {id:'merge', x:1100, y:590, w:260, sec:'maint', tone:'mem', title:'周期合并', body:'天/周/月/年逐级拼块；原块保留，漏掉的周期补账。', tech:'mergePreviousPeriods'},
+  {id:'expectationFeedback', x:1400, y:590, w:280, sec:'maint', tone:'mem', title:'兑现 / 失约 → 信任', body:'期待链闭合后，旧的兑现、信任、渴望反馈仍然适用：兑现或失约推动信任与感情。', tech:'expectation-chain-projection → expectation-wire 反馈'},
+  {id:'parallelRule', x:120, y:760, w:260, sec:'maint', tone:'rule', title:'并行，不是串行', body:'打包只负责分料；整理挂桩、期待、抄写各自一本章程、各自台账。', tech:'enqueueTidyRound → 三链'},
+  {id:'cutover', x:1400, y:760, w:300, sec:'maint', tone:'warn', title:'旧的两条：停写', body:'旧 creed 信念链停写；旧 expectations 只做投影，不再自己识别期待。', tech:'skipCreed / expectation-chain-projection'},
+  {id:'inherit', x:1740, y:760, w:300, sec:'maint', tone:'rule', title:'继承关系：只拿无损事实', body:'只继承 ref/id/状态；要内容回原文。这样三条链之间不会噪声平方。', tech:'继承矩阵：无损事实 vs 回源'},
 
-  // D
-  {id:'write', x:80, y:710, w:320, sec:'d', tone:'data', title:'每一步先写文件', body:'先原子写产出，再回信号。不是“全跑完才写一次”；断电最多丢正在写的那一步。', tech:'tmp → rename → 回读校验'},
-  {id:'ledger', x:80, y:850, w:320, sec:'d', tone:'data', title:'台账记到哪一步', body:'哪一步成功、哪一步失败，都写在这次 run 的目录里；这是重启后唯一的“进度事实”。', tech:'charter-runs/<runId>/state.json + steps.jsonl'},
-  {id:'resume', x:80, y:990, w:320, sec:'d', tone:'biz', title:'重启续跑', body:'扫到 running 就按台账从下一步接着跑；已经完成的步骤不重复写。', tech:'resumeFromJournal + 幂等 (runId, stepId)'},
-  {id:'blocked', x:430, y:990, w:320, sec:'d', tone:'warn', title:'blocked 等人', body:'前置没完成或模型反复失败 ⇒ 留欠账、点名；不假装成功，也不半夜偷偷重试。', tech:'blockedRounds / resumeSkipped'},
+  // ③ 调度背板
+  {id:'trigger', x:120, y:1070, w:260, sec:'sched', tone:'warn', title:'触发器', body:'打开产品、说一句、定时 tick。一次只敲一拍，没有自转定时器。', tech:'adapters/trigger-wire.ts / core/trigger'},
+  {id:'main', x:420, y:1070, w:300, sec:'sched', tone:'biz', title:'main：总调度', body:'事件翻成信号，按分派表交给模块；单写队列，本地串行。', tech:'core/main.ts:createWiredMain / pump'},
+  {id:'turnchain', x:760, y:1070, w:260, sec:'sched', tone:'biz', title:'16 段链', body:'滑档/建档/编译/感知/评价/情绪/感情/记忆写读/遗忘/表达/世界/日记/时间/安全/飞升。', tech:'core/pipeline.ts'},
+  {id:'post', x:1060, y:1070, w:260, sec:'sched', tone:'warn', title:'回复之后：后台', body:'这一轮回完就返回；整理和记忆维护进后台队列。', tech:'turn.post → pumpBackground'},
+  {id:'charter', x:1360, y:1070, w:280, sec:'sched', tone:'mem', title:'charter runtime', body:'挂桩/期待/信念/维护各自入队；有台账、检查点；60s loop 只扫没跑完的。', tech:'adapters/charter-runtime.ts'},
+  {id:'loop', x:1680, y:1070, w:240, sec:'sched', tone:'warn', title:'60s loop', body:'只补 running；blocked 不自动重试，留给人。', tech:'maintenanceIntervalMs=60000'},
+  {id:'lanes', x:1960, y:1070, w:300, sec:'sched', tone:'rule', title:'两条道', body:'本地道一次一段、严格串行；云端道只给模型调用，受全局并发闸限制。', tech:'local serial / cloud parallel + gatedLlm'},
 
-  // E
-  {id:'records', x:1000, y:900, w:250, sec:'e', tone:'data', title:'记录（按天）', body:'原话 + 时刻；她说话的原料。', tech:'app/runtime/records/<日>.md'},
-  {id:'blocks', x:1000, y:1030, w:250, sec:'e', tone:'data', title:'块链', body:'按时段/天/周/月/年；只追加，不可改。', tech:'app/runtime/topic-store.json'},
-  {id:'index', x:1000, y:1160, w:250, sec:'e', tone:'data', title:'索引', body:'挂桩、情绪、标记、被想起次数；块本身不动。', tech:'app/runtime/memory-index.json'},
-  {id:'chains', x:1300, y:1030, w:250, sec:'e', tone:'data', title:'期待链', body:'事件、段点、开/闭；不存过程解释。', tech:'app/runtime/expectation-chains.json'},
-  {id:'beliefs', x:1300, y:900, w:250, sec:'e', tone:'data', title:'信念库', body:'当前信念 + 历史留痕。', tech:'app/runtime/beliefs.json'},
-  {id:'runs', x:1300, y:1160, w:250, sec:'e', tone:'data', title:'运行台账', body:'每一步的结果；断电恢复靠它。', tech:'app/runtime/charter-runs/'},
-
-  // F
-  {id:'creed', x:2120, y:1120, w:360, sec:'f', tone:'warn', title:'旧 creed：停写', body:'charter 模式下旧信念链不再跑。页面如果要读旧信念，只做只读桥接，不再双写。', tech:'skipCreed / registerCreedPending 不再执行'},
-  {id:'oldexp', x:2120, y:1240, w:360, sec:'f', tone:'warn', title:'旧 expectations：只做投影', body:'新期待链是唯一生产；旧文件只喂“兑现→信任→渴望”的反馈，不再自己识别期待。', tech:'expectation-chain-projection.ts'},
-  {id:'noise', x:2520, y:1120, w:360, sec:'f', tone:'rule', title:'三条链不互相读解释', body:'只继承 ref/id/状态；要内容就回原文。这样噪声不会平方。', tech:'继承矩阵：无损事实 vs 回源'},
-  {id:'truth', x:2520, y:1240, w:360, sec:'f', tone:'rule', title:'真相在文件', body:'内存里的因果链不算数；文件 + 时间链才是恢复依据。', tech:'每步落盘 + 台账'},
-
-  // G：评价/情绪/感情
-  {id:'appraise', x:80, y:1590, w:380, sec:'g', tone:'model', title:'先评价这句话', body:'看她说了什么、什么语气、和她的关系；先形成“评价”，不直接出话。不是关键词匹配。', tech:'core/appraisal.ts:appraise（段 5）'},
-  {id:'feel', x:80, y:1730, w:380, sec:'g', tone:'mem', title:'情绪被推动', body:'评价结果推动她当下的十维情绪；不是每句话从零重算，上一拍的情绪还在。', tech:'段 6 情绪（10 维）'},
-  {id:'relation', x:80, y:1870, w:380, sec:'g', tone:'mem', title:'感情 / 关系变化', body:'情绪再沉淀到感情与关系底色：亲近、信任、距离。变化慢，写回断面，下一轮继续用。', tech:'段 7 感情（5 维）/ 断面 character.affection'},
-  {id:'memoryEmotion', x:520, y:1590, w:420, sec:'g', tone:'data', title:'记忆里的情绪也在参与', body:'回忆排序会看索引里的情绪；挂桩、遗忘也受它影响。情绪不是只影响说话，也影响“先想起什么”。', tech:'memory-index emotion / recall-window 排序'},
-  {id:'expression', x:520, y:1730, w:420, sec:'g', tone:'model', title:'决定怎么说', body:'情绪 + 感情 + 关系 + 表达风格一起决定语气、句子长短、要不要主动；然后才拼提示词。', tech:'段 11 表达 / speech / expression profile'},
-  {id:'expectationFeedback', x:520, y:1870, w:420, sec:'g', tone:'mem', title:'期待兑现 → 信任 → 感情', body:'期待链只负责“生产”事件与闭合；旧的兑现/信任/渴望反馈仍然适用：兑现或失约，会推动信任与感情。', tech:'expectation-chain-projection → expectation-wire 反馈'},
-
-  // H：调度器
-  {id:'trigger', x:2080, y:1590, w:360, sec:'h', tone:'warn', title:'触发器：谁叫醒系统', body:'打开产品、发一句话、定时 tick。每次只敲一拍；没有“自己转”的定时器。', tech:'adapters/trigger-wire.ts / core/trigger'},
-  {id:'main', x:2080, y:1720, w:360, sec:'h', tone:'biz', title:'main：总调度', body:'把事件翻成信号，按分派表交给模块；本地道串行、云端道可并行；所有落盘只有一个写手。', tech:'core/main.ts:createWiredMain / pump'},
-  {id:'turnchain', x:2480, y:1590, w:360, sec:'h', tone:'biz', title:'16 段链', body:'滑档、建档、编译、感知、评价、情绪、感情、记忆写读、遗忘、表达、世界、日记、时间、安全、飞升。', tech:'core/pipeline.ts / turn-chain'},
-  {id:'post', x:2480, y:1720, w:360, sec:'h', tone:'warn', title:'回复之后：后台', body:'这一轮回完就返回；整理、记忆维护进后台队列，不占这一轮的等待时间。', tech:'turn.post → pumpBackground'},
-  {id:'charter', x:2880, y:1590, w:360, sec:'h', tone:'mem', title:'charter runtime：记忆调度', body:'挂桩、期待、信念、维护各自入队；有台账、有检查点；60 秒 loop 只扫没跑完的。', tech:'adapters/charter-runtime.ts'},
-  {id:'lanes', x:2880, y:1720, w:360, sec:'h', tone:'rule', title:'两条道', body:'本地道一次一段、严格串行；云端道只给模型调用，受全局并发闸限制。不是“所有模块一起上”。', tech:'local serial / cloud parallel + gatedLlm'},
+  // ④ 状态文件
+  {id:'records', x:120, y:1410, w:240, sec:'state', tone:'data', title:'记录', body:'原话＋时刻。', tech:'records/<日>.md'},
+  {id:'blocks', x:400, y:1410, w:240, sec:'state', tone:'data', title:'块链', body:'时段/天/周/月/年；只追加。', tech:'topic-store.json'},
+  {id:'index', x:680, y:1410, w:240, sec:'state', tone:'data', title:'索引', body:'挂桩/情绪/标记/次数；块不动。', tech:'memory-index.json'},
+  {id:'chains', x:960, y:1410, w:240, sec:'state', tone:'data', title:'期待链', body:'事件/段点/开闭；不存解释。', tech:'expectation-chains.json'},
+  {id:'beliefs', x:1240, y:1410, w:240, sec:'state', tone:'data', title:'信念库', body:'当前信念＋历史留痕。', tech:'beliefs.json'},
+  {id:'runs', x:1520, y:1410, w:240, sec:'state', tone:'data', title:'运行台账', body:'每一步结果；断电恢复靠它。', tech:'charter-runs/'},
+  {id:'cognition', x:1800, y:1410, w:240, sec:'state', tone:'data', title:'认知词表', body:'抄写产物；独立于信念。', tech:'cognition-lexicon.json'},
+  {id:'snapshot', x:2080, y:1410, w:260, sec:'state', tone:'data', title:'断面', body:'角色、情绪、感情、世界；下一轮的起点。', tech:'snapshot.json'},
 ];
 
 const EDGES = [
-  ['open','say','打开后'],['say','record','这句话'],['record','decide','然后'],
-  ['decide','recall','需要'],['decide','norecall','不需要'],
-  ['recall','prompt','原句'],['norecall','prompt','也拼'],['prompt','model','交给模型'],
-  ['model','reply','出话'],['reply','persist','记下'],['persist','pack','如果正好跨过时段边界'],
-  ['pack','tidy','同一个包'],['pack','expect','同一个包，独立跑'],
-  ['tidy','belief','这条完成'],['expect','belief','这条也完成'],
-  ['belief','merge','汇总完'],['merge','loop','周期维护'],
-  ['record','records','写'],['pack','blocks','写'],['tidy','index','写'],['expect','chains','写'],['belief','beliefs','写'],['merge','blocks','写'],
-  ['write','ledger','写'],['ledger','resume','重启'],['ledger','blocked','失败'],
-  ['creed','oldexp','都停写'],['noise','truth','所以'],
-  // 评价 → 情绪 → 感情 → 表达
-  ['record','appraise','先评价'],['appraise','feel','推动'],['feel','relation','沉淀'],['relation','expression','决定语气'],['expression','prompt','再拼提示词'],
-  ['memoryEmotion','recall','排序/遗忘'],['expectationFeedback','belief','兑现/失约'],
-  // 调度器
-  ['trigger','main','叫一拍'],['main','turnchain','分派'],['main','record','每个事件'],['main','post','回复之后'],['post','charter','记忆任务'],['charter','loop','扫台账'],['main','lanes','两道'],
+  // 前台串行主干
+  ['record','appraise','1→2'],['appraise','feel','2→3'],['feel','relation','3→4'],
+  ['relation','expression','4→5'],['expression','prompt','5→6'],['prompt','model','6→7'],
+  ['model','reply','7→8'],['reply','persist','8→9'],
+  // 回忆支路（并行判断）
+  ['record','decide','先判断'],['decide','recall','需要'],['recall','prompt','原句'],['decide','noRecall','不需要'],['noRecall','prompt','也拼'],
+  ['memoryEmotion','recall','排序/遗忘','data'],
+  // 维护：三条并行链
+  ['pack','tidy','同一包，各自跑','parallel'],['pack','expect','同一包，各自跑','parallel'],['pack','scribe','同一包，各自跑','parallel'],
+  ['tidy','belief','完成'],['expect','belief','完成'],['belief','merge','汇总'],
+  ['expect','expectationFeedback','闭合','dashed'],['expectationFeedback','belief','兑现/失约','dashed'],['expectationFeedback','relation','信任位移','dashed'],
+  // 调度关系
+  ['trigger','main','叫一拍'],['main','turnchain','分派'],['main','post','回复之后'],['post','pack','时段边界','dashed'],
+  ['post','charter','记忆任务','dashed'],['charter','tidy','入队','dashed'],['charter','expect','入队','dashed'],
+  ['charter','belief','等前置','dashed'],['charter','loop','扫台账','dashed'],['main','lanes','两道'],
+  ['main','record','每个事件','dashed'],
+  // 状态读/写
+  ['record','records','写','data'],['pack','blocks','写','data'],['tidy','index','写','data'],
+  ['expect','chains','写','data'],['belief','beliefs','写','data'],['scribe','cognition','写','data'],
+  ['merge','blocks','写','data'],['persist','snapshot','写','data'],['recall','blocks','读','data'],
+  ['belief','index','读','data'],['charter','runs','台账','data'],
 ];
 
 // 画布
@@ -188,7 +178,7 @@ const sectionsEl = document.getElementById('sections');
 const cardsEl = document.getElementById('cards');
 const nodeById = new Map();
 const els = new Map();
-const WORLD_W = 3400, WORLD_H = 2200;
+const WORLD_W = 2800, WORLD_H = 1750;
 world.style.width = WORLD_W + 'px';
 world.style.height = WORLD_H + 'px';
 svg.setAttribute('width', WORLD_W);
@@ -250,7 +240,7 @@ function anchor(a, b) {
 }
 function drawEdges() {
   while (svg.firstChild) svg.removeChild(svg.firstChild);
-  for (const [from,to,label] of EDGES) {
+  for (const [from,to,label,style] of EDGES) {
     if (!nodeById.has(from) || !nodeById.has(to)) continue;
     const a = anchor(from,to), b = anchor(to,from);
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
@@ -259,7 +249,11 @@ function drawEdges() {
       ? `M${a.x},${a.y} C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`
       : `M${a.x},${a.y} C${a.x},${my} ${b.x},${my} ${b.x},${b.y}`;
     path.setAttribute('d', d);
-    path.setAttribute('class','edge' + (label === '都停写' ? ' dashed' : ''));
+    const cls = ['edge'];
+    if (style === 'dashed') cls.push('dashed');
+    if (style === 'parallel') cls.push('parallel');
+    if (style === 'data') cls.push('data');
+    path.setAttribute('class', cls.join(' '));
     svg.appendChild(path);
     if (label) {
       const text = document.createElementNS('http://www.w3.org/2000/svg','text');
