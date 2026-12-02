@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>心云 · 自然语言流程（无界画布）</title>
+<style>
+  :root{
+    --bg:#f4f1ea;--ink:#2b2a26;--muted:#6f6a60;--line:#d7d0c3;
+    --card:#fffdf8;--card2:#fbf7ee;--user:#3f6f9f;--mem:#3f7f5f;--model:#7a5a9e;
+    --data:#8a6a3f;--warn:#b05a3c;--biz:#5b6b7a;--shadow:0 8px 24px rgba(43,42,38,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.65 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;overflow:hidden}
+  header{height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#fbf8f1;
+    border-bottom:1px solid var(--line);position:relative;z-index:20}
+  header h1{font-size:15px;margin:0;font-weight:700;letter-spacing:.02em}
+  header .hint{color:var(--muted);font-size:12px}
+  header .spacer{flex:1}
+  button{font:inherit;font-size:12px;background:#fffdf8;border:1px solid var(--line);color:var(--ink);
+    padding:6px 10px;border-radius:8px;cursor:pointer}
+  button:hover{border-color:#a99e8c;background:#fff}
+  button.on{background:#2b2a26;color:#fff;border-color:#2b2a26}
+  #viewport{position:absolute;inset:56px 0 0 0;overflow:hidden;cursor:grab;background:
+    radial-gradient(circle at 20% 10%,#fbf8f1,#f4f1ea 60%)}
+  #viewport.dragging{cursor:grabbing}
+  #world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+  #edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+  .section{position:absolute;border:1px solid var(--line);border-radius:18px;background:rgba(255,253,248,.55);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+  .section .st{position:absolute;left:22px;top:14px;font-size:12px;letter-spacing:.08em;color:var(--muted);
+    text-transform:uppercase;font-weight:700}
+  .section .sd{position:absolute;left:22px;top:34px;font-size:12px;color:#8d8577}
+  .card{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow);padding:13px 15px 12px;cursor:grab;user-select:none}
+  .card:active{cursor:grabbing}
+  .card .t{font-weight:700;font-size:14px;margin:0 0 5px;display:flex;gap:7px;align-items:baseline}
+  .card .t .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;margin-top:6px;background:var(--biz)}
+  .card .b{font-size:12.5px;color:#4d4941;margin:0}
+  .card .tech{display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);
+    font:11px/1.5 ui-monospace,Consolas,monospace;color:#8d8577;word-break:break-all}
+  body.show-tech .card .tech{display:block}
+  .card.user{border-color:#c8d7e6} .card.user .dot{background:var(--user)}
+  .card.mem{border-color:#c8ded2} .card.mem .dot{background:var(--mem)}
+  .card.model{border-color:#d9cfe6} .card.model .dot{background:var(--model)}
+  .card.data{border-color:#e2d3bd} .card.data .dot{background:var(--data)}
+  .card.warn{border-color:#e8cdc1} .card.warn .dot{background:var(--warn)}
+  .card.rule{background:#fffaf0;border-style:dashed}
+  .card.rule .t::after{content:"规则";font-size:10px;color:#a08a63;border:1px solid #d9c6a3;
+    border-radius:999px;padding:0 6px;margin-left:4px;font-weight:400}
+  .edge{fill:none;stroke:#b3a996;stroke-width:1.6}
+  .edge.dashed{stroke-dasharray:6 5}
+  .edge.hot{stroke:#b05a3c;stroke-width:2.2}
+  .elabel{font-size:11px;fill:#786f61;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+  #legend{position:absolute;right:14px;bottom:14px;background:rgba(255,253,248,.92);border:1px solid var(--line);
+    border-radius:10px;padding:8px 10px;font-size:11px;color:var(--muted);z-index:10;line-height:1.8;box-shadow:var(--shadow)}
+  .lg{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+  #toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#2b2a26;color:#fff;
+    font-size:12px;padding:7px 12px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+</style>
+</head>
+<body>
+<header>
+  <h1>心云 · 自然语言流程</h1>
+  <span class="hint">拖动画布 · 滚轮缩放 · 拖动卡片 · 往右还有“时段之后”和“边界”</span>
+  <span class="spacer"></span>
+  <button id="fit">看全图</button>
+  <button id="zoomOut">－</button>
+  <button id="zoomIn">＋</button>
+  <button id="tech">显示技术细节</button>
+</header>
+<div id="viewport">
+  <div id="world">
+    <svg id="edges" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="sections"></div>
+    <div id="cards"></div>
+  </div>
+  <div id="legend">
+    <span class="lg" style="background:#3f6f9f"></span>你说/入口
+    <span class="lg" style="background:#3f7f5f;margin-left:10px"></span>记忆
+    <span class="lg" style="background:#7a5a9e;margin-left:10px"></span>模型
+    <span class="lg" style="background:#8a6a3f;margin-left:10px"></span>文件
+    <span class="lg" style="background:#b05a3c;margin-left:10px"></span>失败/边界
+  </div>
+  <div id="toast"></div>
+</div>
+
+<script>
+const SECTIONS = [
+  {id:'a', x:40,  y:40,  w:880,  h:560, title:'你和她', sub:'从打开产品到回一句话'},
+  {id:'b', x:960, y:40,  w:1080, h:760, title:'一轮对话', sub:'这句话怎么进来、要不要翻旧记忆、怎么回'},
+  {id:'c', x:2080,y:40,  w:1240, h:980, title:'时段到了之后', sub:'打包 → 整理挂桩 → 期待 → 信念 → 合并'},
+  {id:'d', x:40,  y:640, w:880,  h:640, title:'断电 / 失败', sub:'不靠内存，靠文件与台账'},
+  {id:'e', x:960, y:840, w:1080, h:560, title:'数据落在哪', sub:'她记得的东西分别在哪个文件'},
+  {id:'f', x:2080,y:1060,w:1240, h:420, title:'现在只剩一条路', sub:'cutover 之后的边界'},
+];
+
+const NODES = [
+  // A
+  {id:'open', x:80, y:110, w:250, sec:'a', tone:'user', title:'打开产品', body:'启动器起后端、开页面。档案里只有角色初始化：她的身份、世界、情绪底色；没有旧聊天。', tech:'product/desktop/launch.mjs → app/src/cli/serve.ts'},
+  {id:'say', x:370, y:110, w:250, sec:'a', tone:'user', title:'你说一句话', body:'原话带着当前时刻进来；页面不要求你等记忆维护。', tech:'POST /turn → turnHandler'},
+  {id:'reply', x:660, y:110, w:220, sec:'a', tone:'model', title:'她回一句', body:'回复显示在页面上。此刻只完成了前台这一轮；整理在后台。', tech:'turn 片区的 response'},
+  {id:'boundary', x:80, y:300, w:250, sec:'a', tone:'rule', title:'一条边界', body:'产品启动器默认走新章程；旧的信念链与旧期待“生产”都停写了。', tech:'MEMORY_RUNTIME=charter'},
+  {id:'what', x:370, y:300, w:510, sec:'a', tone:'warn', title:'这一页只看“流程”，不看代码结构', body:'每张卡是一句人话；要看文件/函数，再开右上角“技术细节”，或回到 docs/code-map/index.html。', tech:'docs/code-map/index.html'},
+
+  // B
+  {id:'record', x:1000, y:120, w:300, sec:'b', tone:'mem', title:'先把这句话原样记下', body:'按天写进记录，保留时刻和说话人。不摘要、不改写；后面整理只拿这份原话。', tech:'appendRecordLines → app/runtime/records/<日>.md'},
+  {id:'decide', x:1000, y:250, w:300, sec:'b', tone:'model', title:'要不要翻旧记忆？', body:'模型先判断这一句需不需要回忆。不需要就直接往下走，不硬凑旧事。', tech:'retrieval loop 的 decision'},
+  {id:'recall', x:1000, y:390, w:300, sec:'b', tone:'mem', title:'需要 → 按时间段翻旧块', body:'只取那个时段的原句；挂桩、情绪、被想起次数从索引读，不把块改掉。', tech:'blockRecall → read-support / projectChainForRead'},
+  {id:'prompt', x:1000, y:530, w:300, sec:'b', tone:'biz', title:'拼提示词', body:'当前记录、翻到的原句、角色状态放在一起；她看到的是“材料”，不是数据库。', tech:'buildPromptLogBlock / turn prompt'},
+  {id:'model', x:1350, y:390, w:300, sec:'b', tone:'model', title:'模型出话', body:'她按提示词回一句。这是前台唯一真正等模型的步骤。', tech:'gatedLlm / speech'},
+  {id:'persist', x:1350, y:530, w:300, sec:'b', tone:'data', title:'落盘，这一轮结束', body:'聊天记录、断面、这一轮的产物写盘。整理不占这一轮的等待时间。', tech:'turn-write / chat-log / snapshot'},
+  {id:'norecall', x:1350, y:250, w:250, sec:'b', tone:'biz', title:'不需要 → 直接拼', body:'没有旧记忆也照常回；回执里不假装“查过”。', tech:'decision=not-requested'},
+
+  // C
+  {id:'pack', x:2120, y:120, w:320, sec:'c', tone:'mem', title:'时段到了：先打包', body:'把上一段的记录打成一块。块里只有原句、时刻、词元；没有摘要。', tech:'packIntoChain → topic-store v8'},
+  {id:'tidy', x:2120, y:270, w:320, sec:'c', tone:'mem', title:'整理挂桩', body:'把指定条目挂到桩上，写进索引。它不产摘要，也不判期待。', tech:'charter.daypart-tidy：tidy.plan → peg.index'},
+  {id:'expect', x:2120, y:420, w:320, sec:'c', tone:'mem', title:'期待：独立读原文', body:'不读桩。它只从块原文判“是不是同一件事的后续”；原文体现她“被满足”才闭合。', tech:'charter.memory-expectation → expectation-chains'},
+  {id:'belief', x:2120, y:570, w:320, sec:'c', tone:'model', title:'信念：汇总', body:'继承挂桩结果和期待链的结构；要细节就回块原文、索引读数。不是读上一个人的“解释”。', tech:'charter.memory-belief → beliefs.json'},
+  {id:'merge', x:2120, y:720, w:320, sec:'c', tone:'mem', title:'周期合并', body:'天/周/月/年逐级把块拼起来。原块保留，内容不改写；漏掉的周期会补账。', tech:'mergePreviousPeriods'},
+  {id:'loop', x:2480, y:720, w:300, sec:'c', tone:'warn', title:'维护循环', body:'每 60 秒扫一次未完成台账；只补 running（断电/半路），blocked 不自动重试。', tech:'charter-runtime maintenanceIntervalMs=60000'},
+  {id:'three', x:2480, y:270, w:300, sec:'c', tone:'rule', title:'三条链不是串行', body:'整理挂桩、期待各自独立；信念等两条都完成才跑。期待不读桩，整理不判期待。', tech:'enqueueTidyRound → 三条链'},
+  {id:'failure', x:2480, y:420, w:300, sec:'c', tone:'warn', title:'失败怎么办', body:'每一步的失败处理写死在章程里：阻塞、重试、静默重试、跳过等下一批。调度器不临场决定。', tech:'onError: block/retry/silent-retry/skip-batch'},
+
+  // D
+  {id:'write', x:80, y:710, w:320, sec:'d', tone:'data', title:'每一步先写文件', body:'先原子写产出，再回信号。不是“全跑完才写一次”；断电最多丢正在写的那一步。', tech:'tmp → rename → 回读校验'},
+  {id:'ledger', x:80, y:850, w:320, sec:'d', tone:'data', title:'台账记到哪一步', body:'哪一步成功、哪一步失败，都写在这次 run 的目录里；这是重启后唯一的“进度事实”。', tech:'charter-runs/<runId>/state.json + steps.jsonl'},
+  {id:'resume', x:80, y:990, w:320, sec:'d', tone:'biz', title:'重启续跑', body:'扫到 running 就按台账从下一步接着跑；已经完成的步骤不重复写。', tech:'resumeFromJournal + 幂等 (runId, stepId)'},
+  {id:'blocked', x:430, y:990, w:320, sec:'d', tone:'warn', title:'blocked 等人', body:'前置没完成或模型反复失败 ⇒ 留欠账、点名；不假装成功，也不半夜偷偷重试。', tech:'blockedRounds / resumeSkipped'},
+
+  // E
+  {id:'records', x:1000, y:900, w:250, sec:'e', tone:'data', title:'记录（按天）', body:'原话 + 时刻；她说话的原料。', tech:'app/runtime/records/<日>.md'},
+  {id:'blocks', x:1000, y:1030, w:250, sec:'e', tone:'data', title:'块链', body:'按时段/天/周/月/年；只追加，不可改。', tech:'app/runtime/topic-store.json'},
+  {id:'index', x:1000, y:1160, w:250, sec:'e', tone:'data', title:'索引', body:'挂桩、情绪、标记、被想起次数；块本身不动。', tech:'app/runtime/memory-index.json'},
+  {id:'chains', x:1300, y:1030, w:250, sec:'e', tone:'data', title:'期待链', body:'事件、段点、开/闭；不存过程解释。', tech:'app/runtime/expectation-chains.json'},
+  {id:'beliefs', x:1300, y:900, w:250, sec:'e', tone:'data', title:'信念库', body:'当前信念 + 历史留痕。', tech:'app/runtime/beliefs.json'},
+  {id:'runs', x:1300, y:1160, w:250, sec:'e', tone:'data', title:'运行台账', body:'每一步的结果；断电恢复靠它。', tech:'app/runtime/charter-runs/'},
+
+  // F
+  {id:'creed', x:2120, y:1120, w:360, sec:'f', tone:'warn', title:'旧 creed：停写', body:'charter 模式下旧信念链不再跑。页面如果要读旧信念，只做只读桥接，不再双写。', tech:'skipCreed / registerCreedPending 不再执行'},
+  {id:'oldexp', x:2120, y:1240, w:360, sec:'f', tone:'warn', title:'旧 expectations：只做投影', body:'新期待链是唯一生产；旧文件只喂“兑现→信任→渴望”的反馈，不再自己识别期待。', tech:'expectation-chain-projection.ts'},
+  {id:'noise', x:2520, y:1120, w:360, sec:'f', tone:'rule', title:'三条链不互相读解释', body:'只继承 ref/id/状态；要内容就回原文。这样噪声不会平方。', tech:'继承矩阵：无损事实 vs 回源'},
+  {id:'truth', x:2520, y:1240, w:360, sec:'f', tone:'rule', title:'真相在文件', body:'内存里的因果链不算数；文件 + 时间链才是恢复依据。', tech:'每步落盘 + 台账'},
+];
+
+const EDGES = [
+  ['open','say','打开后'],['say','record','这句话'],['record','decide','然后'],
+  ['decide','recall','需要'],['decide','norecall','不需要'],
+  ['recall','prompt','原句'],['norecall','prompt','也拼'],['prompt','model','交给模型'],
+  ['model','reply','出话'],['reply','persist','记下'],['persist','pack','如果正好跨过时段边界'],
+  ['pack','tidy','同一个包'],['pack','expect','同一个包，独立跑'],
+  ['tidy','belief','这条完成'],['expect','belief','这条也完成'],
+  ['belief','merge','汇总完'],['merge','loop','周期维护'],
+  ['record','records','写'],['pack','blocks','写'],['tidy','index','写'],['expect','chains','写'],['belief','beliefs','写'],['merge','blocks','写'],
+  ['write','ledger','写'],['ledger','resume','重启'],['ledger','blocked','失败'],
+  ['creed','oldexp','都停写'],['noise','truth','所以'],
+];
+
+// 画布
+const viewport = document.getElementById('viewport');
+const world = document.getElementById('world');
+const svg = document.getElementById('edges');
+const sectionsEl = document.getElementById('sections');
+const cardsEl = document.getElementById('cards');
+const nodeById = new Map();
+const els = new Map();
+const WORLD_W = 3400, WORLD_H = 1600;
+world.style.width = WORLD_W + 'px';
+world.style.height = WORLD_H + 'px';
+svg.setAttribute('width', WORLD_W);
+svg.setAttribute('height', WORLD_H);
+svg.setAttribute('viewBox', `0 0 ${WORLD_W} ${WORLD_H}`);
+
+for (const s of SECTIONS) {
+  const el = document.createElement('div');
+  el.className = 'section';
+  el.style.cssText = `left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px`;
+  el.innerHTML = `<div class="st">${s.title}</div><div class="sd">${s.sub}</div>`;
+  sectionsEl.appendChild(el);
+}
+const toneLabel = {user:'你/入口',mem:'记忆',model:'模型',data:'文件',warn:'失败/边界',biz:'流程',rule:'规则'};
+for (const n of NODES) {
+  nodeById.set(n.id, n);
+  const el = document.createElement('div');
+  el.className = `card ${n.tone}`;
+  el.style.left = n.x + 'px';
+  el.style.top = n.y + 'px';
+  el.style.width = n.w + 'px';
+  el.innerHTML = `<div class="t"><span class="dot"></span>${n.title}</div>
+    <div class="b">${n.body}</div>
+    ${n.tech ? `<div class="tech">${n.tech}</div>` : ''}`;
+  cardsEl.appendChild(el);
+  els.set(n.id, el);
+  // 拖动卡片
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    const start = {mx:e.clientX, my:e.clientY, x:n.x, y:n.y};
+    el.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      n.x = start.x + (ev.clientX - start.mx) / view.k;
+      n.y = start.y + (ev.clientY - start.my) / view.k;
+      el.style.left = n.x + 'px';
+      el.style.top = n.y + 'px';
+      drawEdges();
+    };
+    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+  });
+}
+
+function centerOf(id) {
+  const n = nodeById.get(id);
+  const el = els.get(id);
+  const h = el ? el.offsetHeight : 90;
+  return {x:n.x + n.w / 2, y:n.y + h / 2, w:n.w, h};
+}
+function anchor(a, b) {
+  const A = centerOf(a), B = centerOf(b);
+  const dx = B.x - A.x, dy = B.y - A.y;
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    return {x: dx >= 0 ? A.x + A.w / 2 : A.x - A.w / 2, y:A.y, side: dx >= 0 ? 'right' : 'left'};
+  }
+  return {x:A.x, y: dy >= 0 ? A.y + A.h / 2 : A.y - A.h / 2, side: dy >= 0 ? 'bottom' : 'top'};
+}
+function drawEdges() {
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  for (const [from,to,label] of EDGES) {
+    if (!nodeById.has(from) || !nodeById.has(to)) continue;
+    const a = anchor(from,to), b = anchor(to,from);
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    const d = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y)
+      ? `M${a.x},${a.y} C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`
+      : `M${a.x},${a.y} C${a.x},${my} ${b.x},${my} ${b.x},${b.y}`;
+    path.setAttribute('d', d);
+    path.setAttribute('class','edge' + (label === '都停写' ? ' dashed' : ''));
+    svg.appendChild(path);
+    if (label) {
+      const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+      text.setAttribute('x', mx); text.setAttribute('y', my - 6);
+      text.setAttribute('text-anchor','middle'); text.setAttribute('class','elabel');
+      text.textContent = label; svg.appendChild(text);
+    }
+  }
+}
+
+// 平移/缩放
+const view = {x:0,y:0,k:1};
+function apply() {
+  world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`;
+}
+let drag = null;
+viewport.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.card')) return;
+  drag = {mx:e.clientX,my:e.clientY,x:view.x,y:view.y};
+  viewport.classList.add('dragging');
+  viewport.setPointerCapture(e.pointerId);
+});
+viewport.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  view.x = drag.x + (e.clientX - drag.mx);
+  view.y = drag.y + (e.clientY - drag.my);
+  apply();
+});
+viewport.addEventListener('pointerup', () => { drag = null; viewport.classList.remove('dragging'); });
+viewport.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const rect = viewport.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const wx = (mx - view.x) / view.k, wy = (my - view.y) / view.k;
+  const next = Math.min(2.5, Math.max(0.25, view.k * (e.deltaY < 0 ? 1.12 : 1/1.12)));
+  view.k = next; view.x = mx - wx * next; view.y = my - wy * next; apply();
+}, {passive:false});
+
+function fit() {
+  const vw = viewport.clientWidth, vh = viewport.clientHeight;
+  const minX = Math.min(...SECTIONS.map(s=>s.x));
+  const minY = Math.min(...SECTIONS.map(s=>s.y));
+  const maxX = Math.max(...SECTIONS.map(s=>s.x+s.w));
+  const maxY = Math.max(...SECTIONS.map(s=>s.y+s.h));
+  const w = maxX - minX, h = maxY - minY;
+  view.k = Math.min((vw - 70) / w, (vh - 70) / h, 1.15);
+  view.x = (vw - w * view.k) / 2 - minX * view.k;
+  view.y = (vh - h * view.k) / 2 - minY * view.k;
+  apply();
+}
+document.getElementById('fit').onclick = fit;
+document.getElementById('zoomIn').onclick = () => { view.k = Math.min(2.5, view.k*1.15); apply(); };
+document.getElementById('zoomOut').onclick = () => { view.k = Math.max(0.25, view.k/1.15); apply(); };document.getElementById('tech').onclick = (e) => {
+  document.body.classList.toggle('show-tech');
+  e.target.classList.toggle('on', document.body.classList.contains('show-tech'));
+  e.target.textContent = document.body.classList.contains('show-tech') ? '隐藏技术细节' : '显示技术细节';
+  drawEdges();
+};
+// 不自动 fit：无界画布保持用户当前的缩放；要看全图按按钮。
+
+drawEdges();
+requestAnimationFrame(() => {
+  // 初始不缩到“全图看不清”：先给一个能读字的近景（左上两段），看全图再按按钮。
+  view.k = 0.82;
+  view.x = 24;
+  view.y = 18;
+  apply();
+  drawEdges();
+});
+</script>
+</body>
+</html>
