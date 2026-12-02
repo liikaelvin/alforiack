@@ -48,10 +48,17 @@ import { assertRunId } from './ledger.js';
 export const MEMORY_TIDY_CHARTER_ID = 'charter.daypart-tidy';
 
 /**
- * 章程版本（与 `contract.ts:SUPPORTED_CHARTER_VERSIONS` 是两件事：契约只认 1）。
- * B5b 拆链后步骤表从五步变两步；契约版本仍未扩到 2，故这里保持 1（改写注释而不是偷偷改契约）。
+ * 章程版本。
+ * - v1：B2 的五步表（`tidy.plan → peg.index → expectation.points → belief.round → chain.settle`）；
+ * - **v2（〔B6·YEL-6〕）**：B5b 拆链后的两步表（`tidy.plan → peg.index`）。
+ *
+ * 为什么要升版本：步骤表从五步变两步，而调度器续跑按「最后一条 `ok` 行的下一步」算 —— 老的 v1 台账停在
+ * 第 4／5 步时，`resumeIndexOf` ≥ 新 `steps.length`（2），会被**静默标 completed**，等于把 `belief.round`／
+ * `chain.settle` 两步悄悄跳过。升到 v2 后，调度器的版本闸会认出来（`charter-runtime.ts` 另在续跑扫描里
+ * 把这种台账记进 `status().blockedRounds`，`status='stale-version'`，不排它、不标完成）。
+ * 与 `contract.ts:SUPPORTED_CHARTER_VERSIONS` 是两件事：那张表是「代码认得哪些章程版本」，已加 2。
  */
-export const MEMORY_TIDY_CHARTER_VERSION = 1;
+export const MEMORY_TIDY_CHARTER_VERSION = 2;
 
 /** 两步的能力名（章程只写能力名，不写模块名；§四「章程调能力，不调模块名」）。 */
 export const MEMORY_TIDY_CAPABILITIES = Object.freeze({

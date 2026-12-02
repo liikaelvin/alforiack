@@ -9,17 +9,18 @@
  * - §四「换件验收：加一本新章程＋一个新模块，调度器一行不改，能跑」；
  * - §十 B3（接口）／B4（`serve.ts` 接到这里 ＋ 断电续跑判据）。
  *
- * ## 〔B5b〕三条独立链的编排：挂桩＋期待各自入队，信念等两者都到终态才入队
+ * ## 〔B5b〕三条独立链的编排：挂桩＋期待各自入队，信念等两者都**完成**才入队
  * `enqueueTidyRound` 把一轮拆成**三条独立链、三份台账**：
  * ```text
  * 打包完成 ─┬─ enqueue(memory-tidy)        ── charter.daypart-tidy（tidy.plan → peg.index）
  *           └─ enqueue(memory-expectation) ── charter.memory-expectation（expectation.continue，不读 peg）
- *                    两条都到终态（顺序无关；`order` 可换）
+ *                    两条都完成（顺序无关；`order` 可换；〔B6·YEL-1〕没完成的不算）
  *                          └─ enqueue(memory-belief) ── charter.memory-belief（belief.round → chain.settle）
  * ```
- * 「两条都到终态」按 `recordOutcome` 的依赖账逐条扣：**信念活先备好、不进队列**，直到依赖账清零才排队
- * （读数：`enqueueTidyRound` 当刻 `runIds.belief === null`）。断电续跑时，被捞回的前置链会把它那一轮账
- * **重新挂上**（`resumeFromJournal`），于是「重启后信念仍只在两条前置之后跑」这条口径不因断电而松。
+ * 〔B6·YEL-1〕「两条都**完成**」按 `recordOutcome` 的依赖账逐条扣：只有 `completed` 才把那一份从欠账里划掉；
+ * `blocked`／`failed`／`skipped-batch` **不删欠账、不触发信念**，逐条记进 `status().blockedRounds` ＋ 日志。
+ * **信念活先备好、不进队列**，直到依赖账清零才排队。断电续跑时，被捞回的前置链会把它那一轮账
+ * **重新挂上**（`resumeFromJournal`），于是「重启后信念仍只在两条前置都完成之后跑」这条口径不因断电而松。
  *
  * ## 它是什么
  * 一份**常驻**的章程运行器：
@@ -51,7 +52,7 @@
  * 并记 `runtime-error:`（点名，不静默、不无限重试）。
  *
  * 三条链里**信念那件也在入队时就落台账**（`roundId-bel`），但不进队列：它只在依赖账清零时入队。
- * 断电后如果两条前置已到终态、信念还没跑 ⇒ 重启直接把它排上；前置没到终态 ⇒ 留在账上等它们跑完
+ * 断电后如果两条前置已 completed、信念还没跑 ⇒ 重启直接把它排上；前置没完成 ⇒ 留在账上等它们跑完
  * （`remainingOfRound` 从三份台账现读，不靠内存）。
  *
  * ## 〔B5c．N-4〕runId 不撞：时间 ＋ 台账最大号 ＋ 随机兜底（不用进程内计数器）
@@ -272,7 +273,15 @@ export interface CharterRuntimeTidyRoundInput {
 export interface CharterRuntimeTidyRoundReading {
   readonly accepted: boolean;
   readonly roundId: string;
+  /**
+   * 三条链的 runId。
+   * 〔B6·YEL-4〕`belief: null` **只表示「`enqueueTidyRound` 返回这一刻还没到信念入队时点」**——
+   * 信念要等两条前置都 `completed` 才由依赖账入队。它是**时点语义**，不是「信念没入队」的自证：
+   * 无论实现怎么错，这个字段在这里都是 `null`。要证明「信念还没排队」请读 `queued`（只有两条前置）、
+   * `status().lastOutcomes`（没有 memory-belief）与信念台账的 `steps.jsonl`（还没有 ok 行）。
+   */
   readonly runIds: { readonly peg: string; readonly expectation: string; readonly belief: string | null };
+  /** 这一拍真正进了队列的 runId（信念不在里面：它由依赖账入队）。 */
   readonly queued: readonly string[];
   readonly position: number;
 }
@@ -348,6 +357,29 @@ export interface CharterRuntimeOutcome {
   readonly stateFile: string;
 }
 
+/**
+ * 〔B6·YEL-1〕**这一轮为什么没跑信念**的点名读数（一行一件事，不概括、不猜）。
+ *
+ * 来源有三处，语义同一条：前置链没有 `completed` ⇒ 欠账不划掉、信念不入队。
+ * - `recordOutcome`：这一拍跑完的前置链是 `blocked`／`failed`／`skipped-batch`；
+ * - `remainingOfRoundAtResume`：续跑扫台账时，前置那份台账停在 `blocked`／`failed`／`skipped-batch`；
+ * - `resumeFromJournal`：台账的章程版本与代码不一致（旧 v1 五步台账）⇒ 不许静默按新两步表标 `completed`，
+ *   这次不排它，`status` 记 `stale-version`。
+ */
+export interface CharterRoundBlockReading {
+  /** 这一轮的组 id（台账名认不出 `-peg`／`-exp`／`-bel` 后缀 ⇒ `null`）。 */
+  readonly roundId: string | null;
+  /** 被点名的那份台账／那件活。 */
+  readonly runId: string;
+  /** 那份台账是哪条链（旧五步台账认不出 ⇒ `null`）。 */
+  readonly kind: CharterRuntimeJob['kind'] | null;
+  /** 台账状态；`stale-version`＝台账的章程版本 ≠ 代码版本（旧五步台账）。 */
+  readonly status: RunStatus | 'stale-version';
+  readonly errorCode: string | null;
+  /** 人读的原因（不参与判断）：为什么信念没入队／这轮为什么没续跑。 */
+  readonly reason: string;
+}
+
 /** runtime 的读数（只报事实，不判断）。 */
 export interface CharterRuntimeStatus {
   /** `start()` 过且还没 `stop()`。 */
@@ -370,10 +402,15 @@ export interface CharterRuntimeStatus {
   readonly resumed: readonly string[];
   /**
    * 〔B4〕扫到但**这次没排进队**的 runId（台账坏了／没带 `params.job`／runId 对不上；
-   * 〔B5c〕还包括「前置链还没到终态 ⇒ 这次不排」的信念活——它会在前置跑完后由依赖账入队）。
+   * 〔B5c〕还包括「前置链还没 completed ⇒ 这次不排」的信念活——它会在前置跑完后由依赖账入队）。
    * 一律点名，不静默清、不猜。
    */
   readonly resumeSkipped: readonly string[];
+  /**
+   * 〔B6·YEL-1／YEL-6〕**点名「这一轮为什么没跑信念／为什么没续跑」**（逐条，不概括）。
+   * 只有 `completed` 的前置才算办成；`blocked`／`failed`／`skipped-batch` 与旧版本台账都会出现在这里。
+   */
+  readonly blockedRounds: readonly CharterRoundBlockReading[];
 }
 
 /** `enqueue` 的读数。 */
@@ -394,7 +431,7 @@ export interface CharterRuntime {
   /** 入队（**不跑**）；`kind` 不认识／要模型的活没有 llm 端口 ⇒ 抛并点名（不猜、不静默丢）。 */
   enqueue(job: CharterRuntimeJob): CharterRuntimeEnqueueReading;
   /**
-   * 〔B5b〕入队一轮三条链：挂桩与期待各自一件活（顺序可换），两条都到终态后**才**入队信念。
+   * 〔B5b〕入队一轮三条链：挂桩与期待各自一件活（顺序可换），两条都**完成**后**才**入队信念。
    * 只排队、不 await（读数按各自台账落盘）。
    */
   enqueueTidyRound(input: CharterRuntimeTidyRoundInput): CharterRuntimeTidyRoundReading;
@@ -419,6 +456,14 @@ const KIND_OF_CHARTER: Readonly<Record<Exclude<CharterRuntimeJob['kind'], 'custo
   'memory-maintain': MEMORY_MAINTAIN_CHARTER_ID,
 });
 
+/** 章程 id → 活的 kind（`custom` 不在内建表里 ⇒ `null`：它的版本随活落盘）。 */
+const KIND_OF_CHARTER_ID: Readonly<Record<string, Exclude<CharterRuntimeJob['kind'], 'custom'>>> = Object.freeze(
+  Object.fromEntries(Object.entries(KIND_OF_CHARTER).map(([kind, charterId]) => [
+    charterId,
+    kind as Exclude<CharterRuntimeJob['kind'], 'custom'>,
+  ])) as Record<string, Exclude<CharterRuntimeJob['kind'], 'custom'>>,
+);
+
 /** 认得的 `kind`（`custom` 是换件入口，不是内建章程）。 */
 const KNOWN_KINDS: readonly CharterRuntimeJob['kind'][] = Object.freeze([
   'memory-write', 'memory-tidy', 'memory-expectation', 'memory-belief', 'memory-maintain', 'custom',
@@ -439,6 +484,18 @@ const CHARTER_VERSION_OF_KIND: Readonly<Record<Exclude<CharterRuntimeJob['kind']
 /** 一件活用哪本内建章程（`custom` ⇒ 用它自己带的那本）。 */
 const charterIdOf = (job: CharterRuntimeJob): string =>
   (job.kind === 'custom' ? job.charter.id : KIND_OF_CHARTER[job.kind]);
+
+/**
+ * 〔B6·YEL-6〕**章程 id → 代码里的当前版本**（续跑扫台账时用来认「旧版本台账」）。
+ * 表里只放内建章程；`custom` 没有代码侧的版本可对（它的版本随 `job.charter` 一起落盘）。
+ */
+const CHARTER_VERSION_OF_ID: Readonly<Record<string, number>> = Object.freeze({
+  [MEMORY_WRITE_CHARTER_ID]: MEMORY_WRITE_CHARTER_VERSION,
+  [MEMORY_TIDY_CHARTER_ID]: MEMORY_TIDY_CHARTER_VERSION,
+  [MEMORY_EXPECTATION_CHARTER_ID]: MEMORY_EXPECTATION_CHARTER_VERSION,
+  [MEMORY_BELIEF_CHARTER_ID]: MEMORY_BELIEF_CHARTER_VERSION,
+  [MEMORY_MAINTAIN_CHARTER_ID]: MEMORY_MAINTAIN_CHARTER_VERSION,
+});
 
 /** 一件活用哪一本章程的版本号（`custom` ⇒ 它自带的那本；内建 ⇒ 章程模块导出的常量）。 */
 const charterVersionOf = (job: CharterRuntimeJob): number =>
@@ -833,8 +890,19 @@ export function createCharterRuntime(options: CharterRuntimeOptions = {}): Chart
   const idleWaiters: (() => void)[] = [];
 
   /**
-   * 〔B5b〕**一轮三条链的依赖账**：`roundId → 还没到终态的前置链`。
-   * 挂桩与期待各自独立入队（顺序随便），两条都到终态后**才**入队信念（信念只在这张账里产生）。
+   * 〔B6·YEL-1／YEL-6〕**为什么没跑信念／没续跑**的点名表（`runId:状态` 去重，只留事实与原因）。
+   * 不加判断、不重试：这里记下来的每一条都在告诉人「哪一份台账没完成、欠账还留着」。
+   */
+  const roundBlocks = new Map<string, CharterRoundBlockReading>();
+  const noteRoundBlock = (reading: CharterRoundBlockReading): void => {
+    roundBlocks.set(`${reading.runId}:${reading.status}`, Object.freeze(reading));
+    log(`[charter-runtime] 点名：${reading.runId}（${reading.status}）⇒ ${reading.reason}`);
+  };
+
+  /**
+   * 〔B5b／B6〕**一轮三条链的依赖账**：`roundId → 还没完成的前置链`。
+   * 挂桩与期待各自独立入队（顺序随便），两条都**完成**后**才**入队信念（信念只在这张账里产生）。
+   * 〔YEL-1〕只有 `completed` 才从 `remaining` 里划掉；`blocked`／`failed`／`skipped-batch` 留欠账并点名。
    */
   const rounds = new Map<string, {
     readonly runIds: { readonly peg: string; readonly expectation: string; readonly belief: string };
@@ -1032,6 +1100,7 @@ export function createCharterRuntime(options: CharterRuntimeOptions = {}): Chart
     lastOutcomes: Object.freeze(outcomes.slice(-20)) as readonly CharterRuntimeOutcome[],
     resumed,
     resumeSkipped,
+    blockedRounds: Object.freeze([...roundBlocks.values()]) as readonly CharterRoundBlockReading[],
   });
 
   const recordOutcome = (outcome: CharterRuntimeOutcome): void => {
@@ -1040,19 +1109,31 @@ export function createCharterRuntime(options: CharterRuntimeOptions = {}): Chart
     else if (outcome.status === 'failed' || outcome.status === 'blocked') failed += 1;
     log(`[charter-runtime] ${outcome.kind} ${outcome.runId} ⇒ ${outcome.status}`
       + `（跑了 ${outcome.executed.length} 步；${outcome.errorCode === null ? '无错误码' : outcome.errorCode}）`);
-    // 〔B5b〕一条前置链到终态 ⇒ 记账；两条都到了才入队信念（顺序无关）。
+    // 〔B5b／B6·YEL-1〕一条前置链跑完 ⇒ 记账；只有**完成**才划掉欠账，两条都完成了才入队信念（顺序无关）。
     const roundId = roundIdOfRun.get(outcome.runId);
     if (roundId === undefined) return;
     const round = rounds.get(roundId);
     if (round === undefined) return;
     if (outcome.kind !== 'memory-tidy' && outcome.kind !== 'memory-expectation') return;
-    round.remaining.delete(outcome.kind);
+    if (outcome.status === 'completed') {
+      round.remaining.delete(outcome.kind);
+    } else {
+      // 前置没办成（blocked／failed／skipped-batch）⇒ 欠账不划掉、信念不入队，点名留给人看见。
+      noteRoundBlock({
+        roundId,
+        runId: outcome.runId,
+        kind: outcome.kind,
+        status: outcome.status,
+        errorCode: outcome.errorCode,
+        reason: `前置链没有 completed（${outcome.status}）⇒ 信念不入队，欠账留着（${round.remaining.size} 条里删不掉这一条）`,
+      });
+    }
     log(`[charter-runtime] 三条链（${roundId}）：${outcome.kind} 到 ${outcome.status}；`
       + `还剩 ${String(round.remaining.size)} 条前置链`);
     if (round.remaining.size > 0 || round.beliefEnqueued) return;
     round.beliefEnqueued = true;
     queue.push(round.beliefJob);
-    log(`[charter-runtime] 三条链（${roundId}）：挂桩与期待都到终态 ⇒ 入队信念 ${round.beliefJob.runId}`);
+    log(`[charter-runtime] 三条链（${roundId}）：挂桩与期待都 completed ⇒ 入队信念 ${round.beliefJob.runId}`);
   };
 
   const outcomeOf = (kind: CharterRuntimeJob['kind'], runId: string, outcome: RunOutcome): CharterRuntimeOutcome => Object.freeze({
@@ -1167,19 +1248,33 @@ export function createCharterRuntime(options: CharterRuntimeOptions = {}): Chart
   };
 
   /**
-   * 〔B5c〕**续跑时从台账现读一轮的依赖账**：挂桩／期待各自那份 `state.json` 只要不在 `running`
-   * （`completed`／`blocked`／`skipped-batch`／`failed` 都算「到终态」，与 `recordOutcome` 同一口径），
-   * 就从「还欠着」里划掉。
+   * 〔B5c〕**续跑时从台账现读一轮的依赖账**。
+   * 〔B6·YEL-1〕**只有 `completed` 算办成**（与 `recordOutcome` 同一口径）：`blocked`／`failed`／`skipped-batch`
+   * 都留在「还欠着」里，并记进 `status().blockedRounds` 点名——绝不因为「到终态了」就放信念跑。
    *
-   * 读不动／没有台账 ⇒ **当作没到终态**（宁可让信念等着，也不抢在缺前置的情况下跑）——点名的做法在
-   * `resumeFromJournal` 里（这条信念会进 `resumeSkipped` 并记一行日志）。
+   * 读不动／没有台账 ⇒ **当作没完成**（宁可让信念等着，也不抢在缺前置的情况下跑）——点名的做法在
+   * `resumeFromJournal` 里（这条信念会进 `resumeSkipped` 并记一行日志）；台账还在 `running` 的交给续跑主循环，
+   * 不在这里点名（它不是失败，是还没跑完）。
    */
   const remainingOfRoundAtResume = (roundId: string): Set<'memory-tidy' | 'memory-expectation'> => {
     const remaining = new Set<'memory-tidy' | 'memory-expectation'>(['memory-tidy', 'memory-expectation']);
     const settle = (kind: 'memory-tidy' | 'memory-expectation', runId: string): void => {
       try {
         const state = readRunState(runDirOf(runsDir, runId), io);
-        if (state !== null && state.status !== 'running') remaining.delete(kind);
+        if (state === null) return; // 没有台账 ⇒ 留在欠账里（RED-1 的补账会补，主循环会捞）
+        if (state.status === 'completed') {
+          remaining.delete(kind);
+          return;
+        }
+        if (state.status === 'running') return; // 还没跑完：主循环会续跑，不点名成失败
+        noteRoundBlock({
+          roundId,
+          runId,
+          kind,
+          status: state.status,
+          errorCode: state.lastErrorCode,
+          reason: `台账停在 ${state.status}（不是 completed）⇒ 前置没办成，信念不入队（欠账留着）`,
+        });
       } catch {
         /* 台账坏了 ⇒ 留在「还欠着」里；不猜它跑完过 */
       }
@@ -1325,6 +1420,23 @@ export function createCharterRuntime(options: CharterRuntimeOptions = {}): Chart
         continue;
       }
       if (state === null || state.status !== 'running') continue;
+      // 〔B6·YEL-6〕旧版本台账不许按新步骤表续跑：版本闸在调度器里会抛，但那样会把「这一轮怎么没跑」
+      // 记成一次 failed 运行；这里先在续跑扫描里点名——旧 v1 五步台账（停在 belief.round／chain.settle）不排，
+      // 也绝不静默标 completed（那等于把 belief／settle 两步悄悄跳过）。
+      const codeVersion = CHARTER_VERSION_OF_ID[state.charterId] as number | undefined;
+      if (codeVersion !== undefined && state.charterVersion !== codeVersion) {
+        skipped.push(name);
+        noteRoundBlock({
+          roundId: tidyRoundIdOfRunId(name),
+          runId: name,
+          kind: KIND_OF_CHARTER_ID[state.charterId] ?? null,
+          status: 'stale-version',
+          errorCode: state.lastErrorCode,
+          reason: `台账是章程 v${String(state.charterVersion)}（旧步骤表），代码是 v${String(codeVersion)}`
+            + ' ⇒ 不按新表续跑，更不许静默标 completed；留给人处理',
+        });
+        continue;
+      }
       // 〔B6〕直跑路径（tidy／maintain）不写 `params.job`：缺 `job` 时按章程重建；`job` 在但形状不对仍走原口径（skip，不猜）。
       const rawJob = state.params[CHARTER_RUN_JOB_PARAM];
       const job = rawJob === undefined
@@ -1335,8 +1447,8 @@ export function createCharterRuntime(options: CharterRuntimeOptions = {}): Chart
         continue;
       }
       // 〔B5c〕一轮三条链：续跑时**从三份台账现读**依赖账（不靠内存里那张表）。
-      // - 前置（挂桩／期待）各自入队，谁到终态就扣谁；
-      // - 信念只在前置都到终态后入队：前置没到 ⇒ 这次不排它（留账上，前置跑完由 `recordOutcome` 排上），
+      // - 前置（挂桩／期待）各自入队，谁 **completed** 就扣谁（〔B6·YEL-1〕blocked／failed／skipped-batch 不扣）；
+      // - 信念只在前置都完成之后入队：前置没完成 ⇒ 这次不排它（留账上，前置跑完由 `recordOutcome` 排上），
       //   并记进 `resumeSkipped` 点名「这次没排它」，不静默。
       const roundIdOfJob = (job.kind === 'memory-tidy' || job.kind === 'memory-expectation' || job.kind === 'memory-belief')
         ? tidyRoundIdOfRunId(job.runId)
@@ -1362,7 +1474,7 @@ export function createCharterRuntime(options: CharterRuntimeOptions = {}): Chart
         if (job.kind === 'memory-belief' && round !== undefined && round.remaining.size > 0) {
           const waiting = [...round.remaining].join('、');
           skipped.push(name);
-          log(`[charter-runtime] 续跑：信念 ${name} 的前置链还没到终态（还差 ${waiting}）⇒ 这次不排它，`
+          log(`[charter-runtime] 续跑：信念 ${name} 的前置链还没 completed（还差 ${waiting}）⇒ 这次不排它，`
             + '等前置跑完由依赖账入队');
           continue;
         }
@@ -1423,7 +1535,7 @@ export function createCharterRuntime(options: CharterRuntimeOptions = {}): Chart
 
   /**
    * 〔B5b〕**打包完成后入队一轮三条链**：挂桩（`charter.daypart-tidy`）与期待（`charter.memory-expectation`）
-   * **各自一件活、各自一本章程、各自一份台账**，顺序可换（`order`）；两条都到终态后，
+   * **各自一件活、各自一本章程、各自一份台账**，顺序可换（`order`）；两条都**完成**后，
    * 由 `recordOutcome` 的记账**才**把信念（`charter.memory-belief`）入队。
    *
    * 信念活在这里就备好（`beliefJob`），但**不排队**：它只在依赖账清零时进队列。
@@ -1460,7 +1572,7 @@ export function createCharterRuntime(options: CharterRuntimeOptions = {}): Chart
       queue.push(job);
     }
     log(`[charter-runtime] 三条链（${input.roundId}）：入队 ${order === 'expectation-first' ? '期待 → 挂桩' : '挂桩 → 期待'}`
-      + `；信念 ${runIds.belief} 等两条都到终态`);
+      + `；信念 ${runIds.belief} 等两条都完成`);
     ensurePump();
     return Object.freeze({
       accepted: true,

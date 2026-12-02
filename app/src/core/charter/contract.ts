@@ -22,8 +22,12 @@
 /** 契约版本（形状变化才动；与章程自身的 `version` 是两件事）。 */
 export const CHARTER_CONTRACT_VERSION = 1;
 
-/** 本代码认的章程版本（加载时逐条对；不在表里 ⇒ 抛并点名）。 */
-export const SUPPORTED_CHARTER_VERSIONS: readonly number[] = Object.freeze([1]);
+/**
+ * 本代码认的章程版本（加载时逐条对；不在表里 ⇒ 抛并点名）。
+ * 〔B6·YEL-6〕加 2：`charter.daypart-tidy` 从五步表变两步表（拆链）后版本升到 2；
+ * 1 仍留着读/校验此前落盘的 v1 章程与台账（续跑是否真的能跑，由 `charter-runtime.ts` 的版本闸逐条判）。
+ */
+export const SUPPORTED_CHARTER_VERSIONS: readonly number[] = Object.freeze([1, 2]);
 
 /** 章程写死的失败处理动作（`docs/plan-memory-v2-mainline.md` §三.5）。 */
 export type CharterOnErrorAction = 'block' | 'retry' | 'silent-retry' | 'skip-batch';

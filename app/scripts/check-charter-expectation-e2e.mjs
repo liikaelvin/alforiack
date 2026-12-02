@@ -5,8 +5,8 @@
  * 判据（任一 FAIL ⇒ exit 1），对应 `docs/plan-memory-v2-mainline.md` **§十一（修订口径，权威）**
  * 与 B5c 派单原文：
  * - E1 **三条链真跑（走常驻 runtime）**：`memory-tidy`（挂桩）与 `memory-expectation`（期待）各自入队、
- *      各自一份台账、两条都到终态后**才**入队 `memory-belief`；三条都 `completed`，落点文件真的写出来；
- *      入队那一刻信念 `runId:null`（还没排队）；
+ *      各自一份台账、两条都完成后**才**入队 `memory-belief`；三条都 `completed`，落点文件真的写出来；
+ *      入队那一刻的读数是「queued 只有两条 ＋ 信念台账没有步骤行」（`runIds.belief:null` 只是时点语义，不作自证）；
  * - E2 **期待不读 peg（运行期）**：摆一份带机密的 `memory-index.json`，期待链的封套与链文件与不摆时**逐字相同**，
  *      封套里一个字都不出现机密；
  * - E3 **信念继承结构 ＋ 回源**：封套 `inheritance` 只有无损事实（peg→refs、链 id／状态／段点数／段点 refs），
@@ -288,13 +288,20 @@ let roundId1 = null;
   const started = await runtime.start();
   roundId1 = runtimeModule.uniqueCharterRunIdOf({ prefix: 'tr', atEpochSeconds: T1, runsDir: fix.runsDir });
   round1 = runtime.enqueueTidyRound(roundInputOf(fix, roundId1));
+  // 〔B6·YEL-4〕证据换成实打实的读数：queued 只两条 ＋ 信念台账还没有步骤行 ＋ 还没有信念 outcome。
+  // `runIds.belief === null` 只是「这一刻还没到信念入队时点」的时点语义，同义反复，不再当自证。
+  const statusAtEnqueue = runtime.statusOf();
+  const beliefStepsAtEnqueue = statusesOf(fix, `${roundId1}-bel`);
   const outcomes = await runtime.whenIdle();
   const kinds = outcomes.map((outcome) => outcome.kind);
   const runIds = round1.runIds;
 
-  check('E1a 入队那一刻只有两条前置链在队里，信念还没排队（runIds.belief=null）',
-    round1.accepted === true && round1.runIds.belief === null
-    && same(round1.queued, [`${roundId1}-peg`, `${roundId1}-exp`]), round1);
+  check('E1a 入队那一刻只有两条前置链进队列（queued 两条；信念台账无步骤；outcomes 无信念）',
+    round1.accepted === true
+    && same(round1.queued, [`${roundId1}-peg`, `${roundId1}-exp`])
+    && beliefStepsAtEnqueue.length === 0
+    && statusAtEnqueue.lastOutcomes.every((outcome) => outcome.kind !== 'memory-belief'),
+    { queued: round1.queued, beliefSteps: beliefStepsAtEnqueue, beliefFlagAtEnqueue: round1.runIds.belief });
   check('E1b 三条链都在 runtime 里真跑完（三条台账、三次 run、全 completed）',
     outcomes.length === 3 && outcomes.every((outcome) => outcome.status === 'completed'),
     outcomes.map((outcome) => `${outcome.kind}:${outcome.status}`));

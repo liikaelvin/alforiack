@@ -537,7 +537,13 @@ export function applyContinuationAnswerOf(input: {
   const created: string[] = [];
   const skipped: string[] = [];
   const unchanged: string[] = [];
+  /**
+   * 〔B6·YEL-5〕**照实报的问题**（不是恒空读数）：幂等跳过、证据缺原文、id 撞链后盐开／接续都写原因。
+   * 「缺原文」分两路：链上段点引的 ref 找不到由材料层报（`missingRefs`，wire 会并进封套 gaps）；
+   * 这里补的是**这次判定自己引到的** ref 找不到原文（模型给了 at ⇒ 不经过时刻推算，照样点出来）。
+   */
   const gaps: string[] = [];
+  const libraryRefs = new Set<string>(library.map((entry) => entry.ref));
   let next: ExpectationChain[] = [...chains];
 
   /** 本段 ＋ 该链已有段点能引到的全部 ref（证据不许越出材料）。 */
@@ -573,13 +579,20 @@ export function applyContinuationAnswerOf(input: {
     for (const ref of verdict.refs) {
       if (!allowed.has(ref)) fail(`判定里的证据 ref ${JSON.stringify(ref)} 不在材料里（本段原文或该链已有段点）⇒ 拒收`);
     }
+    for (const ref of verdict.refs) {
+      if (!libraryRefs.has(ref)) {
+        gaps.push(`缺原文：链 ${chain.id} 的判定引的证据 ${ref} 在回源原文里找不到（不编原文）`);
+      }
+    }
     if (!verdict.continues && !verdict.closes) {
       unchanged.push(chain.id);
       continue;
     }
     const at = pointAtOfVerdict(verdict.refs, segment, library, `链 ${chain.id}`);
     if (segmentAlreadyJudgedOf(chain, segment, verdict.refs)) {
-      skipped.push(`${chain.id}：这一段已经判过（at=${String(at)}），不重复接段点`);
+      const reason = `${chain.id}：这一段已经判过（at=${String(at)}），不重复接段点`;
+      skipped.push(reason);
+      gaps.push(`幂等跳过：${reason}`);
       continue;
     }
     let updated = chain;
@@ -617,11 +630,18 @@ export function applyContinuationAnswerOf(input: {
     });
     const baseId = chainIdOfTopic(topic);
     const base = next.find((chain) => chain.id === baseId);
+    for (const ref of item.refs) {
+      if (!libraryRefs.has(ref)) {
+        gaps.push(`缺原文：新事件 ${JSON.stringify(item.event)} 引的证据 ${ref} 在回源原文里找不到（不编原文）`);
+      }
+    }
 
     // 〔RED-2〕同主题的开链存在（模型看得见却报成新事件）⇒ 当「同主题的后续」接上去，不新建链、不抛。
     if (base !== undefined && base.status === 'open') {
       if (alreadyJudgedOf(base, at, item.refs)) {
-        skipped.push(`${base.id}：这一段的这个新事件已经落过（at=${String(at)}），不重复建链`);
+        const reason = `${base.id}：这一段的这个新事件已经落过（at=${String(at)}），不重复建链`;
+        skipped.push(reason);
+        gaps.push(`幂等跳过：${reason}`);
         continue;
       }
       const updated = withPointOf(base, point, params);
@@ -642,7 +662,9 @@ export function applyContinuationAnswerOf(input: {
     const existing = next.find((chain) => chain.id === id);
     if (existing !== undefined) {
       if (alreadyJudgedOf(existing, at, item.refs)) {
-        skipped.push(`${id}：这一段的这个新事件已经落过（at=${String(at)}），不重复建链`);
+        const reason = `${id}：这一段的这个新事件已经落过（at=${String(at)}），不重复建链`;
+        skipped.push(reason);
+        gaps.push(`幂等跳过：${reason}`);
         continue;
       }
       fail(`新事件派生出的链 ${JSON.stringify(id)} 已存在（主题 ${JSON.stringify(existing.topic)}，状态 ${existing.status}）⇒ 不能既当开链又当新事件`);

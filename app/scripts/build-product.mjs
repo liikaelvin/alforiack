@@ -94,7 +94,9 @@ const DATA_EXCLUDE_SUFFIXES = ['.md', '.mjs', '.bak'];
  * 清单来源（逐条）：
  * - `app/data/creed.json:prompts.recommend/elect/growth` 三条（`adapters/creed-config.ts:loadCreedPrompt` 读）；
  * - `core/memory/topic-agent.ts:TIDY_V19_PROMPT_PATH`（当前指向 `prompts/topic-merge.v22.md`；整理链读）。
- *   旧 `topic-merge.v19.md` 已归档到 `prompts/archive/`（只作回退锚点，不参与打包必需件）。
+ *   旧 `topic-merge.v19.md` 已归档到 `prompts/archive/`（只作回退锚点，不参与打包必需件）；
+ * - `adapters/expectation-continuation-wire.ts:CONTINUATION_PROMPT_PATH`（期待独立链 §11.2 读；
+ *   〔B6·YEL-8〕B5 漏登记，成品只能靠「仓库在旁边」摸到仓库那份 ⇒ 补进必需件清单）。
  * 复制本身是**全量**（不维护白名单：`prompts/*.md` 一件不落），这里只做**存在性点名**，不做筛选。
  */
 const REQUIRED_PROMPT_FILES = [
@@ -102,6 +104,7 @@ const REQUIRED_PROMPT_FILES = [
   { file: 'prompts/creed-elect.v1.md', from: 'app/data/creed.json:prompts.elect（信念链③选举）' },
   { file: 'prompts/creed-growth.v1.md', from: 'app/data/creed.json:prompts.growth（信念链⑥成长）' },
   { file: 'prompts/topic-merge.v22.md', from: 'app/src/core/memory/topic-agent.ts:TIDY_V19_PROMPT_PATH（整理链；当前指向 v22）' },
+  { file: 'prompts/expectation-continuation.v1.md', from: 'app/src/adapters/expectation-continuation-wire.ts:CONTINUATION_PROMPT_PATH（期待独立链 §11.2）' },
 ];
 
 /** `team/ui` → product/ui 的**白名单**（3 页面 + 2 tokens css + components-glass.html）。 */

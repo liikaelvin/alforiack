@@ -17,8 +17,8 @@
  * - T8 闭合链随信念产出结账（`settledAt` 非空）；
  * - T9 幂等（同 roundId 重跑）：一次模型都不调，索引／链／信念三份文件逐字不变；
  * - T10 **legacy 不变**：默认 `MEMORY_RUNTIME` 不设 ⇒ `legacy`；`ui-api.ts` 的 legacy 调用行仍在且未被替换；
- * - T11 **runtime 编排**：挂桩与期待各自入队（顺序可换）；两条都到终态后**才**入队信念
- *      （`enqueueTidyRound` 返回时信念 `runId:null`；完成顺序＝两条前置在前、信念最后）；
+ * - T11 **runtime 编排**：挂桩与期待各自入队（顺序可换）；两条都**完成**后**才**入队信念
+ *      （`enqueueTidyRound` 返回时 `queued` 只有两条、信念台账没有步骤行；完成顺序＝两条前置在前、信念最后）；
  * - T12 `_tmp/charter-three-chains/readings.json` 落盘且逐字读回。
  *
  * ## 怎么跑（不依赖 `app/dist`、不 emit）
@@ -664,13 +664,19 @@ const chains1 = diskOf(fix.chainFile).chains ?? [];
     readingsFile: rtFix.readingsFile,
   });
   const queuedReading = round;
+  // 〔B6·YEL-4〕入队那一刻的**实打实读数**：queued 只有两条前置；信念台账一行步骤都没有；
+  // `runIds.belief === null` 只是「还没到信念入队时点」的时点语义，不再拿它当证据。
+  const statusAtEnqueue = runtime.statusOf();
+  const beliefStepsAtEnqueue = statusesOf(rtFix, 'rt-round-bel');
   const outcomes = await runtime.whenIdle();
   const kinds = outcomes.map((outcome) => outcome.kind);
   const runIds = outcomes.map((outcome) => outcome.runId);
-  check('T11a 入队那一刻只有两条前置链在队里，信念还没入队（runIds.belief=null）',
-    queuedReading.accepted === true && queuedReading.runIds.belief === null
-    && same(queuedReading.queued, ['rt-round-peg', 'rt-round-exp']),
-    queuedReading);
+  check('T11a 入队那一刻只有两条前置链进队列（queued 两条；信念台账还没有一行步骤；outcomes 里还没有信念）',
+    queuedReading.accepted === true
+    && same(queuedReading.queued, ['rt-round-peg', 'rt-round-exp'])
+    && beliefStepsAtEnqueue.length === 0
+    && statusAtEnqueue.lastOutcomes.every((outcome) => outcome.kind !== 'memory-belief'),
+    { queued: queuedReading.queued, beliefSteps: beliefStepsAtEnqueue, beliefFlagAtEnqueue: queuedReading.runIds.belief });
   check('T11b 顺序可换：先入队期待，结果里期待先跑、挂桩第二（两条互不依赖）',
     same(kinds.slice(0, 2), ['memory-expectation', 'memory-tidy']), kinds);
   check('T11c 信念最后跑（两条前置都到终态之后才入队）',

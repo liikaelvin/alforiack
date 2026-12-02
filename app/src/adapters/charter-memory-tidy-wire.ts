@@ -99,7 +99,7 @@ import { pegIndexWritesOf, segmentLineFactsOf } from '../core/memory/daypart-clo
 import { entryCountOf, indexEntryOf, withPegOf } from '../core/memory/index-store.js';
 import type { MemoryIndex } from '../core/memory/index-store.js';
 import type { ExpectationChain } from '../core/memory/expectation-chain.js';
-import type { ContinuationEntry } from '../core/memory/expectation-continuation.js';
+import type { ContinuationEntry, ContinuationEventTag } from '../core/memory/expectation-continuation.js';
 import type { Llm } from '../ports/llm.js';
 import type { Timestamp } from '../types/time.js';
 import { loadBeliefParams, readBeliefStore, refsByPegOf, runBeliefRound } from './belief-wire.js';
@@ -426,6 +426,27 @@ function libraryOfBlocks(blocks: readonly MemoryBlock[]): readonly ContinuationE
 }
 
 /**
+ * 〔B6·YEL-7〕**本段的事件标签**（§11.2「事件标签（只作索引）」）。
+ *
+ * 来源只有一个：块条目落盘时带的 `tokens`（原文的高权词元，写链抽出来的索引性字段）。**不读 peg、
+ * 不读索引库、不读摘要**——所以 hostile-index 那一类敌对索引影响不到它，期待链的「不读桩」边界不变。
+ * 条目没有词元 ⇒ 这条不出标签；整段没有标签 ⇒ 材料里如实写「这一段没有事件标签」（不编标签）。
+ */
+function eventTagsOfEntries(entries: readonly MemoryBlockEntry[]): readonly ContinuationEventTag[] {
+  const tags: ContinuationEventTag[] = [];
+  for (const entry of entries) {
+    const words: string[] = [];
+    for (const token of entry.tokens) {
+      const trimmed = typeof token === 'string' ? token.trim() : '';
+      if (trimmed !== '' && !words.includes(trimmed)) words.push(trimmed);
+    }
+    if (words.length === 0) continue;
+    tags.push(Object.freeze({ ref: entry.ref, tags: Object.freeze(words) as readonly string[] }));
+  }
+  return Object.freeze(tags) as readonly ContinuationEventTag[];
+}
+
+/**
  * **造一个「期待独立链」能力实现**（`memory.expectation.continue`）。
  *
  * 固定顺序：读块原文（本段 ＋ 回源原文库）→ R8 过期 → B5a 判续接／闭合／新事件 → 落链 → 封套。
@@ -465,6 +486,8 @@ export function createMemoryExpectationHandlers(
       at: atEpochSeconds,
       entries: Object.freeze(block === null ? [] : block.entries.map((entry) => continuationEntryOfBlockEntry(entry))),
     });
+    /** 本段事件标签（只作索引；来源＝块条目的 tokens，不读 peg／索引库）。 */
+    const tags = eventTagsOfEntries(block === null ? [] : block.entries);
     let chainParams;
     let expired;
     let chainStore;
@@ -475,6 +498,35 @@ export function createMemoryExpectationHandlers(
     } catch (error) {
       return { status: 'failed', outputs: [], errorCode: `chain-read-failed: ${(error as Error).message}`, retryable: true };
     }
+    // 〔B6·YEL-3〕段内没有块 ⇒ 这一段没有可读材料，**一件期待都没判**。不许记成「判过了」：
+    // 不调模型（llmCalls:0）、不写链文件（written:false），封套 gaps 点名原因，台账这一行照样留下。
+    if (block === null) {
+      try {
+        writeCharterOutput(outputFile, charterOutputOf(request.runId, request.stepId, now(), null, {
+          seg,
+          at: atEpochSeconds,
+          blockId: null,
+          openChains: chainStore.chains.filter((chain) => chain.status === 'open').length,
+          topics: Object.freeze([] as string[]),
+          points: 0,
+          continued: Object.freeze([] as string[]),
+          closed: Object.freeze([] as string[]),
+          created: Object.freeze([] as string[]),
+          skipped: Object.freeze([] as string[]),
+          unchanged: Object.freeze([] as string[]),
+          expired: expired.expired,
+          missingRefs: Object.freeze([] as string[]),
+          gaps: Object.freeze([
+            `段内没有块（seg=${seg}，打包没落？）⇒ 未判期待：不调模型、不写链`,
+          ] as string[]),
+          llmCalls: 0,
+          written: false,
+        }), io);
+      } catch {
+        return { status: 'failed', outputs: [], errorCode: 'output-write-failed', retryable: true };
+      }
+      return { status: 'ok', outputs: [...request.outputs] };
+    }
     let reading: ContinuationRoundReading;
     try {
       reading = await judgeContinuationSegment({
@@ -483,6 +535,7 @@ export function createMemoryExpectationHandlers(
         segment,
         chains: chainStore.chains,
         library,
+        tags,
         params: chainParams,
       });
     } catch (error) {
