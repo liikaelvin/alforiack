@@ -113,6 +113,7 @@ import {
   writeContinuationChains,
 } from './expectation-continuation-wire.js';
 import type { ContinuationRoundReading } from './expectation-continuation-wire.js';
+import { syncExpectationProjection } from './expectation-chain-projection.js';
 import {
   expireChainsInStore,
   readExpectationChainStore,
@@ -563,6 +564,12 @@ export function createMemoryExpectationHandlers(
       } catch (error) {
         return { status: 'failed', outputs: [], errorCode: `chain-write-failed: ${(error as Error).message}`, retryable: true };
       }
+    }
+    try {
+      // 生产只在新链；旧反馈台账只是单向投影（所有者 2026-12-02：同一个东西，反馈照旧）。
+      syncExpectationProjection({ at: atEpochSeconds * 1000, chainFile });
+    } catch (error) {
+      return { status: 'failed', outputs: [], errorCode: `expectation-projection-failed: ${(error as Error).message}`, retryable: true };
     }
     const topics: string[] = [];
     const topicsOfIds = new Map<string, string>();
@@ -1186,6 +1193,11 @@ export function createMemoryMaintainHandlers(
       });
     } catch (error) {
       return { status: 'failed', outputs: [], errorCode: `chain-expire-failed: ${(error as Error).message}`, retryable: true };
+    }
+    try {
+      syncExpectationProjection({ at: atEpochSeconds * 1000, chainFile });
+    } catch (error) {
+      return { status: 'failed', outputs: [], errorCode: `expectation-projection-failed: ${(error as Error).message}`, retryable: true };
     }
     try {
       writeCharterOutput(outputFile, charterOutputOf(request.runId, request.stepId, now(), prev, {

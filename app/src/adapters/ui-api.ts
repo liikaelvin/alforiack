@@ -1486,6 +1486,8 @@ async function runTurnRound(
   //   只悬着 ⇒ 信任 Δ=0（不送），渴望照旧升。
   //   失败**不静默**：错误原文进本轮读数 `expectation.gap`（这条链不断整轮 `/turn`：回复照常出）。
   const expectationAt = nowSeconds * 1000;
+  // 〔cutover〕charter 模式下期待**生产**只由新链负责；旧 wire 不再识别原话/摘要。
+  const expectationCharterMode = memoryWriteCharterEnabled();
   // 〔B-38〕**19 个期待链参数由人格轴现算**：八根轴从本轮断面读（五根感情维＋三根性格轴）。
   //   缺轴 ⇒ 抛并点名，错误原文进下面的 `expectationGap`（缺轴不许按 0.5 顶、也不许断整轮 /turn）。
   const expectationAxesOf = (): Parameters<typeof advanceExpectations>[0]['axes'] => expectationAxesOfSnapshot(snapshotRawBefore);
@@ -1494,7 +1496,10 @@ async function runTurnRound(
   let expectationGap: string | null = null;
   try {
     // ⓪ 他那句话里带承诺性措辞 ⇒ 记一条**明示**期待（先记账再判兑现：新承诺当轮还没到期，不会被当场判掉）。
-    expectationPromise = recordPromises({ sentence, at: expectationAt, axes: expectationAxesOf() });
+    //   charter 模式下旧生产停写：新期待链是唯一生产，旧台账由链单向投影。
+    if (!expectationCharterMode) {
+      expectationPromise = recordPromises({ sentence, at: expectationAt, axes: expectationAxesOf() });
+    }
     // 〔R87〕结账记忆的落点在这里**点明**（心云 `app/runtime/memory.json`）：不点明就一笔都不写
     // （自检／夹具直接调 `advanceExpectations` 时不会灌进真心云）。
     expectationAdvance = advanceExpectations({ sentence, at: expectationAt, axes: expectationAxesOf(), memoryFile: EXPECTATION_MEMORY_FILE });
@@ -1953,12 +1958,14 @@ async function runTurnRound(
   //   这里不假装「没有摘要」，也不留一条空记录。
   let expectationRecord: ExpectationRecordReading | null = null;
   try {
-    expectationRecord = recordExpectations({
-      texts: reply.text.trim() === '' ? [] : [{ text: reply.text, source: '原话' as const }],
-      at: expectationAt,
-      // 〔B-38〕同一轮里「这个人」只有一份：人格轴取**本轮开始时**的断面（与回合开始那次判兑现同一份）。
-      axes: expectationAxesOf(),
-    });
+    if (!expectationCharterMode) {
+      expectationRecord = recordExpectations({
+        texts: reply.text.trim() === '' ? [] : [{ text: reply.text, source: '原话' as const }],
+        at: expectationAt,
+        // 〔B-38〕同一轮里「这个人」只有一份：人格轴取**本轮开始时**的断面（与回合开始那次判兑现同一份）。
+        axes: expectationAxesOf(),
+      });
+    }
   } catch (error) {
     expectationGap = `${expectationGap === null ? '' : `${expectationGap}；`}期待链（回合结束）失败：${error instanceof Error ? error.message : String(error)}`;
   }
@@ -2597,7 +2604,9 @@ async function postTurnWork(
   let creedPending: { readonly registered: readonly string[]; readonly pending: number; readonly chars: number } | null = null;
   let creedGap: string | null = null;
   const tidyChain = daypartTidy.chain;
-  if (daypartTidy.tidied && tidyChain !== null) {
+  // 〔cutover〕charter 模式下旧 creed 链停写：信念由 `charter.memory-belief` 负责，不再置 creed 标记。
+  const memoryCharter = memoryWriteCharterEnabled();
+  if (!memoryCharter && daypartTidy.tidied && tidyChain !== null) {
     try {
       creedPending = registerCreedPending({
         plan,
@@ -2619,8 +2628,6 @@ async function postTurnWork(
   //   失败只记读数（不吞整拍、不改边界标记）：这一段是**加**上去的，整理本身已经落完了。
   let memoryV2Tidy: MemoryV2TidyWireReading | null = null;
   let memoryV2Gap: string | null = null;
-  // 〔B2〕同一个 flag 决定「这段走章程还是走原路」（`MEMORY_RUNTIME` 不设／`legacy` ⇒ 原路，逐字不变）。
-  const memoryCharter = memoryWriteCharterEnabled();
   if (daypartTidy.tidied && tidyChain !== null) {
     try {
       const readBackPegs = tidyChain.persisted?.readBack.pegs ?? [];
@@ -2707,17 +2714,20 @@ async function postTurnWork(
   try {
     if (memoryCharter) {
       // 〔B2〕章程路线：合并 ＋ 期待链过期两步（`core/charter/memory-maintain.ts` 写死）。
-      const run = await runMemoryMaintainCharter({
-        nowEpochSeconds: nowSeconds,
-        // 〔B5c．N-4〕同上：维护章程的 runId 也自己给，不用进程内计数器。
-        runId: uniqueCharterRunIdOf({ prefix: 'mt', atEpochSeconds: nowSeconds, runsDir: CHARTER_RUNS_DIR }),
-        log,
-      });
-      memoryV2Merge = memoryMaintainMergeReadingOf(run);
-      if (memoryV2Merge === null) {
-        memoryV2MergeGap = `维护章程（${run.runId}）没跑成合并那一步（状态 ${run.outcome.status}；`
-          + `错误码 ${run.outcome.errorCode ?? '无'}）⇒ 本拍合并读数不可用`;
-        log(`[memory-v2] ${memoryV2MergeGap}`);
+      const runId = uniqueCharterRunIdOf({ prefix: 'mt', atEpochSeconds: nowSeconds, runsDir: CHARTER_RUNS_DIR });
+      const runtime = residentCharterRuntime();
+      if (runtime !== null) {
+        // 〔cutover〕维护章程也进常驻队列：与三条链同一套台账/续跑，不再在 turn.post 里直接 await。
+        const queued = runtime.enqueue({ kind: 'memory-maintain', runId, nowEpochSeconds: nowSeconds });
+        log(`[memory-v2] 维护章程已入队（${runId}；队列 ${String(queued.queueLength)} 件）`);
+      } else {
+        const run = await runMemoryMaintainCharter({ nowEpochSeconds: nowSeconds, runId, log });
+        memoryV2Merge = memoryMaintainMergeReadingOf(run);
+        if (memoryV2Merge === null) {
+          memoryV2MergeGap = `维护章程（${run.runId}）没跑成合并那一步（状态 ${run.outcome.status}；`
+            + `错误码 ${run.outcome.errorCode ?? '无'}）⇒ 本拍合并读数不可用`;
+          log(`[memory-v2] ${memoryV2MergeGap}`);
+        }
       }
     } else {
       memoryV2Merge = mergePreviousPeriods({ now: nowSeconds });
@@ -2738,7 +2748,7 @@ async function postTurnWork(
       .flatMap((node) => node.entries)
       .filter((entry) => entry.segmentId === plan.closingDaypartKey)
       .map((entry) => ({ text: entry.summary, source: '摘要' as const }));
-    if (tidySummaries.length > 0) {
+    if (tidySummaries.length > 0 && !memoryCharter) {
       expectationRecord = recordExpectations({
         texts: tidySummaries,
         at,
@@ -3268,6 +3278,7 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
         plan: bundle.postTurn as unknown as Record<string, unknown>,
         roundAt: config.clock.now().epochSeconds,
         log,
+        skipCreed: memoryWriteCharterEnabled(),
       });
       log(`[turn.post] 已交后台：收尾时段=${bundle.postTurn.closingDaypartKey}（本轮在 ${bundle.postTurn.nowDaypartKey}；`
         + `${String(bundle.postTurn.daypartTurns)} 轮）⇒ 后台泵 setImmediate 起跑，本轮不等待（total 里不含整理）`);

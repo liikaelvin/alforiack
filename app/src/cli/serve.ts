@@ -266,7 +266,7 @@ try {
    */
   const memoryRuntimeGate = memoryRuntimeGateOf();
   const memoryRuntime: CharterRuntime | null = memoryRuntimeGate.mode === 'charter'
-    ? createCharterRuntime({ llm: config.llm, log: (line) => { stdout.write(`${line}\n`); } })
+    ? createCharterRuntime({ llm: config.llm, log: (line) => { stdout.write(`${line}\n`); }, maintenanceIntervalMs: 60_000 })
     : null;
   if (memoryRuntime !== null) {
     installCharterRuntime(memoryRuntime);

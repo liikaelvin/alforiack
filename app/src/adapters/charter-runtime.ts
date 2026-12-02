@@ -80,6 +80,10 @@
 import { join } from 'node:path';
 import { env } from 'node:process';
 
+// 本项目 tsconfig 不带 Node/DOM lib（只认得显式 import 的 API）；维护 loop 只用这两个全局定时器。
+declare function setInterval(handler: () => void, timeout: number): { unref?: () => void };
+declare function clearInterval(interval: unknown): void;
+
 import { NODE_IO, newRunState, readCharterOutput, readRunState, runDirOf, stateFileOf, writeRunState } from '../core/charter/index.js';
 import type { CharterDefinition, CharterHandler, CharterIo, RunOutcome, RunState, RunStatus } from '../core/charter/index.js';
 import { createCharterScheduler } from '../core/charter/scheduler.js';
@@ -200,6 +204,8 @@ export interface CharterRuntimeOptions {
   readonly llm?: Llm;
   /** `memory-write` 的词元抽取（缺省与 B1 同款）。 */
   readonly tokensOf?: (line: SourceLine) => readonly string[];
+  /** 〔cutover〕常驻维护 loop 的扫描间隔（毫秒；0／省略 ⇒ 不起定时器，自检默认不起）。 */
+  readonly maintenanceIntervalMs?: number;
 }
 
 /** `charter.memory-write` 的一件活（记录 → 块 → 索引链引用）。 */
@@ -887,6 +893,7 @@ export function createCharterRuntime(options: CharterRuntimeOptions = {}): Chart
   let failed = 0;
   let resumed: readonly string[] = Object.freeze([]);
   let resumeSkipped: readonly string[] = Object.freeze([]);
+  let maintenanceTimer: ReturnType<typeof setInterval> | null = null;
   const idleWaiters: (() => void)[] = [];
 
   /**
@@ -1486,6 +1493,7 @@ export function createCharterRuntime(options: CharterRuntimeOptions = {}): Chart
     return { queued, skipped };
   };
 
+  const maintenanceIntervalMs = options.maintenanceIntervalMs ?? 0;
   const start = async (): Promise<CharterRuntimeStatus> => {
     if (!running) {
       running = true;
@@ -1495,11 +1503,33 @@ export function createCharterRuntime(options: CharterRuntimeOptions = {}): Chart
       log(`[charter-runtime] start（台账 ${runsDir}；能力 ${String(capabilitiesOf().length)} 个；章程 ${String(charters.length)} 本；`
         + `从台账捞回 ${String(picked.queued.length)} 件${picked.skipped.length === 0 ? '' : `；跳过 ${picked.skipped.join('、')}`}）`);
     }
+    if (maintenanceIntervalMs > 0 && maintenanceTimer === null) {
+      // 〔cutover〕有界维护 loop：只扫 `running` 台账（崩溃/半路），不自动重试 blocked；
+      // 定时器 unref，不阻止进程退出；stop() 清掉。
+      maintenanceTimer = setInterval(() => {
+        if (!running) return;
+        try {
+          const picked = resumeFromJournal();
+          if (picked.queued.length > 0) {
+            resumed = Object.freeze([...resumed, ...picked.queued]);
+            log(`[charter-runtime] 维护 loop 捞回 ${String(picked.queued.length)} 件（${picked.queued.join('、')}）`);
+          }
+          ensurePump();
+        } catch (error) {
+          log(`[charter-runtime] 维护 loop 扫描失败（不吞后续）：${error instanceof Error ? error.message : String(error)}`);
+        }
+      }, maintenanceIntervalMs);
+      maintenanceTimer.unref?.();
+    }
     ensurePump();
     return statusOf();
   };
 
   const stop = async (): Promise<CharterRuntimeStatus> => {
+    if (maintenanceTimer !== null) {
+      clearInterval(maintenanceTimer);
+      maintenanceTimer = null;
+    }
     if (running) {
       running = false;
       log(`[charter-runtime] stop（收尾在飞的那一拍；队列里还剩 ${String(queue.length)} 件）`);

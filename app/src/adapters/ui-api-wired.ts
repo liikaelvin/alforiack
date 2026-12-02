@@ -1234,6 +1234,8 @@ async function runBackgroundSession(request: {
   readonly main: WiredMain;
   readonly roundAt: number;
   readonly log: (line: string) => void;
+  /** 〔cutover〕true ⇒ 旧 `creed.post` 信念链停写（charter 模式由 `charter.memory-belief` 负责）。 */
+  readonly skipCreed?: boolean;
 }): Promise<void> {
   // ── ① 整理那一拍 ────────────────────────────────────────────────────────────────
   try {
@@ -1241,6 +1243,10 @@ async function runBackgroundSession(request: {
     logBackgroundPump(request, '[turn.post]', report);
   } catch (error) {
     request.log(`[turn.post] 后台泵抛出（不拖累已返回的那一轮）：${error instanceof Error ? error.message : String(error)}`);
+    return;
+  }
+  if (request.skipCreed === true) {
+    request.log('[creed.post] charter 模式：旧信念链停写（信念由 charter.memory-belief 负责）');
     return;
   }
   // ── ② 信念链的后台拍（整理之后；每拍最多 1 个桩） ────────────────────────────────
@@ -1326,6 +1332,8 @@ export function startBackgroundPostTurn(request: {
   /** 这一拍的时刻（epoch 秒；由入口的钟给，本层不读钟）。 */
   readonly roundAt: number;
   readonly log: (line: string) => void;
+  /** 〔cutover〕true ⇒ 旧 `creed.post` 信念链停写（charter 模式由 `charter.memory-belief` 负责）。 */
+  readonly skipCreed?: boolean;
 }): Signal {
   const signal = request.main.enqueueBackground({
     id: TURN_POST_PARTITION,
@@ -1339,7 +1347,7 @@ export function startBackgroundPostTurn(request: {
   setImmediate(() => {
     // 〔scribe.post〕抄写轮：**同一 tick、并发**起跑（同步返回 ⇒ 下面的整理不用等它；失败只留读数）。
     startScribePostTick({ plan: request.plan, roundAt: request.roundAt, log: request.log });
-    void runBackgroundSession({ main: request.main, roundAt: request.roundAt, log: request.log }).catch((error: unknown) => {
+    void runBackgroundSession({ main: request.main, roundAt: request.roundAt, log: request.log, ...(request.skipCreed === undefined ? {} : { skipCreed: request.skipCreed }) }).catch((error: unknown) => {
       request.log(`[turn.post] 后台会话抛出（不拖累已返回的那一轮）：${error instanceof Error ? error.message : String(error)}`);
     });
   });
