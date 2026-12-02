@@ -1,45 +1,63 @@
 /**
- * adapters/charter-memory-tidy-wire.ts —— 〔B2〕**`charter.daypart-tidy`／`charter.memory-maintain` 的七个能力实现 ＋ 接线口**
+ * adapters/charter-memory-tidy-wire.ts —— 〔B5b〕**三条独立链的十一个能力实现 ＋ 接线口**
  *
  * ## 出处
- * `docs/plan-memory-v2-mainline.md` §三（每步先原子写、再回信号）／§三.3（`(runId, stepId)` 幂等）／
- * §四（章程调能力，不调模块名）／§五（tidy＝整理→挂桩→期待→信念→结账；maintain＝合并/过期）／§十 B2。
+ * `docs/plan-memory-v2-mainline.md` §十一（修订口径，**权威**）：
+ * - §11.1 三条独立链：整理挂桩（`memory.tidy.plan`／`memory.peg.index`）、期待（`memory.expectation.continue`，
+ *   **不读 peg**）、信念（`memory.belief.round`／`memory.chain.settle`，继承无损事实＋回源细节）；
+ * - §11.3 继承规则（噪声不平方）：抄写／整理／期待／信念之间只传无损事实，解释性文字回源；
+ * - §11.4 B5b：拆章程，runtime 按「打包 → 挂桩＋期待 → 信念」编排；
+ * - §三（每步先原子写、再回信号）／§三.3（`(runId, stepId)` 幂等）／§四（章程调能力，不调模块名）。
  *
  * ## 本件只做三件事
- * 1. **注册七个能力**（名字由 `core/charter/memory-tidy.ts`／`memory-maintain.ts` 给死）：
- *    `memory.tidy.plan`／`memory.peg.index`／`memory.expectation.points`／`memory.belief.round`／
- *    `memory.chain.settle`／`memory.merge.periods`／`memory.chain.expire`；
+ * 1. **注册十一个能力**（名字由 `core/charter/memory-*` 给死）：
+ *    `memory.tidy.plan`／`memory.peg.index`（整理挂桩）／`memory.expectation.continue`（期待独立链）／
+ *    `memory.belief.round`／`memory.chain.settle`（信念汇总＋结账）／
+ *    `memory.merge.periods`／`memory.chain.expire`（维护章程，B2 原样）；
  * 2. **每步的落盘顺序写死**：先写产物（共享数据件）→ 再**原子写**本步产出封套（`core/charter/output.ts`，
  *    带 `at/runId/stepId/prev`）→ 最后回信号；
- * 3. **接上一步的引用**：`prev` 只记**文件路径**（§三.4「因果从文件重建」），不传对象、不调别的模块。
+ * 3. **接上一步的引用**：`prev` 只记**文件路径**（§三.4「因果从文件重建」），不传对象、不调别的链。
+ *
+ * ## 三条链的边界（谁读谁，都写死在 import 与 params 里）
+ * | 链 | handler | 输入 | 写 |
+ * |---|---|---|---|
+ * | 整理挂桩 | `tidyPlan`／`pegIndex` | 块链（定位 ref）、桩表、索引 | `memory-index.json` 的 `pegs`（块一字不动） |
+ * | 期待 | `expectationContinue` | **块原文**（`topic-store.json`）、链文件、参数件 | `expectation-chains.json` |
+ * | 信念 | `beliefRound`／`chainSettle` | 索引（挂桩产物＋读数）、块链（回源原文/tokens）、链文件、信念库、参数件 | `beliefs.json`、链文件（结账） |
+ *
+ * 期待的 handler **不读索引、不读桩**：它的 `params` 里没有 `indexFile`／`pegs`（章程那一侧也没有），
+ * 算法来自 B5a（`core/memory/expectation-continuation.ts` ＋ `adapters/expectation-continuation-wire.ts`）。
+ * 静态＋运行期两条判据在 `app/scripts/check-charter-three-chains.mjs`（T2／T3）。
  *
  * ## 幂等（`(runId, stepId)`；§三.3）—— 逐条写清「凭什么重跑不重复写」
  * | 步 | 判据 |
  * |---|---|
  * | `tidy.plan` | 封套在且 `(runId,stepId)` 对 ⇒ 直接回成功。只写自己的计划件，重跑逐字相同 |
  * | `peg.index` | 封套同款；`index-store.ts:withPegOf` 是**幂等改写**（同 `ref` 同 `peg` 再写一遍逐字相同） |
- * | `expectation.points` | 封套同款；**另加「同主题同段已判过 ⇒ 不再判」**：链里已有 `at` 等于本段时刻的段点 ⇒ 跳过该主题（不重复调模型、不重复落点） |
- * | `belief.round` | 封套同款；`runBeliefRound` 的代码门自带幂等：备忘已前进（条目 ref 集／回忆档／已结账闭合链都一致）⇒ `possible:[]`、一次模型都不调、一个字节都不写 |
+ * | `expectation.continue` | 封套同款；B5a 的落链按「段点 `at` 相同／段点 refs 有交集」跳重（`skipped`），不重复接段点、不重复建链 |
+ * | `belief.round` | 封套同款；`runBeliefRound` 的代码门自带幂等（备忘已前进 ⇒ `possible:[]`、一次模型都不调、一个字节都不写） |
  * | `chain.settle` | 封套同款；`settleClosedChains` 跳过 `settledAt !== null` 的链（同一条链不会结两次账） |
- * | `merge.periods` | 封套同款；`mergePreviousPeriods`／`mergeBlocks` 自带「同粗段已有块 ⇒ `already-merged`，不重复追加」 |
- * | `chain.expire` | 封套同款；`expireChainsInStore` 没有可废弃的链 ⇒ 一个字节都不写（`written:false`） |
+ * | `merge.periods`／`chain.expire` | 与 B2 逐字相同（合并／过期各自幂等） |
  * ⇒ 断电重跑同一步：**不重复挂桩、不重复段点、不重复信念、不重复结账、不重复粗块**。
  *
  * ## 复用（不写第二套算法）
  * - 整理计划：`core/memory/daypart-close-tidy.ts:pegIndexWritesOf`／`segmentLineFactsOf`；
  * - 挂桩：`core/memory/index-store.ts:withPegOf` ＋ `adapters/memory-index-file.ts`；
- * - 期待段点／过期／结账：`adapters/expectation-chain-wire.ts:judgeExpectationPoints`／
- *   `expireChainsInStore`／`settleClosedChains`（与 `ui-api.ts:memoryV2TidyWireOf` 同一份）；
+ * - 期待独立链：`adapters/expectation-continuation-wire.ts:judgeContinuationSegment`／
+ *   `expireContinuationChainsInFile`／`writeContinuationChains`（B5a，一条链结构）；
+ * - 结账／过期：`adapters/expectation-chain-wire.ts:settleClosedChains`／`expireChainsInStore`；
  * - 信念：`adapters/belief-wire.ts:runBeliefRound`／`readBeliefStore`／`loadBeliefParams`；
- * - 周期合并：`adapters/merge-wire.ts:mergePreviousPeriods`（补账在它内部，另立一步会是第二套算法）。
+ * - 继承清单：`core/charter/memory-belief.ts:beliefInheritanceOf`（纯函数，只有无损字段）；
+ * - 周期合并：`adapters/merge-wire.ts:mergePreviousPeriods`。
  *
  * ## 模型调用（§五「模型仍在 adapters，模块只交结果」）
- * 两个要模型的能力（`expectation.points`／`belief.round`）**只**经 `options.llm`（`ports/llm.ts:Llm`）
+ * 两个要模型的能力（`expectation.continue`／`belief.round`）**只**经 `options.llm`（`ports/llm.ts:Llm`）
  * 与 `params.deadlineEpochSeconds` 说话；本件不取时钟、不设超时、不认识任何模型。
  *
  * ## 本件不做什么
- * 不判断「该不该整理／该不该合并」、不选步骤、不重试（重试是调度器执行章程的 `onError`）；
- * 不碰 `record`／`block.pack`／`index.chain`（B1 的写域），不改 `tidy`／`belief`／`merge` 的任何口径。
+ * 不判断「该不该整理／该不该判期待／该不该汇总信念」（那是触发器的位置）、不选步骤、不重试
+ * （重试是调度器执行章程的 `onError`）；不碰 `record`／`block.pack`／`index.chain`（B1 的写域），
+ * 不改 `belief`／`merge` 的任何口径；不产摘要（§11.1「整理挂桩…不产摘要」）。
  */
 
 import { env } from 'node:process';
@@ -54,6 +72,21 @@ import {
 } from '../core/charter/memory-maintain.js';
 import type { MemoryMaintainCharterInput, MemoryMaintainFiles } from '../core/charter/memory-maintain.js';
 import {
+  MEMORY_BELIEF_CAPABILITIES,
+  MEMORY_BELIEF_CHARTER_ID,
+  beliefInheritanceOf,
+  memoryBeliefCharterOf,
+  memoryBeliefFilesOf,
+} from '../core/charter/memory-belief.js';
+import type { MemoryBeliefCharterInput, MemoryBeliefFiles, MemoryBeliefInheritance } from '../core/charter/memory-belief.js';
+import {
+  MEMORY_EXPECTATION_CAPABILITIES,
+  MEMORY_EXPECTATION_CHARTER_ID,
+  memoryExpectationCharterOf,
+  memoryExpectationFilesOf,
+} from '../core/charter/memory-expectation.js';
+import type { MemoryExpectationCharterInput, MemoryExpectationFiles } from '../core/charter/memory-expectation.js';
+import {
   MEMORY_TIDY_CAPABILITIES,
   MEMORY_TIDY_CHARTER_ID,
   memoryTidyCharterOf,
@@ -66,15 +99,22 @@ import { pegIndexWritesOf, segmentLineFactsOf } from '../core/memory/daypart-clo
 import { entryCountOf, indexEntryOf, withPegOf } from '../core/memory/index-store.js';
 import type { MemoryIndex } from '../core/memory/index-store.js';
 import type { ExpectationChain } from '../core/memory/expectation-chain.js';
+import type { ContinuationEntry } from '../core/memory/expectation-continuation.js';
 import type { Llm } from '../ports/llm.js';
 import type { Timestamp } from '../types/time.js';
-import { loadBeliefParams, readBeliefStore, runBeliefRound } from './belief-wire.js';
+import { loadBeliefParams, readBeliefStore, refsByPegOf, runBeliefRound } from './belief-wire.js';
 import { CHARTER_RUNS_DIR, createCharterWire, registerCharterCapability } from './charter-wire.js';
 import type { CharterWire, CharterWireOptions } from './charter-wire.js';
 import {
-  chainOfTopicOf,
+  expireContinuationChainsInFile,
+  judgeContinuationSegment,
+  loadContinuationParams,
+  readContinuationChains,
+  writeContinuationChains,
+} from './expectation-continuation-wire.js';
+import type { ContinuationRoundReading } from './expectation-continuation-wire.js';
+import {
   expireChainsInStore,
-  judgeExpectationPoints,
   readExpectationChainStore,
   settleClosedChains,
   writeExpectationChainStore,
@@ -155,7 +195,7 @@ function bodyOf(file: string, io: CharterIo): unknown {
   return envelope.body;
 }
 
-/** 计划件的形状（`tidy.plan` 写、后四步读；唯一一份）。 */
+/** 计划件的形状（`tidy.plan` 写、`peg.index` 读；唯一一份）。 */
 interface TidyPlanBody {
   readonly seg: string;
   readonly atEpochSeconds: number;
@@ -240,34 +280,25 @@ function planBodyOf(file: string, io: CharterIo): TidyPlanBody {
   });
 }
 
-/** tidy 七个...（五个）能力的注入项：`io`／`now`／`llm` 可注入（自检要模拟断电、确定性时钟与模型）。 */
+/** 一步的 handler 形状（同步或异步：两个要模型的步骤是异步）。 */
+type CharterHandlerOf = (request: CharterRequest) => CharterResponse | Promise<CharterResponse>;
+
+/** 三个要模型的链条共用的注入项：`io`／`now`／`llm` 可注入（自检要模拟断电、确定性时钟与模型）。 */
 export interface MemoryTidyHandlerOptions {
   readonly io?: CharterIo;
   readonly now?: () => number;
-  /** 模型端口（`expectation.points`／`belief.round` 用；不注入 ⇒ 这两步回失败，不假装成功）。 */
+  /** 模型端口（`expectation.continue`／`belief.round` 用；不注入 ⇒ 这两步回失败，不假装成功）。 */
   readonly llm?: Llm;
 }
 
-/** 一步的 handler 形状（同步或异步：两个要模型的步骤是异步）。 */
-type TidyHandler = (request: CharterRequest) => CharterResponse | Promise<CharterResponse>;
-
 /**
- * **造五个 tidy 能力实现**（不注册；注册交给 `registerMemoryTidyCapabilities`）。
- * 五个 handler 都只做「读声明过的文件 → 干活 → 原子写 → 回信号」，不互相调用。
+ * **造两个「整理挂桩」能力实现**（不注册；注册交给 `registerMemoryTidyCapabilities`）。
+ * 只有 `tidy.plan`（落计划件）与 `peg.index`（把指定条目挂到桩上）；
+ * **不产摘要、不判期待、不判信念**（§11.1／§11.4 B5b）。
  */
-export function createMemoryTidyHandlers(options: MemoryTidyHandlerOptions = {}): Readonly<Record<string, TidyHandler>> {
+export function createMemoryTidyHandlers(options: MemoryTidyHandlerOptions = {}): Readonly<Record<string, CharterHandlerOf>> {
   const io = options.io ?? NODE_IO;
   const now = options.now ?? ((): number => Date.now());
-
-  const llmOrFail = (): Llm => {
-    if (options.llm === undefined) fail('本步要调模型，但没注入 llm 端口（不假装成功）');
-    return options.llm;
-  };
-
-  const deadlineOf = (params: Readonly<Record<string, unknown>>): Timestamp => Object.freeze({
-    __kind: 'timestamp' as const,
-    epochSeconds: numberParam(params, 'deadlineEpochSeconds'),
-  });
 
   /** ① 整理计划：块链 ＋ 桩表 ⇒ 索引写单 ＋ 判段材料（只写自己的计划件，不碰共享文件）。 */
   const tidyPlan = (request: CharterRequest): CharterResponse => {
@@ -316,7 +347,7 @@ export function createMemoryTidyHandlers(options: MemoryTidyHandlerOptions = {})
     return { status: 'ok', outputs: [...request.outputs] };
   };
 
-  /** ② 挂桩 ⇒ 只改索引的 `pegs`（块一字不动）。 */
+  /** ② 挂桩 ⇒ 只改索引的 `pegs`（块一字不动；不产摘要、不碰链、不碰信念）。 */
   const pegIndex = (request: CharterRequest): CharterResponse => {
     const params = request.params;
     const outputFile = stringParam(params, 'outputFile');
@@ -371,90 +402,127 @@ export function createMemoryTidyHandlers(options: MemoryTidyHandlerOptions = {})
     return { status: 'ok', outputs: [...request.outputs] };
   };
 
-  /** ③ 期待段点：先按 R8 过期，再逐主题判（模型），落了才写链文件。 */
-  const expectationPoints = async (request: CharterRequest): Promise<CharterResponse> => {
+  return Object.freeze({
+    [MEMORY_TIDY_CAPABILITIES.plan]: tidyPlan,
+    [MEMORY_TIDY_CAPABILITIES.peg]: pegIndex,
+  });
+}
+
+/* ── 期待独立链（B5a）：只读块原文，不读桩 ──────────────────────────────── */
+
+/** 一条块条目 → B5a 的原文条目（`speaker` 从行首「谁：」取；取不到就照实写「未知」，不编）。 */
+function continuationEntryOfBlockEntry(entry: MemoryBlockEntry): ContinuationEntry {
+  const text = entry.text;
+  const matched = /^([^：:]{1,40})[：:]/u.exec(text);
+  const speaker = matched === null ? '未知' : matched[1].trim();
+  return Object.freeze({ ref: entry.ref, at: entry.at, speaker: speaker === '' ? '未知' : speaker, text });
+}
+
+/** 全块链的原文库（开链段点的 refs 回块取原文用；只读）。 */
+function libraryOfBlocks(blocks: readonly MemoryBlock[]): readonly ContinuationEntry[] {
+  const entries: ContinuationEntry[] = [];
+  for (const block of blocks) for (const entry of block.entries) entries.push(continuationEntryOfBlockEntry(entry));
+  return Object.freeze(entries);
+}
+
+/**
+ * **造一个「期待独立链」能力实现**（`memory.expectation.continue`）。
+ *
+ * 固定顺序：读块原文（本段 ＋ 回源原文库）→ R8 过期 → B5a 判续接／闭合／新事件 → 落链 → 封套。
+ * **不读索引、不读桩、不读摘要**：`params` 里没有 `indexFile`／`pegs`（章程那一侧也没有）。
+ */
+export function createMemoryExpectationHandlers(
+  options: MemoryTidyHandlerOptions = {},
+): Readonly<Record<string, CharterHandlerOf>> {
+  const io = options.io ?? NODE_IO;
+  const now = options.now ?? ((): number => Date.now());
+
+  const expectationContinue = async (request: CharterRequest): Promise<CharterResponse> => {
     const params = request.params;
     const outputFile = stringParam(params, 'outputFile');
     if (envelopeHolds(outputFile, request, io)) return { status: 'ok', outputs: [...request.outputs] };
+    if (options.llm === undefined) fail('本步要调模型，但没注入 llm 端口（不假装成功）');
+    const seg = stringParam(params, 'seg');
     const atEpochSeconds = numberParam(params, 'atEpochSeconds');
+    const topicStoreFile = stringParam(params, 'topicStoreFile');
     const chainFile = stringParam(params, 'chainFile');
     const paramsFile = stringParam(params, 'paramsFile');
-    const planFile = stringParam(params, 'planFile');
-    const prev = optionalStringParam(params, 'prev');
-    let plan: TidyPlanBody;
+    const deadline: Timestamp = Object.freeze({
+      __kind: 'timestamp' as const,
+      epochSeconds: numberParam(params, 'deadlineEpochSeconds'),
+    });
+    let block: MemoryBlock | null = null;
+    let blocks: readonly MemoryBlock[] = [];
     try {
-      plan = planBodyOf(planFile, io);
+      blocks = readTopicStore(topicStoreFile).store.blocks ?? [];
+      block = blockOfSeg(blocks, seg);
     } catch (error) {
-      return { status: 'failed', outputs: [], errorCode: `plan-read-failed: ${(error as Error).message}`, retryable: true };
+      return { status: 'failed', outputs: [], errorCode: `topic-store-read-failed: ${(error as Error).message}`, retryable: true };
     }
+    const library = libraryOfBlocks(blocks);
+    const segment = Object.freeze({
+      seg,
+      at: atEpochSeconds,
+      entries: Object.freeze(block === null ? [] : block.entries.map((entry) => continuationEntryOfBlockEntry(entry))),
+    });
     let chainParams;
-    let store;
+    let expired;
+    let chainStore;
     try {
-      chainParams = loadBeliefParams(paramsFile);
-      store = readExpectationChainStore(chainParams, chainFile);
+      chainParams = loadContinuationParams(paramsFile);
+      expired = expireContinuationChainsInFile({ now: atEpochSeconds, params: chainParams, file: chainFile, at: atEpochSeconds });
+      chainStore = readContinuationChains(chainParams, chainFile);
     } catch (error) {
       return { status: 'failed', outputs: [], errorCode: `chain-read-failed: ${(error as Error).message}`, retryable: true };
     }
-    let expired;
+    let reading: ContinuationRoundReading;
     try {
-      expired = expireChainsInStore({ now: atEpochSeconds, params: chainParams, file: chainFile, at: atEpochSeconds });
+      reading = await judgeContinuationSegment({
+        llm: options.llm,
+        deadline,
+        segment,
+        chains: chainStore.chains,
+        library,
+        params: chainParams,
+      });
     } catch (error) {
-      return { status: 'failed', outputs: [], errorCode: `chain-expire-failed: ${(error as Error).message}`, retryable: true };
+      return { status: 'failed', outputs: [], errorCode: `expectation-judge-failed: ${(error as Error).message}`, retryable: true };
     }
-    let chains: readonly ExpectationChain[] = expired.chains;
-    const topics: string[] = [];
-    const closed: string[] = [];
-    const gaps: string[] = [];
-    let points = 0;
-    for (const node of plan.pegs) {
-      if (topics.includes(node.topic)) continue;
-      topics.push(node.topic);
-      const current = chainOfTopicOf(chains, node.topic);
-      // 幂等：同一主题在本段时刻已经判过段点 ⇒ 不再调模型、不再落点（断电重跑不会重复加段）。
-      if (current !== null && current.points.some((point) => point.at === atEpochSeconds)) continue;
+    let written = false;
+    if (reading.answer !== null) {
       try {
-        const judged = await judgeExpectationPoints({
-          llm: llmOrFail(),
-          deadline: deadlineOf(params),
-          topic: node.topic,
-          chain: current,
-          lines: plan.facts,
-          at: atEpochSeconds,
-          params: chainParams,
-        });
-        if (judged.chain === null) continue;
-        const chain = judged.chain;
-        chains = Object.freeze([...chains.filter((seen) => seen.id !== chain.id), chain]) as readonly ExpectationChain[];
-        points += judged.points.length;
-        if (judged.closed) closed.push(chain.id);
-      } catch (error) {
-        gaps.push(`期待段点（${node.topic}）没判成：${(error as Error).message}`);
-      }
-    }
-    let written: boolean | null = null;
-    try {
-      if (points > 0 || closed.length > 0 || expired.written) {
-        writeExpectationChainStore(
-          chainFile,
-          Object.freeze({ kind: store.kind, version: store.version, chains }) as typeof store,
-          atEpochSeconds,
-          chainParams,
-        );
+        writeContinuationChains(chainFile, reading.chains, atEpochSeconds, chainParams);
         written = true;
-      } else {
-        written = false;
+      } catch (error) {
+        return { status: 'failed', outputs: [], errorCode: `chain-write-failed: ${(error as Error).message}`, retryable: true };
       }
-    } catch (error) {
-      return { status: 'failed', outputs: [], errorCode: `chain-write-failed: ${(error as Error).message}`, retryable: true };
+    }
+    const topics: string[] = [];
+    const topicsOfIds = new Map<string, string>();
+    for (const chain of chainStore.chains) topicsOfIds.set(chain.id, chain.topic);
+    for (const chain of reading.chains) topicsOfIds.set(chain.id, chain.topic);
+    const verdictIds = reading.answer === null ? [] : reading.answer.chains.map((verdict) => verdict.chainId);
+    for (const id of [...verdictIds, ...reading.created]) {
+      const topic = topicsOfIds.get(id);
+      if (topic !== undefined && !topics.includes(topic)) topics.push(topic);
     }
     try {
-      writeCharterOutput(outputFile, charterOutputOf(request.runId, request.stepId, now(), prev, {
-        seg: plan.seg,
+      writeCharterOutput(outputFile, charterOutputOf(request.runId, request.stepId, now(), null, {
+        seg,
+        at: atEpochSeconds,
+        blockId: block === null ? null : block.id,
+        openChains: reading.openChains,
         topics: Object.freeze([...topics]),
-        points,
-        closed: Object.freeze([...closed]),
+        points: reading.continued.length,
+        continued: Object.freeze(reading.continued.map((point) => point.chainId)),
+        closed: reading.closed,
+        created: reading.created,
+        skipped: reading.skipped,
+        unchanged: reading.unchanged,
         expired: expired.expired,
-        gaps: Object.freeze([...gaps]),
+        missingRefs: reading.missingRefs,
+        gaps: reading.gaps,
+        llmCalls: reading.llmCalls,
         written,
       }), io);
     } catch {
@@ -463,7 +531,26 @@ export function createMemoryTidyHandlers(options: MemoryTidyHandlerOptions = {})
     return { status: 'ok', outputs: [...request.outputs] };
   };
 
-  /** ④ 信念门 ＋ 汇总：过门的桩各调一次模型（门在 `belief-wire.ts`，本件不判）。 */
+  return Object.freeze({
+    [MEMORY_EXPECTATION_CAPABILITIES.continue]: expectationContinue,
+  });
+}
+
+/* ── 信念汇总（继承无损事实＋回源细节）＋ 结账 ───────────────────────────── */
+
+/** **造两个「信念汇总」能力实现**（`memory.belief.round`／`memory.chain.settle`）。 */
+export function createMemoryBeliefHandlers(
+  options: MemoryTidyHandlerOptions = {},
+): Readonly<Record<string, CharterHandlerOf>> {
+  const io = options.io ?? NODE_IO;
+  const now = options.now ?? ((): number => Date.now());
+
+  const llmOrFail = (): Llm => {
+    if (options.llm === undefined) fail('本步要调模型，但没注入 llm 端口（不假装成功）');
+    return options.llm;
+  };
+
+  /** ① 信念门 ＋ 汇总：继承挂桩／期待链的无损事实，细节回源块链与索引（`belief-wire.ts` 那一份）。 */
   const beliefRound = async (request: CharterRequest): Promise<CharterResponse> => {
     const params = request.params;
     const outputFile = stringParam(params, 'outputFile');
@@ -475,7 +562,10 @@ export function createMemoryTidyHandlers(options: MemoryTidyHandlerOptions = {})
     const beliefStoreFile = stringParam(params, 'beliefStoreFile');
     const paramsFile = stringParam(params, 'paramsFile');
     const readingsFile = stringParam(params, 'readingsFile');
-    const prev = optionalStringParam(params, 'prev');
+    const deadline: Timestamp = Object.freeze({
+      __kind: 'timestamp' as const,
+      epochSeconds: numberParam(params, 'deadlineEpochSeconds'),
+    });
     let beliefParams;
     let index: MemoryIndex;
     let blocks: readonly MemoryBlock[];
@@ -488,12 +578,21 @@ export function createMemoryTidyHandlers(options: MemoryTidyHandlerOptions = {})
     } catch (error) {
       return { status: 'failed', outputs: [], errorCode: `belief-read-failed: ${(error as Error).message}`, retryable: true };
     }
+    let inheritance: MemoryBeliefInheritance;
+    try {
+      inheritance = beliefInheritanceOf({
+        pegs: [...refsByPegOf(index).entries()].map(([peg, refs]) => Object.freeze({ peg, refs })),
+        chains,
+      });
+    } catch (error) {
+      return { status: 'failed', outputs: [], errorCode: `inheritance-failed: ${(error as Error).message}`, retryable: true };
+    }
     let round;
     try {
       round = await runBeliefRound({
         llm: llmOrFail(),
         at: atEpochSeconds,
-        deadline: deadlineOf(params),
+        deadline,
         index,
         blocks,
         chains,
@@ -512,7 +611,7 @@ export function createMemoryTidyHandlers(options: MemoryTidyHandlerOptions = {})
       beliefs = null;
     }
     try {
-      writeCharterOutput(outputFile, charterOutputOf(request.runId, request.stepId, now(), prev, {
+      writeCharterOutput(outputFile, charterOutputOf(request.runId, request.stepId, now(), null, {
         at: atEpochSeconds,
         calls: round.calls,
         created: round.created,
@@ -522,6 +621,7 @@ export function createMemoryTidyHandlers(options: MemoryTidyHandlerOptions = {})
         errors: Object.freeze(round.errors.map((item) => `${item.peg}：${item.error}`)),
         storeFile: beliefStoreFile,
         beliefs,
+        inheritance,
       }), io);
     } catch {
       return { status: 'failed', outputs: [], errorCode: 'output-write-failed', retryable: true };
@@ -529,7 +629,7 @@ export function createMemoryTidyHandlers(options: MemoryTidyHandlerOptions = {})
     return { status: 'ok', outputs: [...request.outputs] };
   };
 
-  /** ⑤ 闭合链随信念产出结账（只结 `closed && settledAt===null` 的链）。 */
+  /** ② 闭合链随信念产出结账（只结 `closed && settledAt===null` 的链）。 */
   const chainSettle = (request: CharterRequest): CharterResponse => {
     const params = request.params;
     const outputFile = stringParam(params, 'outputFile');
@@ -588,49 +688,103 @@ export function createMemoryTidyHandlers(options: MemoryTidyHandlerOptions = {})
   };
 
   return Object.freeze({
-    [MEMORY_TIDY_CAPABILITIES.plan]: tidyPlan,
-    [MEMORY_TIDY_CAPABILITIES.peg]: pegIndex,
-    [MEMORY_TIDY_CAPABILITIES.expectation]: expectationPoints,
-    [MEMORY_TIDY_CAPABILITIES.belief]: beliefRound,
-    [MEMORY_TIDY_CAPABILITIES.settle]: chainSettle,
+    [MEMORY_BELIEF_CAPABILITIES.round]: beliefRound,
+    [MEMORY_BELIEF_CAPABILITIES.settle]: chainSettle,
   });
 }
 
-/** 往一套 wire 里注册五个 tidy 能力（重名 ⇒ 抛：不静默覆盖）。 */
+/* ── 注册 ＋ 组装 ──────────────────────────────────────────────────────── */
+
+/** 往一套 wire 里注册两个「整理挂桩」能力（重名 ⇒ 抛：不静默覆盖）。 */
 export function registerMemoryTidyCapabilities(
   wire: CharterWire,
   options: MemoryTidyHandlerOptions = {},
 ): CharterWire {
   const handlers = createMemoryTidyHandlers(options);
-  for (const capability of [
-    MEMORY_TIDY_CAPABILITIES.plan,
-    MEMORY_TIDY_CAPABILITIES.peg,
-    MEMORY_TIDY_CAPABILITIES.expectation,
-    MEMORY_TIDY_CAPABILITIES.belief,
-    MEMORY_TIDY_CAPABILITIES.settle,
-  ]) {
+  for (const capability of [MEMORY_TIDY_CAPABILITIES.plan, MEMORY_TIDY_CAPABILITIES.peg]) {
     registerCharterCapability(wire, capability, handlers[capability] as (request: CharterRequest) => Promise<CharterResponse>);
   }
   return wire;
 }
 
-/** 一份已经注册好「五个 tidy 能力」的 wire（自检／产品共用）。 */
+/** 往一套 wire 里注册「期待独立链」能力。 */
+export function registerMemoryExpectationCapabilities(
+  wire: CharterWire,
+  options: MemoryTidyHandlerOptions = {},
+): CharterWire {
+  const handlers = createMemoryExpectationHandlers(options);
+  registerCharterCapability(
+    wire,
+    MEMORY_EXPECTATION_CAPABILITIES.continue,
+    handlers[MEMORY_EXPECTATION_CAPABILITIES.continue] as (request: CharterRequest) => Promise<CharterResponse>,
+  );
+  return wire;
+}
+
+/** 往一套 wire 里注册两个「信念汇总」能力。 */
+export function registerMemoryBeliefCapabilities(
+  wire: CharterWire,
+  options: MemoryTidyHandlerOptions = {},
+): CharterWire {
+  const handlers = createMemoryBeliefHandlers(options);
+  for (const capability of [MEMORY_BELIEF_CAPABILITIES.round, MEMORY_BELIEF_CAPABILITIES.settle]) {
+    registerCharterCapability(wire, capability, handlers[capability] as (request: CharterRequest) => Promise<CharterResponse>);
+  }
+  return wire;
+}
+
+/** 一份已经注册好一组能力的 wire。 */
 export interface MemoryTidyWireOptions extends CharterWireOptions, MemoryTidyHandlerOptions {}
 
-/** 组装 tidy：空能力表 ＋ 调度器 → 注册五能力 → 返回 wire（章程在 `registerMemoryTidyCharter` 里按 run 注册）。 */
+/** 组装一条链的 wire：空能力表 ＋ 调度器 → 注册该链的能力（章程按 run 注册）。 */
 export function createMemoryTidyWire(options: MemoryTidyWireOptions = {}): CharterWire {
-  const wire = createCharterWire({
+  const base = {
     ...(options.runsDir === undefined ? {} : { runsDir: options.runsDir }),
     ...(options.io === undefined ? {} : { io: options.io }),
     ...(options.now === undefined ? {} : { now: options.now }),
     ...(options.sleep === undefined ? {} : { sleep: options.sleep }),
     ...(options.log === undefined ? {} : { log: options.log }),
-  });
-  return registerMemoryTidyCapabilities(wire, {
+  };
+  const handlers = {
     ...(options.io === undefined ? {} : { io: options.io }),
     ...(options.now === undefined ? {} : { now: options.now }),
     ...(options.llm === undefined ? {} : { llm: options.llm }),
-  });
+  };
+  return registerMemoryTidyCapabilities(createCharterWire(base), handlers);
+}
+
+/** 组装「期待独立链」的 wire。 */
+export function createMemoryExpectationWire(options: MemoryTidyWireOptions = {}): CharterWire {
+  const base = {
+    ...(options.runsDir === undefined ? {} : { runsDir: options.runsDir }),
+    ...(options.io === undefined ? {} : { io: options.io }),
+    ...(options.now === undefined ? {} : { now: options.now }),
+    ...(options.sleep === undefined ? {} : { sleep: options.sleep }),
+    ...(options.log === undefined ? {} : { log: options.log }),
+  };
+  const handlers = {
+    ...(options.io === undefined ? {} : { io: options.io }),
+    ...(options.now === undefined ? {} : { now: options.now }),
+    ...(options.llm === undefined ? {} : { llm: options.llm }),
+  };
+  return registerMemoryExpectationCapabilities(createCharterWire(base), handlers);
+}
+
+/** 组装「信念汇总」的 wire。 */
+export function createMemoryBeliefWire(options: MemoryTidyWireOptions = {}): CharterWire {
+  const base = {
+    ...(options.runsDir === undefined ? {} : { runsDir: options.runsDir }),
+    ...(options.io === undefined ? {} : { io: options.io }),
+    ...(options.now === undefined ? {} : { now: options.now }),
+    ...(options.sleep === undefined ? {} : { sleep: options.sleep }),
+    ...(options.log === undefined ? {} : { log: options.log }),
+  };
+  const handlers = {
+    ...(options.io === undefined ? {} : { io: options.io }),
+    ...(options.now === undefined ? {} : { now: options.now }),
+    ...(options.llm === undefined ? {} : { llm: options.llm }),
+  };
+  return registerMemoryBeliefCapabilities(createCharterWire(base), handlers);
 }
 
 /** 注册一本 `charter.daypart-tidy` 实例（同一 wire 只注册一次；换 run 就换一套 wire）。 */
@@ -639,7 +793,21 @@ export function registerMemoryTidyCharter(wire: CharterWire, input: MemoryTidyCh
   return wire;
 }
 
-/** 一轮 tidy 的读数（五步的产出封套 `body` 都读回来给读数用）。 */
+/** 注册一本 `charter.memory-expectation` 实例。 */
+export function registerMemoryExpectationCharter(wire: CharterWire, input: MemoryExpectationCharterInput): CharterWire {
+  wire.scheduler.registerCharter(memoryExpectationCharterOf(input), `${MEMORY_EXPECTATION_CHARTER_ID}:${input.runId}`);
+  return wire;
+}
+
+/** 注册一本 `charter.memory-belief` 实例。 */
+export function registerMemoryBeliefCharter(wire: CharterWire, input: MemoryBeliefCharterInput): CharterWire {
+  wire.scheduler.registerCharter(memoryBeliefCharterOf(input), `${MEMORY_BELIEF_CHARTER_ID}:${input.runId}`);
+  return wire;
+}
+
+/* ── 直跑入口（每条链一个；ui-api／runtime／自检共用）────────────────────── */
+
+/** 一轮「整理挂桩」的读数（两步的产出封套 `body` 都读回来给读数用）。 */
 export interface MemoryTidyRunReading {
   readonly runId: string;
   readonly outcome: RunOutcome;
@@ -648,30 +816,54 @@ export interface MemoryTidyRunReading {
   readonly atEpochSeconds: number;
   readonly plan: unknown;
   readonly peg: unknown;
-  readonly expectation: unknown;
-  readonly belief: unknown;
+}
+
+/** 一轮「期待独立链」的读数。 */
+export interface MemoryExpectationRunReading {
+  readonly runId: string;
+  readonly outcome: RunOutcome;
+  readonly files: MemoryExpectationFiles;
+  readonly seg: string;
+  readonly atEpochSeconds: number;
+  readonly body: unknown;
+}
+
+/** 一轮「信念汇总」的读数。 */
+export interface MemoryBeliefRunReading {
+  readonly runId: string;
+  readonly outcome: RunOutcome;
+  readonly files: MemoryBeliefFiles;
+  readonly atEpochSeconds: number;
+  readonly round: unknown;
   readonly settle: unknown;
 }
 
-/** `runMemoryTidyCharter` 的入参（路径缺省＝产品落点；自检一律显式指到 `_tmp/**`）。 */
-export interface MemoryTidyRunInput {
+/** 三条链共用的路径／时刻入参（缺省＝产品落点；自检一律显式指到 `_tmp/**`）。 */
+export interface MemoryThreeChainsPaths {
   readonly seg: string;
   readonly atEpochSeconds: number;
   readonly deadlineEpochSeconds: number;
-  readonly pegs: readonly MemoryTidyPegNode[];
   readonly llm: Llm;
-  /** run id（缺省按「时刻＋进程内序号」造一个：`td-<at>-<n>`）。 */
-  readonly runId?: string;
-  readonly runsDir?: string;
   readonly topicStoreFile?: string;
   readonly indexFile?: string;
   readonly chainFile?: string;
   readonly beliefStoreFile?: string;
   readonly paramsFile?: string;
   readonly readingsFile?: string;
+}
+
+/** 跑一条链的入参（期待链／信念链用：**没有 `pegs`**）。 */
+export interface MemoryChainRunInput extends MemoryThreeChainsPaths {
+  readonly runId?: string;
+  readonly runsDir?: string;
   readonly io?: CharterIo;
   readonly now?: () => number;
   readonly log?: (message: string) => void;
+}
+
+/** `runMemoryTidyCharter` 的入参（整理挂桩要桩表；`pegs` 只进这一条链）。 */
+export interface MemoryTidyRunInput extends MemoryChainRunInput {
+  readonly pegs: readonly MemoryTidyPegNode[];
 }
 
 let runSeq = 0;
@@ -682,16 +874,36 @@ export function memoryTidyRunIdOf(atEpochSeconds: number): string {
   return `td-${String(atEpochSeconds)}-${String(runSeq)}`;
 }
 
+/** 造一个「一轮三条链」的 roundId（三条 run 各带自己的后缀，互不覆盖台账）。 */
+export function memoryTidyRoundIdOf(atEpochSeconds: number): string {
+  runSeq += 1;
+  return `tr-${String(atEpochSeconds)}-${String(runSeq)}`;
+}
+
+/** 一轮三条链各自的 runId（写死后缀；runtime 与直跑路径用同一份口径）。 */
+export function memoryTidyChainRunIdsOf(roundId: string): { readonly peg: string; readonly expectation: string; readonly belief: string } {
+  if (typeof roundId !== 'string' || roundId.trim() === '') fail(`roundId 须为非空字符串（拿到 ${JSON.stringify(roundId)}）`);
+  return Object.freeze({ peg: `${roundId}-peg`, expectation: `${roundId}-exp`, belief: `${roundId}-bel` });
+}
+
+const ioOf = (input: { readonly io?: CharterIo }): CharterIo => input.io ?? NODE_IO;
+const bodyOrNullOf = (file: string, io: CharterIo): unknown => {
+  try {
+    return bodyOf(file, io);
+  } catch {
+    return null;
+  }
+};
+
 /**
- * **跑一轮 `charter.daypart-tidy`**（产品路径唯一入口；legacy 路径一个字都不碰本函数）。
- * 五步顺序、失败处理全部来自章程（`core/charter/memory-tidy.ts`），本函数不判断、不选路。
+ * **跑一轮「整理挂桩」**（两步：`tidy.plan` → `peg.index`；legacy 路径一个字都不碰本函数）。
+ * 步骤顺序、失败处理全部来自章程（`core/charter/memory-tidy.ts`），本函数不判断、不选路。
  */
 export async function runMemoryTidyCharter(input: MemoryTidyRunInput): Promise<MemoryTidyRunReading> {
   const runsDir = input.runsDir ?? CHARTER_RUNS_DIR;
   const runId = input.runId ?? memoryTidyRunIdOf(input.atEpochSeconds);
   const wire = createMemoryTidyWire({
     runsDir,
-    llm: input.llm,
     ...(input.io === undefined ? {} : { io: input.io }),
     ...(input.now === undefined ? {} : { now: input.now }),
     ...(input.log === undefined ? {} : { log: input.log }),
@@ -701,14 +913,9 @@ export async function runMemoryTidyCharter(input: MemoryTidyRunInput): Promise<M
     runsDir,
     seg: input.seg,
     atEpochSeconds: input.atEpochSeconds,
-    deadlineEpochSeconds: input.deadlineEpochSeconds,
     pegs: input.pegs,
     topicStoreFile: input.topicStoreFile ?? MEMORY_TIDY_TOPIC_STORE_FILE,
     indexFile: input.indexFile ?? MEMORY_TIDY_INDEX_FILE,
-    chainFile: input.chainFile ?? MEMORY_TIDY_CHAIN_FILE,
-    beliefStoreFile: input.beliefStoreFile ?? MEMORY_TIDY_BELIEF_STORE_FILE,
-    paramsFile: input.paramsFile ?? MEMORY_TIDY_PARAMS_FILE,
-    readingsFile: input.readingsFile ?? MEMORY_TIDY_BELIEF_READINGS_FILE,
   };
   const files = memoryTidyFilesOf(charterInput);
   registerMemoryTidyCharter(wire, charterInput);
@@ -716,29 +923,132 @@ export async function runMemoryTidyCharter(input: MemoryTidyRunInput): Promise<M
     seg: input.seg,
     atEpochSeconds: input.atEpochSeconds,
   });
-  const io = input.io ?? NODE_IO;
-  const bodyOrNull = (file: string): unknown => {
-    try {
-      return bodyOf(file, io);
-    } catch {
-      return null;
-    }
-  };
+  const io = ioOf(input);
   return Object.freeze({
     runId,
     outcome,
     files,
     seg: input.seg,
     atEpochSeconds: input.atEpochSeconds,
-    plan: bodyOrNull(files.planOutput),
-    peg: bodyOrNull(files.pegOutput),
-    expectation: bodyOrNull(files.expectationOutput),
-    belief: bodyOrNull(files.beliefOutput),
-    settle: bodyOrNull(files.settleOutput),
+    plan: bodyOrNullOf(files.planOutput, io),
+    peg: bodyOrNullOf(files.pegOutput, io),
   });
 }
 
-/* ── maintain：合并 ＋ 过期 ─────────────────────────────────────────────── */
+/** **跑一轮「期待独立链」**（一步：`expectation.continue`；不读桩）。 */
+export async function runMemoryExpectationCharter(input: MemoryChainRunInput): Promise<MemoryExpectationRunReading> {
+  const runsDir = input.runsDir ?? CHARTER_RUNS_DIR;
+  const runId = input.runId ?? memoryTidyRunIdOf(input.atEpochSeconds);
+  const wire = createMemoryExpectationWire({
+    runsDir,
+    llm: input.llm,
+    ...(input.io === undefined ? {} : { io: input.io }),
+    ...(input.now === undefined ? {} : { now: input.now }),
+    ...(input.log === undefined ? {} : { log: input.log }),
+  });
+  const charterInput: MemoryExpectationCharterInput = {
+    runId,
+    runsDir,
+    seg: input.seg,
+    atEpochSeconds: input.atEpochSeconds,
+    deadlineEpochSeconds: input.deadlineEpochSeconds,
+    topicStoreFile: input.topicStoreFile ?? MEMORY_TIDY_TOPIC_STORE_FILE,
+    chainFile: input.chainFile ?? MEMORY_TIDY_CHAIN_FILE,
+    paramsFile: input.paramsFile ?? MEMORY_TIDY_PARAMS_FILE,
+  };
+  const files = memoryExpectationFilesOf(charterInput);
+  registerMemoryExpectationCharter(wire, charterInput);
+  const outcome = await wire.scheduler.start(runId, MEMORY_EXPECTATION_CHARTER_ID, {
+    seg: input.seg,
+    atEpochSeconds: input.atEpochSeconds,
+  });
+  return Object.freeze({
+    runId,
+    outcome,
+    files,
+    seg: input.seg,
+    atEpochSeconds: input.atEpochSeconds,
+    body: bodyOrNullOf(files.continueOutput, ioOf(input)),
+  });
+}
+
+/** **跑一轮「信念汇总」**（两步：`belief.round` → `chain.settle`）。 */
+export async function runMemoryBeliefCharter(input: MemoryChainRunInput): Promise<MemoryBeliefRunReading> {
+  const runsDir = input.runsDir ?? CHARTER_RUNS_DIR;
+  const runId = input.runId ?? memoryTidyRunIdOf(input.atEpochSeconds);
+  const wire = createMemoryBeliefWire({
+    runsDir,
+    llm: input.llm,
+    ...(input.io === undefined ? {} : { io: input.io }),
+    ...(input.now === undefined ? {} : { now: input.now }),
+    ...(input.log === undefined ? {} : { log: input.log }),
+  });
+  const charterInput: MemoryBeliefCharterInput = {
+    runId,
+    runsDir,
+    atEpochSeconds: input.atEpochSeconds,
+    deadlineEpochSeconds: input.deadlineEpochSeconds,
+    indexFile: input.indexFile ?? MEMORY_TIDY_INDEX_FILE,
+    topicStoreFile: input.topicStoreFile ?? MEMORY_TIDY_TOPIC_STORE_FILE,
+    chainFile: input.chainFile ?? MEMORY_TIDY_CHAIN_FILE,
+    beliefStoreFile: input.beliefStoreFile ?? MEMORY_TIDY_BELIEF_STORE_FILE,
+    paramsFile: input.paramsFile ?? MEMORY_TIDY_PARAMS_FILE,
+    readingsFile: input.readingsFile ?? MEMORY_TIDY_BELIEF_READINGS_FILE,
+  };
+  const files = memoryBeliefFilesOf(charterInput);
+  registerMemoryBeliefCharter(wire, charterInput);
+  const outcome = await wire.scheduler.start(runId, MEMORY_BELIEF_CHARTER_ID, {
+    atEpochSeconds: input.atEpochSeconds,
+  });
+  const io = ioOf(input);
+  return Object.freeze({
+    runId,
+    outcome,
+    files,
+    atEpochSeconds: input.atEpochSeconds,
+    round: bodyOrNullOf(files.roundOutput, io),
+    settle: bodyOrNullOf(files.settleOutput, io),
+  });
+}
+
+/** 一轮三条链的读数（`runMemoryTidyThreeChains` 的返回值）。 */
+export interface MemoryThreeChainsRunReading {
+  readonly roundId: string;
+  readonly seg: string;
+  readonly atEpochSeconds: number;
+  readonly runIds: { readonly peg: string; readonly expectation: string; readonly belief: string };
+  readonly peg: MemoryTidyRunReading;
+  readonly expectation: MemoryExpectationRunReading;
+  readonly belief: MemoryBeliefRunReading;
+}
+
+/**
+ * **直跑一轮三条链**（没有常驻 runtime 时用；顺序＝挂桩 → 期待 → 信念，与 runtime 的依赖口径一致）：
+ * - 挂桩（`charter.daypart-tidy`）与期待（`charter.memory-expectation`）**各自一本章程、各自一次 run**，
+ *   它们互不读对方的产物（期待连索引都不读）；
+ * - 信念（`charter.memory-belief`）**在两条都到终态之后**才跑：它继承挂桩／索引与期待链的无损事实，
+ *   细节回源块原文／tokens／索引读数。
+ */
+export async function runMemoryTidyThreeChains(
+  input: MemoryTidyRunInput & { readonly roundId?: string },
+): Promise<MemoryThreeChainsRunReading> {
+  const roundId = input.roundId ?? memoryTidyRoundIdOf(input.atEpochSeconds);
+  const runIds = memoryTidyChainRunIdsOf(roundId);
+  const peg = await runMemoryTidyCharter({ ...input, runId: runIds.peg });
+  const expectation = await runMemoryExpectationCharter({ ...input, runId: runIds.expectation });
+  const belief = await runMemoryBeliefCharter({ ...input, runId: runIds.belief });
+  return Object.freeze({
+    roundId,
+    seg: input.seg,
+    atEpochSeconds: input.atEpochSeconds,
+    runIds,
+    peg,
+    expectation,
+    belief,
+  });
+}
+
+/* ── maintain：合并 ＋ 过期（B2 原样） ──────────────────────────────────── */
 
 /** maintain 两个能力的注入项。 */
 export interface MemoryMaintainHandlerOptions {
@@ -916,25 +1226,18 @@ export async function runMemoryMaintainCharter(input: MemoryMaintainRunInput): P
   const files = memoryMaintainFilesOf(charterInput);
   registerMemoryMaintainCharter(wire, charterInput);
   const outcome = await wire.scheduler.start(runId, MEMORY_MAINTAIN_CHARTER_ID, { nowEpochSeconds: input.nowEpochSeconds });
-  const io = input.io ?? NODE_IO;
-  const bodyOrNull = (file: string): unknown => {
-    try {
-      return bodyOf(file, io);
-    } catch {
-      return null;
-    }
-  };
+  const io = ioOf(input);
   return Object.freeze({
     runId,
     outcome,
     files,
     nowEpochSeconds: input.nowEpochSeconds,
-    merge: bodyOrNull(files.mergeOutput),
-    expire: bodyOrNull(files.expireOutput),
+    merge: bodyOrNullOf(files.mergeOutput, io),
+    expire: bodyOrNullOf(files.expireOutput, io),
   });
 }
 
-/* ── 给 `ui-api.ts:postTurnWork` 用的读数映射（形状与 legcay 分支逐项相同）─────────── */
+/* ── 给 `ui-api.ts:postTurnWork` 用的读数映射（形状与 legacy 分支逐项相同）─────────── */
 
 /** `ui-api.ts:MemoryV2TidyWireReading` 的同形投影（错一个字段名就编不过：结构类型在编译期对账）。 */
 export interface MemoryTidyReadingProjection {
@@ -967,15 +1270,15 @@ const strOrNullOf = (raw: unknown): string | null => (typeof raw === 'string' ? 
 const stringsOrEmpty = (raw: unknown): readonly string[] => (Array.isArray(raw) ? raw.filter((item) => typeof item === 'string') as string[] : []);
 
 /**
- * 把一轮 tidy 的读数折成 `ui-api.ts` 原来那个形状（`memoryV2TidyWireOf` 的返回值同形）。
- * 只搬数、不重算：每个字段都来自某一步的**产出封套**（落过盘的因果）。
+ * 把一轮三条链的读数折成 `ui-api.ts` 原来那个形状（`memoryV2TidyWireOf` 的返回值同形）。
+ * 只搬数、不重算：每个字段都来自某条链某一步的**产出封套**（落过盘的因果）。
  */
-export function memoryTidyReadingOf(run: MemoryTidyRunReading): MemoryTidyReadingProjection {
-  const plan = isPlainObject(run.plan) ? run.plan : {};
-  const peg = isPlainObject(run.peg) ? run.peg : {};
-  const expectation = isPlainObject(run.expectation) ? run.expectation : {};
-  const belief = isPlainObject(run.belief) ? run.belief : null;
-  const settle = isPlainObject(run.settle) ? run.settle : {};
+export function memoryTidyReadingOf(run: MemoryThreeChainsRunReading): MemoryTidyReadingProjection {
+  const plan = isPlainObject(run.peg.plan) ? run.peg.plan : {};
+  const peg = isPlainObject(run.peg.peg) ? run.peg.peg : {};
+  const expectation = isPlainObject(run.expectation.body) ? run.expectation.body : {};
+  const belief = isPlainObject(run.belief.round) ? run.belief.round : null;
+  const settle = isPlainObject(run.belief.settle) ? run.belief.settle : {};
   const planGaps = stringsOrEmpty(plan.gaps);
   const chainGaps = stringsOrEmpty(expectation.gaps);
   return Object.freeze({
@@ -1003,6 +1306,37 @@ export function memoryTidyReadingOf(run: MemoryTidyRunReading): MemoryTidyReadin
       }),
     settled: stringsOrEmpty(settle.settled),
     gaps: Object.freeze([...planGaps, ...chainGaps]),
+  });
+}
+
+/**
+ * 入队读数 → 页面形状（charter 模式且装常驻 runtime 时用）。
+ * 三条链各自异步落盘，这一拍没有同步读数：只报「已入队哪三条 run」＋缺口，**不编 0 当结果**。
+ */
+export function memoryTidyEnqueuedReadingOf(input: {
+  readonly seg: string;
+  readonly runIds: { readonly peg: string; readonly expectation: string; readonly belief: string | null };
+}): MemoryTidyReadingProjection {
+  const beliefRunId = input.runIds.belief;
+  return Object.freeze({
+    seg: input.seg,
+    blockId: null,
+    blockHash: null,
+    pegWrites: 0,
+    indexWritten: false,
+    chains: Object.freeze({
+      topics: Object.freeze([] as string[]),
+      points: 0,
+      closed: Object.freeze([] as string[]),
+      expired: Object.freeze([] as string[]),
+      gaps: Object.freeze([] as string[]),
+    }),
+    belief: null,
+    settled: Object.freeze([] as string[]),
+    gaps: Object.freeze([
+      `三条链已入队：整理挂桩 ${input.runIds.peg}／期待 ${input.runIds.expectation}／`
+        + `信念 ${beliefRunId === null ? '（等前两条到终态后入队）' : beliefRunId} ⇒ 读数按各自台账落盘`,
+    ]),
   });
 }
 

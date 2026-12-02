@@ -323,7 +323,8 @@ import type { Timestamp } from '../types/time.js';
 //   不设／`legacy` ⇒ 下面 `memoryV2EmergenceWireOf` 与 `projectChainForRead`／`recallWindowOf` 原路照跑。
 import { emergenceRecallOf, recallBlockOf } from '../core/memory/read-support.js';
 import type { RecallWindowReading } from '../core/memory/recall-window.js';
-import { charterRuntimeEnabledNow, enqueueCharterSignal, residentCharterRuntime } from './charter-runtime.js';
+import { charterRuntimeEnabledNow, enqueueCharterSignal, residentCharterRuntime, uniqueCharterRunIdOf } from './charter-runtime.js';
+import { CHARTER_RUNS_DIR } from './charter-wire.js';
 // 〔每轮时间快照〕一行的**唯一出处**＝`core/prompt/turn-reminder.ts:buildTurnReminder`（纯函数，不读钟）：
 //   时刻由本层给（本轮 `roundAt`×1000，main 给的，不读墙钟），轮次由本层数（当前时段已聊轮数＋1）。
 import { buildTurnReminder } from '../core/prompt/turn-reminder.js';
@@ -342,14 +343,16 @@ import { appendRecordLines } from './memory-record-file.js';
 // 〔B1〕章程式记忆写链（`charter.memory-write`：记录 → 块 → 索引链引用）。默认 legacy：
 //   `MEMORY_RUNTIME` 不设／`legacy` ⇒ 下面那条 `appendRecordLines` 原路照跑，一个字不变。
 import { memoryWriteCharterEnabled, runMemoryWriteCharter } from './charter-memory-write-wire.js';
-// 〔B2〕章程式整理／维护（`charter.daypart-tidy`：整理→挂桩→期待→信念→结账；`charter.memory-maintain`：合并/过期）。
+// 〔B2／B5b〕章程式整理／维护（三条独立链：`charter.daypart-tidy` 整理挂桩、`charter.memory-expectation`
+//   期待（不读桩）、`charter.memory-belief` 信念汇总＋结账；`charter.memory-maintain` 合并/过期）。
 //   同一个 flag（`MEMORY_RUNTIME=v2|charter`）开新路径；不设／`legacy` ⇒ 下面 `memoryV2TidyWireOf` 与
 //   `mergePreviousPeriods` 原路照跑，一个字不变。
 import {
   memoryMaintainMergeReadingOf,
+  memoryTidyEnqueuedReadingOf,
   memoryTidyReadingOf,
   runMemoryMaintainCharter,
-  runMemoryTidyCharter,
+  runMemoryTidyThreeChains,
 } from './charter-memory-tidy-wire.js';
 import {
   analysisRecordLineOf,
@@ -2629,20 +2632,58 @@ async function postTurnWork(
           entries: node.entries.map((entry) => ({ segmentId: entry.segmentId, sentences: entry.sentences })),
         }));
       if (memoryCharter) {
-        // 〔B2〕章程路线：五步各自落盘、各自幂等（`core/charter/memory-tidy.ts` 写死顺序与失败处理）。
-        const run = await runMemoryTidyCharter({
-          seg: plan.closingDaypartKey,
-          atEpochSeconds: nowSeconds,
-          deadlineEpochSeconds: Math.floor(Date.now() / 1000) + perCallSeconds,
-          pegs: tidyPegs,
-          llm: postLlm,
-          log,
-        });
-        memoryV2Tidy = memoryTidyReadingOf(run);
-        if (run.outcome.status !== 'completed') {
-          memoryV2Gap = `整理章程（${run.runId}）停在 '${run.outcome.stoppedAtStepId ?? '（未知）'}'`
-            + `（状态 ${run.outcome.status}；错误码 ${run.outcome.errorCode ?? '无'}）⇒ 读数来自已落盘的步骤`;
-          log(`[memory-v2] ${memoryV2Gap}`);
+        // 〔B5b〕**三条独立链**：整理挂桩（`charter.daypart-tidy`）与期待（`charter.memory-expectation`）
+        // 各自一本章程、各自一份台账，**互不读对方的产物**（期待连索引都不读）；两条都到终态后才跑
+        // 信念（`charter.memory-belief`：继承 peg／ref／索引＋链 id／状态／段点 refs，细节回源块原文）。
+        // - 装了常驻 runtime（`serve.ts` 的 charter 模式）⇒ 只入队、不 await（读数按各自台账落盘）；
+        // - 没装（脚本／自检直调）⇒ 直跑一轮三条链，读数仍是原来那个形状（页面不受影响）。
+        const deadlineEpochSeconds = Math.floor(Date.now() / 1000) + perCallSeconds;
+        const runtime = residentCharterRuntime();
+        if (runtime !== null) {
+          // 〔B5c．N-4〕runId 不用进程内计数器（一重启就从 1 重来 ⇒ 同一秒重启会撞上盘上已经跑过的那一轮）：
+          // 时刻 ＋ 台账最大号 ＋ 随机兜底，见 `charter-runtime.ts:uniqueCharterRunIdOf`。
+          const roundId = uniqueCharterRunIdOf({
+            prefix: 'tr',
+            atEpochSeconds: nowSeconds,
+            runsDir: runtime.statusOf().runsDir,
+          });
+          const round = runtime.enqueueTidyRound({
+            roundId,
+            seg: plan.closingDaypartKey,
+            atEpochSeconds: nowSeconds,
+            deadlineEpochSeconds,
+            pegs: tidyPegs,
+          });
+          memoryV2Tidy = memoryTidyEnqueuedReadingOf({ seg: plan.closingDaypartKey, runIds: round.runIds });
+          log(`[memory-v2] 三条链已入队（${roundId}）：挂桩 ${round.runIds.peg}／期待 ${round.runIds.expectation}；`
+            + '信念等两条都到终态后入队');
+        } else {
+          const run = await runMemoryTidyThreeChains({
+            // 〔B5c．N-4〕直跑这条路也自己给 roundId（同上：时间 ＋ 台账最大号 ＋ 随机，不碰进程内计数器）。
+            roundId: uniqueCharterRunIdOf({ prefix: 'tr', atEpochSeconds: nowSeconds, runsDir: CHARTER_RUNS_DIR }),
+            seg: plan.closingDaypartKey,
+            atEpochSeconds: nowSeconds,
+            deadlineEpochSeconds,
+            pegs: tidyPegs,
+            llm: postLlm,
+            log,
+          });
+          memoryV2Tidy = memoryTidyReadingOf(run);
+          const stopped = [
+            ['挂桩', run.peg.outcome],
+            ['期待', run.expectation.outcome],
+            ['信念', run.belief.outcome],
+          ].filter(([, outcome]) => (outcome as { readonly status: string }).status !== 'completed');
+          if (stopped.length > 0) {
+            memoryV2Gap = `三条链（${run.roundId}）有链没跑完：`
+              + stopped.map(([name, outcome]) => {
+                const stoppedOutcome = outcome as { readonly status: string; readonly stoppedAtStepId: string | null; readonly errorCode: string | null };
+                return `${name as string} 停在 '${stoppedOutcome.stoppedAtStepId ?? '（未知）'}'（状态 ${stoppedOutcome.status}；`
+                  + `错误码 ${stoppedOutcome.errorCode ?? '无'}）`;
+              }).join('；')
+              + ' ⇒ 读数来自已落盘的步骤';
+            log(`[memory-v2] ${memoryV2Gap}`);
+          }
         }
       } else {
         memoryV2Tidy = await memoryV2TidyWireOf({
@@ -2666,7 +2707,12 @@ async function postTurnWork(
   try {
     if (memoryCharter) {
       // 〔B2〕章程路线：合并 ＋ 期待链过期两步（`core/charter/memory-maintain.ts` 写死）。
-      const run = await runMemoryMaintainCharter({ nowEpochSeconds: nowSeconds, log });
+      const run = await runMemoryMaintainCharter({
+        nowEpochSeconds: nowSeconds,
+        // 〔B5c．N-4〕同上：维护章程的 runId 也自己给，不用进程内计数器。
+        runId: uniqueCharterRunIdOf({ prefix: 'mt', atEpochSeconds: nowSeconds, runsDir: CHARTER_RUNS_DIR }),
+        log,
+      });
       memoryV2Merge = memoryMaintainMergeReadingOf(run);
       if (memoryV2Merge === null) {
         memoryV2MergeGap = `维护章程（${run.runId}）没跑成合并那一步（状态 ${run.outcome.status}；`

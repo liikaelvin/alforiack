@@ -62,7 +62,14 @@ import type { ExtractionRecord, ParameterSpec } from '../types/evidence.js';
 // 〔B4〕**记忆章程的常驻 runtime**（`MEMORY_RUNTIME=charter` 才建；legacy 默认：一格不建、一行不改）。
 //   本件是唯一**起停点**：起服务后 `start()`、SIGINT／SIGTERM 时 `stop()`；`ui-api.ts` 的入口只读常驻句柄，
 //   在 charter 模式把每一轮翻成信号入队（不 await、不直接写盘）。
-import { createCharterRuntime, installCharterRuntime, memoryRuntimeGateOf } from '../adapters/charter-runtime.js';
+// 〔B5c．N-5〕停服有上限：`stopCharterRuntimeWithin` 到点就回读数，本件报一行并退出——按了 Ctrl+C 不会挂死。
+import {
+  DEFAULT_CHARTER_SHUTDOWN_TIMEOUT_MS,
+  createCharterRuntime,
+  installCharterRuntime,
+  memoryRuntimeGateOf,
+  stopCharterRuntimeWithin,
+} from '../adapters/charter-runtime.js';
 import type { CharterRuntime } from '../adapters/charter-runtime.js';
 
 /**
@@ -321,15 +328,29 @@ try {
    * 〔B4〕**停服**：charter 模式才挂信号处理器（legacy 不动 Ctrl+C 的默认行为 ⇒ 与改前逐字相同）。
    * 停法：停收新活 ⇒ 等在飞那一拍收尾（`stop()`）⇒ 报读数 ⇒ 退出。
    * 队里没跑完的留在台账／队列里：下一次 `/app/open`（新的 `serve`）按台账 `params.job` 续跑。
+   *
+   * 〔B5c．N-5〕**超时兜底**：`stop()` 要等在飞那一拍；模型端口卡住时它会永远等下去（Ctrl+C 也退不掉）。
+   * 这里改用 `stopCharterRuntimeWithin(runtime, timeoutMs)`：到点还没收尾就报一行「兜底退出」然后退出。
+   * 在飞／队里的活都已在台账里（`charter-runtime.ts` 的「入队即写台账」）⇒ 下次起服务接着跑，不丢。
+   * 等待上限走宿主 env `PRODUCT_SHUTDOWN_TIMEOUT_MS`（缺省＝`DEFAULT_CHARTER_SHUTDOWN_TIMEOUT_MS`）。
    */
   if (memoryRuntime !== null) {
     const runtime = memoryRuntime;
+    const shutdownTimeoutMs = envNumber('PRODUCT_SHUTDOWN_TIMEOUT_MS', DEFAULT_CHARTER_SHUTDOWN_TIMEOUT_MS);
     let stopping = false;
     const shutdown = (signal: string): void => {
       if (stopping) return;
       stopping = true;
-      stdout.write(`[serve] 收到 ${signal}：停记忆章程 runtime（停收新活，等在飞那一拍收尾）…\n`);
-      void runtime.stop().then((stopped) => {
+      stdout.write(`[serve] 收到 ${signal}：停记忆章程 runtime（停收新活，等在飞那一拍收尾；最多等 ${String(shutdownTimeoutMs)}ms）…\n`);
+      void stopCharterRuntimeWithin(runtime, shutdownTimeoutMs).then((reading) => {
+        if (reading.timedOut) {
+          // 兜底退出：不在飞的那几件与队里剩下的都在台账里，下次起服务按台账续跑（不挂死进程）。
+          stderr.write(`[serve] 停记忆章程 runtime 超过 ${String(shutdownTimeoutMs)}ms 还没收尾 ⇒ 兜底退出`
+            + `（在飞 ${reading.status.inFlight ?? '（无）'}；队里还剩 ${String(reading.status.queued)} 件；`
+            + '台账已落盘，下次起服务续跑）\n');
+          exit(0);
+        }
+        const stopped = reading.status;
         stdout.write('[serve] 记忆章程 runtime 已停：'
           + `跑完 ${String(stopped.completed)} 件｜失败 ${String(stopped.failed)} 件｜队里还剩 ${String(stopped.queued)} 件`
           + '（剩下的在台账里，下次起服务按台账续跑）\n');

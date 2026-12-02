@@ -1,41 +1,39 @@
 /**
- * core/charter/memory-tidy.ts —— 〔B2〕**`charter.daypart-tidy` 章程：整理 → 挂桩/索引 → 期待段点 → 信念 → 结账**
+ * core/charter/memory-tidy.ts —— 〔B5b／原 B2〕**`charter.daypart-tidy` 章程：整理挂桩（`tidy.plan` → `peg.index`）**
  *
  * ## 出处
- * `docs/plan-memory-v2-mainline.md`：
- * - §五 试点表逐字：「`charter.daypart-tidy` | 读该段 → 整理/挂桩 → 期待段点 → 信念门/汇总 → 结账 | 时段收尾」；
- * - §十 B2：「tidy／maintain 章程（挂桩→期待→信念；合并/过期）」「步骤写死」「每步先原子写文件、
- *   再追加 run 台账、再回信号；模块按 `(runId, stepId)` 幂等」；
- * - §三.5：失败处理**写在章程里**，调度器只执行。
+ * `docs/plan-memory-v2-mainline.md` **§十一（修订口径，权威）**：
+ * - §11.1 三条独立链：`整理挂桩 | 块/记录 | 指定条目挂到桩＋索引 pegs；**不产摘要** | 桩表、memory-index`；
+ * - §11.4 B5b：「拆章程：tidy+peg／expectation／belief 三本独立章程；从 B2 tidy 章程移除 expectation／belief」；
+ * - §11.3 继承规则：整理挂桩**只继承块的 ref（定位）**，必须回源块原文／记录，**绝不继承**抄写／期待／信念。
  *
  * ## 它是什么（三句话）
- * 1. **一张写死的五步表**：`tidy.plan` → `peg.index` → `expectation.points` → `belief.round` → `chain.settle`；
- *    顺序、读哪些文件、写哪些文件、失败怎么办，全部在本件里固定；没有「看情况」，没有分支表达式。
- * 2. **本件零 I/O**：只造 `CharterDefinition`（`unknown` 形状，交给 `scheduler.registerCharter`
- *    用 `contract.ts:validateCharter` 校验）。真正读盘写盘在 `adapters/charter-memory-tidy-wire.ts`，
- *    算法一律复用既有函数（不复制第二套）。
- * 3. **一份章程实例＝一次 run**（`runId` 已知后才造）：所有路径由 `memoryTidyFilesOf` 一律算好，
- *    运行时不再拼路径、不「看情况选文件」。
+ * 1. **一张写死的两步表**：`tidy.plan` → `peg.index`；顺序、读哪些文件、写哪些文件、失败怎么办全在本件里固定。
+ * 2. **本件零 I/O**：只造 `CharterDefinition`（`unknown` 形状），交给 `scheduler.registerCharter` 用
+ *    `contract.ts:validateCharter` 校验；真正读写盘在 `adapters/charter-memory-tidy-wire.ts`。
+ * 3. **只做整理挂桩**：不产摘要、不判期待、不判信念——那三件事在
+ *    `core/charter/memory-expectation.ts`（期待独立链）与 `core/charter/memory-belief.ts`（信念汇总）里，
+ *    各有自己的 run／台账／封套，互不读对方的解释性文字。
  *
- * ## 五步各自钉死的事
+ * ## 两步各自钉死的事
  * | 步 | 能力 | 读 | 写 | 失败处理 |
  * |---|---|---|---|---|
  * | `tidy.plan` | `memory.tidy.plan` | 块链（`topic-store.json`） | 本步计划件 ＋ 封套 | `retry`×2，用尽即 `blocked` |
  * | `peg.index` | `memory.peg.index` | 计划件、`memory-index.json` | `memory-index.json`（`pegs`）＋ 封套 | `retry`×2 |
- * | `expectation.points` | `memory.expectation.points` | 计划件、链文件、参数件 | 链文件 ＋ 封套 | `retry`×2 |
- * | `belief.round` | `memory.belief.round` | 索引、块链、链文件、信念库、参数件 | 信念库 ＋ 读数行 ＋ 封套 | `retry`×2 |
- * | `chain.settle` | `memory.chain.settle` | 链文件、信念封套 | 链文件（结账）＋ 封套 | `retry`×2 |
  *
- * 为什么五步都是 `retry`×2（不是 `block`／`skip-batch`）：五步**各自幂等**（判据在 wire 文件头），
- * 重试不会重复写；用尽后停下等下一次 `run`（`blocked`），绝不静默跳过——挂桩／段点／信念／结账
- * 少一样都是丢因果，宁可停下来让人看见（§三.5「失败处理写在章程里」，不发明策略）。
+ * 两步都是 `retry`×2（不是 `block`／`skip-batch`）：两步**各自幂等**（判据在 wire 文件头），重试不会重复写；
+ * 用尽后停下等下一次 `run`（`blocked`），绝不静默跳过——挂桩少一条就是丢因果，宁可停下来让人看见。
  *
  * ## 第一步 `tidy.plan` 到底是什么（如实记边界）
- * 会调模型的「整理者」（`core/memory/daypart-close-tidy.ts:tidyDaypartSegments`，走 `closeDaypartOnBoundary`）
- * **不在本章程里**：它属于「读该段 → 整理」里模型那半段，产物（桩表）由调用方在**开这一轮之前**备好。
- * 本步把**桩表落成计划件**（`pegIndexWritesOf` 的写单 ＋ `segmentLineFactsOf` 的判段材料），
- * 从此「这一轮要写什么索引／判什么段」是一条**落盘的因果**，重启可读、可对账。
- * 这一步不碰任何共享文件（只写自己的计划件），所以它的重跑是逐字幂等的。
+ * 会调模型的「整理者」（`core/memory/daypart-close-tidy.ts:tidyDaypartSegments`）**不在本章程里**：
+ * 它的产物（桩表）由调用方在**开这一轮之前**备好。本步把桩表落成计划件（索引写单 ＋ 判段材料），
+ * 从此「这一轮要写什么索引」是一条落盘的因果，重启可读、可对账；本步不碰任何共享文件，重跑逐字幂等。
+ *
+ * ## 与 B2 五步版的差别（拆链，不是改判据）
+ * 旧版五步 `tidy.plan → peg.index → expectation.points → belief.round → chain.settle` 作废（§十一开头逐字）。
+ * 现在：本件只剩前两步；期待链由 `memory-expectation.ts` 直接从**块原文**判（连 peg 都不读）；
+ * 信念由 `memory-belief.ts` 继承本件的产物（`peg`／`ref`／索引读数）＋期待链（id／状态／段点 refs），
+ * 细节回源块原文／tokens／索引情绪／标记／次数。判据本身一个字没改（复用同一批函数）。
  *
  * ## 本件不做什么
  * 不注册能力、不读盘、不写盘、不取时钟（`at` 由触发方给）、不判断「该不该整理」
@@ -49,29 +47,26 @@ import { assertRunId } from './ledger.js';
 /** 章程 id（调度器按它取章程；换名字要连台账一起换，故留常量）。 */
 export const MEMORY_TIDY_CHARTER_ID = 'charter.daypart-tidy';
 
-/** 章程版本（步骤表形状变化才动；与 `contract.ts:SUPPORTED_CHARTER_VERSIONS` 是两件事）。 */
+/**
+ * 章程版本（与 `contract.ts:SUPPORTED_CHARTER_VERSIONS` 是两件事：契约只认 1）。
+ * B5b 拆链后步骤表从五步变两步；契约版本仍未扩到 2，故这里保持 1（改写注释而不是偷偷改契约）。
+ */
 export const MEMORY_TIDY_CHARTER_VERSION = 1;
 
-/** 五步的能力名（章程只写能力名，不写模块名；§四「章程调能力，不调模块名」）。 */
+/** 两步的能力名（章程只写能力名，不写模块名；§四「章程调能力，不调模块名」）。 */
 export const MEMORY_TIDY_CAPABILITIES = Object.freeze({
   plan: 'memory.tidy.plan',
   peg: 'memory.peg.index',
-  expectation: 'memory.expectation.points',
-  belief: 'memory.belief.round',
-  settle: 'memory.chain.settle',
 } as const);
 
-/** 五步的步骤 id（台账 `steps.jsonl` 里逐字出现；幂等判据也按它认）。 */
+/** 两步的步骤 id（台账 `steps.jsonl` 里逐字出现；幂等判据也按它认）。 */
 export const MEMORY_TIDY_STEP_IDS = Object.freeze({
   plan: 'tidy.plan',
   peg: 'peg.index',
-  expectation: 'expectation.points',
-  belief: 'belief.round',
-  settle: 'chain.settle',
 } as const);
 
 /**
- * 写死的失败处理：五步同一条（`retry`×2 ⇒ 用尽后调度器把这一轮停在 `blocked`）。
+ * 写死的失败处理：两步同一条（`retry`×2 ⇒ 用尽后调度器把这一轮停在 `blocked`）。
  * 导出常量只为自检能逐字比对，**不是**给运行时改的开关。
  */
 export const MEMORY_TIDY_ON_ERROR = Object.freeze({
@@ -95,33 +90,20 @@ export interface MemoryTidyCharterInput {
   readonly runsDir: string;
   /** 本段时段键（`YYYY-MM-DD#时段`；块 `seg` 与桩 `entries[].segmentId` 是同一个键）。 */
   readonly seg: string;
-  /** 本段时刻（epoch **秒**；段点／信念／结账的时刻，不读系统钟）。 */
+  /** 本段时刻（epoch **秒**；段点的时刻，不读系统钟）。 */
   readonly atEpochSeconds: number;
-  /** 本段的模型截止时刻（epoch **秒**；端口执行它，本件只当数据传）。 */
-  readonly deadlineEpochSeconds: number;
   /** 整理者给的桩（本段那几条）。 */
   readonly pegs: readonly MemoryTidyPegNode[];
-  /** 块链落点（`topic-store.json`；只读：本件五步从不写块）。 */
+  /** 块链落点（`topic-store.json`；只读：本章程两步从不写块）。 */
   readonly topicStoreFile: string;
   /** 可变索引落点（`pegs` 在 `entries[].pegs` 里）。 */
   readonly indexFile: string;
-  /** 期待链落点（`expectation-chains.json`）。 */
-  readonly chainFile: string;
-  /** 信念库落点（`beliefs.json`）。 */
-  readonly beliefStoreFile: string;
-  /** 数值件落点（`app/data/belief-params.json`；信念门与链共用的唯一数值源）。 */
-  readonly paramsFile: string;
-  /** 信念读数追加文件（缺省由 wire 给产品路径；自检指到 `_tmp/**`）。 */
-  readonly readingsFile: string;
 }
 
 /** 一份章程实例用到的全部文件（`inputs`／`outputs` 的唯一出处）。 */
 export interface MemoryTidyFiles {
   readonly planOutput: string;
   readonly pegOutput: string;
-  readonly expectationOutput: string;
-  readonly beliefOutput: string;
-  readonly settleOutput: string;
 }
 
 /** 抛（`function` 声明：`never` 返回能让 TS 在 `if (!x) fail(...)` 之后正确收窄）。 */
@@ -194,18 +176,10 @@ export function memoryTidyFilesOf(input: MemoryTidyCharterInput): MemoryTidyFile
   nonEmpty(input.runsDir, 'runsDir');
   nonEmpty(input.topicStoreFile, 'topicStoreFile');
   nonEmpty(input.indexFile, 'indexFile');
-  nonEmpty(input.chainFile, 'chainFile');
-  nonEmpty(input.beliefStoreFile, 'beliefStoreFile');
-  nonEmpty(input.paramsFile, 'paramsFile');
-  nonEmpty(input.readingsFile, 'readingsFile');
   integerOf(input.atEpochSeconds, 'atEpochSeconds');
-  integerOf(input.deadlineEpochSeconds, 'deadlineEpochSeconds');
   return Object.freeze({
     planOutput: memoryTidyOutputFileOf(input.runsDir, runId, MEMORY_TIDY_STEP_IDS.plan),
     pegOutput: memoryTidyOutputFileOf(input.runsDir, runId, MEMORY_TIDY_STEP_IDS.peg),
-    expectationOutput: memoryTidyOutputFileOf(input.runsDir, runId, MEMORY_TIDY_STEP_IDS.expectation),
-    beliefOutput: memoryTidyOutputFileOf(input.runsDir, runId, MEMORY_TIDY_STEP_IDS.belief),
-    settleOutput: memoryTidyOutputFileOf(input.runsDir, runId, MEMORY_TIDY_STEP_IDS.settle),
   });
 }
 
@@ -225,13 +199,8 @@ export function memoryTidyCharterOf(input: MemoryTidyCharterInput): unknown {
   const pegs = pegsOf(input.pegs);
   const onError = Object.freeze({ ...MEMORY_TIDY_ON_ERROR });
   const atEpochSeconds = integerOf(input.atEpochSeconds, 'atEpochSeconds');
-  const deadlineEpochSeconds = integerOf(input.deadlineEpochSeconds, 'deadlineEpochSeconds');
   const topicStoreFile = nonEmpty(input.topicStoreFile, 'topicStoreFile');
   const indexFile = nonEmpty(input.indexFile, 'indexFile');
-  const chainFile = nonEmpty(input.chainFile, 'chainFile');
-  const beliefStoreFile = nonEmpty(input.beliefStoreFile, 'beliefStoreFile');
-  const paramsFile = nonEmpty(input.paramsFile, 'paramsFile');
-  const readingsFile = nonEmpty(input.readingsFile, 'readingsFile');
   return Object.freeze({
     id: MEMORY_TIDY_CHARTER_ID,
     version: MEMORY_TIDY_CHARTER_VERSION,
@@ -261,57 +230,6 @@ export function memoryTidyCharterOf(input: MemoryTidyCharterInput): unknown {
         }),
         inputs: Object.freeze([files.planOutput, indexFile]),
         outputs: Object.freeze([files.pegOutput, indexFile]),
-        onError,
-      }),
-      Object.freeze({
-        id: MEMORY_TIDY_STEP_IDS.expectation,
-        capability: MEMORY_TIDY_CAPABILITIES.expectation,
-        params: Object.freeze({
-          seg,
-          atEpochSeconds,
-          deadlineEpochSeconds,
-          planFile: files.planOutput,
-          chainFile,
-          paramsFile,
-          outputFile: files.expectationOutput,
-          prev: files.pegOutput,
-        }),
-        inputs: Object.freeze([files.planOutput, chainFile, paramsFile]),
-        outputs: Object.freeze([files.expectationOutput, chainFile]),
-        onError,
-      }),
-      Object.freeze({
-        id: MEMORY_TIDY_STEP_IDS.belief,
-        capability: MEMORY_TIDY_CAPABILITIES.belief,
-        params: Object.freeze({
-          atEpochSeconds,
-          deadlineEpochSeconds,
-          indexFile,
-          topicStoreFile,
-          chainFile,
-          beliefStoreFile,
-          paramsFile,
-          readingsFile,
-          outputFile: files.beliefOutput,
-          prev: files.expectationOutput,
-        }),
-        inputs: Object.freeze([indexFile, topicStoreFile, chainFile, beliefStoreFile, paramsFile]),
-        outputs: Object.freeze([files.beliefOutput, beliefStoreFile, readingsFile]),
-        onError,
-      }),
-      Object.freeze({
-        id: MEMORY_TIDY_STEP_IDS.settle,
-        capability: MEMORY_TIDY_CAPABILITIES.settle,
-        params: Object.freeze({
-          atEpochSeconds,
-          beliefFile: files.beliefOutput,
-          chainFile,
-          paramsFile,
-          outputFile: files.settleOutput,
-          prev: files.beliefOutput,
-        }),
-        inputs: Object.freeze([chainFile, files.beliefOutput]),
-        outputs: Object.freeze([files.settleOutput, chainFile]),
         onError,
       }),
     ]),

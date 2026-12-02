@@ -128,6 +128,16 @@ export function chainIdOfTopic(topic: string): string {
   return `exp:${createHash('sha256').update(topic.trim(), 'utf8').digest('hex').slice(0, 16)}`;
 }
 
+/**
+ * 主题 → 链 id 的**时间盐版**（`exp:` ＋ 主题哈希 ＋ `~<at>`）。
+ * 同一主题的链闭合／废弃后，新的「同主题新事件」要再开一条链时用：id 不同、主题不变
+ * （`expectationChainOf` 的 `id` 覆盖口）。`at` 是这条新链第一段点的时刻，重跑逐字相同 ⇒ 幂等。
+ */
+export function chainIdOfTopicAt(topic: string, at: number): string {
+  if (!Number.isFinite(at)) fail(`链 id 时间盐须为有限数（epoch 秒）：${JSON.stringify(at)}`);
+  return `${chainIdOfTopic(topic)}~${String(at)}`;
+}
+
 /** 一个段点的形状校验（返回冻结副本；`event` 空／`at` 非有限数 ⇒ 抛）。 */
 export function expectationPointOf(raw: ExpectationPoint): ExpectationPoint {
   if (!isRecord(raw)) fail(`段点须为对象：${JSON.stringify(raw)}`);
@@ -175,6 +185,8 @@ function chainTimingOf(points: readonly ExpectationPoint[], params: ChainParams)
 export interface ExpectationChainDraft {
   readonly topic: string;
   readonly points: readonly ExpectationPoint[];
+  /** 省略 ⇒ 由主题派生（`chainIdOfTopic`）；给 ⇒ 用给的（同主题闭合后重开新链的时间盐 id，`chainIdOfTopicAt`）。 */
+  readonly id?: string;
   /** 省略 ⇒ `open`。 */
   readonly status?: ExpectationChainStatus;
   readonly closedAt?: number | null;
@@ -194,6 +206,8 @@ export function expectationChainOf(draft: ExpectationChainDraft, params: ChainPa
   if (typeof draft.topic !== 'string' || draft.topic.trim() === '') fail(`链缺主题：${JSON.stringify(draft.topic)}`);
   if (!Array.isArray(draft.points)) fail(`链缺 points 数组：${JSON.stringify(draft.points)}`);
   if (draft.points.length === 0) fail(`链的 points 至少一条（没有段点就没有链）：${JSON.stringify(draft)}`);
+  const id = draft.id === undefined ? chainIdOfTopic(draft.topic) : draft.id;
+  if (typeof id !== 'string' || id.trim() === '') fail(`链 id 须为非空串：${JSON.stringify(id)}`);
   const points = orderedPointsOf(draft.points);
   const status = draft.status ?? 'open';
   if (!(EXPECTATION_CHAIN_STATUSES as readonly string[]).includes(status)) {
@@ -216,7 +230,7 @@ export function expectationChainOf(draft: ExpectationChainDraft, params: ChainPa
   if (status === 'abandoned' && abandonedAt === null) fail(`abandoned 链必须带 abandonedAt（R8 留痕）：${JSON.stringify({ status, abandonedAt })}`);
   if (settledAt !== null && status !== 'closed') fail(`只有 closed 链可以结账（settledAt）：${JSON.stringify({ status, settledAt })}`);
   return Object.freeze({
-    id: chainIdOfTopic(draft.topic),
+    id: id.trim(),
     topic: draft.topic.trim(),
     points,
     status,
@@ -238,6 +252,7 @@ export function withPointOf(chain: ExpectationChain, point: ExpectationPoint, pa
   if (shaped.status === 'abandoned') fail(`这条链已废弃（R8）⇒ 不许再加段点：${JSON.stringify(shaped.id)}`);
   const next = expectationPointOf(point);
   return expectationChainOf({
+    id: shaped.id,
     topic: shaped.topic,
     points: Object.freeze([...shaped.points, next]) as readonly ExpectationPoint[],
     status: 'open',
@@ -254,6 +269,7 @@ export function closeChainOf(chain: ExpectationChain, at: number, params: ChainP
   if (shaped.status === 'closed') fail(`这条链已经闭合过（closedAt=${String(shaped.closedAt)}）：${JSON.stringify(shaped.id)}`);
   if (shaped.status === 'abandoned') fail(`这条链已废弃（R8），不许闭合：${JSON.stringify(shaped.id)}`);
   return expectationChainOf({
+    id: shaped.id,
     topic: shaped.topic,
     points: shaped.points,
     status: 'closed',
@@ -271,6 +287,7 @@ export function settleChainOf(chain: ExpectationChain, at: number, params: Chain
   if (shaped.status !== 'closed') fail(`只有闭合的链能结账（现在是 ${shaped.status}）：${JSON.stringify(shaped.id)}`);
   if (shaped.settledAt !== null) fail(`这条链已经结过账（settledAt=${String(shaped.settledAt)}）：${JSON.stringify(shaped.id)}`);
   return expectationChainOf({
+    id: shaped.id,
     topic: shaped.topic,
     points: shaped.points,
     status: 'closed',
@@ -307,6 +324,7 @@ export function expireChainsOf(chains: readonly ExpectationChain[], now: number,
     if (!isChainExpiredOf(shaped, now, params)) return shaped;
     expired.push(shaped.id);
     return expectationChainOf({
+      id: shaped.id,
       topic: shaped.topic,
       points: shaped.points,
       status: 'abandoned',
@@ -470,7 +488,7 @@ export function fromExpectationChainDiskShape(
   raw.chains.forEach((chain, position) => {
     const shaped = expectationChainOf(chain as ExpectationChainDraft, params);
     if (seen.has(shaped.id)) {
-      fail(`同一主题出现两条链：chains[${String(position)}].id＝${JSON.stringify(shaped.id)}（两份真相，${source}）`);
+      fail(`同一 id 出现两条链：chains[${String(position)}].id＝${JSON.stringify(shaped.id)}（两份真相，${source}）`);
     }
     seen.add(shaped.id);
     chains.push(shaped);
