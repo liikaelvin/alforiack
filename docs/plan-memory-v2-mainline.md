@@ -151,3 +151,53 @@
 - 章程是代码模块，不做运行时决策；失败策略写死在章程；
 - 新文件为主，复用现有 pack/tidy/belief/merge 函数，不复制第二套；
 - 证据命令只跑 tsc 与目标 check，不把整条 gate 当 evidence（会超时）；gate 由调度台最后跑。
+
+## 十一、修订：三条独立链（期待不读桩）
+
+> 2026-12-02 所有者口径。前面 B2 的“tidy→peg→expectation→belief 五步串行”作废；
+> 改成三条独立链 ＋ 信念汇总。旧 B2 代码由 B5 批次重构。
+
+### 11.1 三条链
+
+| 链 | 输入（源头） | 产物 | 写域 | 触发 |
+|---|---|---|---|---|
+| **抄写** | 对话/记录 | 抄写产物 | `cognition-lexicon` 等 | 有对话材料 |
+| **整理挂桩** | 块/记录 | 指定条目挂到桩＋索引 pegs；**不产摘要** | 桩表、`memory-index` | 时段打包完成 |
+| **期待** | **块原文/记录（不读桩）** | 事件段点、闭合状态 | `expectation-chains` | 时段打包完成，独立 |
+| **信念** | 继承：挂桩产物（peg/ref/索引）＋期待链（id/状态/段点 refs）；回源：块原文/tokens、索引情绪/标记/次数、链的段点细节 | 信念库 | `beliefs` | 挂桩与期待都完成 ＋ 代码门开 |
+
+### 11.2 期待链的判据（所有者原文）
+
+- 独立链路，直接从原文抽取；每次直接看库中的材料；
+- 判据：**是不是同一件事的后续发展**；
+- 模型把材料当**客观事实**推理，不补写、不推测；
+- **闭合条件**：原文里能不能体现**角色被满足**；体现才闭合，没体现就开着；
+- 任务性质：**单纯的阅读理解**，不做计划、不给建议。
+
+实现口径：
+- 输入＝新段原始条目（ref/at/说话人/text）＋每条开链的段点 refs（回块取原文）＋事件标签（只作索引，不当事实）；
+- 输出＝每条开链续不续、闭合不闭合、新事件；段点带 `entryRefs`，闭合带原文证据 refs；
+- 不读 peg、不读摘要、不读别的链的解释；
+- 复用 `core/memory/expectation-chain.ts` 的 `withPointOf`/`closeChainOf`/30 天过期，不重写链结构；
+- 幂等：同一段同一 run 只判一次，按 refs/at 去重，不重复接段点。
+
+### 11.3 继承规则（噪声不平方）
+
+| 消费者 | 只继承（无损） | 必须回源 | 绝不继承 |
+|---|---|---|---|
+| 抄写 | 无 | 对话/记录 | 整理、期待、信念 |
+| 整理挂桩 | 块的 ref（定位） | 块原文/记录 | 抄写、期待 |
+| 期待 | 无（连 peg 都不读） | 块原文/记录 | 桩、摘要、信念 |
+| 信念 | peg/ref、链 id/状态、索引读数 | 块原文/tokens、索引情绪/标记/次数、链段点细节 | 其它链的解释/理由 |
+
+### 11.4 B5 批次（接 B0–B4）
+
+| 批次 | 内容 | 写域 | 证据 |
+|---|---|---|---|
+| B5a | 期待独立链：批式判续接/闭合/新事件；固定“阅读理解者”角色提示词；不读 peg | `app/src/core/memory/expectation-continuation.ts`、`app/src/adapters/expectation-continuation-wire.ts`、`prompts/expectation-continuation.v1.md`、`app/scripts/check-expectation-continuation.mjs` | tsc 0、check 全过、`_tmp/expectation-continuation/readings.json` |
+| B5b | 拆章程：tidy+peg／expectation／belief 三本独立章程；从 B2 tidy 章程移除 expectation/belief；runtime 按“打包→挂桩＋期待→信念”编排 | `app/src/core/charter/memory-tidy.ts`、`memory-expectation.ts`、`memory-belief.ts`、`app/src/adapters/charter-memory-tidy-wire.ts`、`charter-runtime.ts`、`ui-api.ts`、`app/scripts/check-charter-three-chains.mjs` | tsc 0、check 全过、`_tmp/charter-three-chains/readings.json` |
+| B5c | 集成：serve/runtime 触发与依赖；legacy 仍走旧路；信念只继承结构化产物＋回源细节；断电/幂等 | `app/src/adapters/charter-runtime.ts`、`app/src/cli/serve.ts`、`app/src/adapters/ui-api.ts`、`app/scripts/check-charter-expectation-e2e.mjs` | tsc 0、check 全过、`_tmp/charter-expectation-e2e/readings.json` |
+| B5d | 独立复核 | 只写 `_tmp/charter-review3/` | `REVIEW.md` |
+| B5e | 修红项 | 按复核点名 | `FIXES.md` |
+
+纪律照旧：默认 `MEMORY_RUNTIME=legacy`；不迁数据；不动 `product/**`／`app/runtime/**`；不跑 `build-product`；不碰 16 段；复用现有函数；证据命令用产品 node 绝对路径；不把整条 gate 当 evidence。
