@@ -1,0 +1,440 @@
+{
+  "function": "fn:app/src/adapters/merge-wire.ts#mergePreviousPeriods",
+  "name": "mergePreviousPeriods",
+  "file": "app/src/adapters/merge-wire.ts",
+  "line": 179,
+  "nodes": [
+    {
+      "id": "n1",
+      "label": "entry",
+      "line": 179,
+      "kind": "entry"
+    },
+    {
+      "id": "n2",
+      "label": "if (…)",
+      "line": 180,
+      "kind": "branch"
+    },
+    {
+      "id": "n3",
+      "label": "merge",
+      "line": 180,
+      "kind": "merge"
+    },
+    {
+      "id": "n4",
+      "label": "throw",
+      "line": 180,
+      "kind": "terminal"
+    },
+    {
+      "id": "n5",
+      "label": "FirstStatement",
+      "line": 181,
+      "kind": "stmt"
+    },
+    {
+      "id": "n6",
+      "label": "FirstStatement",
+      "line": 182,
+      "kind": "stmt"
+    },
+    {
+      "id": "n7",
+      "label": "loop",
+      "line": 183,
+      "kind": "loop"
+    },
+    {
+      "id": "n8",
+      "label": "FirstStatement",
+      "line": 184,
+      "kind": "stmt"
+    },
+    {
+      "id": "n9",
+      "label": "FirstStatement",
+      "line": 185,
+      "kind": "stmt"
+    },
+    {
+      "id": "n10",
+      "label": "FirstStatement",
+      "line": 186,
+      "kind": "stmt"
+    },
+    {
+      "id": "n11",
+      "label": "FirstStatement",
+      "line": 187,
+      "kind": "stmt"
+    },
+    {
+      "id": "n12",
+      "label": "if (…)",
+      "line": 188,
+      "kind": "branch"
+    },
+    {
+      "id": "n13",
+      "label": "merge",
+      "line": 188,
+      "kind": "merge"
+    },
+    {
+      "id": "n14",
+      "label": "ContinueStatement",
+      "line": 188,
+      "kind": "stmt"
+    },
+    {
+      "id": "n15",
+      "label": "FirstStatement",
+      "line": 190,
+      "kind": "stmt"
+    },
+    {
+      "id": "n16",
+      "label": "FirstStatement",
+      "line": 191,
+      "kind": "stmt"
+    },
+    {
+      "id": "n17",
+      "label": "FirstStatement",
+      "line": 192,
+      "kind": "stmt"
+    },
+    {
+      "id": "n18",
+      "label": "loop",
+      "line": 193,
+      "kind": "loop"
+    },
+    {
+      "id": "n19",
+      "label": "loop",
+      "line": 193,
+      "kind": "loop"
+    },
+    {
+      "id": "n20",
+      "label": "ExpressionStatement",
+      "line": 193,
+      "kind": "stmt"
+    },
+    {
+      "id": "n21",
+      "label": "after loop",
+      "line": 193,
+      "kind": "merge"
+    },
+    {
+      "id": "n22",
+      "label": "after loop",
+      "line": 193,
+      "kind": "merge"
+    },
+    {
+      "id": "n23",
+      "label": "FirstStatement",
+      "line": 194,
+      "kind": "stmt"
+    },
+    {
+      "id": "n24",
+      "label": "loop",
+      "line": 198,
+      "kind": "loop"
+    },
+    {
+      "id": "n25",
+      "label": "FirstStatement",
+      "line": 199,
+      "kind": "stmt"
+    },
+    {
+      "id": "n26",
+      "label": "if (…)",
+      "line": 204,
+      "kind": "branch"
+    },
+    {
+      "id": "n27",
+      "label": "merge",
+      "line": 204,
+      "kind": "merge"
+    },
+    {
+      "id": "n28",
+      "label": "if (…)",
+      "line": 205,
+      "kind": "branch"
+    },
+    {
+      "id": "n29",
+      "label": "merge",
+      "line": 205,
+      "kind": "merge"
+    },
+    {
+      "id": "n30",
+      "label": "ExpressionStatement",
+      "line": 205,
+      "kind": "stmt"
+    },
+    {
+      "id": "n31",
+      "label": "ContinueStatement",
+      "line": 206,
+      "kind": "stmt"
+    },
+    {
+      "id": "n32",
+      "label": "ExpressionStatement",
+      "line": 208,
+      "kind": "stmt"
+    },
+    {
+      "id": "n33",
+      "label": "ExpressionStatement",
+      "line": 209,
+      "kind": "stmt"
+    },
+    {
+      "id": "n34",
+      "label": "after loop",
+      "line": 198,
+      "kind": "merge"
+    },
+    {
+      "id": "n35",
+      "label": "ExpressionStatement",
+      "line": 211,
+      "kind": "stmt"
+    },
+    {
+      "id": "n36",
+      "label": "ExpressionStatement",
+      "line": 212,
+      "kind": "stmt"
+    },
+    {
+      "id": "n37",
+      "label": "after loop",
+      "line": 183,
+      "kind": "merge"
+    },
+    {
+      "id": "n38",
+      "label": "return",
+      "line": 219,
+      "kind": "terminal"
+    },
+    {
+      "id": "n39",
+      "label": "exit",
+      "line": 179,
+      "kind": "exit"
+    }
+  ],
+  "edges": [
+    {
+      "from": "n1",
+      "to": "n2"
+    },
+    {
+      "from": "n2",
+      "to": "n4",
+      "label": "true"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "label": "false"
+    },
+    {
+      "from": "n3",
+      "to": "n5"
+    },
+    {
+      "from": "n5",
+      "to": "n6"
+    },
+    {
+      "from": "n6",
+      "to": "n7"
+    },
+    {
+      "from": "n7",
+      "to": "n8",
+      "label": "body"
+    },
+    {
+      "from": "n8",
+      "to": "n9"
+    },
+    {
+      "from": "n9",
+      "to": "n10"
+    },
+    {
+      "from": "n10",
+      "to": "n11"
+    },
+    {
+      "from": "n11",
+      "to": "n12"
+    },
+    {
+      "from": "n12",
+      "to": "n14",
+      "label": "true"
+    },
+    {
+      "from": "n14",
+      "to": "n13"
+    },
+    {
+      "from": "n12",
+      "to": "n13",
+      "label": "false"
+    },
+    {
+      "from": "n13",
+      "to": "n15"
+    },
+    {
+      "from": "n15",
+      "to": "n16"
+    },
+    {
+      "from": "n16",
+      "to": "n17"
+    },
+    {
+      "from": "n17",
+      "to": "n18"
+    },
+    {
+      "from": "n18",
+      "to": "n19",
+      "label": "body"
+    },
+    {
+      "from": "n19",
+      "to": "n20",
+      "label": "body"
+    },
+    {
+      "from": "n20",
+      "to": "n19",
+      "label": "back"
+    },
+    {
+      "from": "n19",
+      "to": "n21",
+      "label": "exit"
+    },
+    {
+      "from": "n21",
+      "to": "n18",
+      "label": "back"
+    },
+    {
+      "from": "n18",
+      "to": "n22",
+      "label": "exit"
+    },
+    {
+      "from": "n22",
+      "to": "n23"
+    },
+    {
+      "from": "n23",
+      "to": "n24"
+    },
+    {
+      "from": "n24",
+      "to": "n25",
+      "label": "body"
+    },
+    {
+      "from": "n25",
+      "to": "n26"
+    },
+    {
+      "from": "n26",
+      "to": "n28",
+      "label": "true"
+    },
+    {
+      "from": "n28",
+      "to": "n30",
+      "label": "true"
+    },
+    {
+      "from": "n30",
+      "to": "n29"
+    },
+    {
+      "from": "n28",
+      "to": "n29",
+      "label": "false"
+    },
+    {
+      "from": "n29",
+      "to": "n31"
+    },
+    {
+      "from": "n31",
+      "to": "n27"
+    },
+    {
+      "from": "n26",
+      "to": "n27",
+      "label": "false"
+    },
+    {
+      "from": "n27",
+      "to": "n32"
+    },
+    {
+      "from": "n32",
+      "to": "n33"
+    },
+    {
+      "from": "n33",
+      "to": "n24",
+      "label": "back"
+    },
+    {
+      "from": "n24",
+      "to": "n34",
+      "label": "exit"
+    },
+    {
+      "from": "n34",
+      "to": "n35"
+    },
+    {
+      "from": "n35",
+      "to": "n36"
+    },
+    {
+      "from": "n36",
+      "to": "n7",
+      "label": "back"
+    },
+    {
+      "from": "n7",
+      "to": "n37",
+      "label": "exit"
+    },
+    {
+      "from": "n37",
+      "to": "n38"
+    }
+  ]
+}

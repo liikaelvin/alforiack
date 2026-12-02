@@ -1,0 +1,164 @@
+{
+  "function": "fn:app/src/adapters/charter-runtime.ts#start",
+  "name": "start",
+  "file": "app/src/adapters/charter-runtime.ts",
+  "line": 1497,
+  "nodes": [
+    {
+      "id": "n1",
+      "label": "entry",
+      "line": 1497,
+      "kind": "entry"
+    },
+    {
+      "id": "n2",
+      "label": "if (…)",
+      "line": 1498,
+      "kind": "branch"
+    },
+    {
+      "id": "n3",
+      "label": "merge",
+      "line": 1498,
+      "kind": "merge"
+    },
+    {
+      "id": "n4",
+      "label": "ExpressionStatement",
+      "line": 1499,
+      "kind": "stmt"
+    },
+    {
+      "id": "n5",
+      "label": "FirstStatement",
+      "line": 1500,
+      "kind": "stmt"
+    },
+    {
+      "id": "n6",
+      "label": "ExpressionStatement",
+      "line": 1501,
+      "kind": "stmt"
+    },
+    {
+      "id": "n7",
+      "label": "ExpressionStatement",
+      "line": 1502,
+      "kind": "stmt"
+    },
+    {
+      "id": "n8",
+      "label": "ExpressionStatement",
+      "line": 1503,
+      "kind": "stmt"
+    },
+    {
+      "id": "n9",
+      "label": "if (…)",
+      "line": 1506,
+      "kind": "branch"
+    },
+    {
+      "id": "n10",
+      "label": "merge",
+      "line": 1506,
+      "kind": "merge"
+    },
+    {
+      "id": "n11",
+      "label": "ExpressionStatement",
+      "line": 1509,
+      "kind": "stmt"
+    },
+    {
+      "id": "n12",
+      "label": "ExpressionStatement",
+      "line": 1522,
+      "kind": "stmt"
+    },
+    {
+      "id": "n13",
+      "label": "ExpressionStatement",
+      "line": 1524,
+      "kind": "stmt"
+    },
+    {
+      "id": "n14",
+      "label": "return",
+      "line": 1525,
+      "kind": "terminal"
+    },
+    {
+      "id": "n15",
+      "label": "exit",
+      "line": 1497,
+      "kind": "exit"
+    }
+  ],
+  "edges": [
+    {
+      "from": "n1",
+      "to": "n2"
+    },
+    {
+      "from": "n2",
+      "to": "n4",
+      "label": "true"
+    },
+    {
+      "from": "n4",
+      "to": "n5"
+    },
+    {
+      "from": "n5",
+      "to": "n6"
+    },
+    {
+      "from": "n6",
+      "to": "n7"
+    },
+    {
+      "from": "n7",
+      "to": "n8"
+    },
+    {
+      "from": "n8",
+      "to": "n3"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "label": "false"
+    },
+    {
+      "from": "n3",
+      "to": "n9"
+    },
+    {
+      "from": "n9",
+      "to": "n11",
+      "label": "true"
+    },
+    {
+      "from": "n11",
+      "to": "n12"
+    },
+    {
+      "from": "n12",
+      "to": "n10"
+    },
+    {
+      "from": "n9",
+      "to": "n10",
+      "label": "false"
+    },
+    {
+      "from": "n10",
+      "to": "n13"
+    },
+    {
+      "from": "n13",
+      "to": "n14"
+    }
+  ]
+}
