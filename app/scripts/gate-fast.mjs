@@ -1,0 +1,69 @@
+#!/usr/bin/env node
+/**
+ * app/scripts/gate-fast.mjs —— **提交前的快速门禁**（不启服务、不调模型）
+ *
+ * 不是替代 `gate.mjs`：全量 27 步仍留给发版/大改。本件只跑「改代码后几十秒内能给出红绿」的那一组：
+ *   tsc --noEmit → 依赖 → 分层 → 模型路由配置 → 九个 charter/期待自检
+ *
+ * 纪律：
+ * - 任一步红 ⇒ 立即停、`GATE-FAST FAIL`、exit 1；
+ * - 全部绿 ⇒ `GATE-FAST PASS`、exit 0；
+ * - 不碰真实 `app/runtime/**`、不启动服务、不调模型（charter 自检只写 `_tmp/**`）。
+ *
+ * 用法：`node app/scripts/gate-fast.mjs`
+ */
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..', '..');
+const NODE = process.execPath;
+const script = (name) => path.join(ROOT, 'app', 'scripts', name);
+const tsc = path.join(ROOT, 'app', 'node_modules', 'typescript', 'lib', 'tsc.js');
+
+const steps = [
+  { name: 'tsc --noEmit', args: [tsc, '-p', path.join(ROOT, 'app', 'tsconfig.build.json'), '--noEmit'], timeout: 180000 },
+  { name: 'check-deps', args: [script('check-deps.mjs')], timeout: 60000 },
+  { name: 'check-layers', args: [script('check-layers.mjs'), '--root', ROOT], timeout: 60000 },
+  { name: 'check-charter-contract', args: [script('check-charter-contract.mjs')], timeout: 60000 },
+  { name: 'check-charter-memory-write', args: [script('check-charter-memory-write.mjs')], timeout: 60000 },
+  { name: 'check-charter-tidy-maintain', args: [script('check-charter-tidy-maintain.mjs')], timeout: 120000 },
+  { name: 'check-charter-recall', args: [script('check-charter-recall.mjs')], timeout: 60000 },
+  { name: 'check-charter-integration', args: [script('check-charter-integration.mjs')], timeout: 60000 },
+  { name: 'check-charter-yellows', args: [script('check-charter-yellows.mjs')], timeout: 60000 },
+  { name: 'check-charter-three-chains', args: [script('check-charter-three-chains.mjs')], timeout: 120000 },
+  { name: 'check-charter-expectation-e2e', args: [script('check-charter-expectation-e2e.mjs')], timeout: 120000 },
+  { name: 'check-expectation-continuation', args: [script('check-expectation-continuation.mjs')], timeout: 60000 },
+];
+
+const tail = (text, lines = 12) => text.trimEnd().split('\n').slice(-lines).join('\n');
+
+let failed = 0;
+const started = Date.now();
+for (const step of steps) {
+  const at = Date.now();
+  const run = spawnSync(NODE, step.args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    timeout: step.timeout,
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  const ms = Date.now() - at;
+  if (run.error !== undefined || run.status !== 0) {
+    failed += 1;
+    console.error(`FAIL ${step.name}（${ms}ms）${run.error === undefined ? '' : `｜${run.error.message}`}`);
+    if (run.stdout !== null && run.stdout !== '') console.error(tail(run.stdout));
+    if (run.stderr !== null && run.stderr !== '') console.error(tail(run.stderr));
+    break;
+  }
+  const last = tail(run.stdout ?? '', 1);
+  console.log(`PASS ${step.name}（${ms}ms）${last === '' ? '' : `｜${last}`}`);
+}
+
+const total = Date.now() - started;
+if (failed > 0) {
+  console.error(`\nGATE-FAST FAIL（${(total / 1000).toFixed(1)}s）`);
+  process.exit(1);
+}
+console.log(`\nGATE-FAST PASS（${(total / 1000).toFixed(1)}s；${steps.length} 步）`);

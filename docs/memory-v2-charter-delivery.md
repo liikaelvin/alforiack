@@ -78,7 +78,7 @@ live 档案已按所有者要求**清掉旧数据、只留角色初始化**；�
 
 1. **期待判词质量没有离线判据**：check 只能验形状/幂等/不读桩；“同一件事/角色被满足”靠提示词，需真模型跑几段人工抽读。
 2. **常驻 loop 没跨天实跑**：沙盒是用 `/dev/clock` 逼出时段边界；产品真实时间跨天/跨周的维护循环还没跑过。
-3. **gate 不跑 charter 自检**：`gate.mjs` 27 步没含 `check-charter-*`；这次 CLI 起不来是 build 冒烟抓到的。建议加一步。
+3. **全量 gate 不跑 charter 自检**：`gate.mjs` 27 步没含 `check-charter-*`；已加 `gate-fast.mjs`（约 50s）在提交前覆盖这一组。发版仍要跑全量 gate，但全量不含 charter，需与 gate-fast 组合。
 4. **launcher 默认 charter，但直接 `serve.js` 默认仍是 legacy**：环境变量由 `product/desktop/launch.mjs` 给；命令行直起要手动带 `MEMORY_RUNTIME=charter`。
 5. **旧期待摘要腿**（`expectation-wire`）在沙盒因人格轴缺失报错；新期待链不依赖它，但真档案若轴也缺，这条旧腿会继续报。
 6. `cognition-lexicon.json` 保留了旧词表；要“连词表也归零”需单独删。
@@ -87,7 +87,10 @@ live 档案已按所有者要求**清掉旧数据、只留角色初始化**；�
 ## 6. 复核/真机命令
 
 ```powershell
-# 门禁
+# 提交前快速门禁（约 50s；不启服务、不调模型）
+.\product\desktop\runtime\node.exe .\app\scripts\gate-fast.mjs
+
+# 发版/大改全量门禁（27 步；S3/S4 真起服务、真调模型，几分钟）
 .\product\desktop\runtime\node.exe .\app\scripts\gate.mjs
 
 # charter 自检（产品 node）
@@ -104,6 +107,6 @@ live 档案已按所有者要求**清掉旧数据、只留角色初始化**；�
 ## 7. 下一步（按优先级）
 
 1. **真机 GUI 验收**：双击启动，看清干净档案、charter runtime、一轮对话；过一个时段边界看三条链落盘。
-2. **把 charter 自检纳入 gate**（S28 或合并脚本），避免下次回归只能靠人跑。
+2. **提交前跑 `gate-fast.mjs`（约 50s）**：已加；发版时再跑全量 `gate.mjs`，两者组合覆盖。
 3. **真模型抽读期待链**：跑几段有“事件后续/被满足”的对话，人工读段点与闭合。
 4. 跨天/跨周常驻 loop 观察；第二个旧档案处置。
