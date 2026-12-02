@@ -154,13 +154,21 @@ export function appendBeliefReading(reading: Record<string, unknown>, file: stri
   appendFileSync(file, `${JSON.stringify(reading)}\n`, 'utf8');
 }
 
-/** 块条目索引：`ref → 块里那一条`（原文／时刻／词元；同一 ref 出现两次 ⇒ 抛，两份真相）。 */
+/** 块条目索引：`ref → 块里那一条`（原文／时刻／词元；合并块会原样复制来源块条目 ⇒ 同一 ref 出现多次时
+ *  只有内容逐字一致才去重；内容不同才是两份真相，抛）。 */
 export function blockEntryIndexOf(blocks: readonly MemoryBlock[]): ReadonlyMap<string, MemoryBlockEntry> {
   if (!Array.isArray(blocks)) fail(`blocks 须为数组：${JSON.stringify(blocks)}`);
   const map = new Map<string, MemoryBlockEntry>();
   for (const block of blocks) {
     for (const entry of block.entries) {
-      if (map.has(entry.ref)) fail(`块链里同一 ref 出现两次（两份真相）：${JSON.stringify(entry.ref)}`);
+      const previous = map.get(entry.ref);
+      if (previous !== undefined) {
+        if (previous.at !== entry.at || previous.text !== entry.text
+          || JSON.stringify(previous.tokens) !== JSON.stringify(entry.tokens)) {
+          fail(`块链里同一 ref 出现两份不同内容（两份真相）：${JSON.stringify(entry.ref)}`);
+        }
+        continue;
+      }
       map.set(entry.ref, entry);
     }
   }

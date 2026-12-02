@@ -418,11 +418,25 @@ function continuationEntryOfBlockEntry(entry: MemoryBlockEntry): ContinuationEnt
   return Object.freeze({ ref: entry.ref, at: entry.at, speaker: speaker === '' ? '未知' : speaker, text });
 }
 
-/** 全块链的原文库（开链段点的 refs 回块取原文用；只读）。 */
+/** 全块链的原文库（开链段点的 refs 回块取原文用；只读）。
+ *  合并块会原样复制来源块的条目 ⇒ 同一 ref 会出现多份；这里按 ref 去重（内容必须逐字一致，
+ *  不一致才是两份真相，抛）。 */
 function libraryOfBlocks(blocks: readonly MemoryBlock[]): readonly ContinuationEntry[] {
-  const entries: ContinuationEntry[] = [];
-  for (const block of blocks) for (const entry of block.entries) entries.push(continuationEntryOfBlockEntry(entry));
-  return Object.freeze(entries);
+  const byRef = new Map<string, ContinuationEntry>();
+  for (const block of blocks) {
+    for (const entry of block.entries) {
+      const shaped = continuationEntryOfBlockEntry(entry);
+      const previous = byRef.get(shaped.ref);
+      if (previous !== undefined) {
+        if (previous.at !== shaped.at || previous.speaker !== shaped.speaker || previous.text !== shaped.text) {
+          throw new Error(`原文库同一 ref 出现两份不同内容：${JSON.stringify(shaped.ref)}`);
+        }
+        continue;
+      }
+      byRef.set(shaped.ref, shaped);
+    }
+  }
+  return Object.freeze([...byRef.values()]) as readonly ContinuationEntry[];
 }
 
 /**

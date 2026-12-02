@@ -37,7 +37,8 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs';
-import { argv, env, exit, on, stderr, stdout } from 'node:process';
+import { argv, env, exit, stderr, stdout } from 'node:process';
+import process from 'node:process';
 
 import { startLocalService } from '../adapters/local-service.js';
 import type { ServiceRoute } from '../adapters/local-service.js';
@@ -360,8 +361,8 @@ try {
         exit(5);
       });
     };
-    on('SIGINT', () => { shutdown('SIGINT'); });
-    on('SIGTERM', () => { shutdown('SIGTERM'); });
+    process.on('SIGINT', () => { shutdown('SIGINT'); });
+    process.on('SIGTERM', () => { shutdown('SIGTERM'); });
   }
 
   // 〔B-01〕**启动日志写清当前状态**：断面有 ⇒ 与改前一样干活；无 ⇒ 明说「可建档」（服务已起、不是错误）。

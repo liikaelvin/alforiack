@@ -124,6 +124,7 @@ for (const entry of [
   'adapters/charter-memory-tidy-wire.ts',
   'adapters/expectation-continuation-wire.ts',
   'adapters/charter-runtime.ts',
+  'adapters/belief-wire.ts',
 ]) {
   transpile(path.join(SRC, entry));
 }
@@ -137,6 +138,7 @@ const wire = await load('adapters/charter-memory-tidy-wire.js');
 const continuationWire = await load('adapters/expectation-continuation-wire.js');
 const continuationCore = await load('core/memory/expectation-continuation.js');
 const chainCore = await load('core/memory/expectation-chain.js');
+const beliefWire = await load('adapters/belief-wire.js');
 
 /* ── 夹具：同一逻辑日两段 ＋ 确定性时钟／词元／模型 ───────────────────────── */
 
@@ -148,6 +150,17 @@ const DAY_KEY = '2026-12-01';
 const SEG1 = `${DAY_KEY}#上午`;
 const SEG_MISSING = `${DAY_KEY}#晚上`;
 const PARAMS_FILE = path.join(ROOT, 'app', 'data', 'belief-params.json');
+
+// 〔真机暴露的回归〕合并块会原样复制来源块条目 ⇒ 同一 ref 多份；同内容必须去重，不同内容才是两份真相。
+const mergedEntry = Object.freeze({ ref: 'raw#2026-12-01#下午#1', at: T2, text: '用户：同一句', tokens: Object.freeze(['同一句']), level: '时段' });
+const sameBlocks = Object.freeze([{ entries: [mergedEntry] }, { entries: [{ ...mergedEntry }] }]);
+const conflictingBlocks = Object.freeze([{ entries: [mergedEntry] }, { entries: [{ ...mergedEntry, text: '用户：另一句' }] }]);
+check('Y10a 合并块同 ref 同内容 ⇒ 去重为一条（不抛「两份真相」）',
+  beliefWire.blockEntryIndexOf(sameBlocks).size === 1,
+  { size: beliefWire.blockEntryIndexOf(sameBlocks).size });
+check('Y10b 合并块同 ref 不同内容 ⇒ 仍抛（内容冲突才是两份真相）',
+  throwsOf(() => beliefWire.blockEntryIndexOf(conflictingBlocks)).includes('两份不同内容'),
+  throwsOf(() => beliefWire.blockEntryIndexOf(conflictingBlocks)));
 
 /** 确定性词元抽取（夹具用；与 B1／B2 自检同一份取料口）。 */
 const tokensOf = (line) => line.text.split(/[，。！？；：、,.!?;:\s]+/u).filter((token) => token.length >= 2).slice(0, 4);
