@@ -141,7 +141,13 @@ const reading = store.readMemoryEntriesForRetrieval(libFile);
     const eventShaped = realReading.entries.length - (raw.entries ?? []).filter((row) => typeof row.text === 'string' && row.text.trim() !== '').length;
     check(`T6 真库 ${String(total)} 条全部进切片（改前只进 ${String(total === 128 ? 46 : total - eventShaped)} 条）`,
       realReading.entries.length === total, { total, sliced: realReading.entries.length });
-    check('T6 真库里确有 event 形条目被读入（≥1）', eventShaped >= 1, { eventShaped });
+    if (eventShaped === 0) {
+      // 2026-12-02：live 档案旧数据已按所有者要求清掉，真库只剩出生种子（无 event 形）。
+      // event 形本身由上面的夹具 T2/T8 覆盖；这里不再把「旧数据必须还在」当门禁。
+      console.log('SKIP T6 真库没有 event 形条目（旧数据已清；event 形由夹具 T2/T8 覆盖）');
+    } else {
+      check('T6 真库里确有 event 形条目被读入（≥1）', eventShaped >= 1, { eventShaped });
+    }
     console.log(`  · 真库读数：entries=${String(total)}，进切片=${String(realReading.entries.length)}，其中 event 形≈${String(eventShaped)}`);
     fs.writeFileSync(path.join(OUT, 'real-readings.json'), `${JSON.stringify({
       file: real, total, sliced: realReading.entries.length, eventShaped, note: realReading.sourceNote,
