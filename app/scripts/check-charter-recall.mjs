@@ -347,8 +347,10 @@ let uiApiScan = null;
 {
   const source = readText(path.join(SRC, 'adapters', 'ui-api.ts'));
   // 三处 legacy 调用点（B2 的 T17 也逐字钉着前两条，这里只加「必须落在 else 臂里」）。
+  // 〔B5b〕tidy 的章程臂现在走**一条三条链**（常驻 runtime 时入队 `enqueueTidyRound`／直跑
+  // `runMemoryTidyThreeChains`），不再是 `runMemoryTidyCharter`；legacy 臂仍是 `memoryV2TidyWireOf`。
   const sites = [
-    { name: 'tidy', call: 'memoryV2Tidy = await memoryV2TidyWireOf({', charterMarker: 'runMemoryTidyCharter({' },
+    { name: 'tidy', call: 'memoryV2Tidy = await memoryV2TidyWireOf({', charterMarker: 'runMemoryTidyThreeChains({' },
     { name: 'merge', call: 'memoryV2Merge = mergePreviousPeriods({ now: nowSeconds })', charterMarker: 'runMemoryMaintainCharter({' },
     { name: 'emergence', call: 'memoryV2Emergence = memoryV2EmergenceWireOf({', charterMarker: 'applyCharterEmergenceRecallOf({' },
     { name: 'blockRecall', call: 'reading = recallWindowOf({ chain: projected.chain, index, seg });', charterMarker: 'recallBlockOf({' },
@@ -410,8 +412,12 @@ let uiApiScan = null;
   const runtime = runtimeMod.createCharterRuntime({ runsDir, log: (line) => logs.push(line) });
 
   const started = await runtime.start();
-  check('R7a start 起来后能力表常驻 10 个、认 3 本章程',
-    started.running === true && started.capabilities.length === 10 && started.charters.length === 3,
+  check('R7a start 起来后能力表常驻 10 个、认 5 本章程（write／tidy／expectation／belief／maintain）',
+    started.running === true && started.capabilities.length === 10 && started.charters.length === 5
+      && same([...started.charters].sort(), [
+        'charter.daypart-tidy', 'charter.memory-belief', 'charter.memory-expectation',
+        'charter.memory-maintain', 'charter.memory-write',
+      ]),
     { running: started.running, capabilities: started.capabilities.length, charters: started.charters });
 
   const enqueuedWrite = runtime.enqueue({
@@ -464,17 +470,30 @@ let uiApiScan = null;
   check('R7i 不认识的 kind 点名拒收（不猜章程）',
     throwsOf(() => runtime.enqueue({ kind: 'memory-recall-again', runId: 'x-1' })).includes('不认识的活的 kind'),
     throwsOf(() => runtime.enqueue({ kind: 'memory-recall-again', runId: 'x-1' })));
-  check('R7j tidy 活没注入 llm 端口 ⇒ 拒收（不假装成功、不空跑 blocked 台账）',
-    throwsOf(() => runtime.enqueue({
-      kind: 'memory-tidy', runId: 'run-tidy-1', seg: '2026-12-01#上午',
-      atEpochSeconds: T1, deadlineEpochSeconds: T1 + 60, pegs: [],
-      topicStoreFile: storeFile, indexFile, chainFile,
-    })).includes('没注入 llm'),
-    throwsOf(() => runtime.enqueue({
-      kind: 'memory-tidy', runId: 'run-tidy-2', seg: '2026-12-01#上午',
-      atEpochSeconds: T1, deadlineEpochSeconds: T1 + 60, pegs: [],
-      topicStoreFile: storeFile, indexFile, chainFile,
-    })));
+  // 〔B5b〕tidy 那本章程两步都不调模型（`tidy.plan`／`peg.index` 是纯落盘），所以「缺 llm ⇒ 拒收」的口径
+  // 现在归**期待链**（`expectation.continue` 要模型）：两边各钉一条，负控制与正向边界都不丢。
+  const noLlmExpectation = throwsOf(() => runtime.enqueue({
+    kind: 'memory-expectation', runId: 'run-exp-1', seg: '2026-12-01#上午',
+    atEpochSeconds: T1, deadlineEpochSeconds: T1 + 60,
+    topicStoreFile: storeFile, chainFile, paramsFile,
+  }));
+  check('R7j 期待活没注入 llm 端口 ⇒ 拒收（不假装成功、不空跑 blocked 台账）',
+    noLlmExpectation.includes('没注入 llm') && noLlmExpectation.includes('memory-expectation')
+      && runtime.statusOf().queued === 0
+      && !fs.existsSync(path.join(runsDir, 'run-exp-1')),
+    { thrown: noLlmExpectation, queued: runtime.statusOf().queued, runExists: fs.existsSync(path.join(runsDir, 'run-exp-1')) });
+  const quietTidy = (() => {
+    try {
+      return runtime.enqueue({
+        kind: 'memory-tidy', runId: 'run-tidy-quiet', seg: '2026-12-01#上午',
+        atEpochSeconds: T1, pegs: [], topicStoreFile: storeFile, indexFile,
+      });
+    } catch (error) {
+      return `THROW: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  })();
+  check('R7j2 对照：tidy 活不注入 llm 也照收（两步都是纯落盘，没有模型进料口）',
+    quietTidy.accepted === true, quietTidy);
   check('R7k runtime 不接 serve（本件没有对 serve／http 的任何引用）',
     (() => {
       const source = readText(path.join(SRC, 'adapters', 'charter-runtime.ts'));

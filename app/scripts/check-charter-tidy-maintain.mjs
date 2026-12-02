@@ -1,28 +1,31 @@
 #!/usr/bin/env node
 /**
- * app/scripts/check-charter-tidy-maintain.mjs —— 〔B2〕**`charter.daypart-tidy`／`charter.memory-maintain`** 自检
+ * app/scripts/check-charter-tidy-maintain.mjs —— 〔B2／B5b／B7〕**`charter.daypart-tidy`／
+ * `charter.memory-maintain`** 自检
  *
- * 判据（任一 FAIL ⇒ exit 1），对应 `docs/plan-memory-v2-mainline.md` §三／§五／§十 B2：
- * - T1 章程形状：tidy 五步写死（`tidy.plan` → `peg.index` → `expectation.points` → `belief.round` → `chain.settle`）、
- *      能力名、`retry`×2、`prev` 串起来、每步声明读／写的文件；
+ * 判据（任一 FAIL ⇒ exit 1），对应 `docs/plan-memory-v2-mainline.md` §三／§五／§十一（修订口径，权威）／§十：
+ * - T1 章程形状：tidy **两步**写死（`tidy.plan` → `peg.index`，B5b 拆链后的口径）、能力名、`retry`×2、
+ *      `prev` 串起来、每步声明读／写的文件；**期待／信念已移出本章程**（`params` 里没有链／信念／llm 进料口）；
  * - T2 maintain 形状：两步写死、**两步失败处理不同**（合并 `retry`×2／过期 `skip-batch`）、`prev` 串起来；
  * - T3 未知能力点名拒绝（章程用到系统没有的能力 ⇒ 加载时抛并点名）；
  * - T4 夹具：先跑 B1 的 `charter.memory-write` 落下块与索引（同一套写口，不另造一份夹具真相）；
- * - T5 跑一轮 tidy：五步全 ok、台账五行、`state.json` completed、五份封套带 `at/runId/stepId/prev`；
+ * - T5 跑一轮 tidy（两步）：两步全 ok、台账两行、`state.json` completed、两份封套带 `at/runId/stepId/prev`；
  * - T6 挂桩：`memory-index.json` 里 `entries[].pegs` 按 `raw#<seg>#<n>` 挂上（块 hash 前后不变）；
- * - T7 期待段点：链文件里每个主题一条链、各 1 段、`closed`（模型判「事件」＋ 闭合）；
- * - T8 信念：`beliefs.json` 每桩一条（`create`），读数 `calls＝桩数`；
- * - T9 结账：闭合链 `settledAt` 非空（随信念产出结账）；
- * - T10 幂等（同 runId）：重跑 ⇒ 一发请求都不发、索引／链／信念三份文件逐字不变；
- * - T11 幂等（换 runId 同输入）：索引 pegs 不重复、链段点不重复、信念不重复、结账不重复；
- * - T12 **断电续跑（两步之间）**：在第 3 步写封套时硬失败 ⇒ 章程写死的 `retry` 用尽后 `blocked`；
- *       重启后**从第 3 步续跑**；断言段点不重复、挂桩不重复、模型不为同一主题重复判；
+ * - T7 期待独立链（`charter.memory-expectation`）：本段原文 ⇒ 建链、段点 ref 指块条目；续接／闭合细节由
+ *      `check-charter-three-chains` 的 T4／T5／T8 与 `check-charter-expectation-e2e` 覆盖；30 天过期由本文件
+ *      T14（40 天废弃）与 `check-charter-recall` 的 31 天投影覆盖；本件只钉「它不再是 tidy 的步骤、真的另起一次 run」；
+ * - T8 信念汇总（`charter.memory-belief`）：每桩一条（`create`），读数 `calls＝桩数`；继承清单两桩齐；
+ * - T9 结账：**开着的链不结账**（负控制）；续接闭合之后那一条链随信念产出结账（`settledAt` 非空）；
+ * - T10 幂等（同 roundId）：重跑 ⇒ 三条链一发请求都不发、索引／链／信念三份文件逐字不变；
+ * - T11 幂等（换 roundId 同输入）：索引 pegs 不重复、链段点不重复、信念不重复、结账不重复；
+ * - T12 **断电续跑（两步之间）**：在第 2 步写封套时硬失败 ⇒ 章程写死的 `retry` 用尽后 `blocked`；
+ *      重启后**从第 2 步续跑**；断言挂桩不重复、块 hash 不变；且 tidy 章程**从不碰**链文件／信念库；
  * - T13 维护章程合并：两个时段块 ⇒ 合出 1 个天块（源块 hash 不变）；再跑 ⇒ `merged=0`、块链逐字不变；
  * - T14 维护章程过期：40 天没活动的链 ⇒ `abandoned`；再跑 ⇒ `expired:[]`、链文件逐字不变；
  * - T15 `skip-batch` 现场：过期那一步读不到参数件 ⇒ 记 `skipped`、整轮 `skipped-batch`（不停在 `blocked`）；
  * - T16 flag 闸：`MEMORY_RUNTIME` 只有 `v2`／`charter` 开新路径，其余（含 `legacy`／不设）一律 legacy；
- * - T17 产品调用点：`ui-api.ts:postTurnWork` 里新路径在 flag 之后、legacy 原路仍在（`memoryV2TidyWireOf`
- *      与 `mergePreviousPeriods` 未被删）；
+ * - T17 产品调用点：`ui-api.ts:postTurnWork` 里新路径在 flag 之后（三条链直跑／入队两处）、
+ *      legacy 原路仍在（`memoryV2TidyWireOf` 与 `mergePreviousPeriods` 未被删）；
  * - T18 `_tmp/charter-tidy/readings.json` 落盘且逐字读回。
  *
  * ## 怎么跑（不依赖 `app/dist`、不 emit）
@@ -114,6 +117,8 @@ function transpile(file) {
 for (const entry of [
   'core/charter/index.ts',
   'core/charter/memory-tidy.ts',
+  'core/charter/memory-expectation.ts',
+  'core/charter/memory-belief.ts',
   'core/charter/memory-maintain.ts',
   'adapters/charter-memory-write-wire.ts',
   'adapters/charter-memory-tidy-wire.ts',
@@ -123,8 +128,9 @@ for (const entry of [
 
 const load = async (relative) => import(pathToFileURL(path.join(BUILD, 'app', 'src', relative)).href);
 const charterCore = await load('core/charter/index.js');
-const memoryWrite = await load('core/charter/memory-write.js');
 const memoryTidy = await load('core/charter/memory-tidy.js');
+const memoryExpectation = await load('core/charter/memory-expectation.js');
+const memoryBelief = await load('core/charter/memory-belief.js');
 const memoryMaintain = await load('core/charter/memory-maintain.js');
 const writeWire = await load('adapters/charter-memory-write-wire.js');
 const tidyWire = await load('adapters/charter-memory-tidy-wire.js');
@@ -154,20 +160,40 @@ const PEGS = [
   { peg: '见面', topic: '见面', entries: [{ segmentId: SEG1, sentences: [3] }] },
 ];
 
-/** 夹具模型：段点提示词判「事件并闭合」，信念提示词给 `create`；逐次记下系统提示词头以便数调用。 */
+/**
+ * 夹具模型（三条链共用一份，按 system 分流）：
+ * - 期待（system 含「阅读理解者」）：材料里没有开链 ⇒ 冒一件新事（建链）；
+ *   有开链且本段写到「明天下午定」⇒ 续上并闭合（段点 ref 指本段第 3 句）；
+ * - 信念（system 含「信念汇总」）：给 `create`。
+ * 逐次记下调用（读数用）。
+ */
 function fakeLlmOf(log) {
   return {
     async complete(request) {
       const system = request.system;
       const user = request.messages.map((message) => message.content).join('\n');
-      if (system.includes('整理者')) {
-        const topic = /主题：(\S+)/u.exec(user)?.[1] ?? '未知';
-        if (log !== null) log.push({ kind: 'expectation', topic });
-        const ref = topic === '见面' ? `raw#${SEG1}#3` : `raw#${SEG1}#1`;
-        return JSON.stringify({ points: [{ event: `${topic}这件事落定了`, refs: [ref] }], closes: true, why: '夹具：一段即闭合' });
+      if (system.includes('阅读理解者')) {
+        const chainId = /### 链 ([^\s｜]+)｜/u.exec(user)?.[1] ?? null;
+        if (log !== null) log.push({ kind: 'expectation', chainId });
+        if (chainId !== null && user.includes('明天下午定')) {
+          return JSON.stringify({
+            chains: [{ chainId, continues: true, closes: true, event: '方案明天下午定', refs: [`raw#${SEG2}#3`], why: '夹具：同一件方案的事有了答复' }],
+            newEvents: [],
+            why: '夹具：续上并闭合',
+          });
+        }
+        return JSON.stringify({
+          chains: [],
+          newEvents: [{ event: '工作这件事落定了', refs: [`raw#${SEG1}#2`], topic: '工作落定', at: T1 }],
+          why: '夹具：冒出一件新事',
+        });
       }
       const peg = /桩：(\S+)/u.exec(user)?.[1] ?? '未知';
       if (log !== null) log.push({ kind: 'belief', peg });
+      // 这个桩上已有信念 ⇒ 只能 replace（否则 create 会被 `applyBelief` 拒掉，那是夹具写错不是代码错）。
+      if (system.includes('现在的信念是')) {
+        return JSON.stringify({ action: 'replace', text: `夹具信念（替换）：${peg}这件事有了结论`, why: '夹具：替换' });
+      }
       return JSON.stringify({ action: 'create', text: `夹具信念：${peg}这件事他放在心里`, why: '夹具' });
     },
   };
@@ -203,14 +229,15 @@ const writeTurn = (fix, runId, lines, atEpochSeconds) => writeWire.runMemoryWrit
   now: () => FIXED_MS,
 });
 
-const tidyOf = (fix, runId, extra = {}) => {
+/** 跑一轮三条链（挂桩 → 期待 → 信念；与 `ui-api.ts` 直跑那条路同一个口）。 */
+const roundOf = (fix, roundId, seg, atEpochSeconds, pegs, extra = {}) => {
   const log = [];
-  return tidyWire.runMemoryTidyCharter({
-    runId,
-    seg: SEG1,
-    atEpochSeconds: T1,
-    deadlineEpochSeconds: T1 + 120,
-    pegs: PEGS,
+  return tidyWire.runMemoryTidyThreeChains({
+    roundId,
+    seg,
+    atEpochSeconds,
+    deadlineEpochSeconds: atEpochSeconds + 120,
+    pegs,
     llm: fakeLlmOf(log),
     runsDir: fix.runsDir,
     topicStoreFile: fix.storeFile,
@@ -241,21 +268,16 @@ const statusesOf = (fix, runId) => charterCore.readStepLines(
 const envelopeOf = (file) => charterCore.readCharterOutput(file, charterCore.NODE_IO);
 const pegsOfRef = (index, ref) => indexStore.indexEntryOf(index, ref).pegs;
 
-/* ── T1 tidy 章程形状：五步写死 ─────────────────────────────────────────── */
+/* ── T1 tidy 章程形状：两步写死 ─────────────────────────────────────────── */
 
 const tidyInputOf = (fix, runId) => ({
   runId,
   runsDir: fix.runsDir,
   seg: SEG1,
   atEpochSeconds: T1,
-  deadlineEpochSeconds: T1 + 120,
   pegs: PEGS,
   topicStoreFile: fix.storeFile,
   indexFile: fix.indexFile,
-  chainFile: fix.chainFile,
-  beliefStoreFile: fix.beliefStoreFile,
-  paramsFile: PARAMS_FILE,
-  readingsFile: fix.readingsFile,
 });
 const shapeFix = fixtureOf('shape');
 const tidyDefinition = memoryTidy.memoryTidyCharterOf(tidyInputOf(shapeFix, 'run-shape'));
@@ -263,37 +285,37 @@ const tidyFiles = memoryTidy.memoryTidyFilesOf(tidyInputOf(shapeFix, 'run-shape'
 {
   const validated = charterCore.validateCharter(tidyDefinition, 'charter.daypart-tidy');
   check('T1a 章程 id/version 写死', validated.id === memoryTidy.MEMORY_TIDY_CHARTER_ID
-    && validated.version === memoryTidy.MEMORY_TIDY_CHARTER_VERSION, validated.id);
-  check('T1b 五步顺序写死：tidy.plan → peg.index → expectation.points → belief.round → chain.settle',
-    same(validated.steps.map((step) => step.id),
-      ['tidy.plan', 'peg.index', 'expectation.points', 'belief.round', 'chain.settle']),
+    && validated.version === memoryTidy.MEMORY_TIDY_CHARTER_VERSION, { id: validated.id, version: validated.version });
+  check('T1b **两步**顺序写死：tidy.plan → peg.index（B5b 拆链后的口径；期待／信念不再在本章程里）',
+    same(validated.steps.map((step) => step.id), ['tidy.plan', 'peg.index']),
     validated.steps.map((step) => step.id));
-  check('T1c 能力名写死（memory.tidy.plan／memory.peg.index／memory.expectation.points／memory.belief.round／memory.chain.settle）',
-    same(validated.steps.map((step) => step.capability), [
-      'memory.tidy.plan', 'memory.peg.index', 'memory.expectation.points', 'memory.belief.round', 'memory.chain.settle',
-    ]),
+  check('T1c 能力名写死（memory.tidy.plan／memory.peg.index）',
+    same(validated.steps.map((step) => step.capability), ['memory.tidy.plan', 'memory.peg.index']),
     validated.steps.map((step) => step.capability));
-  check('T1d 五步失败处理都写死为 retry×2（用尽即 blocked，不静默跳过）',
+  check('T1d 两步失败处理都写死为 retry×2（用尽即 blocked，不静默跳过）',
     validated.steps.every((step) => step.onError.action === 'retry' && step.onError.maxAttempts === 2),
     validated.steps.map((step) => step.onError));
-  check('T1e prev 串起来：第 2 步指计划件、第 3 步指挂桩件、第 4 步指段点件、第 5 步指信念件',
-    validated.steps[1].params.prev === tidyFiles.planOutput
-      && validated.steps[2].params.prev === tidyFiles.pegOutput
-      && validated.steps[3].params.prev === tidyFiles.expectationOutput
-      && validated.steps[4].params.prev === tidyFiles.beliefOutput,
+  check('T1e prev 串起来：第 2 步指计划件', validated.steps[1].params.prev === tidyFiles.planOutput,
     validated.steps.map((step) => step.params.prev));
   check('T1f 每步都声明读 ≥1 件、写 ≥1 件（模块只读／只写声明过的文件）',
     validated.steps.every((step) => step.inputs.length >= 1 && step.outputs.length >= 1),
     validated.steps.map((step) => ({ inputs: step.inputs, outputs: step.outputs })));
-  check('T1g 五份封套落点在本 run 的 outputs/ 下（路径由 filesOf 算死，不在运行时拼）',
+  check('T1g 两份封套落点在本 run 的 outputs/ 下（路径由 filesOf 算死，不在运行时拼）',
     validated.steps.every((step, index) => {
-      const want = [tidyFiles.planOutput, tidyFiles.pegOutput, tidyFiles.expectationOutput, tidyFiles.beliefOutput, tidyFiles.settleOutput][index];
+      const want = [tidyFiles.planOutput, tidyFiles.pegOutput][index];
       return step.params.outputFile === want;
     }),
     validated.steps.map((step) => step.params.outputFile));
   check('T1h 计划件带整理者的桩（`工作`／`见面` 两个主题）',
     same(validated.steps[0].params.pegs.map((node) => node.peg), ['工作', '见面']),
     validated.steps[0].params.pegs.map((node) => node.peg));
+  // 拆链的边界：tidy 的进料口里没有链文件／信念库／参数件／模型端口（不是「读了不用」，是根本没有）。
+  // 三本新章程各自一步／两步的形状由 `check-charter-three-chains` 的 T1a–T1j 逐字钉着。
+  check('T1i 整理挂桩章程里没有期待／信念的进料口（无 chainFile／beliefStoreFile／paramsFile／llm；那三件不归本章程）',
+    validated.steps.every((step) => !Object.keys(step.params)
+      .some((key) => /chainFile|beliefStoreFile|readingsFile|paramsFile|llm/u.test(key))
+      && !/expectation|belief|chain\./u.test(step.capability)),
+    validated.steps.map((step) => Object.keys(step.params)));
 }
 
 /* ── T2 maintain 章程形状：两步、失败处理不同 ───────────────────────────── */
@@ -357,46 +379,38 @@ const block1 = blockchain.blockOfSeg(diskOf(fix.storeFile).blocks ?? [], SEG1);
 }
 const block1HashBefore = block1 === null ? null : block1.hash;
 
-/* ── T5 跑一轮 tidy（五步）──────────────────────────────────────────────── */
+/* ── T5 跑一轮三条链：先看挂桩那本（两步）────────────────────────────────── */
 
-const run1 = await tidyOf(fix, 'run-tidy1');
+const round1 = await roundOf(fix, 'run-tidy1', SEG1, T1, PEGS);
+const tidyRun1 = round1.peg;
 const chainText1 = readText(fix.chainFile);
 const beliefText1 = readText(fix.beliefStoreFile);
 const indexText1 = readText(fix.indexFile);
 {
-  check('T5a 五步全 ok ⇒ status=completed', run1.outcome.status === 'completed', run1.outcome);
-  check('T5b executed 五步顺序', same(run1.outcome.executed,
-    ['tidy.plan', 'peg.index', 'expectation.points', 'belief.round', 'chain.settle']), run1.outcome.executed);
-  check('T5c 台账五行全 ok', same(statusesOf(fix, 'run-tidy1'), [
-    'tidy.plan:ok', 'peg.index:ok', 'expectation.points:ok', 'belief.round:ok', 'chain.settle:ok',
-  ]), statusesOf(fix, 'run-tidy1'));
-  const state = charterCore.readRunState(charterCore.runDirOf(fix.runsDir, 'run-tidy1'), charterCore.NODE_IO);
+  check('T5a 挂桩那本章程两步全 ok ⇒ status=completed', tidyRun1.outcome.status === 'completed', tidyRun1.outcome);
+  check('T5b executed 两步顺序（tidy.plan → peg.index）', same(tidyRun1.outcome.executed, ['tidy.plan', 'peg.index']),
+    tidyRun1.outcome.executed);
+  check('T5c 挂桩台账两行全 ok', same(statusesOf(fix, 'run-tidy1-peg'), ['tidy.plan:ok', 'peg.index:ok']),
+    statusesOf(fix, 'run-tidy1-peg'));
+  const state = charterCore.readRunState(charterCore.runDirOf(fix.runsDir, 'run-tidy1-peg'), charterCore.NODE_IO);
   check('T5d state.json 指到跑完（currentStepId=null）', state.status === 'completed' && state.currentStepId === null, state);
-  const lines = charterCore.readStepLines(charterCore.runDirOf(fix.runsDir, 'run-tidy1'), charterCore.NODE_IO);
+  const lines = charterCore.readStepLines(charterCore.runDirOf(fix.runsDir, 'run-tidy1-peg'), charterCore.NODE_IO);
   check('T5e 台账行带 stepId/at/attempt（每步都落了盘）',
     lines.every((line) => line.stepId !== '' && Number.isInteger(line.at) && line.attempt === 1), lines);
-  check('T5f 五份封套都在盘上', exists(run1.files.planOutput) && exists(run1.files.pegOutput)
-    && exists(run1.files.expectationOutput) && exists(run1.files.beliefOutput) && exists(run1.files.settleOutput),
-  run1.files);
-  const planEnvelope = envelopeOf(run1.files.planOutput);
-  const pegEnvelope = envelopeOf(run1.files.pegOutput);
-  const expectationEnvelope = envelopeOf(run1.files.expectationOutput);
-  const beliefEnvelope = envelopeOf(run1.files.beliefOutput);
-  const settleEnvelope = envelopeOf(run1.files.settleOutput);
-  check('T5g 封套里的因果：plan.prev=null、后四步各指上一步产出',
-    planEnvelope.prev === null && pegEnvelope.prev === run1.files.planOutput
-      && expectationEnvelope.prev === run1.files.pegOutput && beliefEnvelope.prev === run1.files.expectationOutput
-      && settleEnvelope.prev === run1.files.beliefOutput,
-    [planEnvelope.prev, pegEnvelope.prev, expectationEnvelope.prev, beliefEnvelope.prev, settleEnvelope.prev]);
+  check('T5f 两份封套都在盘上', exists(tidyRun1.files.planOutput) && exists(tidyRun1.files.pegOutput), tidyRun1.files);
+  const planEnvelope = envelopeOf(tidyRun1.files.planOutput);
+  const pegEnvelope = envelopeOf(tidyRun1.files.pegOutput);
+  check('T5g 封套里的因果：plan.prev=null、peg.prev=计划件',
+    planEnvelope.prev === null && pegEnvelope.prev === tidyRun1.files.planOutput,
+    [planEnvelope.prev, pegEnvelope.prev]);
   check('T5h 封套带 at（注入时钟）与 runId/stepId',
-    [planEnvelope, pegEnvelope, expectationEnvelope, beliefEnvelope, settleEnvelope]
-      .every((envelope) => envelope.at === FIXED_MS && envelope.runId === 'run-tidy1'),
+    [planEnvelope, pegEnvelope].every((envelope) => envelope.at === FIXED_MS && envelope.runId === 'run-tidy1-peg'),
     [planEnvelope.at, planEnvelope.runId]);
   check('T5i 计划件记下段与块（blockId 指回块链）',
-    run1.plan !== null && run1.plan.seg === SEG1 && run1.plan.blockId === block1.id, run1.plan);
+    tidyRun1.plan !== null && tidyRun1.plan.seg === SEG1 && tidyRun1.plan.blockId === block1.id, tidyRun1.plan);
   check('T5j 计划件带索引写单 3 条 ＋ 判段材料 3 条',
-    run1.plan !== null && run1.plan.pegWrites.length === 3 && run1.plan.facts.length === 3,
-    run1.plan === null ? null : { writes: run1.plan.pegWrites.length, facts: run1.plan.facts.length });
+    tidyRun1.plan !== null && tidyRun1.plan.pegWrites.length === 3 && tidyRun1.plan.facts.length === 3,
+    tidyRun1.plan === null ? null : { writes: tidyRun1.plan.pegWrites.length, facts: tidyRun1.plan.facts.length });
 
   /* ── T6 挂桩（只改索引的 pegs）──────────────────────────────────────── */
   const indexAfter1 = diskOf(fix.indexFile);
@@ -409,63 +423,87 @@ const indexText1 = readText(fix.indexFile);
   check('T6b 挂桩不碰块（上午块 hash 前后相同）', block1After !== null && block1After.hash === block1HashBefore,
     { before: block1HashBefore, after: block1After === null ? null : block1After.hash });
   check('T6c 挂桩读数：writes=3、indexWritten=true、readBackEquals=true',
-    run1.peg !== null && run1.peg.writes === 3 && run1.peg.indexWritten === true && run1.peg.readBackEquals === true,
-    run1.peg);
-  check('T6d 计划件没报缺口（桩的句序号都在块里）', run1.plan !== null && run1.plan.gaps.length === 0,
-    run1.plan === null ? null : run1.plan.gaps);
+    tidyRun1.peg !== null && tidyRun1.peg.writes === 3 && tidyRun1.peg.indexWritten === true && tidyRun1.peg.readBackEquals === true,
+    tidyRun1.peg);
+  check('T6d 计划件没报缺口（桩的句序号都在块里）', tidyRun1.plan !== null && tidyRun1.plan.gaps.length === 0,
+    tidyRun1.plan === null ? null : tidyRun1.plan.gaps);
 
-  /* ── T7 期待段点 ───────────────────────────────────────────────────── */
+  /* ── T7 期待：独立章程、另起一次 run（不再挂在 tidy 的两步里）───────────── */
   const chains1 = diskOf(fix.chainFile).chains ?? [];
-  check('T7a 链文件里两条链（`工作`／`见面`）', chains1.length === 2 && same(chains1.map((chain) => chain.topic).sort(), ['工作', '见面']),
-    chains1.map((chain) => chain.topic));
-  check('T7b 每条链各 1 段，段点时刻＝本段时刻', chains1.every((chain) => chain.points.length === 1
-    && chain.points[0].at === T1 && chain.points[0].judgedBy === '整理者'), chains1.map((chain) => chain.points));
-  check('T7c 每条链都闭合（模型判 `closes:true`）',
-    chains1.every((chain) => chain.status === 'closed' && chain.closedAt === T1), chains1.map((chain) => chain.status));
-  check('T7d 段点读数：points=2、closed 两条、written=true',
-    run1.expectation !== null && run1.expectation.points === 2 && run1.expectation.closed.length === 2
-      && run1.expectation.written === true, run1.expectation);
-  check('T7e 模型只为两个主题各判一次（段点 2 次调用）',
-    run1.llmLog.filter((item) => item.kind === 'expectation').length === 2, run1.llmLog);
+  check('T7a 期待是**另一本**章程的 run：它自己 completed、台账一步 ok（不与 tidy 共用目录）',
+    round1.expectation.outcome.status === 'completed'
+      && same(statusesOf(fix, 'run-tidy1-exp'), ['expectation.continue:ok'])
+      && round1.runIds.expectation !== round1.runIds.peg,
+    { status: round1.expectation.outcome.status, steps: statusesOf(fix, 'run-tidy1-exp'), runIds: round1.runIds });
+  check('T7b 期待链从本段原文建起来（一条链、一个段点、ref 指块条目；链是开的）',
+    chains1.length === 1 && chains1[0].topic === '工作落定'
+      && chains1[0].status === 'open' && chains1[0].points.length === 1
+      && same(chains1[0].points[0].entryRefs, [`raw#${SEG1}#2`]),
+    chains1.map((chain) => ({ topic: chain.topic, status: chain.status, points: chain.points })));
+  check('T7c 期待封套：created 一条、written=true、llmCalls=1',
+    round1.expectation.body !== null && round1.expectation.body.created.length === 1
+      && round1.expectation.body.written === true && round1.expectation.body.llmCalls === 1,
+    round1.expectation.body);
+  check('T7d 期待那一段只为本段调一次模型（不按桩数调）',
+    round1.llmLog.filter((item) => item.kind === 'expectation').length === 1, round1.llmLog);
+  // 续接／闭合／30 天过期这些 B5a 判据的细节判在别处；这里机器核对覆盖文件确实还在判它们（不许静默丢判据）。
+  // 过期判据在本文件 T14（40 天废弃）与 check-charter-recall 的 31 天投影里，不在 three-chains／e2e 里。
+  const coveringFiles = ['check-charter-tidy-maintain.mjs', 'check-charter-recall.mjs'];
+  const coveringSource = coveringFiles.map((name) => readText(path.join(HERE, name))).join('\n');
+  check('T7e 期待链细节（续接／闭合／过期）判据在别处仍在跑：本文件 T14（过期）＋ check-charter-recall 的 31 天投影',
+    ['T14a', 'T14b', 'T14c'].every((id) => coveringSource.includes(`check('${id}`))
+      && coveringSource.includes('31 天'),
+    { coveringFiles });
 
-  /* ── T8 信念 ──────────────────────────────────────────────────────── */
+  /* ── T8 信念汇总：独立章程，每桩一条 ─────────────────────────────────── */
   const beliefs1 = diskOf(fix.beliefStoreFile).beliefs ?? [];
-  check('T8a 信念库每桩一条（两条）', beliefs1.length === 2 && same(beliefs1.map((belief) => belief.peg).sort(), ['工作', '见面']),
+  const beliefEnvelope = envelopeOf(round1.belief.files.roundOutput);
+  const inheritance = beliefEnvelope.body.inheritance;
+  check('T8a 信念是**另一本**章程的 run（两步台账 ok）',
+    round1.belief.outcome.status === 'completed'
+      && same(statusesOf(fix, 'run-tidy1-bel'), ['belief.round:ok', 'chain.settle:ok'])
+      && round1.runIds.belief !== round1.runIds.peg,
+    { status: round1.belief.outcome.status, steps: statusesOf(fix, 'run-tidy1-bel') });
+  check('T8b 信念库每桩一条（两条）', beliefs1.length === 2 && same(beliefs1.map((belief) => belief.peg).sort(), ['工作', '见面']),
     beliefs1.map((belief) => ({ peg: belief.peg, text: belief.text })));
-  check('T8b 信念读数：calls=2、created 两条、settleChainIds 两条',
-    run1.belief !== null && run1.belief.calls === 2 && run1.belief.created.length === 2
-      && run1.belief.settleChainIds.length === 2, run1.belief);
-  check('T8c 模型只为两个桩各调一次（信念 2 次调用）',
-    run1.llmLog.filter((item) => item.kind === 'belief').length === 2, run1.llmLog);
+  check('T8c 信念读数：calls=2、created 两条', round1.belief.round !== null && round1.belief.round.calls === 2
+    && round1.belief.round.created.length === 2, round1.belief.round);
+  check('T8d 模型只为两个桩各调一次（信念 2 次调用）',
+    round1.llmLog.filter((item) => item.kind === 'belief').length === 2, round1.llmLog);
+  check('T8e 继承清单两桩齐（peg→refs 与索引一致，无损事实）',
+    inheritance !== undefined && Array.isArray(inheritance.pegs) && inheritance.pegs.length === 2
+      && inheritance.pegs.every((node) => node.refs.length > 0), inheritance === undefined ? null : inheritance.pegs);
 
-  /* ── T9 结账 ──────────────────────────────────────────────────────── */
-  const chainsAfterSettle = diskOf(fix.chainFile).chains ?? [];
-  check('T9a 两条闭合链都结了账（settledAt 非空）',
-    chainsAfterSettle.every((chain) => chain.settledAt === T1), chainsAfterSettle.map((chain) => chain.settledAt));
-  check('T9b 结账读数：settled 两条、written=true',
-    run1.settle !== null && run1.settle.settled.length === 2 && run1.settle.written === true, run1.settle);
-  check('T9c 折给 ui-api 的读数形状对（pegWrites=3、belief.calls=2、settled 两条）',
+  /* ── T9 结账：开着的链不结账（负控制）────────────────────────────────── */
+  check('T9a 开着的链 / 新建的链**不结账**：settled 空、written=false（结账只认闭合链）',
+    round1.belief.settle !== null && round1.belief.settle.settled.length === 0
+      && round1.belief.settle.written === false, round1.belief.settle);
+  check('T9b 折给 ui-api 的读数形状对（seg／blockId／pegWrites=3／belief.calls=2／settled 空）',
     (() => {
-      const projection = tidyWire.memoryTidyReadingOf(run1);
+      const projection = tidyWire.memoryTidyReadingOf(round1);
       return projection.seg === SEG1 && projection.blockId === block1.id && projection.pegWrites === 3
-        && projection.indexWritten === true && projection.chains.points === 2
-        && projection.belief?.calls === 2 && projection.settled.length === 2;
-    })(), tidyWire.memoryTidyReadingOf(run1));
+        && projection.indexWritten === true && projection.belief?.calls === 2
+        && projection.settled.length === 0
+        && same(Object.keys(projection.chains).sort(), ['closed', 'expired', 'gaps', 'points', 'topics']);
+    })(), tidyWire.memoryTidyReadingOf(round1));
 }
 
-/* ── T10 幂等（同 runId）────────────────────────────────────────────────── */
+/* ── T10 幂等（同 roundId）──────────────────────────────────────────────── */
 
 {
-  const again = await tidyOf(fix, 'run-tidy1');
-  check('T10a completed 的 run 再跑 ⇒ 一发请求都不发（executed=[]）',
-    same(again.outcome.executed, []) && again.outcome.status === 'completed', again.outcome);
+  const again = await roundOf(fix, 'run-tidy1', SEG1, T1, PEGS);
+  check('T10a completed 的 run 再跑 ⇒ 三条链都一发请求都不发（executed 全空）',
+    same(again.peg.outcome.executed, []) && same(again.expectation.outcome.executed, [])
+      && same(again.belief.outcome.executed, []) && again.peg.outcome.status === 'completed',
+    { peg: again.peg.outcome, expectation: again.expectation.outcome, belief: again.belief.outcome });
   check('T10b 索引逐字未变（不重复挂桩）', readText(fix.indexFile) === indexText1, sha256(readText(fix.indexFile)));
-  check('T10c 链文件逐字未变（不重复段点／结账）', readText(fix.chainFile) === chainText1, sha256(readText(fix.chainFile)));
+  check('T10c 链文件逐字未变（不重复段点）', readText(fix.chainFile) === chainText1, sha256(readText(fix.chainFile)));
   check('T10d 信念库逐字未变（不重复信念）', readText(fix.beliefStoreFile) === beliefText1, sha256(readText(fix.beliefStoreFile)));
-  check('T10e 台账不因重跑多行', statusesOf(fix, 'run-tidy1').length === 5, statusesOf(fix, 'run-tidy1').length);
+  check('T10e 挂桩台账不因重跑多行', statusesOf(fix, 'run-tidy1-peg').length === 2, statusesOf(fix, 'run-tidy1-peg'));
+  check('T10f 重跑一次模型都不调', again.llmLog.length === 0, again.llmLog);
 }
 
-/* ── T11 幂等（换 runId、同输入）────────────────────────────────────────── */
+/* ── T11 幂等（换 roundId、同输入）────────────────────────────────────────── */
 
 {
   const before = {
@@ -474,25 +512,55 @@ const indexText1 = readText(fix.indexFile);
     beliefText: readText(fix.beliefStoreFile),
     blocks: (diskOf(fix.storeFile).blocks ?? []).length,
   };
-  const rerun = await tidyOf(fix, 'run-tidy1-again');
-  check('T11a 新 run 同输入再跑 ⇒ completed', rerun.outcome.status === 'completed', rerun.outcome);
+  const rerun = await roundOf(fix, 'run-tidy1-again', SEG1, T1, PEGS);
+  check('T11a 新 round 同输入再跑 ⇒ 三条链都 completed', rerun.peg.outcome.status === 'completed'
+    && rerun.expectation.outcome.status === 'completed' && rerun.belief.outcome.status === 'completed',
+  [rerun.peg.outcome.status, rerun.expectation.outcome.status, rerun.belief.outcome.status]);
   check('T11b 索引逐字未变（withPegOf 幂等）', readText(fix.indexFile) === before.indexText, '索引被改');
-  check('T11c 链逐字未变（同主题同段不再判，0 段点）',
+  check('T11c 链逐字未变（同主题同段不再建链：段点 0、跳过一条并点名原因）',
     readText(fix.chainFile) === before.chainText
-      && rerun.expectation !== null && rerun.expectation.points === 0 && rerun.expectation.written === false,
-    rerun.expectation);
+      && rerun.expectation.body !== null && rerun.expectation.body.points === 0
+      && rerun.expectation.body.skipped.length === 1
+      && String(rerun.expectation.body.skipped[0]).includes('已经落过'),
+    rerun.expectation.body);
   check('T11d 信念库逐字未变（代码门：备忘已前进 ⇒ 一个模型都不调）',
     readText(fix.beliefStoreFile) === before.beliefText
-      && rerun.belief !== null && rerun.belief.calls === 0, rerun.belief);
-  check('T11e 块链未变（整理不写块）', (diskOf(fix.storeFile).blocks ?? []).length === before.blocks,
+      && rerun.belief.round !== null && rerun.belief.round.calls === 0, rerun.belief.round);
+  check('T11e 块链未变（三条链都不写块）', (diskOf(fix.storeFile).blocks ?? []).length === before.blocks,
     (diskOf(fix.storeFile).blocks ?? []).length);
   check('T11f 结账不重复（settleChainIds 空 ⇒ settled 空）',
-    rerun.settle !== null && rerun.settle.settled.length === 0 && rerun.settle.written === false, rerun.settle);
-  check('T11g 新 run 同输入再跑 ⇒ 一次模型调用都没有（同主题同段不再判、信念门不过门）',
-    rerun.llmLog.length === 0, rerun.llmLog);
+    rerun.belief.settle !== null && rerun.belief.settle.settled.length === 0 && rerun.belief.settle.written === false,
+    rerun.belief.settle);
+  check('T11g 新 round 同输入再跑 ⇒ 模型判过的都是「已落过」（链文件逐字不变、不重复落点）',
+    readText(fix.chainFile) === before.chainText
+      && rerun.llmLog.filter((item) => item.kind === 'expectation').length === 1
+      && rerun.llmLog.filter((item) => item.kind === 'belief').length === 0,
+    rerun.llmLog);
+
+  /* ── T9c–T9e 续接闭合之后：那一条链随信念产出结账（补上 T9 的正向）────── */
+  const round2 = await roundOf(fix, 'run-tidy2', SEG2, T2, []);
+  const chains2 = diskOf(fix.chainFile).chains ?? [];
+  check('T9c 第二轮期待：续上并闭合（段点 2 条、status=closed、closedAt=段时刻）',
+    round2.expectation.outcome.status === 'completed' && chains2.length === 1
+      && chains2[0].points.length === 2 && chains2[0].status === 'closed' && chains2[0].closedAt === T2,
+    chains2.map((chain) => ({ points: chain.points.length, status: chain.status, closedAt: chain.closedAt })));
+  check('T9d 闭合链随信念产出结账（settledAt=段时刻；结账读数 settled 一条、written=true）',
+    round2.belief.outcome.status === 'completed' && chains2[0].settledAt === T2
+      && round2.belief.settle !== null && round2.belief.settle.settled.length === 1
+      && round2.belief.settle.written === true,
+    { settledAt: chains2[0].settledAt, settle: round2.belief.settle });
+  check('T9e 折给 ui-api 的读数在新一轮里也带结账（settled 一条）',
+    (() => {
+      const projection = tidyWire.memoryTidyReadingOf(round2);
+      return projection.seg === SEG2 && projection.settled.length === 1
+        && projection.chains.points === 1 && projection.chains.closed.length === 1;
+    })(), tidyWire.memoryTidyReadingOf(round2));
 }
 
-/* ── T12 断电续跑（第 3 步写封套时硬失败）───────────────────────────────── */
+/* ── T12 断电续跑（第 2 步写封套时硬失败）─────────────────────────────────
+ * 旧 T12c/T12j（重试/续跑不重复调模型）在拆链后对 tidy 已不适用：tidy 两步都不调模型，
+ * 由 T1i（params 里不许有 llm）结构性钉住；续跑不重复落点由 check-charter-expectation-e2e 的
+ * E5c/E5e 覆盖。“续跑不重复调模型”这一层目前未单独断言（E5 的 log5 未入判），如实记在这里。 */
 
 const crashFix = fixtureOf('crash');
 {
@@ -500,67 +568,62 @@ const crashFix = fixtureOf('crash');
   const crashIo = {
     ...charterCore.NODE_IO,
     writeFileSync: (file, text) => {
-      if (file.includes('expectation.points.json')) throw new Error('simulated power loss：段点封套写不进去');
+      if (file.includes('peg.index.json')) throw new Error('simulated power loss：挂桩封套写不进去');
       charterCore.NODE_IO.writeFileSync(file, text);
     },
   };
-  const crashedLog = [];
   const crashed = await tidyWire.runMemoryTidyCharter({
     runId: 'run-tidy-crash',
     seg: SEG1,
     atEpochSeconds: T1,
-    deadlineEpochSeconds: T1 + 120,
     pegs: PEGS,
-    llm: fakeLlmOf(crashedLog),
     runsDir: crashFix.runsDir,
     topicStoreFile: crashFix.storeFile,
     indexFile: crashFix.indexFile,
-    chainFile: crashFix.chainFile,
-    beliefStoreFile: crashFix.beliefStoreFile,
-    paramsFile: PARAMS_FILE,
-    readingsFile: crashFix.readingsFile,
     now: () => FIXED_MS,
     io: crashIo,
   });
   const crashedLines = statusesOf(crashFix, 'run-tidy-crash');
-  check('T12a 段点封套写不进去 ⇒ 章程写的 retry 用尽后停在 blocked（第 3 步）',
-    crashed.outcome.status === 'blocked' && crashed.outcome.stoppedAtStepId === 'expectation.points',
+  check('T12a 挂桩封套写不进去 ⇒ 章程写的 retry 用尽后停在 blocked（第 2 步）',
+    crashed.outcome.status === 'blocked' && crashed.outcome.stoppedAtStepId === 'peg.index',
     { status: crashed.outcome.status, stoppedAt: crashed.outcome.stoppedAtStepId });
   check('T12b 台账留 retry ＋ failed（可复盘，不静默）',
-    same(crashedLines, ['tidy.plan:ok', 'peg.index:ok', 'expectation.points:retry', 'expectation.points:failed']),
+    same(crashedLines, ['tidy.plan:ok', 'peg.index:retry', 'peg.index:failed']),
     crashedLines);
-  check('T12c 重试没有为同一主题重复判段（模型只判 2 次，不是 4 次）',
-    crashedLog.filter((item) => item.kind === 'expectation').length === 2, crashedLog);
-  const crashedChains = diskOf(crashFix.chainFile).chains ?? [];
-  check('T12d 断电时链已落盘（每主题 1 段，没被重试写两遍）',
-    crashedChains.length === 2 && crashedChains.every((chain) => chain.points.length === 1),
-    crashedChains.map((chain) => chain.points.length));
-  check('T12e 断电时后续两步一件文件都没写（信念库／结账封套都没出现）',
-    !exists(crashFix.beliefStoreFile) && !exists(crashed.files.settleOutput),
-    { beliefs: exists(crashFix.beliefStoreFile), settle: exists(crashed.files.settleOutput) });
+  check('T12c 断电时链文件／信念库一件都没被 tidy 写（那两件不归本章程）',
+    !exists(crashFix.chainFile) && !exists(crashFix.beliefStoreFile),
+    { chain: exists(crashFix.chainFile), beliefs: exists(crashFix.beliefStoreFile) });
 
   // 重启：同一 runId、正常 io ⇒ 从最后一条 ok 的下一步续跑。
-  const restarted = await tidyOf(crashFix, 'run-tidy-crash');
-  const restartedChains = diskOf(crashFix.chainFile).chains ?? [];
+  const restarted = await tidyWire.runMemoryTidyCharter({
+    runId: 'run-tidy-crash',
+    seg: SEG1,
+    atEpochSeconds: T1,
+    pegs: PEGS,
+    runsDir: crashFix.runsDir,
+    topicStoreFile: crashFix.storeFile,
+    indexFile: crashFix.indexFile,
+    now: () => FIXED_MS,
+  });
   const restartedIndex = diskOf(crashFix.indexFile);
-  check('T12f 重启后续跑 ⇒ completed，从第 3 步接着跑（前两步不重发）',
+  const crashBlockAfter = blockchain.blockOfSeg(diskOf(crashFix.storeFile).blocks ?? [], SEG1);
+  check('T12d 重启后续跑 ⇒ completed，从第 2 步接着跑（计划那步不重发）',
     restarted.outcome.status === 'completed' && restarted.outcome.resumed === true
-      && same(restarted.outcome.executed, ['expectation.points', 'belief.round', 'chain.settle']),
+      && same(restarted.outcome.executed, ['peg.index']),
     { status: restarted.outcome.status, resumed: restarted.outcome.resumed, executed: restarted.outcome.executed });
-  check('T12g 续跑不重复写段点（每主题仍是 1 段）',
-    restartedChains.length === 2 && restartedChains.every((chain) => chain.points.length === 1),
-    restartedChains.map((chain) => chain.points.length));
-  check('T12h 续跑不重复挂桩（每个 ref 的 pegs 仍是一条）',
+  check('T12e 续跑不重复挂桩（每个 ref 的 pegs 仍是一条）',
     [`raw#${SEG1}#1`, `raw#${SEG1}#2`, `raw#${SEG1}#3`].every((ref) => pegsOfRef(restartedIndex, ref).length === 1),
     [`raw#${SEG1}#1`, `raw#${SEG1}#2`, `raw#${SEG1}#3`].map((ref) => pegsOfRef(restartedIndex, ref)));
-  check('T12i 续跑之后的台账：第 3 步 ok、第 4／5 步 ok（五步各一行 ok ＋ 一行重试痕迹）',
+  check('T12f 续跑之后块 hash 仍不变（挂桩不写块）',
+    crashBlockAfter !== null && crashBlockAfter.hash === block1HashBefore,
+    { before: block1HashBefore, after: crashBlockAfter === null ? null : crashBlockAfter.hash });
+  check('T12g 续跑之后的台账：两步各一行 ok ＋ 一行重试痕迹',
     same(statusesOf(crashFix, 'run-tidy-crash'), [
-      'tidy.plan:ok', 'peg.index:ok', 'expectation.points:retry', 'expectation.points:failed',
-      'expectation.points:ok', 'belief.round:ok', 'chain.settle:ok',
+      'tidy.plan:ok', 'peg.index:retry', 'peg.index:failed', 'peg.index:ok',
     ]), statusesOf(crashFix, 'run-tidy-crash'));
-  check('T12j 续跑这一段模型只为信念调 2 次（段点没再判）',
-    restarted.llmLog.filter((item) => item.kind === 'expectation').length === 0
-      && restarted.llmLog.filter((item) => item.kind === 'belief').length === 2, restarted.llmLog);
+  check('T12h 续跑也没让 tidy 去写链文件／信念库（拆链边界仍然成立）',
+    !exists(crashFix.chainFile) && !exists(crashFix.beliefStoreFile),
+    { chain: exists(crashFix.chainFile), beliefs: exists(crashFix.beliefStoreFile) });
 }
 
 /* ── T13／T14／T15 维护章程：合并 → 过期 ─────────────────────────────────── */
@@ -669,28 +732,33 @@ let uiApiWiring = null;
   const uiApi = readText(path.join(SRC, 'adapters', 'ui-api.ts'));
   const importAt = uiApi.indexOf("from './charter-memory-tidy-wire.js'");
   const flagAt = uiApi.indexOf('const memoryCharter = memoryWriteCharterEnabled()');
-  const tidyCharterAt = uiApi.indexOf('await runMemoryTidyCharter({');
+  const roundCharterAt = uiApi.indexOf('await runMemoryTidyThreeChains({');
+  const enqueueCharterAt = uiApi.indexOf('memoryTidyEnqueuedReadingOf({');
   const maintainCharterAt = uiApi.indexOf('await runMemoryMaintainCharter({');
   const legacyTidyAt = uiApi.indexOf('memoryV2Tidy = await memoryV2TidyWireOf({');
   const legacyMergeAt = uiApi.indexOf('memoryV2Merge = mergePreviousPeriods({ now: nowSeconds })');
   uiApiWiring = {
     importsWire: importAt > 0,
     flagGateAt: flagAt,
-    tidyCharterAt,
+    roundCharterAt,
+    enqueueCharterAt,
     maintainCharterAt,
     legacyTidyAt,
     legacyMergeAt,
     legacyTidyShapeIntact: uiApi.includes('blockId: memoryV2Tidy.blockId,') && uiApi.includes('pegWrites: memoryV2Tidy.pegWrites,'),
   };
   check('T17a ui-api 从章程 wire 取新路径入口（产品调用点存在）', importAt > 0, uiApiWiring);
-  check('T17b tidy 章程在 flag 之后（flag 开才走章程）',
-    flagAt > 0 && tidyCharterAt > flagAt, { flagAt, tidyCharterAt });
-  check('T17c maintain 章程在 flag 之后', flagAt > 0 && maintainCharterAt > flagAt, { flagAt, maintainCharterAt });
-  check('T17d legacy 原路仍在：`memoryV2TidyWireOf` 在 flag 之后',
+  check('T17b 直跑三条链那一路在 flag 之后（flag 开才走章程）',
+    flagAt > 0 && roundCharterAt > flagAt, { flagAt, roundCharterAt });
+  check('T17c 入队三条链那一路（常驻 runtime）也在 flag 之后',
+    flagAt > 0 && enqueueCharterAt > flagAt && enqueueCharterAt < roundCharterAt,
+  { flagAt, enqueueCharterAt, roundCharterAt });
+  check('T17d maintain 章程在 flag 之后', flagAt > 0 && maintainCharterAt > flagAt, { flagAt, maintainCharterAt });
+  check('T17e legacy 原路仍在：`memoryV2TidyWireOf` 在 flag 之后',
     legacyTidyAt > flagAt, { flagAt, legacyTidyAt });
-  check('T17e legacy 原路仍在：`mergePreviousPeriods` 的调用行没被删',
+  check('T17f legacy 原路仍在：`mergePreviousPeriods` 的调用行没被删',
     legacyMergeAt > 0, { legacyMergeAt });
-  check('T17f 回给页面的读数形状没改（仍读 memoryV2Tidy.* 那几格）', uiApiWiring.legacyTidyShapeIntact, uiApiWiring);
+  check('T17g 回给页面的读数形状没改（仍读 memoryV2Tidy.* 那几格）', uiApiWiring.legacyTidyShapeIntact, uiApiWiring);
 }
 
 /* ── T18 readings 落盘 ＋ 逐字读回 ──────────────────────────────────────── */
@@ -706,14 +774,21 @@ let uiApiWiring = null;
       charterId: memoryTidy.MEMORY_TIDY_CHARTER_ID,
       charterVersion: memoryTidy.MEMORY_TIDY_CHARTER_VERSION,
       capabilities: memoryTidy.MEMORY_TIDY_CAPABILITIES,
-      steps: ['tidy.plan', 'peg.index', 'expectation.points', 'belief.round', 'chain.settle'],
+      steps: ['tidy.plan', 'peg.index'],
       onError: memoryTidy.MEMORY_TIDY_ON_ERROR,
       files: {
-        plan: path.relative(ROOT, run1.files.planOutput).replace(/\\/gu, '/'),
-        peg: path.relative(ROOT, run1.files.pegOutput).replace(/\\/gu, '/'),
-        expectation: path.relative(ROOT, run1.files.expectationOutput).replace(/\\/gu, '/'),
-        belief: path.relative(ROOT, run1.files.beliefOutput).replace(/\\/gu, '/'),
-        settle: path.relative(ROOT, run1.files.settleOutput).replace(/\\/gu, '/'),
+        plan: path.relative(ROOT, tidyRun1.files.planOutput).replace(/\\/gu, '/'),
+        peg: path.relative(ROOT, tidyRun1.files.pegOutput).replace(/\\/gu, '/'),
+      },
+    },
+    chained: {
+      expectation: {
+        charterId: memoryExpectation.MEMORY_EXPECTATION_CHARTER_ID,
+        steps: ['expectation.continue'],
+      },
+      belief: {
+        charterId: memoryBelief.MEMORY_BELIEF_CHARTER_ID,
+        steps: ['belief.round', 'chain.settle'],
       },
     },
     maintain: {
@@ -724,8 +799,10 @@ let uiApiWiring = null;
       onError: memoryMaintain.MEMORY_MAINTAIN_ON_ERROR,
     },
     runs: {
-      tidy1: statusesOf(fix, 'run-tidy1'),
-      tidy1Again: statusesOf(fix, 'run-tidy1-again'),
+      tidy1: statusesOf(fix, 'run-tidy1-peg'),
+      tidy1Expectation: statusesOf(fix, 'run-tidy1-exp'),
+      tidy1Belief: statusesOf(fix, 'run-tidy1-bel'),
+      tidy1Again: statusesOf(fix, 'run-tidy1-again-peg'),
       crash: statusesOf(crashFix, 'run-tidy-crash'),
       maintain1: statusesOf(maintFix, 'run-m1'),
       maintain2: statusesOf(maintFix, 'run-m2'),
@@ -748,7 +825,7 @@ let uiApiWiring = null;
         settledAt: chain.settledAt,
       })),
       beliefs: beliefsFinal.map((belief) => ({ peg: belief.peg, text: belief.text })),
-      tidyRun: tidyWire.memoryTidyReadingOf(run1),
+      tidyRun: tidyWire.memoryTidyReadingOf(round1),
     },
     fingerprints: {
       index: sha256(readText(fix.indexFile)),
@@ -764,15 +841,17 @@ let uiApiWiring = null;
   const text = `${JSON.stringify(readings, null, 2)}\n`;
   fs.writeFileSync(readingsFile, text, 'utf8');
   check('T18a readings.json 落盘且逐字读回', readText(readingsFile) === text, readText(readingsFile).length);
-  check('T18b readings.json 有判据明细（≥ 45 条）', readings.results.length >= 45, readings.results.length);
-  check('T18c readings.json 记下了断电续跑的台账现场',
+  check('T18b readings.json 有判据明细（≥ 50 条）', readings.results.length >= 50, readings.results.length);
+  check('T18c readings.json 记下了断电续跑的台账现场（两步 ＋ 一行重试痕迹）',
     same(readings.runs.crash, [
-      'tidy.plan:ok', 'peg.index:ok', 'expectation.points:retry', 'expectation.points:failed',
-      'expectation.points:ok', 'belief.round:ok', 'chain.settle:ok',
+      'tidy.plan:ok', 'peg.index:retry', 'peg.index:failed', 'peg.index:ok',
     ]), readings.runs.crash);
   check('T18d readings.json 记下了两步不同的失败处理（retry／skip-batch）',
     readings.maintain.onError.merge.action === 'retry' && readings.maintain.onError.expire.action === 'skip-batch',
     readings.maintain.onError);
+  check('T18e readings.json 记下三本章程各自的步骤表（tidy 2／期待 1／信念 2）',
+    readings.tidy.steps.length === 2 && readings.chained.expectation.steps.length === 1
+      && readings.chained.belief.steps.length === 2, readings.chained);
 }
 
 console.log(`\n${fail === 0 ? 'PASS' : 'FAIL'} check-charter-tidy-maintain：${pass} 通过 / ${fail} 失败`);

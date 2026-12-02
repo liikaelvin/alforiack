@@ -3,8 +3,11 @@
  * app/scripts/check-charter-integration.mjs —— 〔B4〕**常驻调度器启动/停服 ＋ legacy 闸 ＋ 换件/断电判据** 自检
  *
  * 判据（任一 FAIL ⇒ exit 1），对应 `docs/plan-memory-v2-mainline.md` §二／§三／§四／§七／§十 B4：
- * - I1 **启动读数**：`createCharterRuntime` 建起来、`start()` 之后 `running=true`、泵不空转、能力表 10 个、章程 3 本；
- * - I2 **enqueue 只排队**：没 `start()` 时入队一件写链活 ⇒ 队列 +1、**盘上一份文件都没落**；`start()` 后才真写；
+ * - I1 **启动读数**：`createCharterRuntime` 建起来、`start()` 之后 `running=true`、泵不空转、能力表 10 个、
+ *      章程 5 本（write／tidy／expectation／belief／maintain；B5b 拆链后的口径）；
+ * - I2 **enqueue 只排队（但台账先落）**：没 `start()` 时入队一件写链活 ⇒ 队列 +1、**数据件一份都没写**
+ *      （记录／块／索引），但〔B5c．N-1〕入队即写 run 台账（`runs/<runId>/state.json` 为 `running`、
+ *      一行步骤都没有）；`start()` 后才真跑；
  * - I3 **停服**：在飞那一拍收尾（`stop()` 等到它回信号）、**队列不丢**（剩下的留在队里）、再 `start()` 接着跑完；
  * - I4 **断电续跑**：台账追加在第二行处硬失败 ⇒ 台账停在 `state.status='running'`；
  *      换一个 runtime（同一 `runsDir`、正常 io）`start()` ⇒ 从台账 **`params.job`** 把同一件活捞回来续跑，
@@ -14,10 +17,12 @@
  * - I6 **legacy 硬闸**：`memoryRuntimeGateOf` 只出 `'legacy'`／`'charter'` 两种；
  *      `MEMORY_RUNTIME=v2|charter` 与 `MEMORY_RUNTIME_LEGACY=1` **同时开 ⇒ 抛**（点名两个变量，禁止双跑）；
  *      `residentCharterRuntime` 只许装一个（装第二个 ⇒ 抛）；没装时 `enqueueCharterSignal` ⇒ 抛（不偷偷退回直跑）；
- * - I7 **入口只做信号翻译**：`ui-api.ts` 里常驻 runtime 在时只 `enqueueCharterSignal`（不 await 跑完、不写盘），
- *      runtime 不在时才走 B1 的 `runMemoryWriteCharter` 直跑；运行核：信号入队后盘上无文件，`start()` 后才落；
+ * - I7 **入口只做信号翻译**：`ui-api.ts` 里常驻 runtime 在时只 `enqueueCharterSignal`（不 await 跑完、不写数据件），
+ *      runtime 不在时才走 B1 的 `runMemoryWriteCharter` 直跑；运行核：信号入队后数据件零写入、台账只落「待跑」那一份，
+ *      `start()` 后才真跑；
  * - I8 **serve.ts 接线**：charter 模式才建 runtime（`memoryRuntimeGate.mode === 'charter'`）、`install` ＋ `start`、
- *      SIGINT／SIGTERM 上 `stop()`；legacy 分支不建对象（`legacy` 下 stdout 与改前逐字相同）；
+ *      SIGINT／SIGTERM 上走〔B5c．N-5〕停服兜底 `stopCharterRuntimeWithin(runtime, timeoutMs)`（带等待上限）；
+ *      legacy 分支不建对象（`legacy` 下 stdout 与改前逐字相同）；
  * - I9 `_tmp/charter-integration/readings.json` 落盘且逐字读回。
  *
  * ## 怎么跑（不依赖 `app/dist`、不 emit）
@@ -161,8 +166,12 @@ let bootRuntime = null;
   const started = await bootRuntime.start();
   check('I1c start() 之后 running=true（起泵），空队列时泵不空转（pumping=false）',
     started.running === true && started.pumping === false, { running: started.running, pumping: started.pumping });
-  check('I1d 能力表常驻 10 个、认 3 本内建章程',
-    started.capabilities.length === 10 && started.charters.length === 3,
+  check('I1d 能力表常驻 10 个、认 5 本内建章程（write／tidy／expectation／belief／maintain）',
+    started.capabilities.length === 10 && started.charters.length === 5
+      && same([...started.charters].sort(), [
+        'charter.daypart-tidy', 'charter.memory-belief', 'charter.memory-expectation',
+        'charter.memory-maintain', 'charter.memory-write',
+      ]),
     { capabilities: started.capabilities, charters: started.charters });
   check('I1e 空台账目录 ⇒ start 不捞任何 run（读数点名 0 件）',
     started.resumed.length === 0 && started.resumeSkipped.length === 0, started.resumed);
@@ -181,10 +190,27 @@ let lazyRuntime = null;
   check('I2a 未 start 时 enqueue 只排队（accepted、位次 0、不跑）',
     queued.accepted === true && queued.position === 0 && lazyRuntime.statusOf().queued === 1
       && lazyRuntime.statusOf().pumping === false, lazyRuntime.statusOf());
-  check('I2b 入队那一刻盘上一份文件都没落（记录／块／索引／台账全不在）',
-    !fs.existsSync(recordFileOf(lazy)) && !fs.existsSync(lazy.storeFile)
-      && !fs.existsSync(lazy.indexFile) && fs.readdirSync(lazy.runsDir).length === 0,
-    { records: fs.existsSync(recordFileOf(lazy)), runs: fs.readdirSync(lazy.runsDir) });
+  // 〔B5c．N-1〕入队即写 run 台账：`state.json` 为 `running`、`params.job` 存着这件活本身；步骤一行都还没有。
+  const lazyRunDir = path.join(lazy.runsDir, 'run-lazy-1');
+  const lazyState = fs.existsSync(path.join(lazyRunDir, 'state.json'))
+    ? charterCore.readRunState(lazyRunDir, charterCore.NODE_IO)
+    : null;
+  const lazySteps = fs.existsSync(path.join(lazyRunDir, 'steps.jsonl'))
+    ? readText(path.join(lazyRunDir, 'steps.jsonl')).split('\n').filter((line) => line.trim() !== '').length
+    : 0;
+  check('I2b 入队即写 run 台账（N-1：`state.json` running ＋ params.job），但**数据件一件没落**（记录／块／索引都不在）',
+    !fs.existsSync(recordFileOf(lazy)) && !fs.existsSync(lazy.storeFile) && !fs.existsSync(lazy.indexFile)
+      && lazyState !== null && lazyState.status === 'running'
+      && lazyState.params?.job?.runId === 'run-lazy-1' && lazySteps === 0
+      && same(fs.readdirSync(lazy.runsDir), ['run-lazy-1']),
+    {
+      records: fs.existsSync(recordFileOf(lazy)),
+      store: fs.existsSync(lazy.storeFile),
+      index: fs.existsSync(lazy.indexFile),
+      runs: fs.readdirSync(lazy.runsDir),
+      state: lazyState === null ? null : { status: lazyState.status, currentStepId: lazyState.currentStepId },
+      steps: lazySteps,
+    });
   await lazyRuntime.start();
   const lazyOutcomes = await lazyRuntime.whenIdle();
   check('I2c 起了泵才真写：写链那一件跑成 completed（三步都过）',
@@ -453,9 +479,12 @@ let uiApiScan = null;
     queued.runId === runtimeMod.memoryWriteRunIdOf(signal)
       && /^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(queued.runId),
     { runId: queued.runId, again: runtimeMod.memoryWriteRunIdOf(signal) });
-  check('I7g 信号入队后一件文件都没写（runtime 没 start ⇒ 泵不转）',
-    !fs.existsSync(recordFileOf(signalCase)) && fs.readdirSync(signalCase.runsDir).length === 0,
-    { runs: fs.readdirSync(signalCase.runsDir) });
+  check('I7g 信号入队后数据件一件没写（记录／块／索引都不在）；台账只落「待跑」那一份（N-1）',
+    !fs.existsSync(recordFileOf(signalCase)) && !fs.existsSync(signalCase.storeFile)
+      && !fs.existsSync(signalCase.indexFile)
+      && same(fs.readdirSync(signalCase.runsDir), [queued.runId])
+      && charterCore.readRunState(path.join(signalCase.runsDir, queued.runId), charterCore.NODE_IO)?.status === 'running',
+    { runs: fs.readdirSync(signalCase.runsDir), runId: queued.runId });
   await signalRuntime.start();
   const signalOutcomes = await signalRuntime.whenIdle();
   await signalRuntime.stop();
@@ -475,23 +504,30 @@ let serveScan = null;
   const createAt = serveSource.indexOf('createCharterRuntime(');
   const installAt = serveSource.indexOf('installCharterRuntime(memoryRuntime)');
   const startAt = serveSource.indexOf('await memoryRuntime.start()');
-  const stopAt = serveSource.indexOf('void runtime.stop()');
+  const stopAt = serveSource.indexOf('void stopCharterRuntimeWithin(runtime, shutdownTimeoutMs)');
+  const stopTimeoutAt = serveSource.indexOf("envNumber('PRODUCT_SHUTDOWN_TIMEOUT_MS', DEFAULT_CHARTER_SHUTDOWN_TIMEOUT_MS)");
   const shutdownAt = serveSource.indexOf('const shutdown = (signal: string): void => {');
   const sigintAt = serveSource.indexOf("on('SIGINT'");
   const sigtermAt = serveSource.indexOf("on('SIGTERM'");
   const legacyGuardAt = serveSource.indexOf("memoryRuntimeGate.mode === 'charter'");
-  serveScan = { gateAt, createAt, installAt, startAt, shutdownAt, stopAt, sigintAt, sigtermAt, legacyGuardAt };
-  check('I8a serve 从 charter-runtime 取起停口（create／install／闸）',
+  serveScan = {
+    gateAt, createAt, installAt, startAt, shutdownAt, stopAt, stopTimeoutAt, sigintAt, sigtermAt, legacyGuardAt,
+  };
+  check('I8a serve 从 charter-runtime 取起停口（create／install／闸／停服兜底）',
     serveSource.includes("from '../adapters/charter-runtime.js'")
-      && serveSource.includes('createCharterRuntime') && serveSource.includes('installCharterRuntime'), serveScan);
+      && serveSource.includes('createCharterRuntime') && serveSource.includes('installCharterRuntime')
+      && serveSource.includes('stopCharterRuntimeWithin'), serveScan);
   check('I8b 先过 legacy 硬闸，再建 runtime（gate 在 create 之前）',
     gateAt > 0 && createAt > gateAt, serveScan);
   check('I8c 只有 charter 模式才建（`memoryRuntimeGate.mode === \'charter\'` 在 create 之前）',
     legacyGuardAt > 0 && createAt > legacyGuardAt, serveScan);
   check('I8d 建好就 install ＋ start（起泵／扫台账续跑在起服务前）',
     installAt > createAt && startAt > installAt, serveScan);
-  check('I8e 停服：同一条 shutdown 里调 stop()（停收新活＋在飞收尾），SIGINT／SIGTERM 都挂到它上',
+  check('I8e 停服：同一条 shutdown 里走 `stopCharterRuntimeWithin(runtime, shutdownTimeoutMs)`（停收新活＋在飞收尾，带等待上限），SIGINT／SIGTERM 都挂到它上',
     shutdownAt > 0 && stopAt > shutdownAt
+      && stopTimeoutAt > 0 && stopTimeoutAt < shutdownAt && stopAt > shutdownAt
+      && serveSource.includes('stopping = true')
+      && serveSource.includes('if (reading.timedOut)')
       && serveSource.includes("on('SIGINT', () => { shutdown('SIGINT'); })")
       && serveSource.includes("on('SIGTERM', () => { shutdown('SIGTERM'); })"),
     serveScan);
