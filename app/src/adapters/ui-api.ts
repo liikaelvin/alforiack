@@ -1791,12 +1791,33 @@ async function runTurnRound(
   }
   // 〔提示词分层·实验〕`PRODUCT_LAYERS_V1=1` 时，用分层器覆盖 system；默认关，旧路逐字不变。
   //   只覆盖 system，messages 仍由 reply 原路生成；先验结构，不先改检索循环。
+  //   读数：不止 stderr 一行——同一个对象随本轮 `readings.promptLayers` 回给入口（可核对「到底送没送」）。
+  type PromptLayersReading = {
+    readonly flag: string;
+    readonly applied: boolean;
+    readonly blocks: number;
+    readonly stableHash: string;
+    readonly gaps: readonly string[];
+    readonly systemChars: number;
+    readonly systemSha256: string;
+  };
   let layeredSystem: string | undefined;
+  let promptLayersReading: PromptLayersReading | null = null;
   if (legacy === undefined && env['PRODUCT_LAYERS_V1'] === '1') {
     try {
       const layered = buildPromptBlocksFromRuntime({ nowSeconds: feed.readings.atEpochSeconds });
       const base = buildTurnBase(layered.blocks);
       layeredSystem = base.system === '' ? undefined : base.system;
+      promptLayersReading = {
+        flag: '1',
+        applied: false,
+        blocks: layered.blocks.length,
+        stableHash: base.stableHash,
+        gaps: layered.gaps,
+        // 这里是「覆盖前」的那一份；真的送出去那一刻由 reply 的 onPrompt 回填（含 now／找人段）。
+        systemChars: base.system.length,
+        systemSha256: createHash('sha256').update(base.system, 'utf8').digest('hex'),
+      };
       stderr.write(`[prompt-layers] blocks=${String(layered.blocks.length)} chars=${String(base.system.length)} stable=${base.stableHash.slice(0, 12)} gaps=${String(layered.gaps.length)}\n`);
       for (const gap of layered.gaps) stderr.write(`[prompt-layers-gap] ${gap}\n`);
     } catch (error) {
@@ -1897,6 +1918,16 @@ async function runTurnRound(
       ...(logBlock === null ? {} : { log: logBlock }),
       // 〔留档〕最终 system 的字数与是否含日志块首行（只读读数；不打印内容、不写盘）。
       onPrompt: (system) => {
+        // 〔提示词分层·可验证〕真正送进模型的那一份 system 回填读数（含 now／找人段）；
+        // 没开分层（`promptLayersReading === null`）⇒ 一格都不记，响应与改前逐字相同。
+        if (promptLayersReading !== null) {
+          promptLayersReading = {
+            ...promptLayersReading,
+            applied: true,
+            systemChars: system.length,
+            systemSha256: createHash('sha256').update(system, 'utf8').digest('hex'),
+          };
+        }
         stderr.write(`[prompt-dump] chars=${String(system.length)} hasLog=${String(system.includes('对话开始于'))} hasRecall=${String(system.includes('memory.recall'))} hasHandoff=${String(system.includes('〔找人〕'))}\n`);
         // 〔每轮时间快照〕读数（装配层打、不写盘）：**这一行原文**＋它是否真在 system 末尾。
         stderr.write(`[turn-reminder] ${turnReminder}${system.endsWith(turnReminder) ? '' : '（未进 system 末尾）'}\n`);
@@ -2092,6 +2123,8 @@ async function runTurnRound(
     // 〔memory-v2·R6〕思维链（只给落 `角色[分析]` 行用；空串＝没收到）。
     reasoningText,
     readings: {
+      // 〔提示词分层·实验〕`PRODUCT_LAYERS_V1=1` 时的机读读数（flag 关 ⇒ 这一格不出现，响应形状与改前相同）。
+      ...(promptLayersReading === null ? {} : { promptLayers: promptLayersReading }),
       feed: feed.readings,
       // 〔R50·②〕**窗口四量实读**（样本＝断面 `character.windowHistory`；四量逐维调 core 既有函数，
       //   判定线仍 `null` ⇒ 出得来的先给、出不来的点名「卡在哪根线」；没有任何样本时四量全 `undetermined`）。

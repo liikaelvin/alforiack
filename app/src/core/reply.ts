@@ -44,7 +44,7 @@ import type { Reading } from './pipeline.js'; import type { Llm } from '../ports
 import type { LlmMessage, LlmRequest } from '../types/llm.js'; import type { Timestamp } from '../types/time.js';
 // 〔R94／R97〕**检索循环的接线**：编排（一轮一条消息流：请求 → 回执 → 台词）由 `core/retrieval-loop.ts`
 // 一处实现，本件只把「模型口」「台词校验」「记录口」接上去（不复制编排、不复制回执口径）。
-import { RetrievalArchive, runRetrievalLoop, streamFingerprintOf, handoffAskSection } from './retrieval-loop.js';
+import { RetrievalArchive, runRetrievalLoop, streamFingerprintOf, handoffAskSection, roundSystemPrompt } from './retrieval-loop.js';
 import type { BlockRecallReading } from './retrieval-loop.js';
 import type { LoopModelRequest, QueryOutcome, QueryOutcomeCode, RetrievalLoopResult } from './retrieval-loop.js';
 // 〔DECISIONS #81〕找人：**所有出话路共用**——送出去＋从台词里剔掉；流式时先把那行藏住。
@@ -778,6 +778,9 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llm: Llm
     // （`messages` 由循环给，含第一段的请求与检索回执），不再重拼提示词。
     const promptEnv = options.prompts;
     if (options.retrievalLoop !== undefined) {
+      // 〔提示词分层·可验证〕把**这一轮真正送进模型的 system** 交出去一次：循环的 system 是
+      // `roundSystemPrompt(fixedPrompt, handoff)`（固定部分＋判据段＋问句段），两段逐字同一份、不重拼。
+      options.onPrompt?.(roundSystemPrompt(rendered.system, options.handoff !== undefined));
       /** 〔R97〕第一段直答那条路要补的记录（那次调用走裸 `complete` ⇒ 记录在这里落）。 */
       let rawStartedAt = 0;
       let rawText = '';
@@ -850,11 +853,19 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llm: Llm
     })(),
   });
   // 〔DECISIONS #81〕找人：旧路同一条口径——循环没开时由本件把这（唯一）一段教法补在 system 末尾。
-  const system = `${systemBase}${handoffSectionOf(options)}`;
+  // 〔提示词分层·实验〕旧路也认 `systemPrompt` 覆盖（默认不给 ⇒ 下面这一行与改前逐字相同）：
+  //   覆盖时 system 只由「分层 system ＋ now 行 ＋ 找人段」组成，原来那份八段 material 不再拼。
+  const overrideSystem = options.systemPrompt?.trim() ?? '';
+  const overrideNow = options.now?.trim() ?? '';
+  const system = overrideSystem === ''
+    ? `${systemBase}${handoffSectionOf(options)}`
+    : `${overrideSystem}${overrideNow === '' ? '' : `\n${overrideNow}`}${handoffSectionOf(options)}`;
   const messages: readonly LlmMessage[] = [{ role: 'user', content: turn.sentence }];
   // 〔R94／R97〕同一条编排也挂旧路（`options.prompts` 未注入的产品进程走这里；编排只有一份，不按路分叉）。
   // 旧路的说话那一支**本来就不过 `validateSpeech`**（改前就是这样）⇒ 照旧直接 `llm.complete`，不加校验、不落记录。
   if (options.retrievalLoop !== undefined) {
+    // 〔提示词分层·可验证〕旧路循环同样把最终 system 交出去一次（与循环内部同一份）。
+    options.onPrompt?.(roundSystemPrompt(system, options.handoff !== undefined));
     const wired = await runWiredRetrievalLoop({
       loop: options.retrievalLoop, fixedPrompt: system, userMessage: turn.sentence, deadline,
       speak: async (systemPrompt, stream) => await llm.complete({ system: systemPrompt, messages: stream, deadline }),
