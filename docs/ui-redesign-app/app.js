@@ -26,6 +26,7 @@ const ICONS = {
 
 const state = {
   screen: 'splash',
+  renderedScreen: null,
   legal: false,
   coachSeen: false,
   model: { configured: false, key: '', models: [], selected: '', reasoning: '默认', status: 'idle' },
@@ -86,6 +87,7 @@ function stepEligible(index) {
 
 function render() {
   const app = $('#app');
+  const screenChanged = state.renderedScreen !== state.screen;
   if (state.screen === 'splash') app.innerHTML = splashView();
   else if (state.screen === 'legal') app.innerHTML = legalView();
   else if (state.screen === 'model') app.innerHTML = modelView();
@@ -93,6 +95,13 @@ function render() {
   else if (state.screen === 'onboard') app.innerHTML = onboardView();
   else if (state.screen === 'chat') app.innerHTML = chatView();
   else app.innerHTML = welcomeView();
+  const view = app.firstElementChild;
+  if (view && !screenChanged) {
+    view.style.animation = 'none';
+    view.style.opacity = '1';
+    view.style.transform = 'none';
+  }
+  state.renderedScreen = state.screen;
   bindView();
   renderCoach();
   if (state.screen === 'onboard' && state.step === 4) drawRadar();
