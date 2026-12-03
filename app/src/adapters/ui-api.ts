@@ -1826,7 +1826,7 @@ async function runTurnRound(
   let layeredSystem: string | undefined;
   let layeredContext: string | undefined;
   let promptLayersReading: PromptLayersReading | null = null;
-  if (legacy === undefined && env['PRODUCT_LAYERS_V1'] === '1') {
+  if (legacy === undefined && String(env['PRODUCT_LAYERS_V1'] ?? '').trim() === '1') {
     // 〔可观测〕先落一条「入口已到」的读数：哪怕后面构建/出话失败，也能在响应或缓存里看到走到了哪一步，
     // 而不是只有 stderr。默认关（未设 flag）⇒ 这一格完全不出现，响应形状与改前相同。
     promptLayersReading = {
