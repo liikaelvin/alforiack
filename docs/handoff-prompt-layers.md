@@ -6,7 +6,7 @@
 
 - 任务卡：`t-mwzy6h11-ya3thm`（状态 `in_progress`）
 - 主题：表达层构建／提示词工程；本轮只做 **提示词分层与缓存边界**
-- 当前提交：`685e8e7`（前序 cutover `71e9ccf`）
+- 当前提交：`475c5a3`（分层修 V2 日志块；前序 cutover `71e9ccf`）
 - 工作区：`C:\Users\lenovo\Documents\deepseek-harness\default-workspace`
 - 产品代码：`app/src/**`；运行数据：`app/runtime/**`、`product/archives/**`
 
