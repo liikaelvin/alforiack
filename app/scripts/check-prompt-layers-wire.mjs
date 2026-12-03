@@ -29,6 +29,7 @@ write(runtime, 'snapshot.json', {
   },
   world: { section: '用户的位置：杭州；现在：深夜' },
 });
+write(runtime, 'identity.json', { schema: 'stable-identity/v1', fields: { sex: '女', race: '精灵', bornAt: '2006-03-04', ageAtBirth: '20' } });
 write(runtime, 'cognition.json', { slots: { self: [{ text: '她说话短' }], user: [{ text: '他是大肥鱼' }], world: [] } });
 write(runtime, 'beliefs.json', { beliefs: [
   { id: 'b1', text: '他不喜欢被追问', replacedBy: null },
@@ -49,7 +50,9 @@ write(runtime, 'chat-log.json', { lines: [
 
 const normal = buildPromptBlocksFromRuntime({ runtimeDir: runtime, dataDir: data });
 const system = buildTurnBase(normal.blocks).system;
-assert.ok(system.includes('姓名：蓝安安'));
+assert.ok(system.includes('生理性别：女'));
+assert.ok(system.includes('种族：精灵'));
+assert.ok(!system.includes('姓名：蓝安安'));
 assert.ok(system.includes('她说话短'));
 assert.ok(system.includes('他不喜欢被追问'));
 assert.ok(!system.includes('旧结论'));

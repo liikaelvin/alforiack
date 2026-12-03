@@ -78,6 +78,7 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   const topic = readJson(join(runtimeDir, 'topic-store.json'), '块链', gaps);
   const chains = readJson(join(runtimeDir, 'expectation-chains.json'), '期待链', gaps);
   const chat = readJson(join(runtimeDir, 'chat-log.json'), '聊天记录', gaps);
+  const stableIdentity = readJson(join(runtimeDir, 'identity.json'), '稳定身份', gaps);
   const emotionDims = readJson(join(dataDir, 'emotion-dimensions.json'), '情绪维度表', gaps);
 
   // 稳定层：规则、工具说明、客观身份、常驻认知、生效信念。
@@ -85,17 +86,19 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   blocks.push({ id: 'stable-tools', layer: 'stable', title: '工具使用说明', stability: 99, order: 0, text: TOOLS_TEXT });
 
   const character = isObject(snapshot) && isObject(snapshot['character']) ? snapshot['character'] : null;
-  const archive = character !== null && isObject(character['archive']) ? character['archive'] : null;
-  const identity = archive === null ? [] : [
-    textOf(archive['name']) ? `姓名：${textOf(archive['name'])}` : '',
-    textOf(archive['self_claim']) ? `自称：${textOf(archive['self_claim'])}` : '',
-    textOf(archive['birthday']) ? `生日：${textOf(archive['birthday'])}` : '',
-    textOf(archive['user_name']) ? `对方称呼：${textOf(archive['user_name'])}` : '',
-    textOf(archive['user_gender']) ? `对方性别：${textOf(archive['user_gender'])}` : '',
-    textOf(archive['user_birth_month']) ? `对方出生年月：${textOf(archive['user_birth_month'])}` : '',
-  ].filter((line) => line !== '');
+  const identity = (() => {
+    if (!isObject(stableIdentity) || !isObject(stableIdentity['fields'])) return [] as string[];
+    const fields = stableIdentity['fields'];
+    return [
+      textOf(fields['sex']) ? `生理性别：${textOf(fields['sex'])}` : '',
+      textOf(fields['race']) ? `种族：${textOf(fields['race'])}` : '',
+      textOf(fields['appearance']) ? `生理外貌：${textOf(fields['appearance'])}` : '',
+      textOf(fields['bornAt']) ? `创生日期：${textOf(fields['bornAt'])}` : '',
+      textOf(fields['ageAtBirth']) ? `创生年龄：${textOf(fields['ageAtBirth'])}` : '',
+    ].filter((line) => line !== '');
+  })();
   if (identity.length > 0) blocks.push({ id: 'stable-identity', layer: 'stable', title: '身份卡', stability: 98, order: 0, text: identity.join('\n') });
-  else gaps.push('身份卡：archive 无可用客观字段');
+  else gaps.push('身份卡：无 identity.json 或没有不可变字段（旧档案需补填；不拿 name/self_claim 冒充）');
 
   const slots = isObject(cognition) && isObject(cognition['slots']) ? cognition['slots'] : null;
   const slotTexts = (key: 'self' | 'user'): string[] => {

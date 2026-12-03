@@ -705,6 +705,10 @@ export function buildWriteRoutes(config: UiWriteApiConfig): readonly ServiceRout
         // 校验通过后才写入（含"省略 world"的既有路径）。
         const archive = { blocks: blocksWithFrame } as unknown as ArchiveInput;
         config.session.archive = archive;
+        // 〔提示词分层〕把不可变生理事实单独落成稳定件；name/self_claim 可改，不收。
+        try { writeStableIdentity(blocksWithFrame); } catch (error) {
+          stderr.write(`[stable-identity] 写入失败：${error instanceof Error ? error.message : String(error)}\n`);
+        }
         if (selection !== null) config.session.world = selection;
         if (worldSeed !== null) config.session.worldSeed = worldSeed;
         // `w2`：**可选** `preset` 段（`{bits:"LRLR…", gains:"S1:1,…"}`）⇒ 产草稿（可无限覆盖）；省略 ⇒ 与改前逐字相同。
@@ -1163,6 +1167,36 @@ export function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeo
     lines.push('----------------------------', currentLabel, ...currentLines);
   }
   return lines.join('\n');
+}
+
+/** 稳定身份件：只收初始化里**不可变**的生理事实；name/self_claim 可改，不收。 */
+function stableIdentityOfBlocks(blocks: Record<string, unknown>): Record<string, string> | null {
+  const identity = typeof blocks['identity'] === 'string' ? blocks['identity'] : '';
+  const pick = (label: string): string | null => {
+    const prefix = `${label}：`;
+    const line = identity.split('\n').find((row) => row.startsWith(prefix));
+    if (line === undefined) return null;
+    const value = line.slice(prefix.length).trim();
+    return value === '' ? null : value;
+  };
+  const out: Record<string, string> = {};
+  const sex = pick('生理性别'); if (sex !== null) out['sex'] = sex;
+  const race = pick('种族'); if (race !== null) out['race'] = race;
+  const bornAt = pick('创生日期'); if (bornAt !== null) out['bornAt'] = bornAt;
+  const age = pick('创生年龄'); if (age !== null) out['ageAtBirth'] = age;
+  const appearance = typeof blocks['appearance'] === 'string' && blocks['appearance'].trim() !== '' ? blocks['appearance'].trim() : null;
+  if (appearance !== null) out['appearance'] = appearance;
+  return Object.keys(out).length === 0 ? null : out;
+}
+
+function writeStableIdentity(blocks: Record<string, unknown>): void {
+  const fields = stableIdentityOfBlocks(blocks);
+  if (fields === null) return;
+  const file = STABLE_IDENTITY_FILE;
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = `${file}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify({ schema: 'stable-identity/v1', source: 'init/archive blocks.identity', fields }, null, 2)}\n`, 'utf8');
+  renameSync(tmp, file);
 }
 
 /**
@@ -3831,6 +3865,7 @@ export interface MemoryV2TidyWireReading {
 }
 
 /** 缺省落点（与各 wire 的数据件同一份；本层不另立路径）。 */
+export const STABLE_IDENTITY_FILE = 'app/runtime/identity.json';
 const MEMORY_V2_INDEX_FILE = 'app/runtime/memory-index.json';
 const MEMORY_V2_LINK_FILE = 'app/runtime/recall-links.json';
 const MEMORY_V2_EMERGENCE_PARAMS = 'app/data/recall-emergence.json';
