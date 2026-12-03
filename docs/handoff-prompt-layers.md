@@ -1,0 +1,121 @@
+# 交接文档：提示词分层（prompt-layers）
+
+> 给接手的 agent/人。当前状态、已定原则、未完成项、隐藏问题都写在这里；先读 `docs/prompt-layers-plan.md`，再读本文件。
+
+## 1. 任务与提交
+
+- 任务卡：`t-mwzy6h11-ya3thm`（状态 `in_progress`）
+- 主题：表达层构建／提示词工程；本轮只做 **提示词分层与缓存边界**
+- 当前提交：`685e8e7`（前序 cutover `71e9ccf`）
+- 工作区：`C:\Users\lenovo\Documents\deepseek-harness\default-workspace`
+- 产品代码：`app/src/**`；运行数据：`app/runtime/**`、`product/archives/**`
+
+## 2. 已定原则
+
+1. **两个对象**：TurnBase（一轮组装一次）与 StepLog（同一轮每步追加）。返回区是 StepLog 的视图，不拼回 TurnBase。
+2. **缓存最大化**：稳定层在前、动态层在后；稳定前缀逐字不变；`stableHash` 只覆盖稳定层。
+3. **常态静默**：没有内容的层/子块/条目不渲染，不写“（本轮无）”。
+4. **直接镜像**：库里的正文原样搬入；只有标题、分隔、介绍由本层写；不概括、不改写、不补全。
+5. **多链槽位**：块/信念/期待/返回各在自己的位置追加；不得插进已缓存前缀中间。
+6. **必要介绍**：面对没有本项目背景的模型，明确告诉它每层是什么、哪些是材料、哪些不是指令。
+
+## 3. 当前实现
+
+### 已落
+
+- `docs/prompt-layers-plan.md`：四层、缓存边界、正式介绍文案。
+- `app/src/core/prompt/layers.ts`：TurnBase 分层器。
+  - 输入 `PromptBlock[]`；按 `stability` 降序，同层按 `order`。
+  - 空 id/空正文/重复 id/重复正文丢弃。
+  - 层标题只在有内容时出现。
+  - `stableHash` 只算稳定层。
+  - `renderStepReturn` 只渲染 StepLog 视图。
+- `app/scripts/check-prompt-layers.mjs`：纯夹具；覆盖空段、排序、hash、镜像、去重、返回区。PASS。
+- `app/scripts/preview-prompt-layers.mjs`：从真实运行目录直接镜像。
+  - 样本 `_tmp/rm-cut/app/runtime`：总 1198 字，稳定层 393 字，`stableHash de2ef84e…`。
+  - 预览产物：`_tmp/prompt-layers-preview.txt`。
+
+### 未接产品
+
+- 产品 turn **仍走旧八段 prompt**；分层器还没接 `composeReplyFromReadings`。
+- 当前 `preview-prompt-layers.mjs` 里的工具说明是通用检索说明，不是真实工具注册表；接入前必须替换。
+- 分层器自检还没进 `gate-fast.mjs`；需要 build 后运行 `app/scripts/check-prompt-layers.mjs`。
+
+## 4. 关键代码与数据
+
+### 旧路径（不要误当已接）
+
+- `app/src/core/prompt/render.ts`：八段骨架、`memoryText`、裁剪；目前产品仍用。
+- `app/src/core/cycle-materials.ts`：第一轮无 `memory`；检索后只给 `memory.long`；`short`/`creed` 空。
+- `app/src/adapters/ui-api.ts:buildPromptLogBlock`：读旧 `topic-store` 的 `summary/types/rawRecords`，不是 V2 块正文。
+- `app/src/core/reply.ts`：H106 第一轮密封；`emergent`/`cognition` 目前没有稳定来源。
+
+### 新路径
+
+- `app/src/core/prompt/layers.ts`：已实现，纯函数。
+- 待建 `app/src/adapters/prompt-layers-wire.ts`：读运行目录，产出 `PromptBlock[]`；只镜像，不解释。
+- 待接 `app/src/core/reply.ts` / `app/src/adapters/ui-api.ts`：把稳定层与 turn context 送进 system/messages；返回区留在 messages。
+
+### 数据形状（真实样本）
+
+- `snapshot.json`：`character.archive`（客观身份）、`character.emotion`（10 维）、`character.affection`（5 维）、`character.derived`、`character.expression`、`world.section`。
+- `topic-store.json` v8：`blocks[]` 每块有 `id/level/seg/entries[]/mergedFrom`；`entries[].text` 是原文，`at` 是秒。
+- `beliefs.json`：`beliefs[]` 有 `text/peg/replacedBy`；`replacedBy === null` 是当前生效；历史沿革靠 `replacedBy`。
+- `expectation-chains.json`：`chains[]` 有 `topic/points[]/status`；`open` 才是当前期待。
+- `cognition.json`：`slots.self/user/world[]`，每项有 `text`；`cognition-lexicon.json` 是词表，不直接当常驻认知。
+- `chat-log.json`：`lines[]` 有 `at/who/text`；当前未整理原文从这里取。
+- 稳定层身份只取 `archive` 的客观字段；不要混主观人设/情绪。
+
+## 5. 下一步（主线程）
+
+1. **`prompt-layers-wire.ts`**：读上述文件，镜像出 `PromptBlock[]`；空文件/坏文件不编造，记缺口。
+2. **接 product turn**：
+   - 稳定层→system 前缀；状态/动作/涌现→turn context；返回区→messages；
+   - 不把动态层塞进稳定 system；不每步重拼 TurnBase；
+   - 旧八段保留回退开关，直到真机验证。
+3. **工具说明**：从真实工具注册表生成；当前通用说明不能上线。
+4. **自检**：`check-prompt-layers` 进 gate-fast；加真实运行目录夹具，验证空值/缺文件/重复块。
+5. **量测**：`cache_read_input_tokens / input_tokens`、每轮/每步输入 token、回答质量；没有读数不算优化。
+
+## 6. 已知隐藏问题（会“顺手冒出来”的）
+
+按 P0/P1/P2：
+
+- **P0 旧八段与 V2 数据错位**：`buildPromptLogBlock` 还读旧 summary/types；V2 块正文没进提示词。接分层器前必须先绕过/替换。
+- **P0 稳定层内容来源不全**：`beliefs.json` 为空时不要写“生效信念”；`cognition` 目前没有稳定/状态分层；`emergent/cognition` 被密封。
+- **P0 工具说明是通用文本**：真实工具/检索协议未注册；不能把 `memory.search`/`memory.fetch` 当成已存在工具写死。
+- **P1 块层级重复**：同一段原文在 `时段/天/周/月/年` 多块里重复；预览按“每层最新一块”去重，但真实读取要定口径（展示层选哪一级）。
+- **P1 未整理原文边界**：`chat-log` 与 `records` 的关系、最后一块之后的边界、跨时段怎么切，还没定。
+- **P1 稳定层 hash 与信念变化**：信念一变 `stableHash` 变；可以接受，但要有版本/失效记录，不能静默。
+- **P1 空值语义**：空数组、`null`、缺文件、坏 JSON 四种情况要分开；不能都当“无内容”。
+- **P2 预览与产品分叉**：`preview-prompt-layers.mjs` 复制了读取逻辑；接 `prompt-layers-wire` 后必须删重复，避免两套口径。
+- **P2 自检未进快速门禁**：`check-prompt-layers` 依赖 `app/dist`；接入后要补 build/检查顺序。
+
+## 7. 协作边界
+
+- 主线程 owns：`app/src/core/prompt/layers.ts`、`app/src/adapters/prompt-layers-wire.ts`、`app/src/core/reply.ts`、`app/src/adapters/ui-api.ts`、`docs/prompt-layers-plan.md`。
+- 外包只写 `docs/prompt-audit/**`（见 `docs/outsourcing-prompt-layers.md`），不改产品文件、不碰运行数据。
+- 外包用独立 worktree/分支，避免抢工作区；不要在同一工作区直接改 `app/src`。
+- 任何“已修好”的结论都要带文件:行或读数；没有证据的不要写。
+
+## 8. 命令
+
+```bash
+# 类型
+./product/desktop/runtime/node.exe app/node_modules/typescript/lib/tsc.js -p app/tsconfig.build.json
+
+# 纯夹具
+./product/desktop/runtime/node.exe app/scripts/check-prompt-layers.mjs
+
+# 真实运行目录预览（不启服务、不写盘）
+./product/desktop/runtime/node.exe app/scripts/preview-prompt-layers.mjs _tmp/rm-cut/app/runtime
+```
+
+## 9. 验收口径（本层）
+
+- 稳定层逐字稳定；`stableHash` 只随稳定层变。
+- 空层/空块/空正文不出现；不写“（本轮无）”。
+- 动作记忆正文与库原文逐字一致；块头只是头，不是摘要。
+- 信念/期待只给当前/开启项；空则不出现。
+- 返回区只在 StepLog；不拼回 TurnBase。
+- 接入产品后：同一轮普通工具步不重拼 TurnBase；只有 StepLog 追加。
