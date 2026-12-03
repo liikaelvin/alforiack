@@ -151,3 +151,15 @@ cd _tmp/wt-layers && ../../product/desktop/runtime/node.exe app/scripts/gate-fas
   - `app/src/adapters/ui-api.ts`：+33
   - `app/src/core/reply.ts`：+15/−2
 - 复现工具：`docs/prompt-debug/tools/e2e-layers.mjs`（主工作区，未随分支提交；只读产品）
+
+## 7. 追加复测：真实服务里「promptLayers 缺失」（2026-12-03 晚）
+
+详见 [real-service/REPORT.md](real-service/REPORT.md)。结论：
+
+- **读数在 `result.readings.promptLayers`**（`/turn` 外层是 `{code:"ok", result:{…}}`），不是顶层 `readings`；
+  真服务复测已见 `applied:true`、`systemChars=1289`、`systemSha256` 与实际送出 system **一致**。
+- 原证据 `_tmp/rm-cut/.../turn.json` 是 **2026-12-02 22:57** 的旧样本（早于分层代码），里面的 0 次不说明问题。
+- 新增分段读数 `marks: [entry, layer-built, reply-sent, reply-done]`（失败带 `error`）：
+  早退时可见「有 reading、无 reply-sent、applied:false」，不再与「没读数」混为一谈。
+- 分支 `feat/prompt-layers-marks`（基线 `70a3947`，提交 `45acb73`），`GATE-FAST PASS（61.2s；16 步）`；
+  复现：`node docs/prompt-debug/real-service/run.mjs --dist app/dist --flag 1`。
