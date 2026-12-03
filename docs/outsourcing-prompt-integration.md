@@ -81,3 +81,12 @@
 4. 不改口径，默认关旧路不变。
 
 证据目录建议：`docs/prompt-debug/real-service/`。
+
+### 7.1 cloud 模型路径继续分叉（2026-12-03 深夜）
+
+- 假模型/local 真服务：11/11 PASS，`promptLayers` 在 `result.readings`，marks/usage 完整。
+- 真实 cloud 模型沙盒：仍无 `readings.promptLayers`；`duplicate=false`、`replySource=pipeline`。
+- 临时在 `readings` 加 `promptLayersProbe`，cloud 响应里**连 probe 都没有** ⇒ 回传的 readings 不是当前 `runTurnRound` 的读数，或中途被 bundle/缓存覆盖。
+- 已移除 probe；开关 trim 修复已提交 `83379d4`。
+
+请在 cloud 模型路径（`PRODUCT_MODEL_TARGET=cloud`，仍是 `POST /turn`）复现，定位 readings 覆盖点；测试档案可用 `_tmp/prompt-test-runtime`。
