@@ -94,6 +94,8 @@ export interface ReplyOptions {
    * 不给 ⇒ 与改前逐字相同。
    */
   readonly systemPrompt?: string;
+  /** 〔提示词分层〕动态上下文（状态/动作/涌现）：作为首条 user 消息，不进稳定 system。 */
+  readonly contextPrompt?: string;
   /**
    * **〔R18〕表达层两段的渲染输入**（静息值／上轮十维／覆盖标记／感情五维）。
    * 给了 ⇒ 组话时把「她此刻」「她和他之间」拼进【二 她此刻的情绪】段；
@@ -777,6 +779,7 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llm: Llm
     // 说话那一支仍走 `callModel`（同一个 `validateSpeech` ＋ 同一个记录落点）；〔R97〕第二段带的是**同一条流**
     // （`messages` 由循环给，含第一段的请求与检索回执），不再重拼提示词。
     const promptEnv = options.prompts;
+    const loopUserMessage = options.contextPrompt?.trim() ? `${options.contextPrompt}\n\n${turn.sentence}` : turn.sentence;
     if (options.retrievalLoop !== undefined) {
       // 〔提示词分层·可验证〕把**这一轮真正送进模型的 system** 交出去一次：循环的 system 是
       // `roundSystemPrompt(fixedPrompt, handoff)`（固定部分＋判据段＋问句段），两段逐字同一份、不重拼。
@@ -788,7 +791,7 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llm: Llm
       const wired = await runWiredRetrievalLoop({
         loop: options.retrievalLoop,
         fixedPrompt: rendered.system,
-        userMessage: turn.sentence,
+        userMessage: loopUserMessage,
         deadline,
         speak: async (systemPrompt, messages) => (await callModel('speech', { ...rendered, system: systemPrompt }, {
           llm, clock: promptEnv.clock, writer: promptEnv.writer, deadline, messages,
@@ -860,14 +863,19 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llm: Llm
   const system = overrideSystem === ''
     ? `${systemBase}${handoffSectionOf(options)}`
     : `${overrideSystem}${overrideNow === '' ? '' : `\n${overrideNow}`}${handoffSectionOf(options)}`;
-  const messages: readonly LlmMessage[] = [{ role: 'user', content: turn.sentence }];
+  const messages: readonly LlmMessage[] = [
+    ...(options.contextPrompt === undefined || options.contextPrompt.trim() === ''
+      ? []
+      : [{ role: 'user' as const, content: options.contextPrompt }]),
+    { role: 'user', content: turn.sentence },
+  ];
   // 〔R94／R97〕同一条编排也挂旧路（`options.prompts` 未注入的产品进程走这里；编排只有一份，不按路分叉）。
   // 旧路的说话那一支**本来就不过 `validateSpeech`**（改前就是这样）⇒ 照旧直接 `llm.complete`，不加校验、不落记录。
   if (options.retrievalLoop !== undefined) {
     // 〔提示词分层·可验证〕旧路循环同样把最终 system 交出去一次（与循环内部同一份）。
     options.onPrompt?.(roundSystemPrompt(system, options.handoff !== undefined));
     const wired = await runWiredRetrievalLoop({
-      loop: options.retrievalLoop, fixedPrompt: system, userMessage: turn.sentence, deadline,
+      loop: options.retrievalLoop, fixedPrompt: system, userMessage: (options.contextPrompt?.trim() ? `${options.contextPrompt}\n\n${turn.sentence}` : turn.sentence), deadline,
       speak: async (systemPrompt, stream) => await llm.complete({ system: systemPrompt, messages: stream, deadline }),
       raw: async (systemPrompt, stream) => await llm.complete({ system: systemPrompt, messages: stream, deadline }),
       validateLine: (line) => line,
@@ -953,6 +961,8 @@ async function runWiredRetrievalLoop(opts: {
   readonly fixedPrompt: string;
   /** 〔R97〕他这句话（这轮唯一那条起手 user 消息；循环自己现造消息流 ⇒ 跨轮不携带）。 */
   readonly userMessage: string;
+  /** 〔提示词分层〕动态上下文：插在用户原话前的首条 user 消息。 */
+  readonly contextMessage?: string;
   readonly deadline: Timestamp;
   /** 说话那一支（system ＋ 这时的整条流；新路＝`callModel`，旧路＝直接 `llm.complete`）。 */
   readonly speak: (systemPrompt: string, messages: readonly LlmMessage[]) => Promise<string>;
@@ -970,7 +980,12 @@ async function runWiredRetrievalLoop(opts: {
   const archive = opts.loop.archive ?? new RetrievalArchive();
   const sent: { readonly phase: string; readonly system: string; readonly messages: readonly LlmMessage[] }[] = [];
   /** 〔R97〕这一轮的起手消息（降级重出那一支也要用它；跨轮不携带）。 */
-  const opening: readonly LlmMessage[] = opts.userMessage.trim() === '' ? [] : [{ role: 'user', content: opts.userMessage }];
+  const opening: readonly LlmMessage[] = [
+    ...(opts.contextMessage === undefined || opts.contextMessage.trim() === ''
+      ? []
+      : [{ role: 'user' as const, content: opts.contextMessage }]),
+    ...(opts.userMessage.trim() === '' ? [] : [{ role: 'user' as const, content: opts.userMessage }]),
+  ];
   let calls = 0;
   let lastSpeechText: string | null = null;
   let speechRequest: LlmRequest = { system: opts.fixedPrompt, messages: opening, deadline: opts.deadline };

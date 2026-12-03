@@ -1815,23 +1815,26 @@ async function runTurnRound(
     readonly systemSha256: string;
   };
   let layeredSystem: string | undefined;
+  let layeredContext: string | undefined;
   let promptLayersReading: PromptLayersReading | null = null;
   if (legacy === undefined && env['PRODUCT_LAYERS_V1'] === '1') {
     try {
       const layered = buildPromptBlocksFromRuntime({ nowSeconds: feed.readings.atEpochSeconds, queryText: sentence });
-      const base = buildTurnBase(layered.blocks);
-      layeredSystem = base.system === '' ? undefined : base.system;
+      const stableBase = buildTurnBase(layered.blocks.filter((block) => block.layer === 'stable'));
+      const contextBase = buildTurnBase(layered.blocks.filter((block) => block.layer !== 'stable'));
+      layeredSystem = stableBase.system === '' ? undefined : stableBase.system;
+      layeredContext = contextBase.system === '' ? undefined : contextBase.system;
       promptLayersReading = {
         flag: '1',
         applied: false,
         blocks: layered.blocks.length,
-        stableHash: base.stableHash,
+        stableHash: stableBase.stableHash,
         gaps: layered.gaps,
-        // 这里是「覆盖前」的那一份；真的送出去那一刻由 reply 的 onPrompt 回填（含 now／找人段）。
-        systemChars: base.system.length,
-        systemSha256: createHash('sha256').update(base.system, 'utf8').digest('hex'),
+        // 这里是「覆盖前」的稳定层；真的送出去那一刻由 reply 的 onPrompt 回填。
+        systemChars: stableBase.system.length,
+        systemSha256: createHash('sha256').update(stableBase.system, 'utf8').digest('hex'),
       };
-      stderr.write(`[prompt-layers] blocks=${String(layered.blocks.length)} chars=${String(base.system.length)} stable=${base.stableHash.slice(0, 12)} gaps=${String(layered.gaps.length)}\n`);
+      stderr.write(`[prompt-layers] blocks=${String(layered.blocks.length)} chars=${String(stableBase.system.length)} stable=${stableBase.stableHash.slice(0, 12)} gaps=${String(layered.gaps.length)}\n`);
       for (const gap of layered.gaps) stderr.write(`[prompt-layers-gap] ${gap}\n`);
     } catch (error) {
       stderr.write(`[prompt-layers] 未生成：${error instanceof Error ? error.message : String(error)}\n`);
@@ -1840,6 +1843,7 @@ async function runTurnRound(
   const replyBase = legacy === undefined
     ? await composeReplyFromReadings(pipeline.result.readings, turnLlm, { archive: config.session.archive as never, sentence: sentenceForModel, constraint: DEFAULT_CONSTRAINT }, {      memoryMaterial, awareness: awarenessReply, expression: expressionStateWithAddress,
       ...(layeredSystem === undefined ? {} : { systemPrompt: layeredSystem }),
+      ...(layeredContext === undefined ? {} : { contextPrompt: layeredContext }),
       ...(selfViewLine === null ? {} : { selfView: selfViewLine }),
       ...(promptEnv === null ? {} : { prompts: promptEnv }),
       now: turnReminder,

@@ -13,7 +13,7 @@
  * 断言（flag=1）：
  *   A1 模型被调用 ≥2 次，其中「说话」那次 system 以【稳定层】开头；
  *   A2 同一轮两次说话 system **逐字相同**（不重拼 TurnBase）；
- *   A3 system 含 状态层／动作记忆／涌现层 四段中的至少前三段；
+ *   A3 上下文首条 user 含状态层/动作记忆/涌现层（稳定层仍在 system）；
  *   A4 响应 `readings.promptLayers.applied === true`，且 systemChars／systemSha256 与实际送出那份**一致**；
  *   A5 `stableHash` 非空。
  * 断言（flag=0）：
@@ -113,9 +113,13 @@ if (FLAG === '1') {
   check('A1 至少有两次调用使用分层 system', layered.length >= 2, `layered=${String(layered.length)}`);
   check('A2 同一轮 system 逐字相同', layered.length >= 2 && layered.every((request) => request.system === layered[0].system));
   const system = String(layered[0]?.system ?? '');
+  const contextText = (Array.isArray(layered[0]?.messages) ? layered[0].messages : [])
+    .filter((message) => message.role === 'user')
+    .map((message) => String(message.content ?? ''))
+    .join('\n');
   check('A3 system 含稳定层', system.includes('【稳定层】'));
-  check('A3 system 含状态层', system.includes('【状态层】'));
-  check('A3 system 含动作记忆', system.includes('【动作记忆】'));
+  check('A3 上下文含状态层', contextText.includes('【状态层】'));
+  check('A3 上下文含动作记忆', contextText.includes('【动作记忆】'));
   check('A3 system 末尾含检索判据段（真实协议）', system.includes('这一轮先决定'));
   check('A4 读数 applied', reading?.applied === true);
   check('A4 读数 systemChars 与实际一致', reading !== null && system.length === reading.systemChars, `读取=${String(reading?.systemChars)} 实际=${String(system.length)}`);
