@@ -63,6 +63,7 @@ button:disabled{cursor:not-allowed}
 .enter{animation:viewIn .42s var(--ease) both}
 .delay-1{animation-delay:.06s}
 .delay-2{animation-delay:.12s}
+.no-replay .step-body,.no-replay .sheet{animation:none!important}
 
 /* ── splash ─────────────────────────────────────────── */
 .splash{display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}

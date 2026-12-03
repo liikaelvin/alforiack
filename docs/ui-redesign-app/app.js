@@ -97,6 +97,7 @@ function render() {
   else app.innerHTML = welcomeView();
   const view = app.firstElementChild;
   if (view && !screenChanged) {
+    view.classList.add('no-replay');
     view.style.animation = 'none';
     view.style.opacity = '1';
     view.style.transform = 'none';
@@ -105,6 +106,21 @@ function render() {
   bindView();
   renderCoach();
   if (state.screen === 'onboard' && state.step === 4) drawRadar();
+}
+
+function renderOnboardContent() {
+  if (state.screen !== 'onboard') { render(); return; }
+  const row = $('.steps-row');
+  if (row) row.innerHTML = stepDots().replace('<div class="steps-row">', '').replace('</div>', '');
+  const label = $('.onboard-top .muted');
+  if (label) label.textContent = `第 ${state.step}/6`;
+  const body = $('.step-body');
+  if (body) {
+    body.innerHTML = stepBody();
+    body.style.animation = 'none';
+  }
+  bindOnboard();
+  if (state.step === 4) drawRadar();
 }
 
 function bindView() {
@@ -307,12 +323,12 @@ function memoList() {
 }
 
 function bindOnboard() {
-  $$('.step-dot').forEach((dot) => dot.addEventListener('click', () => { state.step = Number(dot.dataset.step); state.coach = 0; render(); }));
+  $$('.step-dot').forEach((dot) => dot.addEventListener('click', () => { state.step = Number(dot.dataset.step); state.coach = 0; renderOnboardContent(); }));
   const prev = $('#step-prev');
-  if (prev) prev.addEventListener('click', () => { if (state.step > 1) { state.step -= 1; render(); } });
+  if (prev) prev.addEventListener('click', () => { if (state.step > 1) { state.step -= 1; renderOnboardContent(); } });
   const next = $('#step-next');
   if (next) next.addEventListener('click', () => {
-    if (state.step < 6) { state.step += 1; render(); return; }
+    if (state.step < 6) { state.step += 1; renderOnboardContent(); return; }
     if (!allStepsEligible()) { toast('还有条件没满足'); return; }
     createArchive();
   });
@@ -320,8 +336,8 @@ function bindOnboard() {
     state.form[input.dataset.field] = input.value;
     refreshDots();
   }));
-  $$('[data-sex]').forEach((btn) => btn.addEventListener('click', () => { state.form.sex = btn.dataset.sex; render(); }));
-  $$('[data-user-sex]').forEach((btn) => btn.addEventListener('click', () => { state.form.userSex = btn.dataset.userSex; render(); }));
+  $$('[data-sex]').forEach((btn) => btn.addEventListener('click', () => { state.form.sex = btn.dataset.sex; renderOnboardContent(); }));
+  $$('[data-user-sex]').forEach((btn) => btn.addEventListener('click', () => { state.form.userSex = btn.dataset.userSex; renderOnboardContent(); }));
   const roleInput = $('#role-input');
   if (roleInput) roleInput.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
@@ -329,9 +345,9 @@ function bindOnboard() {
     const value = roleInput.value.trim();
     if (!value) return;
     state.form.roles.push(value);
-    render();
+    renderOnboardContent();
   });
-  $$('[data-role-del]').forEach((btn) => btn.addEventListener('click', () => { state.form.roles.splice(Number(btn.dataset.roleDel), 1); render(); }));
+  $$('[data-role-del]').forEach((btn) => btn.addEventListener('click', () => { state.form.roles.splice(Number(btn.dataset.roleDel), 1); renderOnboardContent(); }));
   const callInput = $('#call-input');
   if (callInput) callInput.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
@@ -340,9 +356,9 @@ function bindOnboard() {
     if (!value) return;
     if (state.form.callYous.length >= 3) { toast('最多三个称呼'); return; }
     state.form.callYous.push(value);
-    render();
+    renderOnboardContent();
   });
-  $$('[data-call-del]').forEach((btn) => btn.addEventListener('click', () => { state.form.callYous.splice(Number(btn.dataset.callDel), 1); render(); }));
+  $$('[data-call-del]').forEach((btn) => btn.addEventListener('click', () => { state.form.callYous.splice(Number(btn.dataset.callDel), 1); renderOnboardContent(); }));
   const nature = $('#nature-select');
   if (nature) nature.addEventListener('change', () => { state.world.nature = nature.value; refreshDots(); });
   const culture = $('#culture-select');
@@ -389,23 +405,23 @@ function setSync(on) {
   state.world.sync = on;
   if (!on) {
     state.world.syncState = 'off';
-    render();
+    renderOnboardContent();
     return;
   }
   state.world.syncState = 'syncing';
-  render();
+  renderOnboardContent();
   clearTimeout(state.syncTimer);
   state.syncTimer = setTimeout(() => {
     if (!state.world.sync) return;
     state.world.syncState = 'synced';
-    render();
+    renderOnboardContent();
   }, 1000);
 }
 
 function renderMemos() {
   if (state.rendering) return;
   state.rendering = true;
-  render();
+  renderOnboardContent();
   setTimeout(() => {
     state.rendering = false;
     state.memos = [
@@ -413,7 +429,7 @@ function renderMemos() {
       { text: '和小 K 同居，喜欢吃甜食。', kind: '记忆库', checked: true },
       { text: '拒绝不了别人的请求。', kind: '记忆库', checked: true }
     ];
-    render();
+    renderOnboardContent();
   }, 1000);
 }
 
