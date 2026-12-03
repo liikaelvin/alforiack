@@ -1116,6 +1116,8 @@ export interface PromptLogBlockInput {
   readonly chatFile?: string;
   /** 话题库文件（缺省＝`topic-store-file.ts:TOPIC_STORE_FILE`，与数据件 `app/data/topic-store-file.json:file` 同值）。 */
   readonly topicStoreFile?: string;
+  /** 读失败时的可见落点（缺省静默；调用方可传 stderr）。 */
+  readonly log?: (message: string) => void;
 }
 
 /**
@@ -1282,8 +1284,10 @@ export function buildPromptLogBlock(input: PromptLogBlockInput): string | null {
       currentLines,
       folded: window.folded,
     });
-  } catch {
+  } catch (error) {
     // 读不到（聊天记录没了／话题库坏了／桩表找不到）⇒ 这一块整体不出现：不编、不顶空串进提示词。
+    // 但缺口必须可见：调用方给了 log 就留一行（默认仍静默，保持旧行为）。
+    input.log?.(`[prompt-log] 日志块读失败：${error instanceof Error ? error.message : String(error)}`);
     return null;
   }
 }
@@ -1730,7 +1734,7 @@ async function runTurnRound(
   const onReasoning = (text: string): void => { reasoningText += text; };
   // 〔日志块〕提示词里的对话日志（取料＋组装都在 `buildPromptLogBlock`：聊天记录 ＋ 话题库摘要；
   //   排版／断裂行算术／窗口折叠归 `core/prompt/log-block.ts`）。读不到 ⇒ `null` ⇒ 这一块不出现。
-  const logBlock = buildPromptLogBlock({ nowSeconds: feed.readings.atEpochSeconds });
+  const logBlock = buildPromptLogBlock({ nowSeconds: feed.readings.atEpochSeconds, log: (message) => { stderr.write(`${message}\n`); } });
   const sayLog = (config as { readonly log?: (message: string) => void }).log;
   sayLog?.(`[prompt-log] ${logBlock === null ? 'none' : `${String(logBlock.split('\n').length)} 行／${String(logBlock.length)} 字`}`);
   // 兜底读数：config.log 没配时，至少让 stderr 留一行（不然这条整块在盘上无从核对）。
