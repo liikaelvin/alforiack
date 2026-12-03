@@ -238,7 +238,7 @@ let backend = null;
 async function startBackend() {
   backend = spawn(NODE, [SERVE], {
     cwd: PRODUCT,
-    env: { ...process.env, PRODUCT_PORT: String(PORT), PRODUCT_TOKEN: TOKEN, MEMORY_RUNTIME: process.env.MEMORY_RUNTIME ?? 'charter', PRODUCT_LAYERS_V1: process.env.PRODUCT_LAYERS_V1 ?? '1' },
+    env: { ...process.env, PRODUCT_PORT: String(PORT), PRODUCT_TOKEN: TOKEN, MEMORY_RUNTIME: process.env.MEMORY_RUNTIME ?? 'charter', PRODUCT_LAYERS_V1: process.env.PRODUCT_LAYERS_V1 ?? '0' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   backend.stdout.on('data', (chunk) => LOGS_STREAM.write(chunk));
