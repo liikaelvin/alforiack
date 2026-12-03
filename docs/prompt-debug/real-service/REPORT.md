@@ -144,9 +144,63 @@ node docs/prompt-debug/real-service/run.mjs --dist _tmp/wt-layers/app/dist \
 `片区 schema 不符（app/runtime/cache/prompt-layers.json）` ⇒ `/turn` 500。
 诊断文件必须放 cache 之外（本次放运行目录根：`app/runtime/prompt-layers.json`）。
 
+## 7.2 真实 cloud 进程复现（2026-12-03 21:1x）——旧进程占位
+
+**结论：同一份 `_tmp/rm-cut/app/dist`＋同一运行目录，新起一个进程走真实 cloud 模型，读数正常。**
+阻断点是「回答你请求的那个进程」不是当前 dist：机器上同时挂着 4 个旧的 `serve.js`（20:51–21:05 启动），
+它们各自在启动时加载了当时的代码；`_tmp/rm-cut/app/dist` 在 **21:06** 才被重建。
+
+```
+# 进程（PowerShell Get-CimInstance 导出，cwd 都是 _tmp/rm-cut）
+27044 | 20:51:06 | node.exe app/dist/cli/serve.js --port 18115
+25476 | 20:51:59 | node.exe app/dist/cli/serve.js --port 18116
+16872 | 20:57:40 | node.exe app/dist/cli/serve.js --port 18120
+14824 | 21:05:44 | node.exe app/dist/cli/serve.js --port 18123
+# dist：_tmp/rm-cut/app/dist/adapters/ui-api.js  mtime = 21:06
+# 入口探针：_tmp/rm-cut/app/runtime/layers-entry.json = {"flag":"1",at:21:07}
+```
+
+同一目录、同样 flag、同样真实 cloud（`--real-cloud 1`），**新进程**（worktree 当前 dist）实测：
+
+```
+[turn] status=200 reply="怎么累的？累了就去睡吧。……我们还不太认识。"
+[turn] promptLayers={"flag":"1","applied":true,"blocks":7,
+  "stableHash":"2d3e19836cb4ee…","systemChars":1289,"contextChars":569,
+  "instance":"mx7kuvz6-vbgbzpj2",
+  "cwd":"…\\_tmp\\real-service\\run",
+  "entry":"…\\_tmp\\wt-layers\\app\\dist\\cli\\serve.js",
+  "flagRaw":"1",
+  "marks":["entry","layer-built","reply-sent","reply-done"],
+  "inputTokens":1173,"outputTokens":103,"cacheReadInputTokens":1024}
+[file] prompt-layers.json={…同上…}
+[model] calls=0（真实 cloud，无假端点）
+```
+
+### 新增进程指纹（`feat/prompt-layers-buildstamp`）
+
+`PromptLayersReading` 增加四个字段，直接回答「这句话是谁答的」：
+
+| 字段 | 含义 |
+|---|---|
+| `instance` | 进程实例指纹（模块加载时生成；同一进程内不变） |
+| `cwd` | 进程的 cwd（判断是哪个运行目录） |
+| `entry` | 进程入口文件（判断加载的是哪份 `serve.js`） |
+| `flagRaw` | `PRODUCT_LAYERS_V1` **原始值**（带空白/CR 时看得见） |
+
+### 处置
+
+1. 杀掉上述旧进程（至少 18115/18116/18120/18123 四个），确认端口只剩一个服务；
+2. 用**当前** dist 起一个进程（或跑 `build-product` 后由启动器起）；
+3. `POST /turn` 后看 `result.readings.promptLayers`：现在会带 `instance/cwd/entry/flagRaw`，
+   与 `Get-CimInstance` 的启动时间/命令行对得上，就不会再「以为是同一份代码在答」。
+
+注意：这些旧进程共用同一 `_tmp/rm-cut/app/runtime`，`turn.json` 是「最后写完的进程」覆盖，
+多开时读数互相踩；定位阶段应只保留一个进程。
+
 ## 分支／门禁
 
-- 分支 `feat/prompt-layers-marks`（worktree `_tmp/wt-layers`），基线 `70a3947`。
+- 分支 `feat/prompt-layers-marks`（worktree `_tmp/wt-layers`），基线 `70a3947`；已由主线程合入 `adb516f`。
 - 提交：`45acb73`（marks/error/contextChars）＋ `a4110ee`（读数落盘到 `app/runtime/prompt-layers.json`，cache 之外）。
-- 门禁：`GATE-FAST PASS（55.7s；16 步）`（含 `check-stable-identity` 等）。
-- 证据：`samples/real-on.log`／`real-off.log`／`real-refuse.log`。
+- 追加分支 `feat/prompt-layers-buildstamp`（基于 `8d5e406`，提交 `055c49a`）：进程指纹 `instance/cwd/entry/flagRaw`。
+- 门禁：`GATE-FAST PASS（65.7s；16 步）`。
+- 证据：`samples/real-on.log`／`real-off.log`／`real-refuse.log`／`real-cloud-{on,off}.log`／`real-cloud-real.log`。

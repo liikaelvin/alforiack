@@ -28,6 +28,8 @@ const DIST = resolve(argOf('dist', join(ROOT, 'app/dist')));
 const FLAG = argOf('flag', '1');
 const REFUSE = argOf('refuse', '0') === '1';
 const TARGET = argOf('target', 'local');
+// `--real-cloud 1`：不造假端点，走 DSH 配置里的真实 cloud 模型（会真调一次模型）。
+const REAL_CLOUD = argOf('real-cloud', '0') === '1';
 const RUNTIME = resolve(argOf('runtime', join(ROOT, '_tmp/rm-cut/app/runtime')));
 const RUN = join(ROOT, '_tmp/real-service/run');
 const NODE = join(ROOT, 'product/desktop/runtime/node.exe');
@@ -75,8 +77,10 @@ const server = createServer((req, res) => {
     res.end(JSON.stringify(payload));
   });
 });
-await new Promise((done) => server.listen(0, '127.0.0.1', done));
-const modelPort = server.address().port;
+const modelPort = REAL_CLOUD ? null : await (async () => {
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  return server.address().port;
+})();
 
 // ── 端口给 serve ─────────────────────────────────────────────────────────
 const probe = createServer();
@@ -92,9 +96,11 @@ const child = spawn(NODE, [join(DIST, 'cli/serve.js')], {
     ...process.env,
     PRODUCT_PORT: String(port),
     PRODUCT_TOKEN: 'real-service-token',
-    PRODUCT_MODEL_TARGET: TARGET,
-    DSH_LLM_BASE_URL: `http://127.0.0.1:${String(modelPort)}/v1`,
-    DSH_LLM_MODEL: 'fake-model',
+    PRODUCT_MODEL_TARGET: REAL_CLOUD ? 'cloud' : TARGET,
+    ...(REAL_CLOUD ? {} : {
+      DSH_LLM_BASE_URL: `http://127.0.0.1:${String(modelPort)}/v1`,
+      DSH_LLM_MODEL: 'fake-model',
+    }),
     PRODUCT_LAYERS_V1: FLAG,
   },
   stdio: ['ignore', 'pipe', 'pipe'],
@@ -121,7 +127,7 @@ if (!health) {
   console.log('--- serve.out.log ---\n' + stdoutText.slice(-3000));
   console.log('--- serve.err.log ---\n' + stderrText.slice(-3000));
   child.kill('SIGKILL');
-  server.close();
+  if (!REAL_CLOUD) server.close();
   process.exit(2);
 }
 
@@ -176,4 +182,4 @@ writeFileSync(join(RUN, 'serve.out.log'), stdoutText);
 writeFileSync(join(RUN, 'serve.err.log'), stderrText);
 console.log(`[logs] ${out}\n[logs] ${err}`);
 child.kill('SIGKILL');
-server.close();
+if (!REAL_CLOUD) server.close();
