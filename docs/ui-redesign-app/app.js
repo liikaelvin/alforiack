@@ -240,7 +240,7 @@ function stepDots() {
 
 function onboardView() {
   return `<div class="view onboard">
-    <div class="onboard-top"><span class="onboard-title">建档</span>${stepDots()}<span class="muted" style="margin-left:12px;font-size:11px">第 ${state.step}/6</span></div>
+    <div class="onboard-top"><span class="onboard-title">建档</span>${state.archives.length > 0 ? '<button class="btn ghost sm" id="cancel-archive">取消</button>' : ''}${stepDots()}<span class="muted" style="margin-left:12px;font-size:11px">第 ${state.step}/6</span></div>
     <div class="onboard-main"><div class="step-body">${stepBody()}</div></div>
   </div>`;
 }
@@ -323,6 +323,13 @@ function memoList() {
 }
 
 function bindOnboard() {
+  const cancel = $('#cancel-archive');
+  if (cancel) cancel.addEventListener('click', () => {
+    resetForm();
+    if (!state.currentId && state.archives.length > 0) state.currentId = state.archives[0].id;
+    state.screen = 'chat';
+    render();
+  });
   $$('.step-dot').forEach((dot) => dot.addEventListener('click', () => { state.step = Number(dot.dataset.step); state.coach = 0; renderOnboardContent(); }));
   const prev = $('#step-prev');
   if (prev) prev.addEventListener('click', () => { if (state.step > 1) { state.step -= 1; renderOnboardContent(); } });
