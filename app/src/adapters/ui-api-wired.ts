@@ -1134,8 +1134,8 @@ function acquireModelSlot(source: ModelCallSource, log?: (line: string) => void)
  * **把产品模型口包一层闸**（不改 `complete` 的语义：入参原样、结果原样、失败原样 reject）。
  * 每次调用（前台一段、后台一跑）各拿一次位，退出时无论成／败都归还。
  */
-export function gatedLlm(llm: Llm, source: ModelCallSource, log?: (line: string) => void): Llm {
-  const model: Llm = {
+export function gatedLlm(llm: Llm, source: ModelCallSource, log?: (line: string) => void): Llm & { takeUsage?(): { readonly inputTokens: number; readonly outputTokens: number; readonly cacheReadInputTokens?: number } | null } {
+  const model: Llm & { takeUsage?(): { readonly inputTokens: number; readonly outputTokens: number; readonly cacheReadInputTokens?: number } | null } = {
     complete: async (request) => {
       await acquireModelSlot(source, log);
       const readout = modelGateReadout();
@@ -1151,6 +1151,11 @@ export function gatedLlm(llm: Llm, source: ModelCallSource, log?: (line: string)
           + `（turn=${String(after.turn)} post=${String(after.post)}）`);
       }
     },
+  };
+  // 〔用量〕保留内层的 takeUsage（门禁包装不吞掉 token 读数）。
+  model.takeUsage = () => {
+    const reporter = llm as unknown as { takeUsage?: () => { readonly inputTokens: number; readonly outputTokens: number; readonly cacheReadInputTokens?: number } | null };
+    return reporter.takeUsage?.() ?? null;
   };
   // 〔流式〕有流式实现就**透传**（同样过闸、同样算一次调用）；没有就不加这格，调用方自动退回整段。
   if (typeof llm.stream === 'function') {

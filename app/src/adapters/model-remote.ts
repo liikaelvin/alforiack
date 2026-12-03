@@ -43,8 +43,8 @@ export interface RemoteModelConfig {
 }
 
 /** 远端模型适配器(接线代码;**未在本环境验证**)。 */
-export function createRemoteModel(config: RemoteModelConfig): Llm & { takeUsage?(): { readonly inputTokens: number; readonly outputTokens: number } | null } {
-  let lastUsage: { inputTokens: number; outputTokens: number } | null = null;
+export function createRemoteModel(config: RemoteModelConfig): Llm & { takeUsage?(): { readonly inputTokens: number; readonly outputTokens: number; readonly cacheReadInputTokens?: number } | null } {
+  let lastUsage: { inputTokens: number; outputTokens: number; cacheReadInputTokens?: number } | null = null;
   return {
     takeUsage: () => lastUsage,
     async complete(request: LlmRequest): Promise<string> {
@@ -109,12 +109,24 @@ function extractText(payload: unknown): string {
 }
 
 /** 从响应里取 token 用量;**没有就返回 `null`**(不估算)。 */
-function extractUsage(payload: unknown): { inputTokens: number; outputTokens: number } | null {
+function extractUsage(payload: unknown): { inputTokens: number; outputTokens: number; cacheReadInputTokens?: number } | null {
   if (typeof payload !== 'object' || payload === null) return null;
   const usage = (payload as { usage?: unknown }).usage;
   if (typeof usage !== 'object' || usage === null) return null;
   const prompt = (usage as { prompt_tokens?: unknown }).prompt_tokens;
   const completion = (usage as { completion_tokens?: unknown }).completion_tokens;
   if (typeof prompt !== 'number' || typeof completion !== 'number') return null;
-  return { inputTokens: prompt, outputTokens: completion };
+  const details = (usage as { prompt_tokens_details?: unknown }).prompt_tokens_details;
+  const detailCached = typeof details === 'object' && details !== null
+    ? (details as { cached_tokens?: unknown }).cached_tokens
+    : undefined;
+  const cacheRead = (usage as { prompt_cache_hit_tokens?: unknown }).prompt_cache_hit_tokens
+    ?? (usage as { cache_read_input_tokens?: unknown }).cache_read_input_tokens
+    ?? (usage as { cached_tokens?: unknown }).cached_tokens
+    ?? detailCached;
+  return {
+    inputTokens: prompt,
+    outputTokens: completion,
+    ...(typeof cacheRead === 'number' && Number.isFinite(cacheRead) ? { cacheReadInputTokens: cacheRead } : {}),
+  };
 }

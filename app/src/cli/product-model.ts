@@ -53,7 +53,7 @@ export interface ProductModelOptions {
 export function createProductModel(options: ProductModelOptions): Llm {
   let inner: Llm | null = null;
   let calls = 0;
-  const model: Llm = {
+  const model: Llm & { takeUsage?(): { readonly inputTokens: number; readonly outputTokens: number; readonly cacheReadInputTokens?: number } | null } = {
     async complete(request: LlmRequest): Promise<string> {
       calls += 1;
       const call = calls;
@@ -71,6 +71,10 @@ export function createProductModel(options: ProductModelOptions): Llm {
         throw error;
       }
     },
+  };
+  model.takeUsage = () => {
+    const reporter = inner as unknown as { takeUsage?: () => { readonly inputTokens: number; readonly outputTokens: number; readonly cacheReadInputTokens?: number } | null } | null;
+    return reporter?.takeUsage?.() ?? null;
   };
   // 〔流式〕内层有 `stream` 就透传（同样打 `[model-timing]` 读数，且带首字延迟）；没有就不加这格。
   // 〔memory-v2·R6〕`onReasoning` 一并透传（思维链不进 text、不进显示；只交给调用方落 `角色[分析]`）。

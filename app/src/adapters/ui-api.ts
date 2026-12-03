@@ -1813,6 +1813,9 @@ async function runTurnRound(
     readonly gaps: readonly string[];
     readonly systemChars: number;
     readonly systemSha256: string;
+    readonly inputTokens?: number;
+    readonly outputTokens?: number;
+    readonly cacheReadInputTokens?: number;
   };
   let layeredSystem: string | undefined;
   let layeredContext: string | undefined;
@@ -1951,6 +1954,18 @@ async function runTurnRound(
       },
     })
     : { text: legacy.response, request: legacy.request, refusal: legacy.refusal !== null, used: ['旧链 runTurn'], gaps: [] as readonly string[] };
+  // 〔提示词分层·量测〕把最后一次模型调用的 usage 并进本轮分层读数（没有 takeUsage 就不记）。
+  if (promptLayersReading !== null) {
+    const usage = turnLlm.takeUsage?.() ?? null;
+    if (usage !== null) {
+      promptLayersReading = {
+        ...promptLayersReading,
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        ...(usage.cacheReadInputTokens === undefined ? {} : { cacheReadInputTokens: usage.cacheReadInputTokens }),
+      };
+    }
+  }
   // 〔memory-v2·R10〕这一轮说完 ⇒ 关窗（此后 `/turn/steer` 一律 409，不再收话）。
   steerWindow.close();
   // 〔DECISIONS #81〕找人：这一轮真送出去了 ⇒ 写一枚「等待老师回应」；对面回推（`from:'teacher'`）⇒ 清掉。
