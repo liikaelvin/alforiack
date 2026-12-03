@@ -496,7 +496,7 @@ function chatView() {
 function bindChat() {
   $$('[data-archive]').forEach((btn) => btn.addEventListener('click', () => { state.currentId = btn.dataset.archive; render(); }));
   const newBtn = $('#new-archive');
-  if (newBtn) newBtn.addEventListener('click', () => { resetForm(); state.screen = 'welcome'; render(); });
+  if (newBtn) newBtn.addEventListener('click', () => { resetForm(); state.screen = 'onboard'; state.step = 1; state.coach = state.coachSeen ? 0 : 1; render(); });
   const gear = $('#gear');
   if (gear) gear.addEventListener('click', () => { state.settings = true; renderModal(); });
   const badge = $('#model-badge');
@@ -639,7 +639,9 @@ function deleteArchive() {
   closeModal();
   if (state.archives.length === 0) {
     resetForm();
-    state.screen = 'welcome';
+    state.screen = 'onboard';
+    state.step = 1;
+    state.coach = state.coachSeen ? 0 : 1;
   }
   render();
 }
