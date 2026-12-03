@@ -71,11 +71,28 @@
 
 ## 5. 下一步（主线程）
 
+### 2026-12-03 口径落定（所有者）
+
+- **身份**：只把不可变事实放稳定层——生理性别、种族、生理外貌（若初始化有）；**名字、自称可改，不进稳定身份**；对方信息是君子协定、未经确认，不能冒充客观事实；性格体系是画蛇添足，不进身份卡。
+- **动作记忆**：折叠区不再逐块摆块头，只写一句「这部分记忆被折叠，需要的话请回忆检索。」；没有折叠就不出现；未整理原文仍直接给。
+- **信念**：稳定层只放当前结论，平时不展示沿革；沿革只在涌现区（与当前/往期信念高度一致时）。
+- **初始化对不上（已确认）**：初始化界面有 `name/sex/race/ageAtBirth/bornAt` 等；但运行目录只持久化 `dead-archive.json` 六项（name/self_claim/birthday/user_name/user_gender/user_birth_month），**sex/race/ageAtBirth 没有落点**；`{blocks}.identity` 不持久化。⇒ 稳定身份卡缺源，必须先补初始化落点或裁决替代源。
+- **外包装配已交付并合并**：`d10b2a1`；假模型 e2e 证明 `PRODUCT_LAYERS_V1=1` 时 system 真的分层、同轮两次逐字相同；默认关仍走旧路。成品 `product/app/dist` 仍旧，生效前必须 `build-product`。
+
+### 下一步
+
+1. **补身份落点**：初始化时把 `sex/race/bornAt/ageAtBirth`（及确有来源的 appearance）写成稳定件；当前旧档案缺字段，不能凭空补。
+2. **折叠提示**：已按“单句提示”落产品日志块与分层适配器；补夹具覆盖“有折叠/无折叠”。
+3. **信念沿革进涌现**：`beliefs.json` 的 `replacedBy` 链可读；与当前查询的“高度一致”判据待定。
+4. **量测**：用 `readings.promptLayers` 的 `stableHash/systemChars/systemSha256` 记缓存边界；再补 `cache_read_input_tokens`。
+
+### 旧下一步（保留）
+
 1. **`prompt-layers-wire.ts`**：已完成首版；空文件/坏文件记 gaps，不编内容。仍需真实运行夹具覆盖缺/坏/重复块。
 2. **产品接入**：
-   - 现在是 `PRODUCT_LAYERS_V1=1` 的 system 覆盖实验；只有 system 换，messages 未改；
-   - 下一步把状态/动作/涌现拆成 turn context，返回区留在 messages；不再整段塞 system；
-   - 旧八段保留回退，直到真机验证。
+   - `PRODUCT_LAYERS_V1=1` 的 system 覆盖已由外包装配验证；
+   - 动态层仍在 system 里，如要“状态/动作/涌现放 turn context”，需下一步拆；
+   - 旧四块保留回退。
 3. **工具说明**：从真实工具注册表生成；当前通用说明不能上线。
 4. **自检**：`check-prompt-layers` 进 gate-fast；加真实运行目录夹具，验证空值/缺文件/重复块。
 5. **量测**：`cache_read_input_tokens / input_tokens`、每轮/每步输入 token、回答质量；没有读数不算优化。
