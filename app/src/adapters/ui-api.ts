@@ -1813,6 +1813,12 @@ async function runTurnRound(
     readonly gaps: readonly string[];
     readonly systemChars: number;
     readonly systemSha256: string;
+    /** 分层上下文（状态/动作/涌现）的字数：system 与 context 已拆开，这里给可核对的量。 */
+    readonly contextChars?: number;
+    /** 分段标记：entry → layer-built／layer-failed → reply-sent → reply-done（定位「卡在哪一步」）。 */
+    readonly marks: readonly string[];
+    /** 分层构建失败时的原文（不静默）。 */
+    readonly error?: string;
     readonly inputTokens?: number;
     readonly outputTokens?: number;
     readonly cacheReadInputTokens?: number;
@@ -1821,6 +1827,18 @@ async function runTurnRound(
   let layeredContext: string | undefined;
   let promptLayersReading: PromptLayersReading | null = null;
   if (legacy === undefined && env['PRODUCT_LAYERS_V1'] === '1') {
+    // 〔可观测〕先落一条「入口已到」的读数：哪怕后面构建/出话失败，也能在响应或缓存里看到走到了哪一步，
+    // 而不是只有 stderr。默认关（未设 flag）⇒ 这一格完全不出现，响应形状与改前相同。
+    promptLayersReading = {
+      flag: '1',
+      applied: false,
+      blocks: 0,
+      stableHash: '',
+      gaps: [],
+      systemChars: 0,
+      systemSha256: '',
+      marks: ['entry'],
+    };
     try {
       const layered = buildPromptBlocksFromRuntime({ nowSeconds: feed.readings.atEpochSeconds, queryText: sentence });
       const stableBase = buildTurnBase(layered.blocks.filter((block) => block.layer === 'stable'));
@@ -1836,11 +1854,15 @@ async function runTurnRound(
         // 这里是「覆盖前」的稳定层；真的送出去那一刻由 reply 的 onPrompt 回填。
         systemChars: stableBase.system.length,
         systemSha256: createHash('sha256').update(stableBase.system, 'utf8').digest('hex'),
+        contextChars: contextBase.system.length,
+        marks: ['entry', 'layer-built'],
       };
       stderr.write(`[prompt-layers] blocks=${String(layered.blocks.length)} chars=${String(stableBase.system.length)} stable=${stableBase.stableHash.slice(0, 12)} gaps=${String(layered.gaps.length)}\n`);
       for (const gap of layered.gaps) stderr.write(`[prompt-layers-gap] ${gap}\n`);
     } catch (error) {
-      stderr.write(`[prompt-layers] 未生成：${error instanceof Error ? error.message : String(error)}\n`);
+      const message = error instanceof Error ? error.message : String(error);
+      promptLayersReading = { ...promptLayersReading, marks: ['entry', 'layer-failed'], error: message };
+      stderr.write(`[prompt-layers] 未生成：${message}\n`);
     }
   }
   const replyBase = legacy === undefined
@@ -1946,6 +1968,9 @@ async function runTurnRound(
             applied: true,
             systemChars: system.length,
             systemSha256: createHash('sha256').update(system, 'utf8').digest('hex'),
+            marks: promptLayersReading.marks.includes('reply-sent')
+              ? promptLayersReading.marks
+              : [...promptLayersReading.marks, 'reply-sent'],
           };
         }
         stderr.write(`[prompt-dump] chars=${String(system.length)} hasLog=${String(system.includes('对话开始于'))} hasRecall=${String(system.includes('memory.recall'))} hasHandoff=${String(system.includes('〔找人〕'))}\n`);
@@ -1954,6 +1979,11 @@ async function runTurnRound(
       },
     })
     : { text: legacy.response, request: legacy.request, refusal: legacy.refusal !== null, used: ['旧链 runTurn'], gaps: [] as readonly string[] };
+  // 〔提示词分层·可观测〕出话回来了：把最后一段标记补上（没 happened 到 reply-sent ⇒ 这一轮根本没送话，
+  // 例如世界拒绝／睡眠闸；有 reply-sent 才是「分层 system 真进了模型」）。
+  if (promptLayersReading !== null && !promptLayersReading.marks.includes('reply-done')) {
+    promptLayersReading = { ...promptLayersReading, marks: [...promptLayersReading.marks, 'reply-done'] };
+  }
   // 〔提示词分层·量测〕把最后一次模型调用的 usage 并进本轮分层读数（没有 takeUsage 就不记）。
   if (promptLayersReading !== null) {
     const usage = turnLlm.takeUsage?.() ?? null;
