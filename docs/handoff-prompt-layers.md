@@ -77,7 +77,8 @@
 - **动作记忆**：折叠区不再逐块摆块头，只写一句「这部分记忆被折叠，需要的话请回忆检索。」；没有折叠就不出现；未整理原文仍直接给。
 - **信念**：稳定层只放当前结论，平时不展示沿革；沿革只在涌现区（与当前/往期信念高度一致时）。
 - **初始化对不上（已确认）**：初始化界面有 `name/sex/race/ageAtBirth/bornAt` 等；但运行目录只持久化 `dead-archive.json` 六项（name/self_claim/birthday/user_name/user_gender/user_birth_month），**sex/race/ageAtBirth 没有落点**；`{blocks}.identity` 不持久化。⇒ 稳定身份卡缺源，必须先补初始化落点或裁决替代源。
-- **外包装配已交付并合并**：`d10b2a1`；假模型 e2e 证明 `PRODUCT_LAYERS_V1=1` 时 system 真的分层、同轮两次逐字相同；默认关仍走旧路。成品 `product/app/dist` 仍旧，生效前必须 `build-product`。
+- **外包装配已交付并合并**：`d10b2a1`；假模型 e2e 证明 `PRODUCT_LAYERS_V1=1` 时 system 真的分层、同轮两次逐字相同；默认关仍走旧路。成品已重打包。
+- **2026-12-03 追加**：稳定层留 system；状态/动作/涌现进首条 user 上下文（`8e83ecb`）；e2e 开/关都过；成品已重镜像（`6e26e79`）。
 
 ### 2026-12-03 已落实（本轮）
 
