@@ -61,6 +61,12 @@ assert.ok(system.includes('这部分记忆被折叠，需要的话请回忆检�
 assert.ok(!system.includes('｜时段｜'));
 assert.ok(system.includes('你：今天有点累'));
 assert.ok(system.includes('期待：他会不会回来'));
+{
+  const memory = buildPromptBlocksFromRuntime({ runtimeDir: runtime, dataDir: data, queryText: '今天有点累' });
+  const memorySystem = buildTurnBase(memory.blocks).system;
+  assert.ok(memorySystem.includes('来自记忆涌现'));
+  assert.ok(memorySystem.includes('用户：今天有点累'));
+}
 assert.ok(!system.includes('不该出现'));
 assert.ok(system.includes('喜悦：0.100'));
 assert.ok(!system.includes('（本轮无）'));

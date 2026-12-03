@@ -212,6 +212,17 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     return hit / Math.max(A.size, B.size);
   };
   const query = input.queryText?.trim() ?? '';
+  // 来自记忆涌现：与块原文高度重合时，直接返回那条记忆（原文，不摘要）。
+  if (query !== '' && blockObjects.length > 0) {
+    const hits = blockObjects
+      .flatMap((block) => (Array.isArray(block['entries']) ? block['entries'].filter(isObject) : []))
+      .filter((entry) => overlap(query, textOf(entry['text'])) >= 0.5)
+      .slice(0, 3);
+    const texts = hits.map((entry) => textOf(entry['text'])).filter((text) => text !== '');
+    if (texts.length > 0) {
+      blocks.push({ id: 'emergent-memory', layer: 'emergent', title: '来自记忆涌现', stability: 22, order: 0, text: texts.join('\n') });
+    }
+  }
   if (query !== '' && beliefRows.length > 0) {
     const groups = new Map<string, typeof beliefRows>();
     for (const belief of beliefRows) {
@@ -240,7 +251,7 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     return [topicText === '' ? '' : `期待：${topicText}`, ...points].filter((line) => line !== '').join('\n');
   }).filter((text) => text !== '');
   if (openTexts.length > 0) blocks.push({ id: 'emergent-expectation', layer: 'emergent', title: '来自期待涌现', stability: 20, order: 0, text: openTexts.join('\n\n') });
-  gaps.push('涌现：回忆涌现未接；认知涌现仅信念沿革；期待涌现仅 open 链');
+  gaps.push('涌现：记忆按块原文重合；认知仅信念沿革；期待仅 open 链');
 
   return { blocks, gaps };
 }
