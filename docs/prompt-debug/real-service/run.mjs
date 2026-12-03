@@ -27,6 +27,7 @@ const argOf = (name, fallback) => {
 const DIST = resolve(argOf('dist', join(ROOT, 'app/dist')));
 const FLAG = argOf('flag', '1');
 const REFUSE = argOf('refuse', '0') === '1';
+const TARGET = argOf('target', 'local');
 const RUNTIME = resolve(argOf('runtime', join(ROOT, '_tmp/rm-cut/app/runtime')));
 const RUN = join(ROOT, '_tmp/real-service/run');
 const NODE = join(ROOT, 'product/desktop/runtime/node.exe');
@@ -91,7 +92,7 @@ const child = spawn(NODE, [join(DIST, 'cli/serve.js')], {
     ...process.env,
     PRODUCT_PORT: String(port),
     PRODUCT_TOKEN: 'real-service-token',
-    PRODUCT_MODEL_TARGET: 'local',
+    PRODUCT_MODEL_TARGET: TARGET,
     DSH_LLM_BASE_URL: `http://127.0.0.1:${String(modelPort)}/v1`,
     DSH_LLM_MODEL: 'fake-model',
     PRODUCT_LAYERS_V1: FLAG,
@@ -147,6 +148,14 @@ if (existsSync(cacheFile)) {
   console.log(`[cache] turn.json entries=${String((store.entries ?? []).length)} promptLayers=` + JSON.stringify(cached));
 } else {
   console.log('[cache] turn.json 不存在');
+}
+
+const layersFile = join(RUN, 'app/runtime/prompt-layers.json');
+if (existsSync(layersFile)) {
+  const saved = JSON.parse(readFileSync(layersFile, 'utf8'));
+  console.log('[file] prompt-layers.json=' + JSON.stringify(saved.reading ?? null).slice(0, 240));
+} else {
+  console.log('[file] prompt-layers.json 不存在');
 }
 
 const layered = received.filter((row) => row.system.includes('【稳定层】'));

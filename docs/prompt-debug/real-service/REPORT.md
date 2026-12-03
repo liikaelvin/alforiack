@@ -48,7 +48,7 @@
 | 2 | **证据文件是旧样本** | `_tmp/rm-cut/app/runtime/cache/turn.json` mtime = **2026-12-02 22:57**，早于分层代码（12-03 18:38+） | 真实运行写的是运行目录自己的 cache；副本跑完后 `entries=1` 且含 `promptLayers` |
 | 3 | **早退时旧读数可能为空** | 构建失败 ⇒ 旧实现 `promptLayersReading=null`；世界拒绝/睡眠闸 ⇒ 没有 `onPrompt`，`applied=false` | 只看「有没有」会把「没送话」误判成「没读数」 |
 
-## 本次改动（分支 `feat/prompt-layers-marks`，基于 `70a3947`，commit `45acb73`）
+## 本次改动（分支 `feat/prompt-layers-marks`，基于 `70a3947`，提交 `45acb73`＋`a4110ee`）
 
 `app/src/adapters/ui-api.ts`：
 
@@ -58,7 +58,9 @@
   - `contextChars?: number`：拆出去的上下文层字数（system／context 已分离）。
 - **入口先落一条 reading**（`marks:['entry']`）：此后无论构建失败、世界拒绝、还是正常出话，响应与缓存里都能看到走到哪一步；
   `layer-failed` 会带 `error`，`reply-sent` 才代表分层 system 真进了模型。
-- 默认关不变：未设 `PRODUCT_LAYERS_V1` 时 `promptLayers` 这一格完全不出现。
+- 每轮落一份盘上读数 `app/runtime/prompt-layers.json`（cache 之外；写失败只记 stderr、不影响这一轮）：
+  响应与文件两处可对照，用来区分「响应路径错／看错进程」与「没跑到」。
+- 默认关不变：未设 `PRODUCT_LAYERS_V1` 时 `promptLayers` 这一格与落盘文件都不出现。
 
 ## 复现步骤
 
@@ -90,9 +92,61 @@ node docs/prompt-debug/real-service/run.mjs --dist app/dist --flag 1 --refuse 1
 - 产品（`product/app/dist`）需要主线程重建/重镜像后才会带这些读数；本报告只用 repo dist 验证。
 - 响应外层 `{code,result}` 是既有契约，本次不改；检查口径应为 `result.readings.promptLayers`。
 
+## 7.1 cloud 模型路径（2026-12-03 深夜）
+
+复现命令：
+
+```bash
+node docs/prompt-debug/real-service/run.mjs --dist _tmp/wt-layers/app/dist \
+  --target cloud --runtime _tmp/prompt-test-runtime --flag 1
+```
+
+实测（`PRODUCT_MODEL_TARGET=cloud`，模型端点仍指本地假服务；测试档案 `_tmp/prompt-test-runtime`）：
+
+```
+[turn] status=200 reply="我在。"
+[turn] promptLayers={"flag":"1","applied":true,"blocks":8,
+  "stableHash":"8121c4141758f6d8…","systemChars":1364,
+  "contextChars":527,"marks":["entry","layer-built","reply-sent","reply-done"]}
+[file] prompt-layers.json={…同上…}
+[model] calls=3 layered=2
+[model] matches: chars=true sha=true stableHash=true
+```
+
+用 **成品 dist**（`product/app/dist`，20:47 构建）跑同一档案同样有读数。⇒ **cloud target 本身不会覆盖 readings**；
+「cloud 响应缺」要按「响应来自哪个进程/哪份代码/哪个运行目录」去查，而不是模型分支。
+
+### 三个检查点（按顺序）
+
+| 检查点 | 位置 | 含义 |
+|---|---|---|
+| 1 | `result.readings.promptLayers` | 响应路径：`/turn` 外层是 `{code:"ok", result:{…}}` |
+| 2 | 运行目录 `app/runtime/cache/turn.json` 最后一笔 `data.readings.promptLayers` | 本轮模块产物 |
+| 3 | **新增** 运行目录 `app/runtime/prompt-layers.json` | 与响应无关的盘上证据；响应被挡/看错进程时仍能判断「这轮到底跑没跑」 |
+
+`marks` 判定树：
+
+- 文件在、响应没有 ⇒ 响应路径/外层/另一个进程（不是本轮的 readings）。
+- 文件也没有 ⇒ 没走到（`marks` 停在 `entry`/`layer-failed`）或进程不是这份代码。
+- `turn.json` 的 `trace.at` 是旧时间 ⇒ 看错了运行目录（`_tmp/prompt-test-runtime/cache/turn.json` 是 **12-02 22:57** 的旧样本）。
+
+### 环境侧已见风险（不是代码分支问题）
+
+- 启动器 `product/desktop/launch.mjs:241`：`PRODUCT_LAYERS_V1: process.env.PRODUCT_LAYERS_V1 ?? '0'`
+  ⇒ 不显式给 `1`，成品默认关，响应里当然没有 `promptLayers`。
+- `83379d4` 的 trim 修复若没进成品 dist（成品构建时间要晚于它），带空白/CR 的环境值会被判成非 `1`。
+- 历史 `product/state/logs/main.err.log` 有 `EADDRINUSE 8099`：旧服务进程占端口时，新进程起不来，
+  请求会打到旧进程（旧代码/旧 env），表现就是「连 probe 都没有」。
+
+### 坑：诊断文件不能写进 cache 目录
+
+把 `prompt-layers.json` 放进 `app/runtime/cache/` 会让缓存泵报
+`片区 schema 不符（app/runtime/cache/prompt-layers.json）` ⇒ `/turn` 500。
+诊断文件必须放 cache 之外（本次放运行目录根：`app/runtime/prompt-layers.json`）。
+
 ## 分支／门禁
 
-- 分支 `feat/prompt-layers-marks`（worktree `_tmp/wt-layers`），基线 `70a3947`，提交 `45acb73`
-  （`feat(prompt): 分层读数分段标记（entry/layer-built/reply-sent/reply-done）＋失败留痕`，1 文件 +31/−1）。
-- 门禁：`GATE-FAST PASS（61.2s；16 步）`（含 `check-stable-identity` 等；脚本日志见 `samples/`）。
+- 分支 `feat/prompt-layers-marks`（worktree `_tmp/wt-layers`），基线 `70a3947`。
+- 提交：`45acb73`（marks/error/contextChars）＋ `a4110ee`（读数落盘到 `app/runtime/prompt-layers.json`，cache 之外）。
+- 门禁：`GATE-FAST PASS（55.7s；16 步）`（含 `check-stable-identity` 等）。
 - 证据：`samples/real-on.log`／`real-off.log`／`real-refuse.log`。
