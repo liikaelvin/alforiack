@@ -84,14 +84,14 @@
 
 **外包审计已交**：`docs/prompt-audit/REPORT.md`（2026-12-03）。以下 P0 按审计报告为准：
 
-- **产品日志块丢失 V2 块**：库里有 7 块，提示词却写「想不起来了」；`buildPromptLogBlock` 只从 `blocks` 取 `types`，而真实块没有 `types`。
-- **块正文不进提示词**：`blocks[].entries` 没有消费者；只有 chat-log 当前段。
-- **身份卡双源**：`snapshot.character.archive` 与 `/init/archive` 的 `{blocks}` 各一份；产品 speech 只走 `selfView`。
-- **生效信念无入口**：`beliefs.json` 空，且 prompt 层无「信念」读口。
-- **工具说明三份**：`retrievalToolsDeclaration` 无调用、`toolsSectionText` 0 调用、真实协议是 `retrievalAskSection` 的结构化 `{need,queries,times}`；预览的通用文案哪份都不是。
-- **涌现三源全不可达**：回忆/认知被 H106 密封，期待无读口。
-- **空值四态不一致**：缺文件/空数组/null/坏 JSON 各读口表现不同；预览把缺/坏吞成空。
-- **stableHash 未接产品**：全仓只有分层器/预览使用；没有 `cache_read_input_tokens` 读数。
+- **产品日志块丢失 V2 块（已修首刀）**：`buildPromptLogBlock` 现在先走 `v2LogBlockOf`：有 `blocks[]` 就输出块头（label｜level｜条数）＋当前时段原文，不再把空 summary 误判成「想不起来了」；旧 pools 只在无 blocks 时回退。实测样本输出 5 行块头＋当前原文。
+- **块正文进提示词**：折叠区只给块头，当前未整理/当前时段给原文；旧块正文仍需检索（符合设计）。审计要求“直接镜像块正文或明确折叠头”，本刀走后者，需要在 README/口径里写死。
+- **身份卡双源**：仍未裁（archive vs `{blocks}`）；分层器当前取 archive 客观字段，产品默认仍走旧 speech。
+- **生效信念无入口**：仍未接；`beliefs.json` 空时不出现。
+- **工具说明三份**：分层适配器已改成“以 system 末尾检索段为准”，不再写死 `memory.search`；产品旧路径是否还有三份待审计后的统一。
+- **涌现三源全不可达**：仍未接；适配器只读 open 期待链，且记 gap「记忆/认知涌现未接」。
+- **空值四态不一致**：适配器记 gaps，但产品读口未统一。
+- **stableHash 未接产品**：仍未接；实验 `systemPrompt` 覆盖开关在沙盒未打出诊断，不能算已接。
 
 按审计建议的修复顺序：统一读口 → 定空值语义 → 补身份/信念来源 → 建涌现来源 → 接 TurnBase → 量测。
 

@@ -1119,7 +1119,66 @@ export interface PromptLogBlockInput {
 }
 
 /**
- * 〔日志块〕**取料 ＋ 组装**（本件里的唯一组装点；`/turn` 每轮调一次）。
+ * 〔memory-v2·C1 修复〕**V2 块优先的日志块**：库里有 `blocks[]` 时，不再绕回旧
+ * `pegs/unpegged/tooGenericPool` 的摘要（样本里 summary 为空会误判成「想不起来了」）。
+ *
+ * 只做两件事：
+ * - 块头：`label｜level｜N 条`（同 level 只取最新一块，避免跨级重复占 token）；
+ * - 当前时段原文：chat-log 里与 now 同一 daypart 的行。
+ * 折叠区只给块头，正文仍需检索；这与 memory-v2 的展示口径一致。
+ */
+function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeof readTopicStore>['store'], rows: ReturnType<typeof readChatLines>['lines'], startedAtText: string): string | null {
+  const raw = (store as unknown as Record<string, unknown>)['blocks'];
+  if (!Array.isArray(raw)) return null;
+  const blocks = raw.filter((item): item is Record<string, unknown> => item !== null && typeof item === 'object' && !Array.isArray(item));
+  if (blocks.length === 0) return null;
+
+  const levelRank = new Map<string, number>([['时段', 0], ['天', 1], ['周', 2], ['月', 3], ['年', 4]]);
+  const latest = new Map<string, { seg: string; level: string; count: number; at: number }>();
+  for (const block of blocks) {
+    const seg = typeof block['seg'] === 'string' ? block['seg'] : '';
+    const level = typeof block['level'] === 'string' ? block['level'] : '未知';
+    const entries = Array.isArray(block['entries']) ? block['entries'] : [];
+    const at = Math.max(0, ...entries.map((entry) => {
+      if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return 0;
+      const n = (entry as Record<string, unknown>)['at'];
+      return typeof n === 'number' && Number.isFinite(n) ? n : 0;
+    }));
+    if (!latest.has(level) || at >= (latest.get(level)?.at ?? -1)) latest.set(level, { seg, level, count: entries.length, at });
+  }
+  const heads = [...latest.values()]
+    .sort((a, b) => (levelRank.get(a.level) ?? 9) - (levelRank.get(b.level) ?? 9))
+    .map((item) => {
+      const key = typeof item.seg === 'string' && item.seg !== '' ? item.seg : '';
+      const labels = key === '' ? null : daypartLabelOfKey(key);
+      const label = labels === null || labels.label === key ? key : labels.label;
+      return `${label}｜${item.level}｜${String(item.count)} 条`;
+    })
+    .filter((line) => line.trim() !== '');
+  if (heads.length === 0) return null;
+
+  const nowKey = daypartKeyOf(input.nowSeconds).key;
+  const currentLabel = daypartLabelOfKey(nowKey).label;
+  const currentLines = rows
+    .filter((row) => daypartKeyOf(row.at).key === nowKey)
+    .map((row) => `${row.who === 'her' ? '她' : '你'}：${row.text}`)
+    .filter((line) => line.trim() !== '');
+
+  const lines = [
+    `对话开始于 ${startedAtText}`,
+    '',
+    '----------------------------',
+    '折叠区域，需要检索获取',
+    '----------------------------',
+    ...heads,
+  ];
+  if (currentLines.length > 0) {
+    lines.push('----------------------------', currentLabel, ...currentLines);
+  }
+  return lines.join('\n');
+}
+
+/**
  *
  * ## 取料口（设计 `docs/proposal/prompt-log.md` §四·3「摘要行来源与取料口」的落地选择）
  * - **已整理时段**＝话题库（`app/runtime/topic-store.json`）：桩结点 `pegs[].entries`、
@@ -1158,6 +1217,9 @@ export function buildPromptLogBlock(input: PromptLogBlockInput): string | null {
 
     // ① 段 → 该段最早一句对话的时刻（epoch 秒；推导见上面「时段键是推导的」①）
     const store = readTopicStore(input.topicStoreFile ?? TOPIC_STORE_FILE).store;
+    // 〔memory-v2·C1 修复〕有 V2 块 ⇒ 直接走块头＋当前原文；不再把空摘要误判成断裂行。
+    const v2Block = v2LogBlockOf(input, store, rows, startedAtText);
+    if (v2Block !== null) return v2Block;
     const conversationAtOf = new Map<string, number>();
     for (const record of store.rawRecords) {
       for (const sentence of record.sentences) {
