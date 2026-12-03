@@ -266,7 +266,7 @@ import { RetrievalArchive } from '../core/retrieval-loop.js';
 import { handoffPortOf } from './handoff-wire.js';
 // 〔R99〕连发：按记号拆条（纯函数；条数由模型定）＋节奏参数装载口（数据件）。
 import { MULTI_MESSAGE_MAX, joinMessages, splitMessages } from '../core/multi-message.js';
-import { env, stderr } from 'node:process';
+import { argv, cwd, env, stderr } from 'node:process';
 import { loadChatPacing } from './chat-pacing.js';
 // 〔量速·可见〕这一轮她现在做到哪一步（进程内只读；页面轮询 GET /turn/state 显示）。
 import { currentTurnPhase, emitTextDelta, emitToolBlock, markTurnPhase } from './turn-progress.js';
@@ -338,6 +338,13 @@ import { buildArchive, planImport, readArchive } from '../core/history-archive.j
 import { CHAT_LOG_FILE, CHAT_LOG_MAX_LINES, CHAT_LOG_SCHEMA } from './chat-log-wire.js';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+
+/**
+ * 〔提示词分层·可观测〕进程实例指纹（模块加载时生成一次）。
+ * 用途：响应/文件里带上它，就能判断「这句话是不是同一个进程答的」——
+ * 旧服务进程一直占着端口时，新 dist 根本没被加载，读数当然不出现。
+ */
+const UI_API_INSTANCE: string = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 import { backupAndTruncateTurns, stampTurnFileNowText, RUNTIME_TURNS_DIR } from './turn-assembly.js';
 // 〔memory-v2·N2／R7〕行式剧本：工具调用一发生就写一行 `角色[工作：<工具标识>]`（发点收在本件，
 // 不塞进 `turn-progress.ts`——那个文件逐字写着「只读：本件不写盘」，纪律不动）。
@@ -1813,6 +1820,13 @@ async function runTurnRound(
     readonly gaps: readonly string[];
     readonly systemChars: number;
     readonly systemSha256: string;
+    /** 进程实例指纹（同一进程内不变；多开/旧进程占端口时用来对账）。 */
+    readonly instance: string;
+    /** 这个进程的 cwd 与入口文件（判断「跑的是哪份 dist、哪个运行目录」）。 */
+    readonly cwd: string;
+    readonly entry: string | null;
+    /** `PRODUCT_LAYERS_V1` 的**原始值**（带空白/CR 时这里看得见）。 */
+    readonly flagRaw: string;
     /** 分层上下文（状态/动作/涌现）的字数：system 与 context 已拆开，这里给可核对的量。 */
     readonly contextChars?: number;
     /** 分段标记：entry → layer-built／layer-failed → reply-sent → reply-done（定位「卡在哪一步」）。 */
@@ -1837,6 +1851,10 @@ async function runTurnRound(
       gaps: [],
       systemChars: 0,
       systemSha256: '',
+      instance: UI_API_INSTANCE,
+      cwd: cwd(),
+      entry: argv[1] ?? null,
+      flagRaw: String(env['PRODUCT_LAYERS_V1'] ?? ''),
       marks: ['entry'],
     };
     try {
@@ -1855,6 +1873,10 @@ async function runTurnRound(
         systemChars: stableBase.system.length,
         systemSha256: createHash('sha256').update(stableBase.system, 'utf8').digest('hex'),
         contextChars: contextBase.system.length,
+        instance: UI_API_INSTANCE,
+        cwd: cwd(),
+        entry: argv[1] ?? null,
+        flagRaw: String(env['PRODUCT_LAYERS_V1'] ?? ''),
         marks: ['entry', 'layer-built'],
       };
       stderr.write(`[prompt-layers] blocks=${String(layered.blocks.length)} chars=${String(stableBase.system.length)} stable=${stableBase.stableHash.slice(0, 12)} gaps=${String(layered.gaps.length)}\n`);
