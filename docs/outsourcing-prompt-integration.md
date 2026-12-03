@@ -61,3 +61,23 @@
 - 主线程：身份/信念/涌现 P0、提示词口径、最终合并。
 - 外包：只做产品装配与可观测性；不改口径。
 - 报告先给主线程，主线程 review 后再合。
+
+## 7. 追加问题（2026-12-03 真实服务）
+
+外包装配的假模型 e2e 已 11/11 PASS；但**真实模型沙盒**出现不一致，需要继续定位：
+
+- 服务端 `PRODUCT_LAYERS_V1=1` 已确认；
+- `ui-api` 模块加载标记已确认；
+- `runTurnRound` 入口已确认 `flag=1 legacy=undefined`；
+- 但响应 `readings.promptLayers` 缺失；
+- `_tmp/rm-cut/app/runtime/cache/turn.json` 里 `promptLayers` 出现 0 次；
+- 说明不是响应序列化，而是 `runTurnRound` 返回的 `readings` 本身没有这一格。
+
+要求：
+
+1. 用**测试档案**（所有者已允许）复现，不要动 live 档案；
+2. 在 `runTurnRound` 入口后加**可观测**的分段读数（不要只靠 stderr；写进 `readings` 或缓存），定位是早退、另一条装配、还是 bundle 覆盖；
+3. 修好后证明真实服务响应含 `promptLayers`，且 `applied/stableHash/systemChars` 与真实送出 system 一致；
+4. 不改口径，默认关旧路不变。
+
+证据目录建议：`docs/prompt-debug/real-service/`。
