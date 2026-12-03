@@ -168,3 +168,16 @@ PRODUCT_LAYERS_V1=1 ./product/desktop/runtime/node.exe app/dist/cli/serve.js --p
 - 信念/期待只给当前/开启项；空则不出现。
 - 返回区只在 StepLog；不拼回 TurnBase。
 - 接入产品后：同一轮普通工具步不重拼 TurnBase；只有 StepLog 追加。
+
+## 10. 真实 cloud 验收（2026-12-03 深夜）
+
+- 根因不是 cloud 分支覆盖 readings，而是**旧 serve 进程/旧运行状态**：多个 `serve.js` 早于当前 dist 启动，且测试运行目录残留 `subconscious/settlement/signals/cache`，触发「时钟不得倒退」早退；答请求的是旧进程。
+- 清理后，用**一个**新进程 + `PRODUCT_LAYERS_V1=1` + 干净测试运行目录跑真实 cloud：
+  - `readings.promptLayers.applied=true`，`blocks=8`；
+  - `stableHash=8121c414…`，`systemChars=1364`，`contextChars=520`；
+  - `marks=["entry","layer-built","reply-sent","reply-done"]`；
+  - `inputTokens=1383`，`outputTokens=96`，`cacheReadInputTokens=1152`；
+  - 运行目录 `prompt-layers.json` 同格落盘；
+  - 回复正常。
+- 启动器现在默认 `PRODUCT_LAYERS_V1=1`（可用 0 关）。
+- 旧档案无 `identity.json` 时仍按 gap 处理；不是这次验收的阻塞。
