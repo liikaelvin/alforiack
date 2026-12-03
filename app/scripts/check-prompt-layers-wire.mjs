@@ -32,8 +32,8 @@ write(runtime, 'snapshot.json', {
 write(runtime, 'identity.json', { schema: 'stable-identity/v1', fields: { sex: '女', race: '精灵', bornAt: '2006-03-04', ageAtBirth: '20' } });
 write(runtime, 'cognition.json', { slots: { self: [{ text: '她说话短' }], user: [{ text: '他是大肥鱼' }], world: [] } });
 write(runtime, 'beliefs.json', { beliefs: [
-  { id: 'b1', text: '他不喜欢被追问', replacedBy: null },
-  { id: 'b0', text: '旧结论', replacedBy: 'b1' },
+  { id: 'b0', peg: 'p1', at: at - 86400, text: '旧结论', replacedBy: 'b1' },
+  { id: 'b1', peg: 'p1', at, text: '他不喜欢被追问', replacedBy: null },
 ] });
 write(runtime, 'topic-store.json', { blocks: [
   { seg: '2026-12-02#睡前', level: '时段', entries: [{ at, text: '用户：今天有点累' }] },
@@ -48,14 +48,15 @@ write(runtime, 'chat-log.json', { lines: [
   { at: at + 11, who: 'her', text: '怎么累的。' },
 ] });
 
-const normal = buildPromptBlocksFromRuntime({ runtimeDir: runtime, dataDir: data });
+const normal = buildPromptBlocksFromRuntime({ runtimeDir: runtime, dataDir: data, queryText: '他不喜欢被追问' });
 const system = buildTurnBase(normal.blocks).system;
 assert.ok(system.includes('生理性别：女'));
 assert.ok(system.includes('种族：精灵'));
 assert.ok(!system.includes('姓名：蓝安安'));
 assert.ok(system.includes('她说话短'));
 assert.ok(system.includes('他不喜欢被追问'));
-assert.ok(!system.includes('旧结论'));
+assert.ok(system.includes('来自认知涌现'));
+assert.ok(system.includes('旧结论'));
 assert.ok(system.includes('这部分记忆被折叠，需要的话请回忆检索。'));
 assert.ok(!system.includes('｜时段｜'));
 assert.ok(system.includes('你：今天有点累'));

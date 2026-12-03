@@ -1818,7 +1818,7 @@ async function runTurnRound(
   let promptLayersReading: PromptLayersReading | null = null;
   if (legacy === undefined && env['PRODUCT_LAYERS_V1'] === '1') {
     try {
-      const layered = buildPromptBlocksFromRuntime({ nowSeconds: feed.readings.atEpochSeconds });
+      const layered = buildPromptBlocksFromRuntime({ nowSeconds: feed.readings.atEpochSeconds, queryText: sentence });
       const base = buildTurnBase(layered.blocks);
       layeredSystem = base.system === '' ? undefined : base.system;
       promptLayersReading = {

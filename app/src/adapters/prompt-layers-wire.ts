@@ -15,6 +15,8 @@ export interface PromptLayersWireInput {
   readonly dataDir?: string;
   /** 只用于日志/未来时间切分；当前不造值。 */
   readonly nowSeconds?: number;
+  /** 本轮原话/查询；用于涌现层“与现有信念高度重合”的只读匹配。 */
+  readonly queryText?: string;
 }
 
 export interface PromptLayersWireResult {
@@ -185,6 +187,50 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     blocks.push({ id: 'action-log', layer: 'action', title: '时间记录', stability: 40, order: 0, text: lines.join('\n') });
   }
 
+  // 涌现层：信念沿革（只在与当前查询高度重合时出现）；期待链只镜像 open 事件。
+  const beliefRows = beliefList
+    .map((item) => isObject(item) ? {
+      id: textOf(item['id']),
+      text: textOf(item['text']),
+      peg: textOf(item['peg']),
+      at: num(item['at']) ?? 0,
+      replacedBy: typeof item['replacedBy'] === 'string' ? item['replacedBy'] : null,
+    } : null)
+    .filter((item): item is { id: string; text: string; peg: string; at: number; replacedBy: string | null } => item !== null && item.text !== '');
+  const normalized = (text: string): string => text.replace(/\s+/gu, '').toLowerCase();
+  const bigrams = (text: string): Set<string> => {
+    const chars = [...normalized(text)];
+    const out = new Set<string>();
+    for (let i = 0; i + 1 < chars.length; i += 1) out.add(chars[i] + chars[i + 1]);
+    return out;
+  };
+  const overlap = (a: string, b: string): number => {
+    const A = bigrams(a); const B = bigrams(b);
+    if (A.size === 0 || B.size === 0) return 0;
+    let hit = 0;
+    for (const gram of A) if (B.has(gram)) hit += 1;
+    return hit / Math.max(A.size, B.size);
+  };
+  const query = input.queryText?.trim() ?? '';
+  if (query !== '' && beliefRows.length > 0) {
+    const groups = new Map<string, typeof beliefRows>();
+    for (const belief of beliefRows) {
+      const key = belief.peg !== '' ? belief.peg : belief.id;
+      const list = groups.get(key) ?? [];
+      list.push(belief);
+      groups.set(key, list);
+    }
+    const matched = [...groups.values()].filter((group) => group.some((belief) => overlap(query, belief.text) >= 0.35));
+    const lineageTexts = matched.map((group) => {
+      const ordered = [...group].sort((a, b) => a.at - b.at);
+      if (ordered.length < 2) return '';
+      return ordered.map((belief) => belief.text).join('\n');
+    }).filter((text) => text !== '');
+    if (lineageTexts.length > 0) {
+      blocks.push({ id: 'emergent-cognition', layer: 'emergent', title: '来自认知涌现', stability: 21, order: 0, text: `与现有信念高度重合的沿革：\n${lineageTexts.join('\n\n')}` });
+    }
+  }
+
   // 涌现层：只镜像开着的期待链事件；记忆/认知涌现没有稳定读口，缺口如实记。
   const chainList = isObject(chains) && Array.isArray(chains['chains']) ? chains['chains'] : [];
   const open = chainList.filter((chain) => isObject(chain) && textOf(chain['status']) === 'open');
@@ -194,8 +240,7 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     return [topicText === '' ? '' : `期待：${topicText}`, ...points].filter((line) => line !== '').join('\n');
   }).filter((text) => text !== '');
   if (openTexts.length > 0) blocks.push({ id: 'emergent-expectation', layer: 'emergent', title: '来自期待涌现', stability: 20, order: 0, text: openTexts.join('\n\n') });
-  if (openTexts.length === 0) gaps.push('涌现：期待链无 open 项；记忆/认知涌现读口未接');
-  else gaps.push('涌现：仅期待涌现有读口；记忆/认知涌现未接');
+  gaps.push('涌现：回忆涌现未接；认知涌现仅信念沿革；期待涌现仅 open 链');
 
   return { blocks, gaps };
 }
