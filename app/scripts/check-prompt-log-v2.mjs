@@ -8,8 +8,8 @@ import { v2LogBlockOf } from '../dist/adapters/ui-api.js';
 
 const at = Math.floor(new Date(2026, 11, 2, 22, 57, 43).getTime() / 1000);
 const rows = [
-  { at, who: 'user', text: '今天有点累，想你了' },
-  { at: at + 1, who: 'her', text: '怎么累的。' },
+  { at: at + 10, who: 'user', text: '今天有点累，想你了' },
+  { at: at + 11, who: 'her', text: '怎么累的。' },
 ];
 const store = {
   blocks: [

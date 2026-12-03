@@ -1159,10 +1159,16 @@ export function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeo
     .filter((line) => line.trim() !== '');
   if (heads.length === 0) return null;
 
+  // 未整理边界＝“最后一块之后”，不是“当前时段全部行”：块已经收进去的原话不再重复。
+  const lastAt = Math.max(0, ...blocks.flatMap((block) => Array.isArray(block['entries'])
+    ? block['entries'].map((entry) => (entry !== null && typeof entry === 'object' && !Array.isArray(entry)
+      ? (typeof (entry as Record<string, unknown>)['at'] === 'number' ? (entry as Record<string, unknown>)['at'] as number : 0)
+      : 0))
+    : []));
   const nowKey = daypartKeyOf(input.nowSeconds).key;
   const currentLabel = daypartLabelOfKey(nowKey).label;
   const currentLines = rows
-    .filter((row) => daypartKeyOf(row.at).key === nowKey)
+    .filter((row) => row.at > lastAt)
     .map((row) => `${row.who === 'her' ? '她' : '你'}：${row.text}`)
     .filter((line) => line.trim() !== '');
 
