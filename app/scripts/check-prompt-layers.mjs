@@ -60,6 +60,24 @@ assert.ok(returns.includes('[2026-12-03 10:00] memory.search → 用户：今天
 assert.ok(returns.includes('memory.fetch → 无结果'));
 assert.equal(renderStepReturn([]), '');
 
+// 跨轮缓存边界：状态变、稳定层不变 ⇒ 稳定前缀逐字相同且仍是前缀
+{
+  const turn1 = buildTurnBase([
+    { id: 's', layer: 'stable', text: '稳定规则', stability: 100 },
+    { id: 'st1', layer: 'state', text: '情绪：平静', stability: 60 },
+    { id: 'a1', layer: 'action', text: '未整理：第一句', stability: 40 },
+  ]);
+  const turn2 = buildTurnBase([
+    { id: 's', layer: 'stable', text: '稳定规则', stability: 100 },
+    { id: 'st2', layer: 'state', text: '情绪：紧张', stability: 60 },
+    { id: 'a2', layer: 'action', text: '未整理：第二句', stability: 40 },
+  ]);
+  assert.equal(turn1.stableHash, turn2.stableHash);
+  assert.equal(turn1.stablePrefix, turn2.stablePrefix);
+  assert.ok(turn2.system.startsWith(turn1.stablePrefix));
+  assert.notEqual(turn1.system, turn2.system);
+}
+
 // 空输入：无标题、无占位
 const empty = buildTurnBase([]);
 assert.equal(empty.system, '');
