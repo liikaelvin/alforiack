@@ -1781,9 +1781,6 @@ async function runTurnRound(
   }
   // 〔提示词分层·实验〕`PRODUCT_LAYERS_V1=1` 时，用分层器覆盖 system；默认关，旧路逐字不变。
   //   只覆盖 system，messages 仍由 reply 原路生成；先验结构，不先改检索循环。
-  if (env['PRODUCT_LAYERS_V1'] !== undefined) {
-    stderr.write(`[prompt-layers] flag=${String(env['PRODUCT_LAYERS_V1'])} legacy=${String(legacy)}\n`);
-  }
   let layeredSystem: string | undefined;
   if (legacy === undefined && env['PRODUCT_LAYERS_V1'] === '1') {
     try {
