@@ -1127,7 +1127,7 @@ export interface PromptLogBlockInput {
  * - 当前时段原文：chat-log 里与 now 同一 daypart 的行。
  * 折叠区只给块头，正文仍需检索；这与 memory-v2 的展示口径一致。
  */
-function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeof readTopicStore>['store'], rows: ReturnType<typeof readChatLines>['lines'], startedAtText: string): string | null {
+export function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeof readTopicStore>['store'], rows: ReturnType<typeof readChatLines>['lines'], startedAtText: string): string | null {
   const raw = (store as unknown as Record<string, unknown>)['blocks'];
   if (!Array.isArray(raw)) return null;
   const blocks = raw.filter((item): item is Record<string, unknown> => item !== null && typeof item === 'object' && !Array.isArray(item));

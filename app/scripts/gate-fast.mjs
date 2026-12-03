@@ -26,6 +26,8 @@ const steps = [
   { name: 'tsc --noEmit', args: [tsc, '-p', path.join(ROOT, 'app', 'tsconfig.build.json'), '--noEmit'], timeout: 180000 },
   { name: 'check-deps', args: [script('check-deps.mjs')], timeout: 60000 },
   { name: 'check-layers', args: [script('check-layers.mjs'), '--root', ROOT], timeout: 60000 },
+  { name: 'check-prompt-layers', args: [script('check-prompt-layers.mjs')], timeout: 60000 },
+  { name: 'check-prompt-log-v2', args: [script('check-prompt-log-v2.mjs')], timeout: 60000 },
   { name: 'check-charter-contract', args: [script('check-charter-contract.mjs')], timeout: 60000 },
   { name: 'check-charter-memory-write', args: [script('check-charter-memory-write.mjs')], timeout: 60000 },
   { name: 'check-charter-tidy-maintain', args: [script('check-charter-tidy-maintain.mjs')], timeout: 120000 },
