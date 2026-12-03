@@ -1170,7 +1170,7 @@ export function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeo
 }
 
 /** 稳定身份件：只收初始化里**不可变**的生理事实；name/self_claim 可改，不收。 */
-function stableIdentityOfBlocks(blocks: Record<string, unknown>): Record<string, string> | null {
+export function stableIdentityOfBlocks(blocks: Record<string, unknown>): Record<string, string> | null {
   const identity = typeof blocks['identity'] === 'string' ? blocks['identity'] : '';
   const pick = (label: string): string | null => {
     const prefix = `${label}：`;
