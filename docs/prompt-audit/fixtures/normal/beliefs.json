@@ -1,0 +1,7 @@
+{
+  "schema": "beliefs/v1",
+  "beliefs": [
+    { "text": "她怕被丢下", "peg": null, "replacedBy": null },
+    { "text": "她不值得被留下", "peg": null, "replacedBy": "她怕被丢下" }
+  ]
+}

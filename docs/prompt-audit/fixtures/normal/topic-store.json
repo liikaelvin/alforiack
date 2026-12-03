@@ -1,0 +1,26 @@
+{
+  "version": "topic-store/v8",
+  "kind": "topic-store",
+  "blocks": [
+    {
+      "id": "blk:day1",
+      "level": "时段",
+      "seg": "2026-12-02#睡前",
+      "entries": [
+        { "at": 1796223463, "text": "用户：今天有点累，想你了" },
+        { "at": 1796223500, "text": "她：怎么累的" }
+      ],
+      "mergedFrom": []
+    },
+    {
+      "id": "blk:day2",
+      "level": "天",
+      "seg": "2026-12-02",
+      "entries": [
+        { "at": 1796223463, "text": "用户：今天有点累，想你了" },
+        { "at": 1796223500, "text": "她：怎么累的" }
+      ],
+      "mergedFrom": ["blk:day1"]
+    }
+  ]
+}

@@ -280,6 +280,8 @@ import { HANDOFF_REPLY_PREFIX } from '../core/handoff.js';
 //   〔摘要行／断裂行／folded〕取料口与排版的分工见 `buildPromptLogBlock`（本件里的唯一组装点）：
 //   断裂行算术＝`fillGaps`、窗口＝`windowedLogOf`（〔memory-v2〕7 天滚动且先切窗后补断行），都在 core（纯函数），本层只搬数据。
 import { buildPromptLog, daypartLabelOfKey, windowedLogOf } from '../core/prompt/log-block.js';
+import { buildTurnBase } from '../core/prompt/layers.js';
+import { buildPromptBlocksFromRuntime } from './prompt-layers-wire.js';
 // 〔日志块〕已整理时段的**摘要读口**＝话题库（桩结点／未成条池／太泛池三池同形：`segmentId`＋`summary`＋`at`）。
 //   只读一次盘；坏文件／缺桩表 ⇒ `readTopicStore` 抛 ⇒ 组装那层整体退成「这块不出现」（不编、不打死这一轮）。
 import { readTopicStore, writeTopicStore, TOPIC_STORE_FILE } from './topic-store-file.js';
@@ -1715,8 +1717,26 @@ async function runTurnRound(
     memoryV2EmergenceGap = `记忆 V2（涌现／再记忆）失败：${error instanceof Error ? error.message : String(error)}`;
     stderr.write(`[memory-v2] ${memoryV2EmergenceGap}\n`);
   }
+  // 〔提示词分层·实验〕`PRODUCT_LAYERS_V1=1` 时，用分层器覆盖 system；默认关，旧路逐字不变。
+  //   只覆盖 system，messages 仍由 reply 原路生成；先验结构，不先改检索循环。
+  if (env['PRODUCT_LAYERS_V1'] !== undefined) {
+    stderr.write(`[prompt-layers] flag=${String(env['PRODUCT_LAYERS_V1'])} legacy=${String(legacy)}\n`);
+  }
+  let layeredSystem: string | undefined;
+  if (legacy === undefined && env['PRODUCT_LAYERS_V1'] === '1') {
+    try {
+      const layered = buildPromptBlocksFromRuntime({ nowSeconds: feed.readings.atEpochSeconds });
+      const base = buildTurnBase(layered.blocks);
+      layeredSystem = base.system === '' ? undefined : base.system;
+      stderr.write(`[prompt-layers] blocks=${String(layered.blocks.length)} chars=${String(base.system.length)} stable=${base.stableHash.slice(0, 12)} gaps=${String(layered.gaps.length)}\n`);
+      for (const gap of layered.gaps) stderr.write(`[prompt-layers-gap] ${gap}\n`);
+    } catch (error) {
+      stderr.write(`[prompt-layers] 未生成：${error instanceof Error ? error.message : String(error)}\n`);
+    }
+  }
   const replyBase = legacy === undefined
     ? await composeReplyFromReadings(pipeline.result.readings, turnLlm, { archive: config.session.archive as never, sentence: sentenceForModel, constraint: DEFAULT_CONSTRAINT }, {      memoryMaterial, awareness: awarenessReply, expression: expressionStateWithAddress,
+      ...(layeredSystem === undefined ? {} : { systemPrompt: layeredSystem }),
       ...(selfViewLine === null ? {} : { selfView: selfViewLine }),
       ...(promptEnv === null ? {} : { prompts: promptEnv }),
       now: turnReminder,

@@ -1,0 +1,18 @@
+{
+  "chains": [
+    {
+      "topic": "用户表达疲惫和想念",
+      "status": "open",
+      "points": [
+        { "at": 1796223463, "event": "用户说今天有点累，并说想你了。", "judgedBy": "整理者", "entryRefs": ["raw#2026-12-02#睡前#1"] }
+      ]
+    },
+    {
+      "topic": "已经结束的旧期待",
+      "status": "closed",
+      "points": [
+        { "at": 1796000000, "event": "旧事件。", "judgedBy": "整理者", "entryRefs": [] }
+      ]
+    }
+  ]
+}

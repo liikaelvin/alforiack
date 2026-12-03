@@ -1,0 +1,12 @@
+{
+  "at": 1796309874,
+  "schema": "snapshot/v1",
+  "character": {
+    "archive": {},
+    "emotion": {},
+    "affection": {},
+    "derived": {},
+    "expression": {}
+  },
+  "world": {}
+}

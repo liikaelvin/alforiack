@@ -1,0 +1,11 @@
+{
+  "schema": "cognition/v1",
+  "slots": {
+    "self": [
+      { "id": "cog-1", "text": "她白天几乎不出门", "mutability": "stance", "basis": [] },
+      { "id": "cog-2", "text": "她说话短", "mutability": "stance", "basis": [] }
+    ],
+    "user": [],
+    "world": []
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "version": "topic-store/v7",
+  "kind": "topic-store",
+  "topics": [
+    { "id": "t1", "summary": "旧结构的摘要", "types": ["日常"], "rawRecords": [] }
+  ]
+}

@@ -89,6 +89,12 @@ export interface ReplyOptions {
    *  三项在 `core/reply.ts` 无来源（模型名在适配层、墙钟在端口、缓存根在入口）⇒ 由装配侧注入，本文件写域外。 */
   readonly prompts?: SpeechPromptEnv;
   /**
+   * 〔提示词分层·实验〕**system 覆盖**：给了 ⇒ 用这份 system 取代 `renderPrompt` 的 system；
+   * `messages`（含用户原话）仍按原路生成。只用于 `PRODUCT_LAYERS_V1` 小范围验证；
+   * 不给 ⇒ 与改前逐字相同。
+   */
+  readonly systemPrompt?: string;
+  /**
    * **〔R18〕表达层两段的渲染输入**（静息值／上轮十维／覆盖标记／感情五维）。
    * 给了 ⇒ 组话时把「她此刻」「她和他之间」拼进【二 她此刻的情绪】段；
    * **不给或缺 `restingLevels` ⇒ 两段不出现、`gaps` 记 `expressionGap`，回复照常**（表达层不许阻断说话）。
@@ -746,7 +752,7 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llm: Llm
     const source = firstRound
       ? sealedMaterialsSource(options.prompts.cache ?? fixedMaterials(materials))
       : fixedMaterials(materials);
-    const renderedBase = renderPrompt(source, 'speech', {
+    const renderedByRenderer = renderPrompt(source, 'speech', {
       model: options.prompts.model,
       ...(options.prompts.tier === undefined ? {} : { tier: options.prompts.tier }),
       ...(options.prompts.replyCapChars === undefined ? {} : { replyCapChars: options.prompts.replyCapChars }),
@@ -756,6 +762,10 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llm: Llm
       // 又被 `kinds.ts:validateSpeech` 判「括号注释」⇒ `/turn` 500。这里把它交给渲染层当第 ④ 块（输出要求）。
       constraint: turn.constraint,
     });
+    // 〔提示词分层·实验〕system 覆盖只换 system，不动 messages；不给 ⇒ 原样。
+    const renderedBase = options.systemPrompt?.trim()
+      ? { ...renderedByRenderer, system: options.systemPrompt.trim() }
+      : renderedByRenderer;
     // 〔每轮时间快照〕新路也带上：接在渲染产物的**最后一行**（同一位置口径：第 ④ 块之下）；
     // 不给／空 ⇒ 原样用 `renderedBase`（`renderPrompt` 返回冻结对象 ⇒ 给的时候另造一份，不改它的任何既有字段）。
     const nowText = options.now?.trim() ?? '';

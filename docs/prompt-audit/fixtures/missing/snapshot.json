@@ -1,0 +1,12 @@
+{
+  "at": 1796309874,
+  "schema": "snapshot/v1",
+  "character": {
+    "archive": { "name": "蓝安安" },
+    "emotion": { "emo_joy": 0.1 },
+    "affection": {},
+    "derived": {},
+    "expression": {}
+  },
+  "world": {}
+}

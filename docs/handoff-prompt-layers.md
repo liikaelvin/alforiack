@@ -35,26 +35,29 @@
   - 样本 `_tmp/rm-cut/app/runtime`：总 1198 字，稳定层 393 字，`stableHash de2ef84e…`。
   - 预览产物：`_tmp/prompt-layers-preview.txt`。
 
-### 未接产品
+### 实验接入（默认关）
 
-- 产品 turn **仍走旧八段 prompt**；分层器还没接 `composeReplyFromReadings`。
-- 当前 `preview-prompt-layers.mjs` 里的工具说明是通用检索说明，不是真实工具注册表；接入前必须替换。
+- `app/src/adapters/prompt-layers-wire.ts` 已实现：读运行目录，镜像出 `PromptBlock[]`；缺/坏文件只记 gaps，不编内容。
+- `app/src/core/reply.ts` 新增 `systemPrompt` 覆盖：只换 system，messages 仍原路。
+- `app/src/adapters/ui-api.ts` 在 `PRODUCT_LAYERS_V1=1` 时构建分层 system 并传入；默认关，旧八段逐字不变。
+- 仍是**实验接入**：只覆盖 system，不改检索循环/工具协议；未跑真机，未做缓存/质量读数。
+- 当前工具说明是通用检索说明，不是真实工具注册表；上线前必须替换。
 - 分层器自检还没进 `gate-fast.mjs`；需要 build 后运行 `app/scripts/check-prompt-layers.mjs`。
 
 ## 4. 关键代码与数据
 
 ### 旧路径（不要误当已接）
 
-- `app/src/core/prompt/render.ts`：八段骨架、`memoryText`、裁剪；目前产品仍用。
+- `app/src/core/prompt/render.ts`：八段骨架、`memoryText`、裁剪；默认路径仍用。
 - `app/src/core/cycle-materials.ts`：第一轮无 `memory`；检索后只给 `memory.long`；`short`/`creed` 空。
 - `app/src/adapters/ui-api.ts:buildPromptLogBlock`：读旧 `topic-store` 的 `summary/types/rawRecords`，不是 V2 块正文。
 - `app/src/core/reply.ts`：H106 第一轮密封；`emergent`/`cognition` 目前没有稳定来源。
 
 ### 新路径
 
-- `app/src/core/prompt/layers.ts`：已实现，纯函数。
-- 待建 `app/src/adapters/prompt-layers-wire.ts`：读运行目录，产出 `PromptBlock[]`；只镜像，不解释。
-- 待接 `app/src/core/reply.ts` / `app/src/adapters/ui-api.ts`：把稳定层与 turn context 送进 system/messages；返回区留在 messages。
+- `app/src/core/prompt/layers.ts`：分层器，纯函数。
+- `app/src/adapters/prompt-layers-wire.ts`：运行目录 → `PromptBlock[]`；只镜像，不解释。
+- `app/src/core/reply.ts:systemPrompt`：实验覆盖；`app/src/adapters/ui-api.ts` 用 `PRODUCT_LAYERS_V1=1` 打开。
 
 ### 数据形状（真实样本）
 
@@ -68,16 +71,31 @@
 
 ## 5. 下一步（主线程）
 
-1. **`prompt-layers-wire.ts`**：读上述文件，镜像出 `PromptBlock[]`；空文件/坏文件不编造，记缺口。
-2. **接 product turn**：
-   - 稳定层→system 前缀；状态/动作/涌现→turn context；返回区→messages；
-   - 不把动态层塞进稳定 system；不每步重拼 TurnBase；
-   - 旧八段保留回退开关，直到真机验证。
+1. **`prompt-layers-wire.ts`**：已完成首版；空文件/坏文件记 gaps，不编内容。仍需真实运行夹具覆盖缺/坏/重复块。
+2. **产品接入**：
+   - 现在是 `PRODUCT_LAYERS_V1=1` 的 system 覆盖实验；只有 system 换，messages 未改；
+   - 下一步把状态/动作/涌现拆成 turn context，返回区留在 messages；不再整段塞 system；
+   - 旧八段保留回退，直到真机验证。
 3. **工具说明**：从真实工具注册表生成；当前通用说明不能上线。
 4. **自检**：`check-prompt-layers` 进 gate-fast；加真实运行目录夹具，验证空值/缺文件/重复块。
 5. **量测**：`cache_read_input_tokens / input_tokens`、每轮/每步输入 token、回答质量；没有读数不算优化。
 
 ## 6. 已知隐藏问题（会“顺手冒出来”的）
+
+**外包审计已交**：`docs/prompt-audit/REPORT.md`（2026-12-03）。以下 P0 按审计报告为准：
+
+- **产品日志块丢失 V2 块**：库里有 7 块，提示词却写「想不起来了」；`buildPromptLogBlock` 只从 `blocks` 取 `types`，而真实块没有 `types`。
+- **块正文不进提示词**：`blocks[].entries` 没有消费者；只有 chat-log 当前段。
+- **身份卡双源**：`snapshot.character.archive` 与 `/init/archive` 的 `{blocks}` 各一份；产品 speech 只走 `selfView`。
+- **生效信念无入口**：`beliefs.json` 空，且 prompt 层无「信念」读口。
+- **工具说明三份**：`retrievalToolsDeclaration` 无调用、`toolsSectionText` 0 调用、真实协议是 `retrievalAskSection` 的结构化 `{need,queries,times}`；预览的通用文案哪份都不是。
+- **涌现三源全不可达**：回忆/认知被 H106 密封，期待无读口。
+- **空值四态不一致**：缺文件/空数组/null/坏 JSON 各读口表现不同；预览把缺/坏吞成空。
+- **stableHash 未接产品**：全仓只有分层器/预览使用；没有 `cache_read_input_tokens` 读数。
+
+按审计建议的修复顺序：统一读口 → 定空值语义 → 补身份/信念来源 → 建涌现来源 → 接 TurnBase → 量测。
+
+### 旧清单（保留）
 
 按 P0/P1/P2：
 
@@ -109,6 +127,9 @@
 
 # 真实运行目录预览（不启服务、不写盘）
 ./product/desktop/runtime/node.exe app/scripts/preview-prompt-layers.mjs _tmp/rm-cut/app/runtime
+
+# 实验开关（产品 turn 仍走旧八段，除非显式打开）
+PRODUCT_LAYERS_V1=1 ./product/desktop/runtime/node.exe app/dist/cli/serve.js --port 18099
 ```
 
 ## 9. 验收口径（本层）
