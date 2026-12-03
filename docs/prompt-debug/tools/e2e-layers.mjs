@@ -15,7 +15,7 @@
  *   A2 同一轮两次说话 system **逐字相同**（不重拼 TurnBase）；
  *   A3 上下文首条 user 含状态层/动作记忆/涌现层（稳定层仍在 system）；
  *   A4 响应 `readings.promptLayers.applied === true`，且 systemChars／systemSha256 与实际送出那份**一致**；
- *   A5 `stableHash` 非空。
+ *   A5 `stableHash` 非空；A6 usage 回填 input/output/cacheReadInputTokens。
  * 断言（flag=0）：
  *   B1 没有任何请求的 system 含【稳定层】；
  *   B2 响应没有 `readings.promptLayers`；
@@ -66,9 +66,12 @@ const check = (name, ok, detail = '') => {
 
 const requests = [];
 let decisionAnswered = false;
+let lastUsage = null;
 const llm = {
+  takeUsage: () => lastUsage,
   async complete(request) {
     requests.push(request);
+    lastUsage = { inputTokens: 100, outputTokens: 10, cacheReadInputTokens: 40 };
     const system = String(request.system ?? '');
     if (!decisionAnswered && system.includes('这一轮先决定')) { decisionAnswered = true; return '{"need":false,"queries":[],"why":"不用查"}'; }
     return '我在。';
@@ -125,6 +128,7 @@ if (FLAG === '1') {
   check('A4 读数 systemChars 与实际一致', reading !== null && system.length === reading.systemChars, `读取=${String(reading?.systemChars)} 实际=${String(system.length)}`);
   check('A4 读数 systemSha256 与实际一致', reading !== null && sha(system) === reading.systemSha256);
   check('A5 stableHash 非空', typeof reading?.stableHash === 'string' && reading.stableHash.length > 0);
+  check('A6 usage 回填 input/output/cache', reading?.inputTokens === 100 && reading?.outputTokens === 10 && reading?.cacheReadInputTokens === 40, JSON.stringify(reading));
 } else {
   check('B1 没有任何 system 含【稳定层】', !requests.some((request) => String(request.system ?? '').includes('【稳定层】')));
   check('B2 响应没有 promptLayers', reading === null);
