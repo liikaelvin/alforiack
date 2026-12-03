@@ -79,6 +79,8 @@
 - **初始化对不上（已确认）**：初始化界面有 `name/sex/race/ageAtBirth/bornAt` 等；但运行目录只持久化 `dead-archive.json` 六项（name/self_claim/birthday/user_name/user_gender/user_birth_month），**sex/race/ageAtBirth 没有落点**；`{blocks}.identity` 不持久化。⇒ 稳定身份卡缺源，必须先补初始化落点或裁决替代源。
 - **外包装配已交付并合并**：`d10b2a1`；假模型 e2e 证明 `PRODUCT_LAYERS_V1=1` 时 system 真的分层、同轮两次逐字相同；默认关仍走旧路。成品已重打包。
 - **2026-12-03 追加**：稳定层留 system；状态/动作/涌现进首条 user 上下文（`8e83ecb`）；e2e 开/关都过；成品已重镜像（`6e26e79`）。
+- **用量读数**：产品模型与 `gatedLlm` 保留 `takeUsage`；`model-remote`/`model-local-endpoint` 解析 `cacheReadInputTokens`（`prompt_cache_hit_tokens`/`cache_read_input_tokens`/`cached_tokens`）；`readings.promptLayers` 回填 input/output/cache；e2e A6 验证（`2d66594`/`d8f7b4c`）。
+- **成品**：usage/上下文拆分后已重镜像（`6007e0f`）。
 
 ### 2026-12-03 已落实（本轮）
 
