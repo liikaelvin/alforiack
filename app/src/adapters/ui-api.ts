@@ -1996,6 +1996,17 @@ async function runTurnRound(
       };
     }
   }
+  // 〔提示词分层·可观测〕落一份盘上读数：响应与文件两处可对照。
+  // 若响应里看不到 `promptLayers` 而文件在 ⇒ 是响应/外层/另一个进程的问题；文件也不在 ⇒ 这轮代码没走到这里。
+  if (promptLayersReading !== null) {
+    try {
+      const file = 'app/runtime/prompt-layers.json';
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, JSON.stringify({ schema: 'prompt-layers/1', atEpochSeconds: roundAt, reading: promptLayersReading }, null, 2), 'utf8');
+    } catch (error) {
+      stderr.write(`[prompt-layers] 读数落盘失败：${error instanceof Error ? error.message : String(error)}\n`);
+    }
+  }
   // 〔memory-v2·R10〕这一轮说完 ⇒ 关窗（此后 `/turn/steer` 一律 409，不再收话）。
   steerWindow.close();
   // 〔DECISIONS #81〕找人：这一轮真送出去了 ⇒ 写一枚「等待老师回应」；对面回推（`from:'teacher'`）⇒ 清掉。
