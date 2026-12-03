@@ -240,7 +240,7 @@ function stepDots() {
 
 function onboardView() {
   return `<div class="view onboard">
-    <div class="onboard-top"><span class="onboard-title">建档</span>${state.archives.length > 0 ? '<button class="btn ghost sm" id="cancel-archive">取消</button>' : ''}${stepDots()}<span class="muted" style="margin-left:12px;font-size:11px">第 ${state.step}/6</span></div>
+    <div class="onboard-top"><span class="onboard-title">建档</span>${state.archives.length > 0 ? '<button class="btn sm cancel-btn" id="cancel-archive">← 取消</button>' : ''}${stepDots()}<span class="muted" style="margin-left:12px;font-size:11px">第 ${state.step}/6</span></div>
     <div class="onboard-main"><div class="step-body">${stepBody()}</div></div>
   </div>`;
 }

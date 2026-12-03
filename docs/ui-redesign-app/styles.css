@@ -136,6 +136,7 @@ button:disabled{cursor:not-allowed}
   backdrop-filter:blur(10px);position:relative;z-index:5;
 }
 .onboard-title{font-size:13px;color:var(--dim);letter-spacing:.04em}
+.cancel-btn{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);padding:6px 13px;font-weight:600;box-shadow:0 2px 8px rgba(139,107,69,.10)}
 .steps-row{display:flex;align-items:center;gap:4px;margin-left:auto}
 .step-dot{
   width:28px;height:28px;border-radius:50%;border:1px solid var(--line);
