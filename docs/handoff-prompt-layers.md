@@ -79,12 +79,20 @@
 - **初始化对不上（已确认）**：初始化界面有 `name/sex/race/ageAtBirth/bornAt` 等；但运行目录只持久化 `dead-archive.json` 六项（name/self_claim/birthday/user_name/user_gender/user_birth_month），**sex/race/ageAtBirth 没有落点**；`{blocks}.identity` 不持久化。⇒ 稳定身份卡缺源，必须先补初始化落点或裁决替代源。
 - **外包装配已交付并合并**：`d10b2a1`；假模型 e2e 证明 `PRODUCT_LAYERS_V1=1` 时 system 真的分层、同轮两次逐字相同；默认关仍走旧路。成品 `product/app/dist` 仍旧，生效前必须 `build-product`。
 
+### 2026-12-03 已落实（本轮）
+
+- **身份落点**：`/init/archive` 现在把不可变 `sex/race/bornAt/ageAtBirth/appearance`（有则收）写成 `app/runtime/identity.json`；`prompt-layers-wire` 只读该件，不再拿 `name/self_claim` 冒充。旧档案无此件 ⇒ 身份卡不出现并记 gap（`c9bd7dd`）。
+- **折叠提示**：`v2LogBlockOf` 与分层适配器只写一句「这部分记忆被折叠，需要的话请回忆检索。」；无折叠不写；`1fe4c41`。
+- **信念沿革**：`prompt-layers-wire` 按 `peg` 分组、按 `at` 排序；查询与任一当前/旧信念 char-bigram Jaccard ≥0.35 时，才把整条沿革进涌现；稳定层仍只放当前结论（`37887f0`）。
+- **外包装配**：`d10b2a1` 已合；e2e 10/10；`readings.promptLayers` 可核对 `applied/stableHash/systemChars/systemSha256`。
+
 ### 下一步
 
-1. **补身份落点**：初始化时把 `sex/race/bornAt/ageAtBirth`（及确有来源的 appearance）写成稳定件；当前旧档案缺字段，不能凭空补。
-2. **折叠提示**：已按“单句提示”落产品日志块与分层适配器；补夹具覆盖“有折叠/无折叠”。
-3. **信念沿革进涌现**：`beliefs.json` 的 `replacedBy` 链可读；与当前查询的“高度一致”判据待定。
+1. **补旧档案身份**：默认留空记 gap；要补填需所有者给字段值（不凭空补）。
+2. **信念沿革阈值**：Jaccard 0.35 是首版默认；要不要按“同一桩/同一事件”优先，待实测。
+3. **turn context 拆分**：当前动态层仍在 system 内（稳定前缀在最前）；如要严格 system 只放稳定层，需把状态/动作/涌现拆成首条 user 消息。
 4. **量测**：用 `readings.promptLayers` 的 `stableHash/systemChars/systemSha256` 记缓存边界；再补 `cache_read_input_tokens`。
+5. **成品**：所有改动生效前跑 `build-product`，再用真实窗口验收。
 
 ### 旧下一步（保留）
 
