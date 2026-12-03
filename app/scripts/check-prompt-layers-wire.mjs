@@ -36,6 +36,7 @@ write(runtime, 'beliefs.json', { beliefs: [
 ] });
 write(runtime, 'topic-store.json', { blocks: [
   { seg: '2026-12-02#睡前', level: '时段', entries: [{ at, text: '用户：今天有点累' }] },
+  { seg: '2026-11-20#睡前', level: '时段', entries: [{ at: at - 10 * 86400, text: '更早的原文' }] },
 ] });
 write(runtime, 'expectation-chains.json', { chains: [
   { topic: '他会不会回来', status: 'open', points: [{ event: '他说今天有点累' }] },
@@ -52,7 +53,8 @@ assert.ok(system.includes('姓名：蓝安安'));
 assert.ok(system.includes('她说话短'));
 assert.ok(system.includes('他不喜欢被追问'));
 assert.ok(!system.includes('旧结论'));
-assert.ok(system.includes('2026-12-02#睡前｜时段｜1 条'));
+assert.ok(system.includes('这部分记忆被折叠，需要的话请回忆检索。'));
+assert.ok(!system.includes('｜时段｜'));
 assert.ok(system.includes('你：今天有点累'));
 assert.ok(system.includes('期待：他会不会回来'));
 assert.ok(!system.includes('不该出现'));

@@ -15,12 +15,13 @@ const store = {
   blocks: [
     { seg: '2026-12-02#睡前', level: '时段', entries: [{ at, text: '用户：今天有点累，想你了' }, { at: at + 1, text: '角色：怎么累的。' }] },
     { seg: '2026-12-02', level: '天', entries: [{ at, text: '用户：今天有点累，想你了' }] },
+    { seg: '2026-11-20#睡前', level: '时段', entries: [{ at: at - 10 * 86400, text: '更早的原文' }] },
   ],
 };
 const text = v2LogBlockOf({ nowSeconds: at }, store, rows, '2026-12-02 22:57:43');
 assert.ok(text !== null);
-assert.ok(text.includes('12月2日·睡前｜时段｜2 条'), text);
-assert.ok(text.includes('12月2日｜天｜1 条'), text);
+assert.ok(text.includes('这部分记忆被折叠，需要的话请回忆检索。'), text);
+assert.ok(!text.includes('｜时段｜'), text);
 assert.ok(text.includes('你：今天有点累，想你了'), text);
 assert.ok(text.includes('她：怎么累的。'), text);
 assert.ok(!text.includes('想不起来了'), text);
@@ -33,8 +34,8 @@ const duplicate = v2LogBlockOf({ nowSeconds: at }, {
     { seg: '2026-12-02#睡前', level: '时段', entries: [{ at, text: '新' }] },
   ],
 }, rows, '2026-12-02 22:57:43');
-assert.ok(duplicate.includes('12月2日·睡前｜时段｜1 条'));
-assert.ok(!duplicate.includes('12月1日·睡前'), duplicate);
+assert.ok(!duplicate.includes('｜时段｜'));
+assert.ok(!duplicate.includes('想不起来了'));
 
 // 无 blocks ⇒ 交给旧路，不在本函数里编
 assert.equal(v2LogBlockOf({ nowSeconds: at }, { blocks: [] }, rows, '2026-12-02 22:57:43'), null);

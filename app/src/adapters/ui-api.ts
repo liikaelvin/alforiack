@@ -1135,36 +1135,19 @@ export function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeo
   const blocks = raw.filter((item): item is Record<string, unknown> => item !== null && typeof item === 'object' && !Array.isArray(item));
   if (blocks.length === 0) return null;
 
-  const levelRank = new Map<string, number>([['时段', 0], ['天', 1], ['周', 2], ['月', 3], ['年', 4]]);
-  const latest = new Map<string, { seg: string; level: string; count: number; at: number }>();
-  for (const block of blocks) {
-    const seg = typeof block['seg'] === 'string' ? block['seg'] : '';
-    const level = typeof block['level'] === 'string' ? block['level'] : '未知';
+  const entryAtOf = (block: Record<string, unknown>): number => {
     const entries = Array.isArray(block['entries']) ? block['entries'] : [];
-    const at = Math.max(0, ...entries.map((entry) => {
+    return Math.max(0, ...entries.map((entry) => {
       if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return 0;
       const n = (entry as Record<string, unknown>)['at'];
       return typeof n === 'number' && Number.isFinite(n) ? n : 0;
     }));
-    if (!latest.has(level) || at >= (latest.get(level)?.at ?? -1)) latest.set(level, { seg, level, count: entries.length, at });
-  }
-  const heads = [...latest.values()]
-    .sort((a, b) => (levelRank.get(a.level) ?? 9) - (levelRank.get(b.level) ?? 9))
-    .map((item) => {
-      const key = typeof item.seg === 'string' && item.seg !== '' ? item.seg : '';
-      const labels = key === '' ? null : daypartLabelOfKey(key);
-      const label = labels === null || labels.label === key ? key : labels.label;
-      return `${label}｜${item.level}｜${String(item.count)} 条`;
-    })
-    .filter((line) => line.trim() !== '');
-  if (heads.length === 0) return null;
+  };
+  // 折叠＝有块落在最近 7 天窗口之外；只给一句“有记忆被折叠”，不再逐块摆块头。
+  const windowStart = input.nowSeconds - 7 * 86400;
+  const hasFolded = blocks.some((block) => entryAtOf(block) > 0 && entryAtOf(block) < windowStart);
+  const lastAt = Math.max(0, ...blocks.map((block) => entryAtOf(block)));
 
-  // 未整理边界＝“最后一块之后”，不是“当前时段全部行”：块已经收进去的原话不再重复。
-  const lastAt = Math.max(0, ...blocks.flatMap((block) => Array.isArray(block['entries'])
-    ? block['entries'].map((entry) => (entry !== null && typeof entry === 'object' && !Array.isArray(entry)
-      ? (typeof (entry as Record<string, unknown>)['at'] === 'number' ? (entry as Record<string, unknown>)['at'] as number : 0)
-      : 0))
-    : []));
   const nowKey = daypartKeyOf(input.nowSeconds).key;
   const currentLabel = daypartLabelOfKey(nowKey).label;
   const currentLines = rows
@@ -1172,14 +1155,10 @@ export function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeo
     .map((row) => `${row.who === 'her' ? '她' : '你'}：${row.text}`)
     .filter((line) => line.trim() !== '');
 
-  const lines = [
-    `对话开始于 ${startedAtText}`,
-    '',
-    '----------------------------',
-    '折叠区域，需要检索获取',
-    '----------------------------',
-    ...heads,
-  ];
+  const lines = [`对话开始于 ${startedAtText}`];
+  if (hasFolded) {
+    lines.push('', '----------------------------', '这部分记忆被折叠，需要的话请回忆检索。', '----------------------------');
+  }
   if (currentLines.length > 0) {
     lines.push('----------------------------', currentLabel, ...currentLines);
   }

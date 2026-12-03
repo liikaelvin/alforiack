@@ -152,47 +152,34 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   if (world !== null && textOf(world['section']) !== '') stateParts.push(`世界：${textOf(world['section'])}`);
   if (stateParts.length > 0) blocks.push({ id: 'state-now', layer: 'state', title: '此刻', stability: 60, order: 0, text: stateParts.join('\n\n') });
 
-  // 动作记忆：最新块头 + 未整理原文；正文逐字镜像。
+  // 动作记忆：折叠只给一句提示；未整理原文逐字镜像；不再逐块摆块头。
   const blockList = isObject(topic) && Array.isArray(topic['blocks']) ? topic['blocks'] : [];
   const blockObjects = blockList.filter(isObject);
-  const allEntries = blockObjects.flatMap((block) => Array.isArray(block['entries']) ? block['entries'].filter(isObject) : []);
-  const times = allEntries.map((entry) => num(entry['at'])).filter((at): at is number => at !== null).sort((a, b) => a - b);
+  const atOf = (block: Json): number => Math.max(0, ...(Array.isArray(block['entries'])
+    ? block['entries'].filter(isObject).map((entry) => num(entry['at']) ?? 0)
+    : [0]));
+  const times = blockObjects.map((block) => atOf(block)).filter((at) => at > 0).sort((a, b) => a - b);
   const firstAt = times[0];
   const lastAt = times.length > 0 ? times[times.length - 1] : null;
   if (blockObjects.length > 0) {
-    const levelRank = new Map<string, number>([['时段', 0], ['天', 1], ['周', 2], ['月', 3], ['年', 4]]);
-    const latest = new Map<string, { block: Json; at: number }>();
-    for (const block of blockObjects) {
-      const level = textOf(block['level']) || '未知';
-      const at = Math.max(0, ...(Array.isArray(block['entries']) ? block['entries'].filter(isObject).map((entry) => num(entry['at']) ?? 0) : [0]));
-      if (!latest.has(level) || at >= (latest.get(level)?.at ?? -1)) latest.set(level, { block, at });
-    }
-    const folded = [...latest.values()]
-      .sort((a, b) => (levelRank.get(textOf(a.block['level'])) ?? 9) - (levelRank.get(textOf(b.block['level'])) ?? 9))
-      .map(({ block }) => {
-        const entries = Array.isArray(block['entries']) ? block['entries'] : [];
-        return `${textOf(block['seg']) || '未知时段'}｜${textOf(block['level']) || '未知颗粒度'}｜${String(entries.length)} 条`;
-      });
+    const windowStart = (input.nowSeconds ?? Math.floor(Date.now() / 1000)) - 7 * 86400;
+    const hasFolded = times.some((at) => at < windowStart);
     const untidied = (isObject(chat) && Array.isArray(chat['lines']) ? chat['lines'] : [])
       .filter(isObject)
       .filter((line) => lastAt === null || (num(line['at']) ?? 0) > lastAt)
       .map((line) => `${textOf(line['who']) === 'her' ? '她' : '你'}：${textOf(line['text'])}`)
       .filter((line) => !line.endsWith('：'));
-    const text = [
+    const lines = [
       firstAt === undefined ? '' : `对话开始于 ${dateText(firstAt)}。`,
-      '',
-      '----------------------------',
-      '折叠区域，需要检索获取',
-      '----------------------------',
-      folded.join('\n'),
+      ...(hasFolded ? ['', '----------------------------', '这部分记忆被折叠，需要的话请回忆检索。', '----------------------------'] : []),
       ...(untidied.length === 0 ? [] : [
         '----------------------------',
         '未整理部分直接提供原文',
         '----------------------------',
         untidied.join('\n'),
       ]),
-    ].filter((line, index) => !(index === 0 && line === '')).join('\n');
-    blocks.push({ id: 'action-log', layer: 'action', title: '时间记录', stability: 40, order: 0, text });
+    ].filter((line, index) => !(index === 0 && line === ''));
+    blocks.push({ id: 'action-log', layer: 'action', title: '时间记录', stability: 40, order: 0, text: lines.join('\n') });
   }
 
   // 涌现层：只镜像开着的期待链事件；记忆/认知涌现没有稳定读口，缺口如实记。
