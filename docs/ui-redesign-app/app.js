@@ -15,17 +15,6 @@ const AXES = [
 ];
 
 const AXIS_GROUPS = { rel: '关系位置', base: '底色', per: '性格' };
-const RADAR_REST = [
-  { id: 'emo_joy', name: '喜悦' }, { id: 'emo_sadness', name: '悲伤' }, { id: 'emo_acceptance', name: '接纳' },
-  { id: 'emo_disgust', name: '厌恶' }, { id: 'emo_fear', name: '恐惧' }, { id: 'emo_anger', name: '愤怒' },
-  { id: 'emo_surprise', name: '惊讶' }, { id: 'emo_relief', name: '舒缓' }, { id: 'emo_approach', name: '趋近' },
-  { id: 'emo_distance', name: '疏离' }
-];
-const RADAR_AFF = [
-  { id: 'aff_intimacy', name: '亲密感' }, { id: 'aff_commitment', name: '承诺感' }, { id: 'aff_trust', name: '信任' },
-  { id: 'aff_longing', name: '渴望' }, { id: 'aff_attach_anx', name: '依恋焦虑' }, { id: 'aff_attach_avo', name: '依恋回避' }
-];
-
 const RACE_SYSTEMS = [
   { key: 'arknights', label: '明日方舟', races: ['阿戈尔', '萨卡兹', '萨科塔', '菲林', '鲁珀', '佩洛', '沃尔珀', '卡普里尼', '埃拉菲亚', '杜林', '阿斯兰', '乌萨斯', '库兰塔', '黎博利', '卡特斯', '瓦伊凡', '萨弗拉', '曼提柯', '鬼', '龙', '扎拉克', '匹特拉姆', '安努拉', '阿纳缇', '福德', '阿达克利斯', '伊特拉', '瑞柏巴', '奇美拉', '机器人', '塞拉托'] },
   { key: 'zzz', label: '绝区零', races: ['人类', '希人（狼）', '希人（猫）', '希人（鼠）', '希人（兔）', '希人（熊）', '希人（犬）', '希人（鲨鱼）', '希人（牛）', '希人（羽）', '希人（狐）', '智能构造体', '邦布', '智能体'] }
@@ -123,7 +112,6 @@ function render() {
   state.renderedScreen = state.screen;
   bindView();
   renderCoach();
-  if (state.screen === 'onboard' && state.step === 4) drawRadar();
 }
 
 function renderOnboardContent() {
@@ -138,7 +126,6 @@ function renderOnboardContent() {
     body.style.animation = 'none';
   }
   bindOnboard();
-  if (state.step === 4) drawRadar();
 }
 
 function bindView() {
@@ -312,8 +299,7 @@ function stepBody() {
   if (state.step === 4) {
     const axisBlock = (group) => `<div class="axis-group"><div class="axis-group-title">${AXIS_GROUPS[group]}</div>${AXES.filter((a) => a.group === group).map((a) => `<div class="axis ${state.axesTouched[a.id] ? 'touched' : ''}" data-axis="${a.id}"><span class="axis-label"><b>${esc(a.q)}</b><span class="faint">${esc(a.left)} / ${esc(a.right)}</span></span><input type="range" min="-3" max="3" step="1" value="${state.axes[a.id]}" data-range="${a.id}"><span class="axis-val">${state.axesTouched[a.id] ? (state.axes[a.id] > 0 ? '+' : '') + state.axes[a.id] : '未拖'}</span></div>`).join('')}</div>`;
     return `<div class="step-card"><h2>关系位置、底色、性格</h2><p class="step-sub">13 根轴都要拖一下；雷达只展示，不额外必填。</p>
-      <div class="radar-wrap"><div class="axes-list" style="flex:1">${['rel', 'base', 'per'].map(axisBlock).join('')}</div>
-      <div class="radar-stack"><div class="radar-box" id="radar-rest">${radarSvg(RADAR_REST, restValues())}<p class="hint" style="text-align:center">安静时的底子</p></div><div class="radar-box" id="radar-aff">${radarSvg(RADAR_AFF, affValues())}<p class="hint" style="text-align:center">此刻的心情</p></div></div></div>
+      <div class="axes-list">${['rel', 'base', 'per'].map(axisBlock).join('')}</div>
       ${commonFoot()}</div>`;
   }
   if (state.step === 5) {
@@ -432,7 +418,6 @@ function bindOnboard() {
       const val = axis.querySelector('.axis-val');
       if (val) val.textContent = (Number(range.value) > 0 ? '+' : '') + range.value;
     }
-    drawRadar();
     refreshDots();
   }));
   const prose = $('#prose');
@@ -489,55 +474,6 @@ function renderMemos() {
     ];
     renderOnboardContent();
   }, 1000);
-}
-
-function axisValue(id) {
-  return state.axesTouched[id] ? Math.max(0.08, (Number(state.axes[id]) + 3) / 6) : 0.08;
-}
-function restValues() {
-  return RADAR_REST.map((d) => {
-    if (d.id === 'emo_joy') return axisValue('S7');
-    if (d.id === 'emo_sadness') return axisValue('S8');
-    return 0.08;
-  });
-}
-function affValues() {
-  const map = { aff_intimacy: 'S3', aff_commitment: 'S4', aff_trust: 'S5', aff_longing: 'S6', aff_attach_anx: 'S1', aff_attach_avo: 'S2' };
-  return RADAR_AFF.map((d) => axisValue(map[d.id]));
-}
-function radarSvg(dims, values) {
-  const W = 260;
-  const H = 200;
-  const cx = W / 2;
-  const cy = H / 2;
-  const r = 58;
-  const labelR = r + 22;
-  const points = dims.map((d, i) => {
-    const angle = -Math.PI / 2 + (i / dims.length) * Math.PI * 2;
-    const radius = 12 + (values[i] ?? 0.08) * (r - 12);
-    return `${(cx + Math.cos(angle) * radius).toFixed(1)},${(cy + Math.sin(angle) * radius).toFixed(1)}`;
-  }).join(' ');
-  const rings = [1 / 3, 2 / 3, 1].map((k) => `<polygon points="${dims.map((d, i) => { const a = -Math.PI / 2 + (i / dims.length) * Math.PI * 2; return `${(cx + Math.cos(a) * r * k).toFixed(1)},${(cy + Math.sin(a) * r * k).toFixed(1)}`; }).join(' ')}" fill="none" stroke="#e6dccd" stroke-width=".7"/>`).join('');
-  const spokes = dims.map((d, i) => {
-    const angle = -Math.PI / 2 + (i / dims.length) * Math.PI * 2;
-    return `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(angle) * r).toFixed(1)}" y2="${(cy + Math.sin(angle) * r).toFixed(1)}" stroke="#ddd2c2" stroke-width=".6"/>`;
-  }).join('');
-  const labels = dims.map((d, i) => {
-    const angle = -Math.PI / 2 + (i / dims.length) * Math.PI * 2;
-    const x = cx + Math.cos(angle) * labelR;
-    const y = cy + Math.sin(angle) * labelR + 2.5;
-    const cos = Math.cos(angle);
-    const anchor = Math.abs(cos) < 0.25 ? 'middle' : cos > 0 ? 'start' : 'end';
-    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-size="7.5" fill="#7d7568">${esc(d.name)}</text>`;
-  }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="她的样子">${rings}${spokes}<polygon points="${points}" fill="rgba(139,107,69,.16)" stroke="#8b6b45" stroke-width="1.1"/>${labels}<circle cx="${cx}" cy="${cy}" r="2" fill="#8b6b45"/></svg>`;
-}
-
-function drawRadar() {
-  const rest = $('#radar-rest');
-  if (rest) rest.innerHTML = radarSvg(RADAR_REST, restValues());
-  const aff = $('#radar-aff');
-  if (aff) aff.innerHTML = radarSvg(RADAR_AFF, affValues());
 }
 
 function createArchive() {

@@ -47,7 +47,6 @@
   .axis{display:grid;grid-template-columns:1fr 120px 40px;gap:8px;align-items:center;font-size:12px;color:var(--dim)}
   .track{height:5px;border-radius:999px;background:var(--soft);position:relative}
   .track i{position:absolute;top:-3px;width:11px;height:11px;border-radius:50%;background:var(--accent);left:58%}
-  .radar{width:150px;height:130px;border:1px solid var(--line);border-radius:14px;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 22px,var(--soft) 23px 24px);display:grid;place-items:center;color:var(--dim);font-size:12px}
   .draft-list{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}
   .draft-row{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.5;color:var(--ink)}
   .draft-row input{margin-top:3px}
@@ -219,21 +218,17 @@
       </div>
     </section>
     <section class="card" style="grid-column:1/-1">
-      <div class="card-h"><span>建档 4/6</span><span>角色性格（轴 + 雷达）</span></div>
+      <div class="card-h"><span>建档 4/6</span><span>角色性格（轴）</span></div>
       <div class="screen">
                 <div class="steps"><span class="dot done">1</span>—<span class="dot done">2</span>—<span class="dot done">3</span>—<span class="dot on">4</span>—<span class="dot">5</span>—<span class="dot">6</span><span style="margin-left:auto">第 4/6</span></div>
-        <div style="display:grid;grid-template-columns:1fr 170px;gap:20px">
-          <div>
+        <div>
             <h2 class="h2">角色性格</h2>
-            
             <div class="axes">
-              <div class="axis"><span>被丢下时怕不怕</span><div class="track"><i></i></div><span>+4</span></div>
-              <div class="axis"><span>难受时靠过来 / 自己扛</span><div class="track"><i style="left:42%"></i></div><span>0</span></div>
-              <div class="axis"><span>想不想更近</span><div class="track"><i style="left:66%"></i></div><span>+2</span></div>
-              <div class="axis"><span>信不信你</span><div class="track"><i style="left:74%"></i></div><span>+3</span></div>
+              <div class="axis"><span>被丢下的时候，TA怕不怕？</span><div class="track"><i></i></div><span>+4</span></div>
+              <div class="axis"><span>难受的时候，TA是往你这边靠，还是自己扛？</span><div class="track"><i style="left:42%"></i></div><span>0</span></div>
+              <div class="axis"><span>TA想不想跟你更近？</span><div class="track"><i style="left:66%"></i></div><span>+2</span></div>
+              <div class="axis"><span>TA信不信你？</span><div class="track"><i style="left:74%"></i></div><span>+3</span></div>
             </div>
-          </div>
-          <div class="radar">性格雷达<br>（只画，不额外必填）</div>
         </div>
         <div class="row" style="justify-content:space-between;margin-top:18px"><button class="btn ghost">上一步</button><button class="btn primary">下一步</button></div>
       </div>
