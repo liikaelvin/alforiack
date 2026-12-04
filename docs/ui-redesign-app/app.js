@@ -1,19 +1,35 @@
 const AXES = [
-  { id: 'a1', group: '关系', label: '被丢下时怕不怕', left: '一点也不怕', right: '很怕' },
-  { id: 'a2', group: '关系', label: '难受时靠过来还是自己扛', left: '先找你', right: '自己扛' },
-  { id: 'a3', group: '关系', label: '想不想更近', left: '离得很远', right: '离得很近' },
-  { id: 'a4', group: '关系', label: '认不认长期', left: '没想过', right: '很确定' },
-  { id: 'a5', group: '关系', label: '信不信你', left: '很不信', right: '很信' },
-  { id: 'a6', group: '关系', label: '会不会先低头', left: '绝不', right: '很快' },
-  { id: 'a7', group: '底色', label: '情绪起伏', left: '很平', right: '很大' },
-  { id: 'a8', group: '底色', label: '恢复速度', left: '很慢', right: '很快' },
-  { id: 'a9', group: '性格', label: '主动表达', left: '很被动', right: '很主动' },
-  { id: 'a10', group: '性格', label: '对他人的好奇', left: '不关心', right: '很想知道' },
-  { id: 'a11', group: '性格', label: '独处需求', left: '不需要', right: '很需要' },
-  { id: 'a12', group: '性格', label: '控制欲', left: '随你', right: '想掌控' },
-  { id: 'a13', group: '性格', label: '冒险倾向', left: '求稳', right: '想冒险' }
+  { id:'S1', group:'rel', q:'被丢下的时候，TA怕不怕？', left:'一点也不怕被丢下', right:'很怕被丢下' },
+  { id:'S2', group:'rel', q:'难受的时候，TA是往你这边靠，还是自己扛？', left:'很难自己扛，先找你', right:'很能自己扛，不找你' },
+  { id:'S3', group:'rel', q:'TA想不想跟你更近？', left:'离得很远', right:'离得很近' },
+  { id:'S4', group:'rel', q:'TA认不认这段关系要长期走下去？', left:'完全没想过长期', right:'很确定要长期走下去' },
+  { id:'S5', group:'rel', q:'TA信不信你？', left:'很不信', right:'很信' },
+  { id:'S6', group:'rel', q:'TA想不想你？', left:'很不想', right:'很想' },
+  { id:'S7', group:'base', q:'平时TA的心情是亮的还是暗的？', left:'平时心情偏淡', right:'平时心情偏亮' },
+  { id:'S8', group:'base', q:'平时TA心里沉不沉？', left:'心里很少沉下去', right:'心里常常沉下去' },
+  { id:'P1', group:'per', q:'一点风吹草动，TA心里会不会立刻翻起来？', left:'很钝，天塌下来也不慌', right:'很薄，一点风吹草动就翻起来' },
+  { id:'P2', group:'per', q:'生气之后，TA多久能缓过来？', left:'很快就缓过来：气过一阵自己就散，不隔夜', right:'很久都缓不过来：嘴上说没事，那口气一直拖着' },
+  { id:'P3', group:'per', q:'新东西TA接不接？', left:'很抗拒新的：菜单换一道先皱眉', right:'很愿意试新的：没想法也先上手再说' },
+  { id:'P4', group:'per', q:'TA按不按计划来？', left:'很随性：说好的时间能拖就拖', right:'很刻板：行程表精确到分钟' },
+  { id:'P5', group:'per', q:'有人凑近你，TA会不会受不了？', left:'很大度：谁来凑近都无所谓', right:'很爱吃醋：多看你一眼都要问到底' }
 ];
 
+const AXIS_GROUPS = { rel: '关系位置', base: '底色', per: '性格' };
+const RADAR_REST = [
+  { id: 'emo_joy', name: '喜悦' }, { id: 'emo_sadness', name: '悲伤' }, { id: 'emo_acceptance', name: '接纳' },
+  { id: 'emo_disgust', name: '厌恶' }, { id: 'emo_fear', name: '恐惧' }, { id: 'emo_anger', name: '愤怒' },
+  { id: 'emo_surprise', name: '惊讶' }, { id: 'emo_relief', name: '舒缓' }, { id: 'emo_approach', name: '趋近' },
+  { id: 'emo_distance', name: '疏离' }
+];
+const RADAR_AFF = [
+  { id: 'aff_intimacy', name: '亲密感' }, { id: 'aff_commitment', name: '承诺感' }, { id: 'aff_trust', name: '信任' },
+  { id: 'aff_longing', name: '渴望' }, { id: 'aff_attach_anx', name: '依恋焦虑' }, { id: 'aff_attach_avo', name: '依恋回避' }
+];
+
+const RACE_SYSTEMS = [
+  { key: 'arknights', label: '明日方舟', races: ['阿戈尔', '萨卡兹', '萨科塔', '菲林', '鲁珀', '佩洛', '沃尔珀', '卡普里尼', '埃拉菲亚', '杜林', '阿斯兰', '乌萨斯', '库兰塔', '黎博利', '卡特斯', '瓦伊凡', '萨弗拉', '曼提柯', '鬼', '龙', '扎拉克', '匹特拉姆', '安努拉', '阿纳缇', '福德', '阿达克利斯', '伊特拉', '瑞柏巴', '奇美拉', '机器人', '塞拉托'] },
+  { key: 'zzz', label: '绝区零', races: ['人类', '希人（狼）', '希人（猫）', '希人（鼠）', '希人（兔）', '希人（熊）', '希人（犬）', '希人（鲨鱼）', '希人（牛）', '希人（羽）', '希人（狐）', '智能构造体', '邦布', '智能体'] }
+];
 const ICONS = {
   gear: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.6 2.6-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-3.6v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L5 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3.6v-3.6h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L5 7.4l2.6-2.6.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V3.4h3.6v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19 7.4l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2V14h-.2a1.7 1.7 0 0 0-1.6 1z"/></svg>',
   send: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 3 10 14"/><path d="m21 3-6.5 18-4.5-7-7-4.5L21 3z"/></svg>',
@@ -34,7 +50,7 @@ const state = {
   currentId: null,
   step: 1,
   coach: 0,
-  form: { name: '', sex: '', race: '', age: '', roles: [], roleInput: '', userName: '', userSex: '', userBirth: '', callYous: [] },
+  form: { name: '', sex: '', raceMode: '', raceSystem: 'arknights', raceName: '', raceCustom: '', race: '', age: '', roles: [], roleInput: '', callTas: [], userName: '', userSex: '', userBirth: '', callYous: [] },
   world: { sync: false, syncState: 'off', nature: '', culture: '', locked: false },
   axes: Object.fromEntries(AXES.map((a) => [a.id, 0])),
   axesTouched: Object.fromEntries(AXES.map((a) => [a.id, false])),
@@ -55,6 +71,8 @@ const state = {
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const raceValue = () => state.form.raceMode === 'system' ? state.form.raceName : state.form.raceMode === 'custom' ? state.form.raceCustom.trim() : '';
+const syncRace = () => { state.form.race = raceValue(); };
 const currentArchive = () => state.archives.find((a) => a.id === state.currentId) || null;
 const displayName = (archive) => archive && archive.name ? archive.name : '未命名';
 const tone = (value) => (value > 0.4 ? '偏右' : value < -0.4 ? '偏左' : '中間');
@@ -253,23 +271,27 @@ function stepBody() {
         <div class="field"><span class="field-label">名字</span><input class="input" data-field="name" placeholder="名字（2–12 字）" value="${esc(state.form.name)}"></div>
         <div class="field"><span class="field-label">生理性别 <em>*</em></span><div class="seg">${['女', '男', '其他'].map((x) => `<button type="button" data-sex="${x}" class="${state.form.sex === x ? 'on' : ''}">${x}</button>`).join('')}</div></div>
       </div>
-      <div class="field"><span class="field-label">种族</span><input class="input" data-field="race" placeholder="例如：鬼、精灵、人类" value="${esc(state.form.race)}"></div>
+      <div class="field"><span class="field-label">种族</span><div class="seg">${[['system','从体系里选'],['custom','自己填']].map(([v,t]) => `<button type="button" data-race-mode="${v}" class="${state.form.raceMode === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+        ${state.form.raceMode === 'system' ? `<div class="grid-2" style="margin-top:8px"><select class="select" id="race-system">${RACE_SYSTEMS.map((r) => `<option value="${r.key}" ${state.form.raceSystem === r.key ? 'selected' : ''}>${r.label}</option>`).join('')}</select><select class="select" id="race-name"><option value="">未选</option>${(RACE_SYSTEMS.find((r) => r.key === state.form.raceSystem) || RACE_SYSTEMS[0]).races.map((r) => `<option ${state.form.raceName === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>` : ''}
+        ${state.form.raceMode === 'custom' ? `<input class="input" style="margin-top:8px" id="race-custom" placeholder="随便写，例如：鲸鱼娘、黎博利、赛博幽灵" value="${esc(state.form.raceCustom)}">` : ''}
+        <p class="hint">不选、或选了不填，就当没填。</p></div>
       <div class="grid-2">
-        <div class="field"><span class="field-label">创生日期</span><input class="input" value="${new Date().toISOString().slice(0, 10)}" disabled></div>
+        <div class="field"><span class="field-label">创生日期（建档当天）</span><input class="input" value="${new Date().toISOString().slice(0, 10)}" disabled></div>
         <div class="field"><span class="field-label">创生年龄 <em>*</em></span><input class="input" type="number" min="0" data-field="age" placeholder="数字，例如：17" value="${esc(state.form.age)}"></div>
       </div>
-      <div class="field"><span class="field-label">社会身份</span><div class="tagfield" id="role-tags">${state.form.roles.map((r, i) => `<span class="chip">${esc(r)}<button data-role-del="${i}">×</button></span>`).join('')}<input id="role-input" placeholder="回车添加，例如：同学"></div></div>
+      <div class="field"><span class="field-label">社会身份／职业</span><div class="tagfield" id="role-tags">${state.form.roles.map((r, i) => `<span class="chip">${esc(r)}<button data-role-del="${i}">×</button></span>`).join('')}<input id="role-input" placeholder="回车添加，例如：同学"></div></div>
+      <div class="field"><span class="field-label">你怎么称呼TA</span><div class="tagfield" id="call-ta-tags">${state.form.callTas.map((r, i) => `<span class="chip">${esc(r)}<button data-call-ta-del="${i}">×</button></span>`).join('')}<input id="call-ta-input" placeholder="输入后回车加入"></div><p class="hint">最多三个，几个叫法都是你。</p></div>
       ${commonFoot()}</div>`;
   }
   if (state.step === 2) {
     return `<div class="step-card"><h2>你</h2><p class="step-sub">都可以空着；空着时，你对她来说就是陌生人。</p>
       <div class="grid-2">
-        <div class="field"><span class="field-label">你的名字</span><input class="input" data-field="userName" placeholder="你的名字" value="${esc(state.form.userName)}"></div>
-        <div class="field"><span class="field-label">你的性别</span><div class="seg">${['女', '男', '其他'].map((x) => `<button type="button" data-user-sex="${x}" class="${state.form.userSex === x ? 'on' : ''}">${x}</button>`).join('')}</div></div>
+        <div class="field"><span class="field-label">名字</span><input class="input" data-field="userName" placeholder="你的名字" value="${esc(state.form.userName)}"></div>
+        <div class="field"><span class="field-label">生理性别</span><div class="seg">${['女', '男', '其他'].map((x) => `<button type="button" data-user-sex="${x}" class="${state.form.userSex === x ? 'on' : ''}">${x}</button>`).join('')}</div></div>
       </div>
       <div class="grid-2">
-        <div class="field"><span class="field-label">你的生日</span><input class="input" data-field="userBirth" placeholder="年 / 月 / 日" value="${esc(state.form.userBirth)}"></div>
-        <div class="field"><span class="field-label">TA 怎么称呼你</span><div class="tagfield" id="call-tags">${state.form.callYous.map((r, i) => `<span class="chip">${esc(r)}<button data-call-del="${i}">×</button></span>`).join('')}<input id="call-input" placeholder="回车添加，比如 TA 会叫你什么"></div><p class="hint">最多三个。</p></div>
+        <div class="field"><span class="field-label">生日</span><input class="input" type="date" data-field="userBirth" value="${esc(state.form.userBirth)}"></div>
+        <div class="field"><span class="field-label">TA怎么称呼你</span><div class="tagfield" id="call-tags">${state.form.callYous.map((r, i) => `<span class="chip">${esc(r)}<button data-call-del="${i}">×</button></span>`).join('')}<input id="call-input" placeholder="回车添加，比如 TA 会叫你什么"></div><p class="hint">最多三个。</p></div>
       </div>
       ${commonFoot()}</div>`;
   }
@@ -288,16 +310,20 @@ function stepBody() {
       ${commonFoot()}</div>`;
   }
   if (state.step === 4) {
-    return `<div class="step-card"><h2>角色性格</h2><p class="step-sub">13 根轴都要拖一下；雷达只展示，不额外必填。</p>
-      <div class="radar-wrap"><div class="axes-list" style="flex:1">${AXES.map((a) => `<div class="axis ${state.axesTouched[a.id] ? 'touched' : ''}" data-axis="${a.id}"><span class="axis-label"><b>${esc(a.label)}</b><span class="faint">${esc(a.left)} / ${esc(a.right)}</span></span><input type="range" min="-3" max="3" step="1" value="${state.axes[a.id]}" data-range="${a.id}"><span class="axis-val">${state.axesTouched[a.id] ? (state.axes[a.id] > 0 ? '+' : '') + state.axes[a.id] : '未拖'}</span></div>`).join('')}</div>
-      <div class="radar-box" id="radar-box">${radarSvg()}</div></div>
+    const axisBlock = (group) => `<div class="axis-group"><div class="axis-group-title">${AXIS_GROUPS[group]}</div>${AXES.filter((a) => a.group === group).map((a) => `<div class="axis ${state.axesTouched[a.id] ? 'touched' : ''}" data-axis="${a.id}"><span class="axis-label"><b>${esc(a.q)}</b><span class="faint">${esc(a.left)} / ${esc(a.right)}</span></span><input type="range" min="-3" max="3" step="1" value="${state.axes[a.id]}" data-range="${a.id}"><span class="axis-val">${state.axesTouched[a.id] ? (state.axes[a.id] > 0 ? '+' : '') + state.axes[a.id] : '未拖'}</span></div>`).join('')}</div>`;
+    return `<div class="step-card"><h2>关系位置、底色、性格</h2><p class="step-sub">13 根轴都要拖一下；雷达只展示，不额外必填。</p>
+      <div class="radar-wrap"><div class="axes-list" style="flex:1">${['rel', 'base', 'per'].map(axisBlock).join('')}</div>
+      <div class="radar-stack"><div class="radar-box" id="radar-rest">${radarSvg(RADAR_REST, restValues())}<p class="hint" style="text-align:center">安静时的底子</p></div><div class="radar-box" id="radar-aff">${radarSvg(RADAR_AFF, affValues())}<p class="hint" style="text-align:center">此刻的心情</p></div></div></div>
       ${commonFoot()}</div>`;
   }
   if (state.step === 5) {
     return `<div class="step-card"><h2>自由描述</h2><p class="step-sub">上面没问到的，写在这里；初始记忆在渲染后直接列出。</p>
-      <div class="field"><textarea class="textarea" id="prose" placeholder="只写上面没问到的：TA 去过哪、发生过什么、喜欢或讨厌什么……">${esc(state.prose)}</textarea></div>
+      <div class="field"><span class="field-label">上面没问到的补充</span><textarea class="textarea" id="prose" placeholder="只写上面没问到的：TA 去过哪、发生过什么、喜欢或讨厌什么、你有什么习惯与偏好……">${esc(state.prose)}</textarea><p class="hint" id="prose-count">已写 ${Array.from(state.prose).length} 字</p></div>
       <div class="row" style="margin:2px 0 12px"><button class="btn" id="render-memos">${state.rendering ? '<span class="spinner"></span> 渲染中' : '模型渲染'}</button><span class="rendering muted">${state.rendering ? '正在整理成条目…' : state.memos.length ? '已生成 ' + state.memos.length + ' 条' : ''}</span></div>
-      <div class="field"><span class="field-label">初始认识 / 记忆</span><div class="draft-list" id="memo-list">${memoList()}</div></div>
+      <div class="two">
+        <div class="field"><span class="field-label">她记得的</span><div class="draft-list" id="memo-cog">${memoList('认知层')}</div></div>
+        <div class="field"><span class="field-label">她想记下的</span><div class="draft-list" id="memo-mem">${memoList('记忆库')}</div></div>
+      </div>
       ${commonFoot()}</div>`;
   }
   const missing = [];
@@ -317,9 +343,10 @@ function stepBody() {
     ${commonFoot('确认开始')}</div>`;
 }
 
-function memoList() {
-  if (state.memos.length === 0) return '<div class="draft-empty">模型渲染后，条目会显示在这里</div>';
-  return state.memos.map((m, i) => `<label class="draft-row"><input type="checkbox" data-memo="${i}" ${m.checked ? 'checked' : ''}><span>${esc(m.text)}</span><span class="tag">${esc(m.kind)}</span></label>`).join('');
+function memoList(kind) {
+  const items = state.memos.map((m, i) => ({ m, i })).filter(({ m }) => m.kind === kind);
+  if (items.length === 0) return '<div class="draft-empty">模型渲染后，条目会显示在这里</div>';
+  return items.map(({ m, i }) => `<label class="draft-row"><input type="checkbox" data-memo="${i}" ${m.checked ? 'checked' : ''}><span>${esc(m.text)}</span><span class="tag">${esc(m.kind)}</span></label>`).join('');
 }
 
 function bindOnboard() {
@@ -345,16 +372,40 @@ function bindOnboard() {
   }));
   $$('[data-sex]').forEach((btn) => btn.addEventListener('click', () => { state.form.sex = btn.dataset.sex; renderOnboardContent(); }));
   $$('[data-user-sex]').forEach((btn) => btn.addEventListener('click', () => { state.form.userSex = btn.dataset.userSex; renderOnboardContent(); }));
+  $$('[data-race-mode]').forEach((btn) => btn.addEventListener('click', () => {
+    state.form.raceMode = btn.dataset.raceMode;
+    state.form.raceName = state.form.raceMode === 'system' ? state.form.raceName : state.form.raceName;
+    syncRace();
+    renderOnboardContent();
+  }));
+  const raceSystem = $('#race-system');
+  if (raceSystem) raceSystem.addEventListener('change', () => { state.form.raceSystem = raceSystem.value; state.form.raceName = ''; syncRace(); renderOnboardContent(); });
+  const raceName = $('#race-name');
+  if (raceName) raceName.addEventListener('change', () => { state.form.raceName = raceName.value; syncRace(); refreshDots(); });
+  const raceCustom = $('#race-custom');
+  if (raceCustom) raceCustom.addEventListener('input', () => { state.form.raceCustom = raceCustom.value; syncRace(); });
   const roleInput = $('#role-input');
   if (roleInput) roleInput.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
     const value = roleInput.value.trim();
     if (!value) return;
+    if (state.form.roles.length >= 3) { toast('最多三个'); return; }
     state.form.roles.push(value);
     renderOnboardContent();
   });
   $$('[data-role-del]').forEach((btn) => btn.addEventListener('click', () => { state.form.roles.splice(Number(btn.dataset.roleDel), 1); renderOnboardContent(); }));
+  const callTaInput = $('#call-ta-input');
+  if (callTaInput) callTaInput.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const value = callTaInput.value.trim();
+    if (!value) return;
+    if (state.form.callTas.length >= 3) { toast('最多三个'); return; }
+    state.form.callTas.push(value);
+    renderOnboardContent();
+  });
+  $$('[data-call-ta-del]').forEach((btn) => btn.addEventListener('click', () => { state.form.callTas.splice(Number(btn.dataset.callTaDel), 1); renderOnboardContent(); }));
   const callInput = $('#call-input');
   if (callInput) callInput.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
@@ -385,7 +436,7 @@ function bindOnboard() {
     refreshDots();
   }));
   const prose = $('#prose');
-  if (prose) prose.addEventListener('input', () => { state.prose = prose.value; });
+  if (prose) prose.addEventListener('input', () => { state.prose = prose.value; const count = $('#prose-count'); if (count) count.textContent = `已写 ${Array.from(prose.value).length} 字`; });
   const renderBtn = $('#render-memos');
   if (renderBtn) renderBtn.addEventListener('click', renderMemos);
   $$('[data-memo]').forEach((box) => box.addEventListener('change', () => { state.memos[Number(box.dataset.memo)].checked = box.checked; }));
@@ -440,27 +491,41 @@ function renderMemos() {
   }, 1000);
 }
 
-function radarSvg() {
+function axisValue(id) {
+  return state.axesTouched[id] ? Math.max(0.08, (Number(state.axes[id]) + 3) / 6) : 0.08;
+}
+function restValues() {
+  return RADAR_REST.map((d) => {
+    if (d.id === 'emo_joy') return axisValue('S7');
+    if (d.id === 'emo_sadness') return axisValue('S8');
+    return 0.08;
+  });
+}
+function affValues() {
+  const map = { aff_intimacy: 'S3', aff_commitment: 'S4', aff_trust: 'S5', aff_longing: 'S6', aff_attach_anx: 'S1', aff_attach_avo: 'S2' };
+  return RADAR_AFF.map((d) => axisValue(map[d.id]));
+}
+function radarSvg(dims, values) {
   const cx = 100;
   const cy = 80;
   const r = 54;
-  const points = AXES.map((a, i) => {
-    const angle = -Math.PI / 2 + (i / AXES.length) * Math.PI * 2;
-    const touched = state.axesTouched[a.id];
-    const value = touched ? Number(state.axes[a.id]) : 0;
-    const radius = 14 + ((value + 3) / 6) * (r - 14);
+  const points = dims.map((d, i) => {
+    const angle = -Math.PI / 2 + (i / dims.length) * Math.PI * 2;
+    const radius = 14 + (values[i] ?? 0.08) * (r - 14);
     return `${(cx + Math.cos(angle) * radius).toFixed(1)},${(cy + Math.sin(angle) * radius).toFixed(1)}`;
   }).join(' ');
-  const spokes = AXES.map((a, i) => {
-    const angle = -Math.PI / 2 + (i / AXES.length) * Math.PI * 2;
+  const spokes = dims.map((d, i) => {
+    const angle = -Math.PI / 2 + (i / dims.length) * Math.PI * 2;
     return `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(angle) * r).toFixed(1)}" y2="${(cy + Math.sin(angle) * r).toFixed(1)}" stroke="#ddd2c2" stroke-width=".5"/>`;
   }).join('');
   return `<svg viewBox="0 0 200 160" role="img" aria-label="性格雷达">${spokes}<polygon points="${points}" fill="rgba(139,107,69,.18)" stroke="#8b6b45" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="2" fill="#8b6b45"/></svg>`;
 }
 
 function drawRadar() {
-  const box = $('#radar-box');
-  if (box) box.innerHTML = radarSvg();
+  const rest = $('#radar-rest');
+  if (rest) rest.innerHTML = radarSvg(RADAR_REST, restValues());
+  const aff = $('#radar-aff');
+  if (aff) aff.innerHTML = radarSvg(RADAR_AFF, affValues());
 }
 
 function createArchive() {
@@ -468,9 +533,10 @@ function createArchive() {
     id: 'a-' + Date.now().toString(36),
     name: state.form.name.trim(),
     sex: state.form.sex,
-    race: state.form.race,
+    race: raceValue(),
     age: state.form.age,
     callYous: state.form.callYous,
+    callTas: state.form.callTas,
     model: state.model.selected,
     reasoning: state.model.reasoning,
     world: { ...state.world },
@@ -538,7 +604,7 @@ function scrollMessages() {
 }
 
 function resetForm() {
-  state.form = { name: '', sex: '', race: '', age: '', roles: [], roleInput: '', userName: '', userSex: '', userBirth: '', callYous: [] };
+  state.form = { name: '', sex: '', raceMode: '', raceSystem: 'arknights', raceName: '', raceCustom: '', race: '', age: '', roles: [], roleInput: '', callTas: [], userName: '', userSex: '', userBirth: '', callYous: [] };
   state.world = { sync: false, syncState: 'off', nature: '', culture: '', locked: false };
   state.axes = Object.fromEntries(AXES.map((a) => [a.id, 0]));
   state.axesTouched = Object.fromEntries(AXES.map((a) => [a.id, false]));

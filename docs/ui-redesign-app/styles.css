@@ -162,7 +162,10 @@ button:disabled{cursor:not-allowed}
 .confirm-line{display:flex;justify-content:space-between;gap:16px;font-size:13px;padding:9px 0;border-bottom:1px dashed var(--line)}
 .confirm-line span:first-child{color:var(--dim)}
 .missing{border:1px solid var(--danger-line);background:var(--danger-bg);color:#6d2c24;border-radius:var(--radius-sm);padding:10px 13px;font-size:12px;margin:8px 0 0}
-.axes-list{display:grid;gap:13px}
+.axes-list{display:grid;gap:10px}
+.axis-group{display:grid;gap:10px;margin-bottom:16px}
+.axis-group:last-child{margin-bottom:0}
+.axis-group-title{font-size:11px;letter-spacing:.12em;color:var(--faint);border-bottom:1px dashed var(--line);padding-bottom:6px}
 .axis{display:grid;grid-template-columns:1fr minmax(130px,42%) 34px;gap:12px;align-items:center}
 .axis-label{font-size:12px;color:var(--dim)}
 .axis-label b{display:block;color:var(--ink);font-weight:500;font-size:12px;margin-bottom:1px}
@@ -171,6 +174,7 @@ input[type=range]{width:100%;accent-color:var(--accent);background:transparent}
 .axis-val{font-size:11px;color:var(--faint);text-align:right}
 .axis.touched .axis-val{color:var(--accent)}
 .radar-wrap{display:flex;gap:24px;align-items:flex-start}
+.radar-stack{display:grid;gap:10px;width:190px;flex:none}
 .radar-box{width:190px;flex:none;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel-2);padding:10px}
 .radar-box svg{width:100%;height:auto;display:block}
 .sync-notice{border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel-2);padding:11px 13px;font-size:12px;color:var(--dim);line-height:1.6;margin:0 0 16px}
