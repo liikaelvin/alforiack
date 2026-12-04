@@ -682,6 +682,7 @@ async function createArchive() {
     await api.confirm(nowSeconds());
     state.snapshot = true;
     state.world.locked = true;
+    clearDraft();
     /* 不往索引另写名字：显示名由后端从 build 库（draft／死档案）现读 */
     await loadArchives();
     await loadChatLog();
@@ -794,7 +795,61 @@ function resetForm() {
   state.memos = [];
   state.step = 1;
   state.coach = state.coachSeen ? 0 : 1;
+  clearDraft();
 }
+
+/* ── 建档草稿（填一半关窗口／中途报错，不许白填一遍） ── */
+const DRAFT_KEY = 'xinyun.onboard.draft.v1';
+let draftTimer = null;
+
+function saveDraft() {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      form: state.form,
+      world: state.world,
+      axes: state.axes,
+      axesTouched: state.axesTouched,
+      prose: state.prose,
+      memos: state.memos,
+      step: state.step
+    }));
+  } catch { /* 存不了也不拦页面 */ }
+}
+
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const draft = JSON.parse(raw);
+    return draft && typeof draft === 'object' && draft.form ? draft : null;
+  } catch { return null; }
+}
+
+function clearDraft() {
+  try { localStorage.removeItem(DRAFT_KEY); } catch { /* 清不掉也不拦 */ }
+}
+
+function restoreDraft(draft) {
+  if (draft.form) state.form = { ...state.form, ...draft.form };
+  if (draft.axes) state.axes = { ...state.axes, ...draft.axes };
+  if (draft.axesTouched) state.axesTouched = { ...state.axesTouched, ...draft.axesTouched };
+  if (typeof draft.prose === 'string') state.prose = draft.prose;
+  if (Array.isArray(draft.memos)) state.memos = draft.memos;
+  if (draft.world) {
+    /* 现实同步的读数不存盘：恢复成「已同步」状态，但城市天气要现读 */
+    state.world = { ...state.world, ...draft.world, syncNow: null, syncState: draft.world.sync ? 'synced' : 'off' };
+  }
+  if (typeof draft.step === 'number') state.step = Math.min(6, Math.max(1, draft.step));
+}
+
+function scheduleDraftSave() {
+  if (state.screen !== 'onboard') return;
+  if (draftTimer !== null) clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => { draftTimer = null; saveDraft(); }, 200);
+}
+document.addEventListener('input', scheduleDraftSave, true);
+document.addEventListener('change', scheduleDraftSave, true);
+document.addEventListener('click', scheduleDraftSave, true);
 
 function renderModal() {
   $('.modal-root')?.remove();
@@ -1113,6 +1168,11 @@ async function hydrate() {
       state.archives = [{ id: 'current', name: '', messages: [] }];
       state.currentId = 'current';
     }
+    /* 没建过档：上次填一半关窗口／中途报错，把草稿接回来（不许白填） */
+    if (!state.snapshot) {
+      const draft = loadDraft();
+      if (draft) { restoreDraft(draft); state.resumedDraft = true; }
+    }
     if (state.snapshot) await loadChatLog();
     /* 城市／天气：走产品既有读数口（联网或推算，页面照实显示）；拿不到就不显示，不编 */
     if (state.snapshot) {
@@ -1130,10 +1190,12 @@ function boot() {
     if (!state.legal) state.screen = 'legal';
     else if (!state.model.configured) state.screen = 'model';
     else if (state.snapshot) state.screen = 'chat';
-    else if (!prefGet(PREF.welcomed, false)) state.screen = 'welcome';
+    else if (!prefGet(PREF.welcomed, false) && !state.resumedDraft) state.screen = 'welcome';
     else state.screen = 'onboard';
     state.saving = false;
     render();
+    /* 草稿接回来了：直接落在原来那一步，并说一句 */
+    if (state.resumedDraft && state.screen === 'onboard') toast('已接回上次没填完的建档内容（第 ' + state.step + ' 步）');
   });
 }
 
