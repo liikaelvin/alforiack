@@ -87,7 +87,9 @@ function memoryStoreOf(path: string): StoreSpec {
       if (typeof entry['text'] !== 'string' || entry['text'].trim() === '') return 'text 必须非空';
       return null;
     },
-    shape: (entries, before) => ({ ...before, schema: MEMORY_LIBRARY_SCHEMA, entries }),
+    /* 三键永远齐（`schema`／`entries`／`atoms`）：旧 `writeLibraryFile` 就是三键齐写，
+     * 这里补空 `atoms`，免得建档首次写出来没有 `atoms` 键 ⇒ 后续 appendAtoms 读崩。 */
+    shape: (entries, before) => ({ ...before, schema: MEMORY_LIBRARY_SCHEMA, entries, atoms: Array.isArray(before['atoms']) ? before['atoms'] : [] }),
   };
 }
 
@@ -112,7 +114,7 @@ function atomStoreOf(path: string): StoreSpec {
       if (typeof entry['what'] !== 'string' || entry['what'].trim() === '') return '原子缺 what';
       return null;
     },
-    shape: (atoms, before) => ({ ...before, schema: MEMORY_LIBRARY_SCHEMA, atoms }),
+    shape: (atoms, before) => ({ ...before, schema: MEMORY_LIBRARY_SCHEMA, entries: Array.isArray(before['entries']) ? before['entries'] : [], atoms }),
   };
 }
 

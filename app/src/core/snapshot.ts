@@ -9,7 +9,8 @@
  * （`classId`／`preset` 等由 `adapters/draft-store.ts` 写入的字段）**原样保留**；整份覆盖会抹掉别人的字段。
  * `at` 不由本模块产生：由调用方从时钟端口（`ports/clock.ts`）取来传入，落盘为 §二 示例的秒数（`Timestamp.epochSeconds`）。
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { writeDocument } from './persist/store.js';
 import type { ClockSource } from '../ports/clock.js';
 import type { Timestamp } from '../types/time.js';
 
@@ -167,15 +168,28 @@ function deepMerge(base: Record<string, unknown>, patch: Record<string, unknown>
  * `adapters/snapshot-entry.ts`／`cli/init-first.ts`／`core/init/init-snapshot-complete.ts`），
  * 它们各自的收口见 `app/reports/h39-FC.md` §③ 待归属 2（不在此处假装已收）。
  */
+/**
+ * 落盘点：**唯一写入口**（`core/persist/store.ts` 的单例文档整份替换）。
+ *
+ * - 写者 `system`（断面是框架数据，不是她写的）；
+ * - 时刻取断面自己的 `at`（`epochSeconds`）；**没有就抛**（不拿此刻顶：本件不读钟）；
+ * - 结构校验：`schema`／`at`／`turn`／八段／世界五格 缺一即拒（与 `readSnapshot` 的 `gaps` 同口径，但不写 gapped 断面）。
+ */
 function writeAtomic(file: string, data: Record<string, unknown>): SnapshotWrite {
-  const text = `${JSON.stringify(data, null, 2)}\n`;
-  const cut = Math.max(file.lastIndexOf('/'), file.lastIndexOf('\\'));
-  if (cut > 0 && !existsSync(file.slice(0, cut))) mkdirSync(file.slice(0, cut), { recursive: true });
-  writeFileSync(`${file}.tmp`, text, 'utf8');
-  renameSync(`${file}.tmp`, file);
+  const atRaw = data['at'];
+  const at = typeof atRaw === 'number' && Number.isInteger(atRaw) && atRaw > 0
+    ? atRaw
+    : (() => { throw new Error(`断面缺合法 at（epoch 秒整数）：不写无时刻的断面（${file}）`); })();
+  const written = writeDocument({
+    file,
+    schema: SNAPSHOT_SCHEMA,
+    writers: ['system'],
+    stampSchema: false,
+    validate: (doc) => (typeof doc['turn'] === 'number' || doc['turn'] === null ? null : 'turn 必须是数字或 null'),
+  }, { writer: 'system', at, action: 'replace', doc: data });
+  if (!written.ok) throw new Error(`断面落盘被拒绝：${written.reason ?? '未知原因'}`);
   const back = readFileSync(file, 'utf8');
-  if (back !== text) throw new Error(`写后校验不一致（${file}）：落盘 ${back.length} 字符 ≠ 待写 ${text.length} 字符`);
-  return { path: file, chars: text.length, verified: true };
+  return { path: file, chars: back.length, verified: true };
 }
 
 /**
