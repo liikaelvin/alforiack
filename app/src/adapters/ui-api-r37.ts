@@ -26,6 +26,7 @@ import type { ServiceRoute, ServiceResponse } from './local-service.js';
 import type { Llm } from '../ports/llm.js';
 import type { ClockSource } from '../ports/clock.js';
 import type { InitSession } from './ui-api-world-types.js';
+import { assertUserWriteOpen } from '../core/init/write-window.js';
 
 /** 〔R50〕`/init/profile` 成功 ⇒ 把**当次算出的那一份**存进会话（确认那一刻再落盘）；没会话 ⇒ 只算不留痕。 */
 function rememberProfile(config: R37RouteConfig, profile: ReturnType<typeof profileOf>): ReturnType<typeof profileOf> {
@@ -87,6 +88,7 @@ export function buildR37Routes(config: R37RouteConfig): readonly ServiceRoute[] 
     }),
     jsonRoute('POST', '/init/render', async (request) => {
       try {
+        assertUserWriteOpen();
         return ok(await renderOf({ llm: config.llm, clock: config.clock, body: request.body }));
       } catch (error) {
         if (error instanceof RenderParseError) return bad(error.code, error.message, { raw: error.raw });
@@ -96,6 +98,7 @@ export function buildR37Routes(config: R37RouteConfig): readonly ServiceRoute[] 
     }),
     jsonRoute('POST', '/init/render/confirm', (request) => {
       try {
+        assertUserWriteOpen();
         return ok(confirmOf({ body: request.body, ...paths }));
       } catch (error) {
         if (error instanceof RenderBadRequest) return bad(error.code, error.message);

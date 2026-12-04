@@ -144,6 +144,8 @@ import { clearDelivered, deliverAtEntry } from './deliver-entry.js';
 //   本件只接线：领 id → 判重发 → 把 `who`／`messageId` 放进信号载荷与片区条目。
 import { MESSAGE_LEDGER, USER_WHO, claimMessage, messageIdOf, userSaidPayload, type MessageIdSource, type UserWho } from './user-said.js';
 import { SNAPSHOT_FILE, mergeSnapshot, readSnapshot, writeSnapshot, type Snapshot } from '../core/snapshot.js';
+// 〔权限〕用户直写窗口：建档完成（断面落盘）即关闭（`/init/archive`、`/init/render*`）。
+import { assertUserWriteOpen } from '../core/init/write-window.js';
 // **H12·W（回合末真接线）**：把**新系统**的回合末写入真的接上——写入口唯一份在
 // `core/subconscious/turn-write.ts`（判据不在此复制），产品默认值（落盘路径／情境标记／缺口申报）
 // 唯一份在 `core/subconscious/product-wire.ts`。改前这一格在 `EntryPipelineDeps` 里被**类型上排除**，
@@ -702,6 +704,8 @@ export function buildWriteRoutes(config: UiWriteApiConfig): readonly ServiceRout
       method: 'POST',
       path: '/init/archive',
       handler: (request) => {
+        /* 〔权限〕建档完成（断面已落盘）⇒ 用户的直接写窗口已关闭 */
+        assertUserWriteOpen();
         const body = (request.body ?? {}) as { blocks?: unknown; world?: unknown; preset?: unknown; archive?: unknown; prose?: unknown; relation?: unknown };
         const blocks = body.blocks;
         if (typeof blocks !== 'object' || blocks === null) throw new Error('body.blocks 必填');
