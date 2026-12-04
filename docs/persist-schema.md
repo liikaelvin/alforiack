@@ -89,6 +89,24 @@
 + 请求源层 62。**没有一处是落盘的数据时间**；数据时间（turn 的 `at`、聊天记录、快照、记忆）
 全部由请求带进来。
 
+## 5.2 模型工具直通车
+
+`core/tools/model-tools.ts` + `adapters/note-tool-port.ts`。
+
+模型在回复里放一段标签围起来的 JSON，其余文字照常是她的话：
+
+```
+[[tool]]{"tool":"note.write","args":{"text":"他说喜欢下雨。"}}[[/tool]]
+```
+
+- 工具表**只有四个**：`note.write` / `note.edit` / `note.delete` / `note.pin`；
+  **没有记忆工具**——「模型改不了记忆」不是运行时判断，是没有那条路；
+- `edit`/`delete`/`pin` **必须先读**：读不到目标就拒（点名「先读再写」），不猜 id；
+- 时间 `at` 与落盘口都由调用方注入；core 不碰 fs，落盘走 `cognition-side-store` → 唯一写入口；
+- `stripToolBlocks` 把工具块从她「说出口的话」里去掉，不让用户看到 JSON。
+
+自检：`node app/scripts/check-model-tools.mjs`（已进 gate-fast）——解析、strip、权限、先读后写、四个动作、真 port 落盘。
+
 ## 6. 下一批要做的
 
 1. 快照 / 身份 / 草稿 / 死档案 → store 的**单例模式**（当前只支持条目数组）；
