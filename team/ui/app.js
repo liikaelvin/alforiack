@@ -56,6 +56,7 @@ const state = {
   typing: false,
   worldNow: null,
   daypart: '',
+  modelStatus: null,
   bootTimer: null,
   syncTimer: null,
   snapshot: false,
@@ -210,6 +211,7 @@ function modelView() {
   return `<div class="view center-page"><div class="sheet narrow">
     <h1>先配置模型</h1>
     <p class="lead">填任意 OpenAI 兼容服务的地址和 Key（DeepSeek 官方、OpenAI、OpenRouter、本地 vLLM 都行）。</p>
+    ${state.modelStatus && state.modelStatus.available ? `<p class="hint">本机检测到可用模型：${esc(state.modelStatus.model || '')}${state.modelStatus.source === 'dsh' ? '（来自 DSH 配置）' : ''}。不想填 Key 就点下面的「用本机已配好的 DSH 模型」。</p>` : ''}
     <div class="field"><span class="field-label">API Key</span>
       <div class="key-row"><input class="input" id="api-key" type="password" placeholder="sk-…" value="${esc(state.model.key)}"><button class="btn" id="fetch-models">获取模型</button></div>
       <span class="hint">只用于请求模型；明文存在本机 state/preferences.json，不回显、不进对话与提示词。</span>
@@ -1093,18 +1095,10 @@ async function hydrate() {
       state.model.reasoning = saved.reasoning || '默认';
       if (saved.selected) state.model.models = [saved.selected];
     }
-  }
-  /* 没存过配置：先问后端「这台机器现在能不能用模型」（走 DSH 配置就不拦配置页） */
+  /* 探测本机有没有现成模型：**只作提示**，不替用户跳过这一屏（出厂后要能自己填 Key） */
   if (!state.model.configured) {
-    try {
-      const status = await api.modelStatus();
-      if (status && status.available) {
-        state.model.configured = true;
-        state.model.selected = status.model || '本机模型';
-        state.model.models = status.model ? [status.model] : [];
-        state.model.source = status.source || '';
-      }
-    } catch { /* 问不到就照旧拦一道配置页 */ }
+    api.modelStatus().then((status) => { state.modelStatus = status; render(); }).catch(() => { /* 问不到就不提示 */ });
+  }
   }
   try {
     if (api.hasControl) {
