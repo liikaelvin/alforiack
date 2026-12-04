@@ -99,7 +99,7 @@
 
 ## 4. 新 UI 壳：做到哪一步
 
-位置：`docs/ui-redesign-app/`
+位置：`team/ui/`（成品镜像到 `product/ui/`；参照壳 `docs/ui-redesign-app/` 已删除）
 
 已实现：
 
@@ -166,9 +166,9 @@
 - 后端代码：`app/src/`
 - 数据：`app/data/`
 - 运行时：`app/runtime/`、`product/app/runtime`
-- 新 UI 壳：`docs/ui-redesign-app/`
+- 新 UI 壳：`team/ui/`（`index.html`／`app.js`／`api.js`／`styles.css`）
 - UI 流程：`docs/ui-redesign.md`
 - 字段对照：`docs/ui-field-audit.md`
-- UI 交接：`docs/handoff-ui-shell.md`
+- UI 源码：`team/ui/`（交接文档 `docs/handoff-ui-shell.md` 已随参照壳一起删除）
 - 提示词交接：`docs/handoff-prompt-layers.md`
 - 记忆交接：`docs/handoff-memory-v2.md`

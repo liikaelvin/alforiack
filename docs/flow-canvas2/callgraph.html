@@ -1,0 +1,108 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>心云 · 代码调用图（机器生成）</title>
+<style>
+html,body{height:100%;margin:0;background:#f4f1ea;color:#2b2a26;font:13px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+header{height:50px;display:flex;align-items:center;gap:10px;padding:0 12px;background:#fbf8f1;border-bottom:1px solid #d7d0c3;position:relative;z-index:5}
+header h1{font-size:13.5px;margin:0}header .sp{flex:1}
+input[type=text]{font:inherit;font-size:12px;padding:4px 8px;border:1px solid #d7d0c3;border-radius:6px;background:#fffdf8;width:180px}
+button{font:inherit;font-size:12px;padding:5px 9px;border:1px solid #d7d0c3;background:#fffdf8;border-radius:6px;cursor:pointer}
+button.on{background:#2b2a26;color:#fff;border-color:#2b2a26}
+#vp{position:absolute;inset:50px 0 0 0;overflow:hidden;cursor:grab;background:#f4f1ea}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+svg{position:absolute;left:0;top:0;overflow:visible}
+#cols{position:absolute;left:0;top:0}
+.colh{position:absolute;font:11px ui-monospace,Consolas,monospace;color:#6d6355;background:#fbf8f1;border:1px solid #e2dbcd;border-radius:6px;padding:3px 7px;white-space:nowrap}
+.node{position:absolute;height:34px;border-radius:7px;background:#fffdf8;border:1px solid #ddd5c6;box-shadow:0 2px 6px rgba(0,0,0,.05);padding:4px 8px;font:11px/1.25 ui-monospace,Consolas,monospace;overflow:hidden;cursor:pointer}
+.node .n{font-weight:600;color:#2b2a26;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .l{font-size:9.5px;color:#9a9182}
+.node .a{display:none;font:10px/1.25 "PingFang SC",system-ui;color:#8a6a2f;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.ann .node{height:48px}
+body.ann .node .a{display:block}
+.node.dim{opacity:.12}
+.node.hi{box-shadow:0 0 0 2px #e08a2e;z-index:3}
+path.e{fill:none;stroke:#a99e8c;stroke-width:1;opacity:.45}
+path.e.hi{stroke:#e08a2e;stroke-width:2;opacity:1}
+path.e.dim{opacity:.05}
+#panel{position:fixed;top:50px;right:0;bottom:0;width:620px;background:#fffdf8;border-left:1px solid #d7d0c3;box-shadow:-8px 0 24px rgba(0,0,0,.12);transform:translateX(100%);transition:.16s;display:flex;flex-direction:column;z-index:9}
+#panel.on{transform:none}
+#panel .ph{padding:10px 14px;border-bottom:1px solid #e7dfcd;display:flex;gap:8px;align-items:center}
+#panel .ph b{font-size:13px;font-family:ui-monospace,Consolas,monospace}#panel .ph .sp{flex:1}
+#panel .pb{overflow:auto;padding:10px 14px}
+#panel pre{background:#f7f3e9;border:1px solid #e7dfcd;border-radius:7px;padding:8px 10px;font:10.5px/1.5 ui-monospace,Consolas,monospace;white-space:pre;overflow:auto;color:#33302a}
+#tip{position:absolute;right:10px;bottom:10px;font-size:11px;color:#6f6a60;background:rgba(255,253,248,.95);border:1px solid #e2dbcd;border-radius:8px;padding:6px 9px}
+</style></head><body class="ann">
+<header><h1>心云 · 代码调用图（TypeScript AST 生成）</h1>
+<span style="font-size:11px;color:#6f6a60">竖列=文件，纵序=行号，连线=调用</span><span class="sp"></span>
+<input id="q" type="text" placeholder="搜函数名" />
+<button id="ann" class="on">人工标注</button><button id="fit">看全图</button><button id="zo">－</button><button id="zi">＋</button></header>
+<div id="vp"><div id="world"><svg id="edges" xmlns="http://www.w3.org/2000/svg"></svg><div id="cols"></div></div>
+<div id="tip">点节点看源码 · 悬停看调用关系</div></div>
+<div id="panel"><div class="ph"><b id="pt">—</b><span class="sp"></span><button id="pc">关闭</button></div><div class="pb" id="pb"></div></div>
+<script src="callgraph-data.js"></script>
+<script>
+var ANN={"runPipeline":"一轮 16 段的装配器（执行序≠编号序）","runTurnRound":"/turn 的一轮：装状态→跑段→出话，3 个 await","turnHandler":"POST /turn 入口 12 步","postTurnWork":"时段收尾后台拍；不写断面，只回 patch","pump":"main 泵：读信号→分派→单写→游标","buildDispatch":"按模块 on[] 反向生成分派表","createWriteQueue":"单写队列：tail.then 串行，越界写抛","advanceCursor":"游标只前移；at 倒流只记证据","appraise":"六维评价（产品路径无调用点）","emotionDimStep":"旧链情绪一步（合成式）","affectionOfEmotion":"感情段封装：冲击检测 + 一步","affectionStep":"感情六维逐维：回归/漂移/冲击/推动表/结账/沉淀","detectImpact":"冲击检测：max(情绪维) ≥ θ","composeDimension":"clamp(基线 + Σ染色)","layerContinuousStep":"g(d)=1/(1+βd) 的推动量","deriveExpressionProfile":"表达六维：raw=base+Σ s·w·drive → clip","readSnapshot":"读断面；缺文件=初始断面+gaps","writeSnapshot":"合并写 + 原子写 + 回读校验","beliefGateOf":"信念门四信号","recallTierOf":"回忆档 1/3/7","beliefMemoOf":"写备忘（下一拍门的比较基准）","applyBelief":"create/replace/keep 落库","expireChainsOf":"30 天无活动 ⇒ abandoned","settleChainOf":"闭合链结账 settledAt","forgetVerdictOf":"遗忘档判定（5d/30d 左闭）","applyForget":"只返回投影，不写块","packSegmentOf":"按段打包：过滤/排序/ref","packIntoChain":"同段只打一次包","mergeBlocks":"周期合并：原样接起，不摘要","memoryTidyCharterOf":"整理挂桩章程（2 步）","memoryWriteCharterOf":"抄写章程（3 步）"};
+var CG,cards=[],pos={};
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function build(){
+ CG=window.CG;var cols=document.getElementById('cols');
+ var colW=330,gap=90,x0=60,pad=70;
+ var nodesByFile={};CG.nodes.forEach(function(n){(nodesByFile[n.file]=nodesByFile[n.file]||[]).push(n);});
+ CG.files.forEach(function(f,fi){
+   var list=(nodesByFile[f]||[]).sort(function(a,b){return a.line-b.line;});
+   var h=document.createElement('div');h.className='colh';h.style.left=(x0+fi*(colW+gap))+'px';h.style.top='24px';h.textContent=f+'  ('+list.length+')';cols.appendChild(h);
+   var y=60;
+   list.forEach(function(n){
+     var d=document.createElement('div');d.className='node'+(ANN[n.name]?' hasann':'');
+     d.style.left=(x0+fi*(colW+gap))+'px';d.style.top=y+'px';d.style.width=colW+'px';
+     d.innerHTML='<div class="n">'+esc(n.name)+'</div><div class="l">L'+n.line+'-'+n.end+(n.exported?' · export':'')+'</div>'+(ANN[n.name]?'<div class="a">'+esc(ANN[n.name])+'</div>':'');
+     d.addEventListener('click',function(){open(n);});d.addEventListener('mouseenter',function(){hover(n.id);});
+     d.addEventListener('mouseleave',function(){unhover();});
+     cols.appendChild(d);n.el=d;pos[n.id]={x:x0+fi*(colW+gap),y:y,w:colW,h:34};
+     y+=42;
+   });
+   if(y<300)cols.style.height='300px';
+ });
+ drawEdges();
+}
+function drawEdges(){
+ var svg=document.getElementById('edges');svg.innerHTML='';
+ var W=0,H=0;CG.nodes.forEach(function(n){var p=pos[n.id];W=Math.max(W,p.x+p.w);H=Math.max(H,p.y+60);});
+ svg.setAttribute('width',W+120);svg.setAttribute('height',H+120);
+ CG.edges.forEach(function(e){var a=pos[e.from],b=pos[e.to];if(!a||!b)return;
+  var x1=a.x+a.w,y1=a.y+17,x2=b.x,y2=b.y+17;if(x2<x1){x1=a.x;x2=b.x+b.w;}
+  var dx=Math.abs(x2-x1)*0.45+40;
+  var d='M'+x1+','+y1+' C'+(x1+dx)+','+y1+' '+(x2-dx)+','+y2+' '+x2+','+y2;
+  var p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('class','e');p.dataset.from=e.from;p.dataset.to=e.to;svg.appendChild(p);});
+}
+function hover(id){var es=document.querySelectorAll('path.e');
+ es.forEach(function(p){var on=p.dataset.from===id||p.dataset.to===id;p.classList.toggle('hi',on);p.classList.toggle('dim',!on);});
+ CG.nodes.forEach(function(n){n.el.classList.toggle('hi',n.id===id);});}
+function unhover(){document.querySelectorAll('path.e').forEach(function(p){p.classList.remove('hi','dim');});
+ CG.nodes.forEach(function(n){n.el.classList.remove('hi');});}
+function open(n){
+ var src=CG.sources[n.file]||[];var from=Math.max(1,n.line-2),to=Math.min(src.length,n.end+2);
+ var s='';for(var i=from;i<=to;i++){var no=String(i);while(no.length<4)no=' '+no;s+=no+'| '+src[i-1]+'\n';}
+ document.getElementById('pt').textContent=n.name+'  '+n.file+':'+n.line+'-'+n.end;
+ document.getElementById('pb').innerHTML=(ANN[n.name]?'<p style="margin:0 0 8px;color:#8a6a2f">'+esc(ANN[n.name])+'</p>':'')+
+  '<div style="font-size:11px;color:#8a8175;margin-bottom:4px">'+esc(n.file)+':'+n.line+'-'+n.end+' · '+n.kind+(n.cls?' · class '+esc(n.cls):'')+'</div><pre>'+esc(s)+'</pre>';
+ document.getElementById('panel').style.transition='none';document.getElementById('panel').classList.add('on');}
+document.getElementById('pc').onclick=function(){document.getElementById('panel').classList.remove('on');};
+var vp=document.getElementById('vp'),tx=0,ty=0,sc=.5;
+function apply(){document.getElementById('world').style.transform='translate('+tx+'px,'+ty+'px) scale('+sc+')';}
+function fit(){var W=0,H=0;CG.nodes.forEach(function(n){var p=pos[n.id];W=Math.max(W,p.x+p.w);H=Math.max(H,p.y+50);});
+ var vw=vp.clientWidth,vh=vp.clientHeight;sc=Math.min(vw/(W+120),vh/(H+120))*.98;if(sc>1.1)sc=1.1;tx=20;ty=20;apply();}
+vp.addEventListener('wheel',function(e){e.preventDefault();var r=vp.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,f=e.deltaY<0?1.12:1/1.12,ns=Math.max(.1,Math.min(2.5,sc*f));
+ tx=mx-(mx-tx)*(ns/sc);ty=my-(my-ty)*(ns/sc);sc=ns;apply();},{passive:false});
+var pan=false,px=0,py=0;
+vp.addEventListener('pointerdown',function(e){if(e.target.closest('.node'))return;pan=true;px=e.clientX;py=e.clientY;});
+window.addEventListener('pointermove',function(e){if(!pan)return;tx+=e.clientX-px;ty+=e.clientY-py;px=e.clientX;py=e.clientY;apply();});
+window.addEventListener('pointerup',function(){pan=false;});
+document.getElementById('fit').onclick=fit;
+document.getElementById('zi').onclick=function(){sc=Math.min(2.5,sc*1.15);apply();};
+document.getElementById('zo').onclick=function(){sc=Math.max(.1,sc/1.15);apply();};
+document.getElementById('ann').onclick=function(){document.body.classList.toggle('ann');this.classList.toggle('on');};
+document.getElementById('q').addEventListener('input',function(){var v=this.value.trim().toLowerCase();
+ CG.nodes.forEach(function(n){n.el.classList.toggle('dim',!!v&&n.name.toLowerCase().indexOf(v)<0);});});
+if(document.body.classList.contains('ann'))document.body.classList.add('ann');
+try{build();fit();}catch(e){document.title='ERR '+e.message;}
+if(location.search.indexOf('shot')>=0){if(location.search.indexOf('z1')>=0){sc=1;tx=0;ty=0;apply();}else{fit();}var m=/[?&]o=([^&]+)/.exec(location.search);if(m){var f=CG.nodes.filter(function(n){return n.name===m[1];})[0];if(f)open(f);}}
+</script></body></html>

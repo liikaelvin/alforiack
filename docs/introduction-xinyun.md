@@ -179,7 +179,7 @@ Electron 窗口
 
 ### 还没接好的
 
-- 新 UI 壳还在 `docs/ui-redesign-app/`，**没有替换 `product/ui`**；
+- 新 UI 壳已接进产品（源码 `team/ui/` → 成品 `product/ui/`），页面由后端自己发；参照壳 `docs/ui-redesign-app/` 已删除；
 - 产品窗口仍是旧 UI；
 - 新壳的模型、聊天、记忆渲染、DSH 绑定是模拟；
 - 新壳刷新会重置；
@@ -208,7 +208,7 @@ Electron 窗口
 
 1. 这份介绍；
 2. `docs/status-xinyun.md`：现在到哪一步；
-3. `docs/handoff-ui-shell.md`：UI 壳怎么跑；
+3. `docs/status-xinyun.md` 第 0 节（UI 现状；原 `handoff-ui-shell.md` 已删）；
 4. `docs/handoff-prompt-layers.md`：四层提示词；
 5. `docs/handoff-memory-v2.md`：记忆 V2；
 6. `docs/ui-field-audit.md`：建档字段与原 UI 对照；
