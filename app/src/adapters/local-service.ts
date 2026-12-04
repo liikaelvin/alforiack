@@ -15,6 +15,8 @@
 
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
 // `task-182`／A3：错误信封的 `code` 取值口径（自带细分码 ⇒ 原样透出；否则回退 `handler-failed`）。
 import { refusalCodeOf } from './world-refusal-code.js';
 
@@ -112,12 +114,33 @@ export interface ServiceRequest {
   readonly body: unknown;
 }
 
+/**
+ * 〔一个软件〕**页面由后端自己发**（可选；不给 ⇒ 行为与改前逐字相同）。
+ *
+ * 为什么放在服务层：页面与接口同源、同进程、同一个 token —— 不再有第二个静态服务器，
+ * 前端也不再靠 `?api=http://127.0.0.1:<别的端口>` 去猜后端在哪。
+ *
+ * 边界（与既有鉴权不冲突）：
+ * - 只接 `GET`，只发 `root` 目录里的文件（越界一律 403）；
+ * - 发页面**不校验 Bearer**（页面本身没有 token 可带），页面要调接口时由 `inject` 把 token 写进 HTML；
+ * - 路径命中不了文件 ⇒ 交给下面的路由表，不吞接口请求。
+ */
+export interface StaticUiConfig {
+  /** 页面根目录（绝对路径；成品里就是 `product/ui`）。 */
+  readonly root: string;
+  /** 访问 `/` 时发的页面（缺省 `index.html`）。 */
+  readonly entry?: string;
+  /** 注入到 HTML `</head>` 前的脚本（通常是 `window.__XINYUN__ = {...}`）；返回空串 ⇒ 不注入。 */
+  readonly inject?: () => string;
+}
+
 export interface LocalServiceConfig {
   readonly host: string;
   readonly port: number;
   readonly sessionToken: string;
   readonly pairingCode: string;
   readonly routes: readonly ServiceRoute[];
+  readonly staticUi?: StaticUiConfig;
 }
 
 export interface LocalService {
@@ -158,6 +181,50 @@ const sendText = (response: ServerResponse, status: number, text: string, conten
   response.writeHead(status, { 'content-type': contentType, ...CORS_HEADERS });
   response.end(text);
 };
+
+/** 只发这几类文本件（二进制一律不碰 ⇒ 读成 utf8 也不会被悄悄改坏）。 */
+const UI_MIME: Readonly<Record<string, string>> = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+};
+
+/**
+ * 〔一个软件〕把 `GET` 的页面请求就地发掉；**返回 true ＝ 已经回过包，调用方不要再走路由表**。
+ * 文件不在 ⇒ 返回 false（接口请求不该被页面层吞掉）。
+ */
+function serveStaticPage(config: LocalServiceConfig, path: string, response: ServerResponse): boolean {
+  const ui = config.staticUi;
+  if (ui === undefined) return false;
+  const rel = path === '/' ? (ui.entry ?? 'index.html') : path.replace(/^\/+/u, '');
+  const rootAbs = resolve(ui.root);
+  const file = resolve(rootAbs, rel);
+  // 越界（`..`／绝对路径）：不读、不回内容
+  if (file !== rootAbs && !file.startsWith(`${rootAbs}${sep}`)) {
+    sendText(response, 403, '页面越界', 'text/plain; charset=utf-8');
+    return true;
+  }
+  const dot = file.lastIndexOf('.');
+  const ext = dot < 0 ? '' : file.slice(dot).toLowerCase();
+  const type = UI_MIME[ext];
+  if (type === undefined) return false;
+  if (!existsSync(file)) return false;
+  let body: string;
+  try {
+    body = readFileSync(file, 'utf8');
+  } catch {
+    return false;
+  }
+  if (ext === '.html' && ui.inject !== undefined) {
+    const injected = ui.inject();
+    if (injected !== '') body = body.includes('</head>') ? body.replace('</head>', `${injected}\n</head>`) : `${injected}\n${body}`;
+  }
+  response.writeHead(200, { 'content-type': type, 'cache-control': 'no-store', ...CORS_HEADERS });
+  response.end(body);
+  return true;
+}
 
 /**
  * 〔R37〕**跨源读法**：建档案页（`team/ui/create.html`）是 `file://` 直开的静态页，
@@ -219,6 +286,8 @@ export async function startLocalService(config: LocalServiceConfig): Promise<Loc
     }
 
     const auth = headerOf(request, 'authorization');
+    // 〔一个软件〕页面与接口同源：GET 的页面请求就地发（发页面不校验 Bearer，页面自己带 token 调接口）
+    if (method === 'GET' && serveStaticPage(config, path, response)) return;
     const routeKeyForAuth = `${method} ${path}`;
     if (auth !== `Bearer ${config.sessionToken}` && !UNAUTH_ROUTES.includes(routeKeyForAuth)) {
       send(response, 401, { code: 'unauthenticated', reason: '未鉴权：拒绝（拒绝可见，且不留痕）' });

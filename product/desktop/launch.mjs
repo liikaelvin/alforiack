@@ -238,7 +238,7 @@ let backend = null;
 async function startBackend() {
   backend = spawn(NODE, [SERVE], {
     cwd: PRODUCT,
-    env: { ...process.env, PRODUCT_PORT: String(PORT), PRODUCT_TOKEN: TOKEN, MEMORY_RUNTIME: process.env.MEMORY_RUNTIME ?? 'charter', PRODUCT_LAYERS_V1: process.env.PRODUCT_LAYERS_V1 ?? '1' },
+    env: { ...process.env, PRODUCT_PORT: String(PORT), PRODUCT_TOKEN: TOKEN, MEMORY_RUNTIME: process.env.MEMORY_RUNTIME ?? 'charter', PRODUCT_LAYERS_V1: process.env.PRODUCT_LAYERS_V1 ?? '1', XINYUN_CONTROL: `http://127.0.0.1:${UI_PORT}` },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   backend.stdout.on('data', (chunk) => LOGS_STREAM.write(chunk));
@@ -320,12 +320,19 @@ async function createArchive(name) {
  * 三、页面服务（只读静态 ＋ 三个档案小口）
  * ══════════════════════════════════════════════════════════════════════════ */
 
-const entry = 'app.html';
+const entry = 'index.html';
 const UI_DIR = path.join(PRODUCT, 'ui');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
 const sendJson = (res, status, value) => {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    // 〔一个软件〕页面由后端发，档案操作仍归启动器 ⇒ 页面对它是跨源，放行本机页面与这两个头
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'content-type',
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+  });
   res.end(JSON.stringify(value));
 };
 
@@ -528,14 +535,18 @@ try {
   throw error;
 }
 log(`后端：${base}（node=${NODE}）`);
-await startBackend();
-
+/**
+ * 〔一个软件·所有者 2026-12-04〕**页面由后端自己发**：窗口直接开 `http://127.0.0.1:<后端端口>/`。
+ * 启动器只剩「档案的建／切／删」这一个控制口（要动运行目录，只能它做），地址经 `XINYUN_CONTROL`
+ * 交给后端注入页面 —— 页面本身只有一个源，不再有 `?api=` 第二端口。
+ */
 const UI_PORT = await freePort(PORT + 1);
 // 本机只读调试口：用于自动化验收（DOM 层驱动），只绑 127.0.0.1、不对外开放
 const DEBUG_PORT = await freePort(UI_PORT + 1);
 await new Promise((resolve) => staticServer.listen(UI_PORT, '127.0.0.1', resolve));
-const url = `http://127.0.0.1:${UI_PORT}/${entry}?api=${encodeURIComponent(base)}&token=${encodeURIComponent(TOKEN)}`;
-log(`窗口：${url}（页面服务端口 ${UI_PORT}，调试端口 ${DEBUG_PORT}）`);
+const url = `${base}/`;
+log(`窗口：${url}（后端 ${PORT}，档案控制口 ${UI_PORT}，调试口 ${DEBUG_PORT}）`);
+await startBackend();
 
 /* ── 把页面地址交给「启动宿主」，由它去开窗口 ──
  *

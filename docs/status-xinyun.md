@@ -3,6 +3,18 @@
 日期：2026-12-04  
 范围：`product/` 成品、`app/src` 代码、`app/runtime` 数据、`docs/` 设计与交接文档。
 
+## 0. 2026-12-04 当日更新（覆盖下面第 4／5 节的旧结论）
+
+新 UI 壳**已经接进产品**，下面第 4、5 节写的「仍是独立壳／刷新即重置／模拟」已作废：
+
+- **一个进程发页面**：`serve.js` 自己发 `product/ui/index.html`（`app/src/adapters/local-service.ts` 的 `staticUi`），窗口地址就是后端端口；不再有夹在中间的 8100 静态页，页面也不再靠 `?api=` 找后端。token 由服务端注入 HTML。
+- **启动器只留档案控制口**：`product/desktop/launch.mjs` 保留 `/__archives`／`/__new`／`/__switch`／`__delete`／`__rename`／`__sessions`／`__handoff`，地址经 `XINYUN_CONTROL` 注入页面。
+- **壳的流程走真接口**：六步建档＝`/init/profile` → `/init/archive` → `/init/compile` → `/init/confirm`；对话＝`/turn`；历史＝`/chat/log`；档案列表／切换／新建／删除／DSH 会话绑定＝上面的控制口。旧 `app.html`／`create.html`／`chat.html` 已删除（构建白名单同步收窄）。
+- **模型配置落盘**：`/ui/prefs` 写 `product/state/preferences.json`（`legal`／`coachSeen`／`model`）；`/ui/models` 拿用户填的 key 真问 `{baseUrl}/models`；`/ui/world-now` 真做一次 IP 定位＋天气。模型口（`app/src/cli/product-model.ts`）优先用这份配置，文件一变自动重建，不要求重启。
+- **提示词补了一格**：`app/src/adapters/prompt-layers-wire.ts` 新增状态层 `state-user`（对方名字／性别／生日月份）——此前对方信息从未进提示词。
+- **模型整机统一**：全局一个模型，不按角色分（页面上的模型徽章只读显示当前模型）。
+- **现实同步走完整保底链**：`/ui/world-now` 调的就是 `/turn` 开头那个 `refreshWxAtTurnStart`（TTL → 定位 → 天气 → 断网按本地种子推算），读数里 `source`＝`现实`／`推算` 原样回给页面，不冒充已联网。
+
 ## 1. 一句话
 
 产品已经能跑通“建档 → 对话 → 记忆/提示词分层”的后端闭环；但**新 UI 仍是独立壳，尚未替换产品窗口**。当前产品窗口还是旧 UI，当前档案目录为空。

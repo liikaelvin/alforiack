@@ -34,6 +34,8 @@ declare module 'node:path' {
   export function join(...parts: string[]): string;
   /** R83 追加:相对 → 绝对(缓存键;不解析符号链接之外的任何语义)。 */
   export function resolve(...parts: string[]): string;
+  /** 〔一个软件〕路径分隔符(页面根目录越界判定要按平台拼)。 */
+  export const sep: string;
 }
 
 /** task-139 追加:**本机网卡地址**(只用于"私网可达性"读数;不改任何监听规则)。 */

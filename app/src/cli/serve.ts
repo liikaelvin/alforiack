@@ -37,6 +37,7 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { argv, env, exit, stderr, stdout } from 'node:process';
 import process from 'node:process';
 
@@ -48,6 +49,8 @@ import { buildAllRoutes } from '../adapters/ui-api-all.js';
 // 〔R78〕`/turn` 的抓取超时值＝H74 已登记的那个常量（团队暂定·待所有者裁定；本件不另造数）。
 import { PRODUCT_HTTP_TIMEOUT_MS } from '../adapters/ui-api-wx.js';
 import { createProductModel } from './product-model.js';
+import { preferencesForPage, readPreferences, writePreferences } from '../adapters/product-preferences.js';
+import { createWeatherRealityReadout } from '../adapters/ui-api-wx.js';
 import { productSalienceWithKeyframes } from '../adapters/salience-product.js';
 import { writeDshModelReading } from '../adapters/model/dsh-config.js';
 // 〔R48〕**开发者模式观察窗**：`PRODUCT_DEV=1` 才挂（默认未设 ⇒ 一条 `/dev` 路由都没有 ⇒ 一律 404）。
@@ -55,7 +58,7 @@ import { writeDshModelReading } from '../adapters/model/dsh-config.js';
 // 而且**只在开关打开时动态 `import`** 它 ⇒ 关着时那几个文件根本不进内存、连编译都不需要
 // （这里只 import 中性件 `adapters/turn-time-stamp.ts` 里的**类型**，运行时被擦掉）。
 import type { TestClock } from '../adapters/turn-time-stamp.js';
-import { PRODUCT_TURNS_DIR } from '../adapters/ui-api-wired.js';
+import { MAIN_CACHE_ROOT, PRODUCT_TURNS_DIR } from '../adapters/ui-api-wired.js';
 import { buildSelfConfig } from './ui-shell-self.js';
 import { createPluginHost } from '../core/plugin/index.js';
 import type { ClockSource } from '../ports/clock.js';
@@ -158,7 +161,7 @@ function notInitializedPayload(): Record<string, unknown> {
     note: `**还没建档**：断面不在（${SNAPSHOT_FILE}）⇒ 这一轮不跑。本件不造断面、不替你编一句回复。`,
     code: 'not-initialized',
     reason: '还没建档：先在建档页走完四步（POST /init/archive → /init/profile → /init/compile → /init/confirm），完成后再 POST /turn；建档进度可 GET /init/state 查',
-    buildPage: 'product/ui/create.html（或 GET /mobile 手机建档页）',
+    buildPage: 'product/ui/index.html（窗口由启动器打开；或 GET /mobile 手机建档页）',
     snapshot: SNAPSHOT_FILE,
     snapshotState: 'missing',
     turnRefused: true,
@@ -317,12 +320,108 @@ try {
   //   - `POST /turn` ⇒ 200 ＋ `code:'not-initialized'`（不 500、不空回复、不造断面）；
   //   - `POST /v1/chat/completions` ⇒ OpenAI 形状的 `{error:{code,message}}`（内部就是同一个 `turnHandler`）。
   //   两处每轮**现读断面**：建档完成后同一进程直接放行（不缓存成 null）。
-  const allRoutes = routed.map((route) => {
-    if (route.method === 'POST' && route.path === '/turn') return guardTurnRoute(route, session);
-    if (route.method === 'POST' && route.path === '/v1/chat/completions') return guardOpenAiChatRoute(route, session);
-    return route;
+  /** 〔一个软件〕现实同步读数口（与 `/app/open`／`/tick` 同一实现；进程里建一次，按 TTL 自己决定抓不抓）。 */
+  const weatherReality = createWeatherRealityReadout({
+    clock: config.clock,
+    cacheRoot: MAIN_CACHE_ROOT,
+    statePath: PRODUCT_STATE_FILE,
+    weatherSync: true,
+    timeoutMs: envNumber('PRODUCT_WX_TIMEOUT_MS', PRODUCT_HTTP_TIMEOUT_MS),
   });
-  const service = await startLocalService({ host: '127.0.0.1', port, sessionToken: token, pairingCode: 'pair-product', routes: allRoutes });
+  const allRoutes = [
+    ...routed.map((route) => {
+      if (route.method === 'POST' && route.path === '/turn') return guardTurnRoute(route, session);
+      if (route.method === 'POST' && route.path === '/v1/chat/completions') return guardOpenAiChatRoute(route, session);
+      return route;
+    }),
+    /**
+     * 〔一个软件·持久化〕页面自己的那几样（声明同意／蒙版已看／模型配置）——落 `state/preferences.json`，
+     * 不再只活在浏览器 localStorage 里。key 只进不出（`preferencesForPage` 不回吐原文）。
+     */
+    { method: 'GET' as const, path: '/ui/prefs', handler: () => preferencesForPage() },
+    {
+      method: 'POST' as const,
+      path: '/ui/prefs',
+      handler: (request: { readonly body: unknown }) => {
+        writePreferences(request.body);
+        return preferencesForPage();
+      },
+    },
+    /**
+     * 〔一个软件·现实同步〕建档页「与现实同步」要的那一次读数。
+     *
+     * **直接用已经落地的读数口** `adapters/ui-api-wx.ts:createWeatherRealityReadout`
+     * （与 `/app/open`、`/tick` 是同一个）：TTL 判定 → 定位 → 天气 → 断网降级；
+     * **定位失败沿用上一条记录里的城市**（`wx-reality.json`），不丢城市、也不编一个。
+     * 读数里的 `source`（`现实`／`推算`）与 `reason` 原样交给页面。
+     */
+    {
+      method: 'GET' as const,
+      path: '/ui/world-now',
+      handler: async () => {
+        const readout = await weatherReality();
+        return {
+          city: readout.location === null ? '' : readout.location.city,
+          region: readout.location === null ? '' : readout.location.regionName,
+          timezone: readout.location === null ? '' : readout.location.timezone,
+          weather: readout.weather,
+          temperatureC: readout.temperatureC,
+          source: readout.source,
+          reason: readout.reason,
+          stale: readout.stale,
+          weatherUnavailable: readout.weather === null,
+        };
+      },
+    },
+    /**
+     * 〔一个软件·模型配置〕用**已保存的 key**去问供应商要模型列表（真请求，不是模拟）。
+     * 没配 key ⇒ 回 `{source:'unconfigured'}`，页面如实显示「先填 Key」。
+     */
+    {
+      method: 'GET' as const,
+      path: '/ui/models',
+      handler: async () => {
+        const prefs = readPreferences();
+        if (prefs.model === null) return { source: 'unconfigured', list: [] as string[] };
+        const base = prefs.model.baseUrl.replace(/\/+$/u, '');
+        const response = await fetch(`${base}/models`, {
+          headers: { authorization: `Bearer ${prefs.model.apiKey}` },
+          signal: AbortSignal.timeout(20000),
+        });
+        const text = await response.text();
+        if (response.status < 200 || response.status >= 300) throw new Error(`模型列表请求失败：HTTP ${String(response.status)} ${text.slice(0, 200)}`);
+        let parsed: unknown = null;
+        try { parsed = JSON.parse(text) as unknown; } catch { throw new Error('模型列表不是 JSON'); }
+        const data = typeof parsed === 'object' && parsed !== null ? (parsed as { data?: unknown }).data : undefined;
+        const list = Array.isArray(data)
+          ? data.map((item) => (typeof item === 'object' && item !== null ? (item as { id?: unknown }).id : undefined)).filter((id): id is string => typeof id === 'string' && id !== '')
+          : [];
+        return { source: 'provider', list };
+      },
+    },
+  ];
+  /**
+   * 〔一个软件·所有者 2026-12-04〕**页面由后端自己发**：同一进程、同一端口、同一 token。
+   *
+   * 不再有第二个静态服务器（原先 `launch.mjs` 另起 8100 发页面），前端也不再靠
+   * `?api=http://127.0.0.1:<别的端口>&token=…` 猜后端在哪 —— 页面与接口同源。
+   * 页面根目录：`PRODUCT_UI_DIR`（缺省 `<cwd>/ui`，即成品目录里的 `product/ui`）。
+   */
+  const uiRoot = resolve(env.PRODUCT_UI_DIR ?? 'ui');
+  const service = await startLocalService({
+    host: '127.0.0.1',
+    port,
+    sessionToken: token,
+    pairingCode: 'pair-product',
+    routes: allRoutes,
+    staticUi: {
+      root: uiRoot,
+      entry: 'index.html',
+      // 页面本身不带 token；同源调接口要 Bearer ⇒ 起服务这一层的令牌写进 HTML（只在本机页面里）
+      // `control`：档案的建／切／删要动运行目录，由启动器（launch.mjs）持有；页面拿到它的地址直接用
+      inject: () => `<script>window.__XINYUN__=${JSON.stringify({ token, base: '', ui: 'index.html', control: env.XINYUN_CONTROL ?? '' })};</script>`,
+    },
+  });
   const base = `http://127.0.0.1:${String(service.address()?.port ?? port)}`;
 
   /**

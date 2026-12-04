@@ -81,6 +81,7 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   const chains = readJson(join(runtimeDir, 'expectation-chains.json'), '期待链', gaps);
   const chat = readJson(join(runtimeDir, 'chat-log.json'), '聊天记录', gaps);
   const stableIdentity = readJson(join(runtimeDir, 'identity.json'), '稳定身份', gaps);
+  const draft = readJson(join(runtimeDir, 'draft.json'), '初始化草稿', gaps);
   const emotionDims = readJson(join(dataDir, 'emotion-dimensions.json'), '情绪维度表', gaps);
 
   // 稳定层：规则、工具说明、客观身份、常驻认知、生效信念。
@@ -118,6 +119,40 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     .map((item) => isObject(item) ? { text: textOf(item['text']), replacedBy: item['replacedBy'] } : null)
     .filter((item): item is { text: string; replacedBy: unknown } => item !== null && item.text !== '' && (item.replacedBy === null || item.replacedBy === undefined));
   if (activeBeliefs.length > 0) blocks.push({ id: 'stable-beliefs', layer: 'stable', title: '生效中的信念', stability: 95, order: 0, text: activeBeliefs.map((item) => item.text).join('\n') });
+
+  // 当前身份（名字/自称/来历/设定）：可随对话与整理变化 ⇒ 状态层，不进稳定身份卡。
+  // 稳定层只放不可变生理事实（sex/race/bornAt/...）；这里让模型知道「她叫什么、从哪来、是谁」。
+  const draftArchive = isObject(draft) && isObject(draft['archive']) ? draft['archive'] : null;
+  const selfName = textOf(draftArchive?.['name']) || textOf(character?.['self_claim']);
+  const selfClaim = textOf(draftArchive?.['self_claim']);
+  const selfProse = isObject(draft) ? textOf(draft['prose']) : '';
+  const currentSelfParts = [
+    selfName === '' ? '' : `名字：${selfName}`,
+    selfClaim === '' || selfClaim === selfName ? '' : `自称：${selfClaim}`,
+    selfProse === '' ? '' : `来历与设定：${selfProse}`,
+  ].filter((line) => line !== '');
+  if (currentSelfParts.length > 0) {
+    blocks.push({ id: 'state-self', layer: 'state', title: '当前身份', stability: 70, order: 0, text: currentSelfParts.join('\n') });
+  }
+
+  /**
+   * 〔一个软件·接建档〕**对方是谁**：建档页「二 你」填的名字／性别／生日／称呼，
+   * 落盘在 `draft.json` 的 `archive` 段（`/init/archive` 原样带入）。此前只有她自己的身份进提示词，
+   * 对方的名字从没被读到 ⇒ 她一开口就只能问「怎么称呼你」，像不认识人。
+   * 这里把它接到**状态层**（不写稳定身份卡：对方信息会随关系变化，不是不可变生理事实）。
+   */
+  const draftUser = draftArchive;
+  const userName = textOf(draftUser?.['user_name']);
+  const userGender = textOf(draftUser?.['user_gender']);
+  const userBirthMonth = textOf(draftUser?.['user_birth_month']);
+  const userParts = [
+    userName === '' ? '' : `名字：${userName}`,
+    userGender === '' ? '' : `性别：${userGender}`,
+    userBirthMonth === '' ? '' : `生日月份：${userBirthMonth}`,
+  ].filter((line) => line !== '');
+  if (userParts.length > 0) {
+    blocks.push({ id: 'state-user', layer: 'state', title: '对方（你）', stability: 69, order: 0, text: userParts.join('\n') });
+  }
 
   // 状态层：断面数值；只搬数值，不改写。
   const emotion = character !== null && isObject(character['emotion']) ? character['emotion'] : null;

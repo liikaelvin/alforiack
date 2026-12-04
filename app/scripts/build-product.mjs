@@ -107,11 +107,12 @@ const REQUIRED_PROMPT_FILES = [
   { file: 'prompts/expectation-continuation.v1.md', from: 'app/src/adapters/expectation-continuation-wire.ts:CONTINUATION_PROMPT_PATH（期待独立链 §11.2）' },
 ];
 
-/** `team/ui` → product/ui 的**白名单**（3 页面 + 2 tokens css + components-glass.html）。 */
+/** `team/ui` → product/ui 的**白名单**（新壳 4 件 + 2 tokens css + 组件稿 + 开发页）。 */
 const UI_FILES = [
-  'app.html',
-  'chat.html',
-  'create.html',
+  'index.html',
+  'app.js',
+  'api.js',
+  'styles.css',
   'debug.html',
   'dev.html',
   'design-tokens.css',
@@ -385,7 +386,8 @@ function writeReadme() {
     '',
     '- 打包／更新：`node app/scripts/build-product.mjs`（在仓库根跑：先 tsc，再镜像 dist／data／ui／prompts，再冒烟，最后对账）',
     '- 起服务：`cd product && PRODUCT_PORT=8123 PRODUCT_TOKEN=product-local-token node app/dist/cli/serve.js`',
-    '- 页面：`product/ui/create.html`／`chat.html`／`dev.html` 直接 file:// 打开，填 `?api=http://127.0.0.1:8123&token=<token>`。',
+    '- 页面：**由后端自己发**（同一进程、同一端口）——双击 `product/启动.bat`，窗口地址就是 `http://127.0.0.1:<端口>/`。',
+    '- 模型配置：窗口里填「接口地址 + API Key + 模型」（任意 OpenAI 兼容服务），落 `product/state/preferences.json`；不填则用本机 DSH 已配好的模型。',
     '- 环境变量：`PRODUCT_PORT`（端口，缺省 8099）／`PRODUCT_TOKEN`（Bearer token，缺省 product-local-token）／`PRODUCT_MODEL_TARGET`（模型口目标，缺省走 DSH 配置）。',
     '',
   ].join('\n');

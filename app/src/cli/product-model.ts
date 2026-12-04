@@ -29,6 +29,7 @@ import { stderr } from 'node:process';
 
 import { createLocalEndpointModel } from '../adapters/model-local-endpoint.js';
 import { createHostSsePost } from '../adapters/model/sse-post.js';
+import { preferencesStamp, readPreferences } from '../adapters/product-preferences.js';
 // 〔共享模型路〕解析配置／取 key／建 http 都走同一个工厂（与压缩路 `snapshot-entry.ts:localCompressModel` 共用同一份缓存）。
 import { getSharedModelHttp, resolveSharedModelClient } from '../adapters/model/shared-client.js';
 
@@ -52,12 +53,18 @@ export interface ProductModelOptions {
  *  只加读数，不改调用语义。 */
 export function createProductModel(options: ProductModelOptions): Llm {
   let inner: Llm | null = null;
+  let innerStamp: string | null = null;
   let calls = 0;
   const model: Llm & { takeUsage?(): { readonly inputTokens: number; readonly outputTokens: number; readonly cacheReadInputTokens?: number } | null } = {
     async complete(request: LlmRequest): Promise<string> {
       calls += 1;
       const call = calls;
-      if (inner === null) inner = await build(options);
+      /* 偏好文件变了（页面里换了 key／模型）⇒ 重建议模型口，不要求重启进程 */
+      const stamp = preferencesStamp();
+      if (inner === null || innerStamp !== stamp) {
+        inner = await build(options);
+        innerStamp = stamp;
+      }
       const started = options.nowMilliseconds();
       try {
         const text = await inner.complete(request);
@@ -103,7 +110,17 @@ async function build(options: ProductModelOptions): Promise<Llm> {
   let endpoint = options.endpoint;
   let name = options.model;
   let headers: Readonly<Record<string, string>> | undefined;
-  if (endpoint !== undefined && name === undefined) {
+  /**
+   * 〔一个软件·模型配置〕页面里保存的那份优先：`state/preferences.json` 的 `model` 段。
+   * 有它就用它（baseUrl ＋ apiKey ＋ 模型名），没有再走 DSH 配置 —— 用户填的才算数。
+   */
+  const prefs = readPreferences();
+  if (prefs.model !== null) {
+    const base = prefs.model.baseUrl.replace(/\/+$/u, '');
+    endpoint = `${base}/chat/completions`;
+    name = prefs.model.model;
+    headers = { authorization: `Bearer ${prefs.model.apiKey}` };
+  } else if (endpoint !== undefined && name === undefined) {
     name = await nameFromModels(endpoint);
   } else if (endpoint === undefined || name === undefined) {
     // 共享工厂：解析配置＋取 key（cloud 时拼 authorization）各一次、进程内缓存；key 只进头，不打印／不进读数。
