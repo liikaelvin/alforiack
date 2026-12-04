@@ -18,6 +18,7 @@
 - **验收脚本入库**：`node app/scripts/ui-drive.mjs --url http://127.0.0.1:8099/` 会**用成品自带内核**（`XinyunKernel` 的 electron.exe + `main.cjs`，靠内核已有的 `XINYUN_DEBUG_PORT` 接口）把声明→模型→六步建档→对话点一遍并截图（`_tmp/ui-shots/`）——验的就是用户看到的那个窗口，不是另找浏览器模拟。内核缺文件或加 `--no-kernel` 才退回系统浏览器无头模式。
 - **对话框顶部显示**：城市·天气（读数口给的，联网或「推算」）＋ 时段（断面 `world.daypart`，与提示词同源）。
 - **DSH 会话按 DECISIONS #81 ⑥ 处理**：只做「给这个档案指定那条会话」，**不做跳转/展开**——那一边产品不显示，用户想看自己去 DSH 打开。
+- **启动脚本编码纪律**：`product/desktop/start.ps1` 必须 **UTF-8 带 BOM**。本机只有 PowerShell 5.1（无 `pwsh`），5.1 对无 BOM 的 .ps1 按系统 ANSI（GBK）读，中文注释的字节会吞掉换行，解析器行号整体错位、报「括号不匹配」——用户双击就是「直接打不开」。`build-product.mjs` 打包时自动补 BOM（幂等），编辑工具丢不掉。
 
 ## 1. 一句话
 

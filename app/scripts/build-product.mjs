@@ -212,8 +212,32 @@ function checkRequired() {
     for (const item of missing) fail(`[fail] 缺运行必需件：${item.file}（来源：${item.from}）`);
     return 1;
   }
+  ensurePs1Bom();
   log(`[3/10] 必需件齐（data ${String(REQUIRED_DATA_FILES.length)} 件 ＋ prompts ${String(REQUIRED_PROMPT_FILES.length)} 件）`);
   return 0;
+}
+
+/**
+ * **成品里的 PowerShell 脚本必须是 UTF-8 带 BOM**。
+ *
+ * 病根（2026-12-04 实测）：`start.ps1` 是 UTF-8 无 BOM，而本机只有 PowerShell 5.1
+ * （没有 `pwsh`）；5.1 对无 BOM 的 .ps1 按系统 ANSI（GBK）读，中文注释的字节把换行
+ * 「吃」进双字节字符里，解析器看到的行号整体错位 13 行，报「括号不匹配」——
+ * 用户双击就是「直接打不开」。加 BOM 后同一份文件 `Parser::ParseFile` 零错误。
+ *
+ * 编辑工具（含本仓的 write/edit）不会保留 BOM，所以放在打包这一步自愈：缺了补上，幂等。
+ */
+const PS1_FILES = ['product/desktop/start.ps1'];
+const UTF8_BOM = Buffer.from([0xef, 0xbb, 0xbf]);
+function ensurePs1Bom() {
+  for (const rel of PS1_FILES) {
+    const file = join(ROOT, rel);
+    if (!existsSync(file)) continue;
+    const raw = readFileSync(file);
+    if (raw.subarray(0, UTF8_BOM.length).equals(UTF8_BOM)) continue;
+    writeFileSync(file, Buffer.concat([UTF8_BOM, raw]));
+    log(`[3/10] 补 UTF-8 BOM：${rel}（PowerShell 5.1 无 BOM 会按 GBK 读，脚本会「打不开」）`);
+  }
 }
 
 /** 3a) app/dist → product/app/dist（整棵）。 */
