@@ -21,8 +21,9 @@
  * 它只是显示用的截断，不参与任何判定（要改就改这一个常量）。
  */
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+
+import { submit, type StoreSpec } from '../core/persist/store.js';
 
 /** 落点（与其它运行态同目录；一档案一份，靠运行时目录切换隔离）。 */
 export const CHAT_LOG_FILE = 'app/runtime/chat-log.json';
@@ -132,13 +133,35 @@ export function appendChatLines(input: {
     if (trimmed === '') { dropped.push('她说的一条是空串 ⇒ 不落'); continue; }
     incoming.push({ at: input.at, who: 'her', text: trimmed });
   }
-  const previous = readChatLines({ file });
-  const lines = [...previous.lines, ...incoming];
-  const kept = lines.length > CHAT_LOG_MAX_LINES ? lines.slice(lines.length - CHAT_LOG_MAX_LINES) : lines;
-  const body = JSON.stringify({ schema: CHAT_LOG_SCHEMA, lines: kept });
-  mkdirSync(dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  writeFileSync(tmp, body, 'utf8');
-  renameSync(tmp, file);
-  return { written: incoming.length, total: kept.length, file, dropped };
+  /* 写走**唯一入口**（core/persist/store.ts）：鉴权＝`system`、时间＝调用方给的 at、
+   * 动作＝逐行 append、截断＝`maxEntries`、落盘＝原子写＋回读校验。 */
+  const spec = chatLogStore(file);
+  let total = readChatLines({ file }).lines.length;
+  for (const line of incoming) {
+    const result = submit(spec, { writer: 'system', at: input.at, action: 'append', entry: { ...line } });
+    if (!result.ok) throw new Error(`[chat-log] 落行被拒：${result.reason ?? '未知原因'}`);
+    total = result.total;
+  }
+  return { written: incoming.length, total, file, dropped };
+}
+
+/** 聊天记录的 store 登记（行式日志：不可寻址、只追加、按上限截断；写者只有系统）。 */
+function chatLogStore(file: string): StoreSpec {
+  return {
+    file,
+    schema: CHAT_LOG_SCHEMA,
+    writers: ['system'],
+    key: 'lines',
+    appendNeedsId: false,
+    maxEntries: CHAT_LOG_MAX_LINES,
+    idOf: () => '',
+    validate: (entry) => {
+      if (!isFiniteNumber(entry['at'])) return 'at 必须是有限数';
+      const who = entry['who'];
+      if (who !== 'user' && who !== 'her' && who !== 'teacher') return 'who 只能是 user／her／teacher';
+      const text = entry['text'];
+      if (typeof text !== 'string' || text.trim() === '') return 'text 不能为空';
+      return null;
+    },
+  };
 }

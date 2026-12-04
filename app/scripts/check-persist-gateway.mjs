@@ -1,0 +1,78 @@
+#!/usr/bin/env node
+/**
+ * app/scripts/check-persist-gateway.mjs —— 写入口自检（core/persist/store.ts）
+ *
+ * 覆盖（每条都是硬判据）：
+ *  1. 白名单：不在 writers 里的写者 ⇒ 拒绝，文件不动
+ *  2. 时间：缺 at／非整数 ⇒ 拒绝（本件不读钟）
+ *  3. append 一条；重复 id ⇒ 拒绝（不覆盖）
+ *  4. patch 靶向改一个字段；delete 靶向删一条
+ *  5. 连写 20 条（同一 store，同步调用）⇒ 一条不丢、id 全在
+ *  6. 整文件永远不是半份：写后 JSON 可解析、schema 在
+ */
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const { submit, readAll, readOne } = await import('../dist/core/persist/store.js');
+
+const dir = mkdtempSync(join(tmpdir(), 'xinyun-gateway-'));
+const file = join(dir, 'items.json');
+
+const spec = {
+  file, schema: 'test/v1', writers: ['system', 'agent:scribe'], maxEntries: 0,
+  idOf: (entry) => (typeof entry.id === 'string' ? entry.id : ''),
+  validate: (entry) => {
+    if (typeof entry.id !== 'string' || entry.id === '') return 'id 必须非空字符串';
+    if (typeof entry.text !== 'string') return 'text 必须是字符串';
+    return null;
+  },
+};
+
+const fails = [];
+const ok = (label, cond, detail = '') => {
+  if (cond) { console.log(`  ok  ${label}`); } else { fails.push(`${label} ${detail}`); console.log(`  FAIL ${label} ${detail}`); }
+};
+
+/* 1. 鉴权 */
+let r = submit(spec, { writer: 'model:character', at: 100, action: 'append', entry: { id: 'a', text: 'x' } });
+ok('未授权写者被拒', r.ok === false && /白名单/.test(r.reason), String(r.reason));
+ok('被拒时文件未创建', !readAll(spec).length);
+
+/* 2. 时间 */
+r = submit(spec, { writer: 'system', at: 0, action: 'append', entry: { id: 'a', text: 'x' } });
+ok('缺 at 被拒', r.ok === false && /at/.test(r.reason), String(r.reason));
+r = submit(spec, { writer: 'system', at: 1.5, action: 'append', entry: { id: 'a', text: 'x' } });
+ok('at 非整数被拒', r.ok === false);
+
+/* 3. append + 重复 id */
+r = submit(spec, { writer: 'system', at: 101, action: 'append', entry: { id: 'a', text: 'one' } });
+ok('append 成功', r.ok === true && r.total === 1, JSON.stringify(r));
+r = submit(spec, { writer: 'system', at: 102, action: 'append', entry: { id: 'a', text: 'dup' } });
+ok('重复 id 被拒（不覆盖）', r.ok === false && /已存在/.test(r.reason), String(r.reason));
+ok('重复写没有改动原文', readOne(spec, 'a')?.text === 'one');
+
+/* 4. patch / delete */
+r = submit(spec, { writer: 'agent:scribe', at: 103, action: 'patch', entryId: 'a', entry: { text: 'patched' } });
+ok('patch 靶向改', r.ok === true && readOne(spec, 'a')?.text === 'patched', String(r.reason));
+r = submit(spec, { writer: 'agent:scribe', at: 104, action: 'patch', entryId: 'nope', entry: { text: 'x' } });
+ok('patch 不存在的 id 被拒', r.ok === false && /先读再写/.test(r.reason));
+r = submit(spec, { writer: 'system', at: 105, action: 'delete', entryId: 'a' });
+ok('delete 靶向删', r.ok === true && readOne(spec, 'a') === null);
+
+/* 5. 连写 20 条不丢 */
+for (let i = 0; i < 20; i += 1) {
+  const out = submit(spec, { writer: 'system', at: 200 + i, action: 'append', entry: { id: `i${i}`, text: `t${i}` } });
+  if (!out.ok) throw new Error(`第 ${i} 条写失败：${out.reason}`);
+}
+const all = readAll(spec);
+ok('连写 20 条一条不丢', all.length === 20 && new Set(all.map((e) => e.id)).size === 20, `条数=${all.length}`);
+
+/* 6. 文件永远完整 */
+const raw = JSON.parse(readFileSync(file, 'utf8'));
+ok('写后文件可解析且 schema 在', raw.schema === 'test/v1' && Array.isArray(raw.entries));
+ok('文件里没有 .tmp 残留', !readFileSync(file, 'utf8').includes('.tmp'));
+
+rmSync(dir, { recursive: true, force: true });
+if (fails.length > 0) { console.error(`\n检查未过：${fails.length} 条`); process.exit(1); }
+console.log('\n全部通过');

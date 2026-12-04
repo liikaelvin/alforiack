@@ -1,0 +1,192 @@
+/**
+ * core/persist/store.ts —— **唯一写入口**：带写者鉴权、靶向动作、原子落盘的条目库
+ *
+ * ## 所有者口径（2026-12-04，逐字）
+ * 「整个软件，就像是 MC。所有存档都在用一份代码……模块内部不存东西，直接落到文件，需要的时候也是读文件。」
+ * 「每一份数据都不是完全自由的：是条目和结构固定但是内容自由。」
+ * 「写这个操作就可以通过请求的方式，鉴权之后直接追加／编辑／删除相应的内容。」
+ * 「用代码让写文件的操作没有打架的可能。」
+ *
+ * ## 这一件做什么
+ * 一份数据文件＝一个 **store**（结构固定、条目可寻址、内容自由）。所有写都走 `submit()`：
+ *
+ *   { writer, at, action, entryId?, entry? }  →  鉴权 → 校验 → 读文件 → 定位 → 改 → 原子写
+ *
+ * - **鉴权**：`writers` 白名单。角色主模型只能写它那一份，抄写／整理／期待各写各的；
+ *   写者不在白名单 ⇒ 拒绝并点名（不静默、不降级）。
+ * - **时间**：`at` 必填，且**只能由调用方从请求里带进来**（触发器的 `TriggerRequest.at`／入口请求）。
+ *   本件不读钟、不补默认值——没有 `at` 的写一律拒绝。
+ * - **靶向**：`entryId` 定位条目（`idOf` 声明怎么取 id）；`append`／`patch`／`delete` 三个动作，
+ *   不提供"整文件覆盖"这个动作。
+ * - **不打架**：全部同步执行（读→改→写在同一调用里完成，没有 await 缝隙）；
+ *   落盘复用 `core/cache/atomic.ts:writeJsonAtomic`（`.tmp` → `rename` → 回读逐字校验）。
+ *   同一 store 的写因此**串行且原子**，不存在两份写交叉覆盖。
+ *
+ * ## 不做什么
+ * - 不发明字段：条目的合法形状由调用方给的 `validate` 决定（结构固定那一半在各自域里定）；
+ * - 不做权限之上的"业务判断"（例如主模型改不了记忆，靠的是它根本不在 memory store 的白名单里）；
+ * - 不读钟、不排队跨进程（运行态只有后端一个进程在写，见 `product/desktop/launch.mjs`）。
+ */
+
+import { existsSync, readFileSync } from 'node:fs';
+
+import { writeJsonAtomic } from '../cache/atomic.js';
+
+/** 写者身份（鉴权的唯一依据）。 */
+export const WRITER_IDS = [
+  'system',            // 框架／建档准备／内部维护（不是角色，不是用户）
+  'user',              // 用户（只在建档期直接写）
+  'model:character',   // 角色主模型（经工具，先读后写；写域有限）
+  'agent:scribe',      // 抄写
+  'agent:tidy',        // 整理
+  'agent:expectation', // 期待
+] as const;
+export type WriterId = (typeof WRITER_IDS)[number];
+
+/** 三个靶向动作；**没有**整文件覆盖。 */
+export const WRITE_ACTIONS = ['append', 'patch', 'delete'] as const;
+export type WriteAction = (typeof WRITE_ACTIONS)[number];
+
+/** 一条写请求：代码侧拼好之后交进来（模型／用户只给字段、动作、内容）。 */
+export interface WriteRequest {
+  readonly writer: WriterId;
+  /** 时刻（epoch 秒），**必须由调用方从请求／触发器带进来**；本件不读钟。 */
+  readonly at: number;
+  readonly action: WriteAction;
+  /** 靶向哪些条目（`append` 不需要；`patch`／`delete` 必填）。 */
+  readonly entryId?: string;
+  /** `append` 的整条；`patch` 的补丁字段（浅合并）。 */
+  readonly entry?: Readonly<Record<string, unknown>>;
+}
+
+/** 一份数据文件的登记。 */
+export interface StoreSpec {
+  /** 落点（相对运行目录）。 */
+  readonly file: string;
+  /** 文件形状标记（写进 `schema` 字段）。 */
+  readonly schema: string;
+  /** 谁能写这一份。 */
+  readonly writers: readonly WriterId[];
+  /** 条目 id 怎么取（靶向定位靠它；返回空串 ⇒ 该条不合格）。 */
+  readonly idOf: (entry: Readonly<Record<string, unknown>>) => string;
+  /** 结构校验：返回错误文本 ⇒ 拒绝；返回 `null` ⇒ 合格。 */
+  readonly validate: (entry: Readonly<Record<string, unknown>>) => string | null;
+  /** 条数上限（超出的从最旧删；不给 ⇒ 不截断）。 */
+  readonly maxEntries?: number;
+  /** 条目数组在文件里的键名（缺省 `entries`）。 */
+  readonly key?: string;
+  /**
+   * `append` 是否必须带可寻址 id（缺省 `true`）。
+   * 行式日志（聊天记录、行式剧本）本来就是「按时刻追加、不可寻址」的，设 `false`；
+   * 目标库／认知这类要能被 `patch`／`delete` 靶向的，保持缺省 `true`。
+   */
+  readonly appendNeedsId?: boolean;
+}
+
+/** 一次写的读数（成功／拒绝都回这个，不抛业务拒绝）。 */
+export interface WriteResult {
+  readonly ok: boolean;
+  readonly file: string;
+  readonly action: WriteAction;
+  readonly writer: WriterId;
+  readonly at: number;
+  /** 这次写完之后的条数（拒绝时是写之前的条数，读不到 ⇒ 0）。 */
+  readonly total: number;
+  /** 拒绝原因（`ok:true` ⇒ `null`）。 */
+  readonly reason: string | null;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const entriesOf = (spec: StoreSpec): Record<string, unknown>[] => {
+  const key = spec.key ?? 'entries';
+  if (!existsSync(spec.file)) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(spec.file, 'utf8').replace(/^\uFEFF/u, ''));
+  } catch {
+    throw new Error(`[store] ${spec.file} 不是合法 JSON（不覆盖、不猜）`);
+  }
+  if (!isRecord(parsed)) throw new Error(`[store] ${spec.file} 不是对象`);
+  const list = parsed[key];
+  if (!Array.isArray(list)) throw new Error(`[store] ${spec.file} 缺 ${key} 数组`);
+  return list.filter(isRecord) as Record<string, unknown>[];
+};
+
+const duplicateId = (list: readonly Record<string, unknown>[], spec: StoreSpec, id: string): boolean =>
+  list.some((entry) => spec.idOf(entry) === id);
+
+/**
+ * **提交一条写请求**（唯一入口）。
+ *
+ * 顺序固定：鉴权 → 时间 → 读文件 → 按动作改 → 校验 → 原子写。
+ * 任一步不过 ⇒ 返回 `ok:false` 与原因，**文件一个字节都不动**。
+ */
+export function submit(spec: StoreSpec, request: WriteRequest): WriteResult {
+  const base = { file: spec.file, writer: request.writer, at: request.at, action: (request.action ?? 'append') as WriteAction };
+  const refuse = (reason: string, total: number): WriteResult => ({ ok: false, ...base, total, reason });
+
+  /* ① 鉴权 */
+  if (!WRITER_IDS.includes(request.writer)) return refuse(`未知写者「${String(request.writer)}」`, 0);
+  if (!spec.writers.includes(request.writer)) {
+    return refuse(`写者「${request.writer}」不在 ${spec.schema} 的白名单 [${spec.writers.join('／')}]`, 0);
+  }
+  /* ② 时间：只能来自请求，本件不读钟 */
+  if (!Number.isInteger(request.at) || request.at <= 0) {
+    return refuse(`缺合法时刻 at（要调用方从请求／触发器带进来的 epoch 秒整数，本件不读钟）`, 0);
+  }
+  if (!WRITE_ACTIONS.includes(request.action)) return refuse(`未知动作「${String(request.action)}」（只收 ${WRITE_ACTIONS.join('／')}）`, 0);
+
+  /* ③ 读 → 改 → 写（全程同步，同一调用里完成） */
+  const before = entriesOf(spec);
+  let after: Record<string, unknown>[];
+
+  if (request.action === 'append') {
+    const entry = request.entry;
+    if (!isRecord(entry)) return refuse('append 要 entry（整条对象）', before.length);
+    const id = spec.idOf(entry);
+    if (spec.appendNeedsId !== false) {
+      if (id === '') return refuse('条目缺 id（靶向定位靠它）', before.length);
+      if (duplicateId(before, spec, id)) return refuse(`条目 id「${id}」已存在（append 不覆盖，要改请用 patch）`, before.length);
+    }
+    const bad = spec.validate(entry);
+    if (bad !== null) return refuse(`条目结构不合法：${bad}`, before.length);
+    after = [...before, { ...entry }];
+  } else {
+    const id = typeof request.entryId === 'string' ? request.entryId.trim() : '';
+    if (id === '') return refuse(`${request.action} 要 entryId（靶向哪一条）`, before.length);
+    const index = before.findIndex((entry) => spec.idOf(entry) === id);
+    if (index < 0) return refuse(`没有 id 为「${id}」的条目（先读再写）`, before.length);
+    if (request.action === 'delete') {
+      after = before.filter((_, i) => i !== index);
+    } else {
+      const patch = request.entry;
+      if (!isRecord(patch)) return refuse('patch 要 entry（补丁字段）', before.length);
+      const merged = { ...before[index], ...patch };
+      const bad = spec.validate(merged);
+      if (bad !== null) return refuse(`改完的结构不合法：${bad}`, before.length);
+      after = before.map((entry, i) => (i === index ? merged : entry));
+    }
+  }
+
+  /* ④ 截断（只从最旧删）＋ 落盘 */
+  if (spec.maxEntries !== undefined && spec.maxEntries > 0 && after.length > spec.maxEntries) {
+    after = after.slice(after.length - spec.maxEntries);
+  }
+  const key = spec.key ?? 'entries';
+  writeJsonAtomic(spec.file, { schema: spec.schema, [key]: after });
+  return { ok: true, ...base, total: after.length, reason: null };
+}
+
+/** 只读一条：按 id 取（工具「先读后写」的读那一半）。 */
+export function readOne(spec: StoreSpec, entryId: string): Record<string, unknown> | null {
+  const id = entryId.trim();
+  if (id === '') return null;
+  return entriesOf(spec).find((entry) => spec.idOf(entry) === id) ?? null;
+}
+
+/** 只读全表（页面／工具读口）。 */
+export function readAll(spec: StoreSpec): readonly Record<string, unknown>[] {
+  return entriesOf(spec);
+}
