@@ -1023,9 +1023,9 @@ export async function runPipeline(deps: PipelineDeps, snap: PipelineSnapshot): P
   const markSeg = (id: string): void => {
     const sink = (deps as { onSegmentTiming?: SegmentTimingSink }).onSegmentTiming;
     if (sink === undefined) return;
-    const now = Date.now();
-    sink(id, now - segMarkAt);
-    segMarkAt = now;
+    const segNowAt = Date.now();
+    sink(id, segNowAt - segMarkAt);
+    segMarkAt = segNowAt;
   };
   const ctx = deps.ctx; // 段写回口（不给 ⇒ 只回读数，一字不改旧路）
   const { slide, compile, derived, appraisal } = snap;

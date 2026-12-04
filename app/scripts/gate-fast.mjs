@@ -39,6 +39,8 @@ const steps = [
   { name: 'check-charter-three-chains', args: [script('check-charter-three-chains.mjs')], timeout: 120000 },
   { name: 'check-charter-expectation-e2e', args: [script('check-charter-expectation-e2e.mjs')], timeout: 120000 },
   { name: 'check-expectation-continuation', args: [script('check-expectation-continuation.mjs')], timeout: 60000 },
+  { name: 'check-clock-sources', args: [script('check-clock-sources.mjs')], timeout: 60000 },
+  { name: 'check-persist-gateway', args: [script('check-persist-gateway.mjs')], timeout: 60000 },
 ];
 
 const tail = (text, lines = 12) => text.trimEnd().split('\n').slice(-lines).join('\n');
