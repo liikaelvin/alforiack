@@ -55,6 +55,7 @@ const state = {
   modelOpen: false,
   typing: false,
   worldNow: null,
+  daypart: '',
   bootTimer: null,
   syncTimer: null,
   snapshot: false,
@@ -699,6 +700,7 @@ function chatView() {
   const headerSub = [archive.sex, archive.race, archive.age]
     .filter((v) => typeof v === 'string' && v !== '')
     .concat(state.worldNow && state.worldNow.city ? [state.worldNow.city + (state.worldNow.weather ? ' ' + state.worldNow.weather : '')] : [])
+    .concat(state.daypart ? [state.daypart] : [])
     .join(' · ');
   const messages = archive.messages.length
     ? archive.messages.map((m) => `<div class="msg ${m.role === 'user' ? 'me' : ''}"><div class="who-line">${m.role === 'user' ? '你' : esc(displayName(archive))}</div>${esc(m.text)}</div>`).join('')
@@ -823,7 +825,7 @@ function dshModal() {
   const list = (state.sessions || []).map((s) => `<button class="option" data-bind="${esc(s.id)}"><span>${esc(s.title || s.id)}<span class="sub">${esc(s.id)}</span></span>${s.id === bound ? '<span class="muted">已绑定</span>' : ''}</button>`).join('');
   return `<div class="modal"><div class="modal-head"><h3>DSH 桥接 / 会话绑定</h3><button class="modal-close" data-close>×</button></div>
     <div class="dsh-state ${bound ? 'on' : ''}"><span class="dot"></span>${bound ? '已绑定会话：' + esc(bound) : '当前未绑定 DSH 会话'}</div>
-    <p class="hint" style="margin-top:12px">绑定后，这个档案的对话走对应的 DSH 会话。下面是 DSH 里最近的会话（按名字挑，不抄 id）。</p>
+    <p class="hint" style="margin-top:12px">绑的是她「找人帮忙」时用的那个 DSH 会话（一档案一套）。那一边的对话产品不展示、也不展开——想看就自己去 DSH 打开那条会话（DECISIONS #81 ⑥）。下面按名字挑，不抄 id。</p>
     <div class="option-list" style="max-height:260px;overflow:auto">${list || '<div class="muted" style="padding:12px">读不到会话列表</div>'}</div>
     <div class="modal-actions"><button class="btn" data-back>返回</button><button class="btn ${bound ? 'danger' : ''}" id="toggle-dsh" ${bound ? '' : 'disabled'}>${bound ? '解绑' : '先选一条'}</button></div></div>`;
 }
@@ -1108,6 +1110,7 @@ async function hydrate() {
     if (api.hasControl) {
       const st = await api.state();
       state.snapshot = !!st.snapshot;
+      state.daypart = st.daypart || '';
       state.currentId = st.current || null;
       await loadArchives();
     } else {

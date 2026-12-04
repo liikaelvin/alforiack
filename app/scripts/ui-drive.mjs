@@ -1,19 +1,24 @@
 #!/usr/bin/env node
 /**
- * app/scripts/ui-drive.mjs —— **UI 一条命令验收**（无头浏览器把页面点一遍，不需要人盯）
+ * app/scripts/ui-drive.mjs —— **UI 一条命令验收**（把页面点一遍，不需要人盯）
+ *
+ * 默认走**成品自带内核**（`product/desktop/kernel/electron.exe` + `main.cjs`），
+ * 和用户双击 `启动.bat` 看到的是同一个窗口、同一个引擎 —— 不是另找一个浏览器去模拟。
+ * 内核缺文件（或加了 `--no-kernel`）才退回系统 Edge/Chrome 的无头模式。
  *
  * 它做的事（顺序固定）：
- *   1. 起一个无头 Edge/Chrome（临时 profile，不碰你平时的浏览器）；
+ *   1. 起窗口：内核模式用 `XINYUN_DEBUG_PORT=<port>` 打开 CDP（内核本来就有这个验收口），
+ *      并用 `XINYUN_USER_DATA=<临时目录>` 隔离 profile（每次从「没同意过声明」开始）；
  *   2. 连 CDP，按页面真实结构点：声明 → 模型 → 欢迎 → 六步建档 → 对话；
  *   3. 每步截图到 `--out`（缺省 `_tmp/ui-shots/`），最后写 `report.json`；
- *   4. 收掉浏览器；任一步失败 ⇒ 退出码非 0（红就是红）。
+ *   4. 收掉窗口；任一步失败 ⇒ 退出码非 0。
  *
  * 用法（先在别处起好后端）：
  *   node app/scripts/ui-drive.mjs --url http://127.0.0.1:8127/
- *   node app/scripts/ui-drive.mjs --url http://127.0.0.1:8099/ --out _tmp/ui-shots-prod
+ *   node app/scripts/ui-drive.mjs --url http://127.0.0.1:8099/ --out _tmp/ui-shots-prod --no-kernel
  *
- * 注意：它**会真的建档**（当前档案没有快照时才走六步）。跑在成品上等于新建一个档案；
- * 跑在沙箱/测试目录上最安全。
+ * 注意：内核模式会**真的弹一下窗口**（那是真窗口，不是无头）；它也会真的建档
+ * （当前档案没有快照时才走六步）——跑在成品上等于新建一个档案，跑沙箱最安全。
  */
 
 import { spawn } from 'node:child_process';
@@ -29,12 +34,14 @@ const argOf = (name, fallback) => {
   const index = process.argv.indexOf(`--${name}`);
   return index >= 0 && process.argv[index + 1] !== undefined ? process.argv[index + 1] : fallback;
 };
+const hasFlag = (name) => process.argv.includes(`--${name}`);
 
 const PAGE = argOf('url', 'http://127.0.0.1:8127/');
 const OUT = resolve(ROOT, argOf('out', '_tmp/ui-shots'));
-/** CDP 端口：缺省从 9333 起找一个没人占的（不让上一个残留浏览器把这一轮带歪）。 */
 const PORT_HINT = Number(argOf('cdp-port', '0'));
-const EDGE = argOf('edge', '');
+const EDGE_OVERRIDE = argOf('edge', '');
+const KERNEL_OVERRIDE = argOf('kernel', '');
+const FORCE_HEADLESS = hasFlag('no-kernel');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -45,17 +52,35 @@ const EDGE_CANDIDATES = [
   'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
 ];
 
+/** 内核在哪：先用成品源码目录（改了立刻生效），再用装到本机的那份。 */
+function findKernel() {
+  const candidates = [];
+  if (KERNEL_OVERRIDE !== '') candidates.push(KERNEL_OVERRIDE);
+  const local = process.env.LOCALAPPDATA;
+  if (typeof local === 'string' && local !== '') candidates.push(join(local, 'XinyunKernel'));
+  candidates.push(join(ROOT, 'product', 'desktop', 'kernel'));
+  for (const dir of candidates) {
+    const exe = join(dir, 'electron.exe');
+    const main = join(dir, 'main.cjs');
+    if (existsSync(exe) && existsSync(main)) return { exe, main };
+  }
+  return null;
+}
+
 function findBrowser() {
-  if (EDGE !== '' && existsSync(EDGE)) return EDGE;
+  if (EDGE_OVERRIDE !== '' && existsSync(EDGE_OVERRIDE)) return EDGE_OVERRIDE;
   for (const candidate of EDGE_CANDIDATES) if (existsSync(candidate)) return candidate;
   throw new Error('没找到 Edge/Chrome：用 --edge 指定可执行文件');
 }
 
-let browser = null;
+let child = null;
 let profileDir = null;
 let cdpPort = 0;
+let mode = 'kernel';
+/** 失败时留着的那条连接（main 里赋值；失败报告靠它截图）。 */
+let session = null;
 
-/** 端口被占（上一轮残留的浏览器）就换下一个：连上去的必须是**这一轮**开的那只。 */
+/** 端口被占（上一轮残留的窗口）就换下一个：连上去的必须是**这一轮**开的那只。 */
 async function freeCdpPort() {
   const start = PORT_HINT > 0 ? PORT_HINT : 9333;
   for (let port = start; port < start + 20; port += 1) {
@@ -68,9 +93,18 @@ async function freeCdpPort() {
   throw new Error('找不到空闲的 CDP 端口');
 }
 
-function startBrowser(url, port) {
+function startKernel(kernel, url, port) {
   profileDir = mkdtempSync(join(tmpdir(), 'xinyun-ui-drive-'));
-  browser = spawn(findBrowser(), [
+  const env = { ...process.env, XINYUN_DEBUG_PORT: String(port), XINYUN_USER_DATA: profileDir };
+  /* 宿主是 Electron 起的 node（ELECTRON_RUN_AS_NODE=1）：不清掉这两个变量，内核会退化成纯 node 起不来 */
+  delete env.ELECTRON_RUN_AS_NODE;
+  delete env.ELECTRON_NO_ATTACH_CONSOLE;
+  child = spawn(kernel.exe, [kernel.main, url], { env, stdio: 'ignore', windowsHide: false });
+}
+
+function startHeadless(url, port) {
+  profileDir = mkdtempSync(join(tmpdir(), 'xinyun-ui-drive-'));
+  child = spawn(findBrowser(), [
     '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
     `--remote-debugging-port=${String(port)}`,
     `--user-data-dir=${profileDir}`,
@@ -80,7 +114,7 @@ function startBrowser(url, port) {
 }
 
 async function connect() {
-  for (let i = 0; i < 60; i += 1) {
+  for (let i = 0; i < 80; i += 1) {
     try {
       const targets = await (await fetch(`http://127.0.0.1:${String(cdpPort)}/json/list`)).json();
       const target = targets.find((t) => t.type === 'page' && t.url.startsWith(PAGE.replace(/\/$/, '')));
@@ -88,12 +122,12 @@ async function connect() {
     } catch { /* 还没起来 */ }
     await sleep(500);
   }
-  throw new Error('连不上无头浏览器（CDP）');
+  throw new Error('连不上窗口的调试口（CDP）：内核/浏览器可能没起来');
 }
 
-/** 收尾：浏览器先停，profile 删不掉也不许把这一轮判红。 */
+/** 收尾：窗口先停，profile 删不掉也不许把这一轮判红。 */
 async function cleanup() {
-  try { if (browser) browser.kill(); } catch { /* 已经没了 */ }
+  try { if (child) child.kill(); } catch { /* 已经没了 */ }
   await sleep(800);
   if (profileDir !== null) {
     for (let i = 0; i < 3; i += 1) {
@@ -104,8 +138,13 @@ async function cleanup() {
 
 async function main() {
   mkdirSync(OUT, { recursive: true });
+  const kernel = FORCE_HEADLESS ? null : findKernel();
+  mode = kernel === null ? 'headless' : 'kernel';
   cdpPort = await freeCdpPort();
-  startBrowser(PAGE, cdpPort);
+  if (kernel === null) startHeadless(PAGE, cdpPort);
+  else startKernel(kernel, PAGE, cdpPort);
+  console.log(`[ui-drive] 模式=${mode} 端口=${String(cdpPort)} 地址=${PAGE}`);
+
   const target = await connect();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
@@ -131,6 +170,7 @@ async function main() {
   };
   await send('Runtime.enable');
   await send('Page.enable');
+  session = { send, evaluate };
   /* 每次都从同一个干净地址开始（上一轮可能停在半路） */
   await send('Page.navigate', { url: PAGE });
   await sleep(2500);
@@ -157,10 +197,10 @@ async function main() {
     if (!ok) throw new Error('填不了 ' + selector);
     await sleep(120);
   };
-  const report = { url: PAGE, steps: [], logs };
+  const report = { mode, url: PAGE, steps: [], logs };
 
   /* 已是聊天页（有快照）⇒ 直接验对话；否则走一遍首次流程 */
-  const alreadyChat = await waitFor('.chat-shell', 4000);
+  const alreadyChat = await waitFor('.chat-shell', 6000);
 
   if (!alreadyChat) {
     if (await waitFor('#legal-check', 8000)) {
@@ -237,6 +277,16 @@ main()
   .then(async () => { await cleanup(); process.exit(0); })
   .catch(async (error) => {
     console.error('UI-DRIVE-FAIL', error.message);
+    /* 失败也留一张图 + 一段可见文字：白屏还是停在某屏，一眼能看 */
+    if (session !== null) {
+      try {
+        const reply = await session.send('Page.captureScreenshot', { format: 'png' });
+        writeFileSync(join(OUT, '99-fail.png'), Buffer.from(reply.result.data, 'base64'));
+        const text = await session.evaluate('(document.body.innerText||"").slice(0,400)');
+        console.error('失败现场文字：' + JSON.stringify(text));
+      } catch { /* 连不上就算了 */ }
+    }
     await cleanup();
     process.exit(1);
   });
+

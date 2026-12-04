@@ -415,11 +415,19 @@ const staticServer = createHttpServer(async (req, res) => {
   if (clean === '__state') {
     const index = readIndex() ?? ensureIndex();
     const names = namesOf(RUNTIME);
+    /* 时段也来自库：断面 `world.daypart`（与提示词里那句「现在：<时段>」同源，不另算一遍） */
+    let daypart = null;
+    try {
+      const raw = JSON.parse(readFileSync(path.join(RUNTIME, 'snapshot.json'), 'utf8').replace(/^\uFEFF/u, ''));
+      const value = raw?.world?.daypart;
+      daypart = typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+    } catch { daypart = null; }
     sendJson(res, 200, {
       snapshot: existsSync(path.join(RUNTIME, 'snapshot.json')),
       current: index.current,
       herName: names.herName,
       userName: names.userName,
+      daypart,
     });
     return;
   }

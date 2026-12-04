@@ -15,7 +15,9 @@
 - **模型整机统一**：全局一个模型，不按角色分（页面上的模型徽章只读显示当前模型）。
 - **现实同步走完整保底链**：`/ui/world-now` 调的是既有读数口 `createWeatherRealityReadout`（TTL → 定位 → 天气 → 断网按马尔可夫／种子推算，定位失败沿用上次城市），读数里 `source`＝`现实`／`推算` 原样回给页面，不冒充已联网。
 - **档案名字只有库一个来源**（所有者 2026-12-04）：「名字直接从数据库中名字的那一栏镜像过来」。`launch.mjs:namesOf` 依次读 `draft.json → dead-archive.json → snapshot.json`，`archives/index.json` 里的 `name` **不参与显示**；页面侧栏只列建过档的档案，名字为空显示「未命名」占位、不写盘。
-- **验收脚本入库**：`node app/scripts/ui-drive.mjs --url http://127.0.0.1:8099/` 会自己起无头浏览器，把声明→模型→六步建档→对话点一遍并截图（`_tmp/ui-shots/`）。
+- **验收脚本入库**：`node app/scripts/ui-drive.mjs --url http://127.0.0.1:8099/` 会**用成品自带内核**（`XinyunKernel` 的 electron.exe + `main.cjs`，靠内核已有的 `XINYUN_DEBUG_PORT` 接口）把声明→模型→六步建档→对话点一遍并截图（`_tmp/ui-shots/`）——验的就是用户看到的那个窗口，不是另找浏览器模拟。内核缺文件或加 `--no-kernel` 才退回系统浏览器无头模式。
+- **对话框顶部显示**：城市·天气（读数口给的，联网或「推算」）＋ 时段（断面 `world.daypart`，与提示词同源）。
+- **DSH 会话按 DECISIONS #81 ⑥ 处理**：只做「给这个档案指定那条会话」，**不做跳转/展开**——那一边产品不显示，用户想看自己去 DSH 打开。
 
 ## 1. 一句话
 
