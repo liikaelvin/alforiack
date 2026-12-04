@@ -76,8 +76,8 @@ cognition-side.json: {"notes":[{"text":"喜欢下雨天","about":"用户",…}]}
 1. **两套原子写底座**：写入口用 `core/cache/atomic.ts:writeJsonAtomic`；`main.io.writeText`
    用 `core/charter/atomic.ts:writeTextAtomic`（fsync 版）。后者是通用文件写（日志/jsonl/轮档），
    面向任意文本，**不承担「谁写的、什么形状」**——那是写入口的职责。业务模块不直接调它们。
-2. **建档草稿 `draft.json`** 仍直写：它是用户在写窗口期内的临时输入，权限门已关死；
-   它不是正式数据，改走写入口需要先给「草稿」定 schema。
+2. ~~建档草稿 `draft.json` 仍直写~~ —— **已接入**：schema 定为 `draft/v1`，
+   写者 `user`（建档期直写窗口内），整份替换，时刻由调用方给。
 3. **`/init/state` 的确认标志**已改为看盘上事实（`snapshot.json`），但 `session` 里仍有内存态
    （编译回执等）——重启后这些读数会重来，不影响数据。
 4. **草稿区目前是「写完即提交」**：真实文件只在校验通过后替换，但 agent 没有「改完停下来等人看」

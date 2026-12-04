@@ -114,12 +114,24 @@ function readJsonObject(path: string): Record<string, unknown> | null {
 }
 /** 读草稿（只读）：缺文件 ⇒ `null`（七屏的「0 什么都没有」不是错误）。 */
 export function readDraft(path: string): Draft | null { return readJsonObject(path) }
-/** 写草稿：**可无限覆盖**（「点确认之前无限次数反悔」）；本层不做语义校验，校验留给「确认」。 */
-export function writeDraft(path: string, draft: Draft): DraftWrite {
+/**
+ * 写草稿：**可无限覆盖**（「点确认之前无限次数反悔」）；本层不做语义校验，校验留给「确认」。
+ *
+ * 落盘走唯一写入口：写者 `user`（建档期用户直写窗口内），schema 固定为 `draft/v1`。
+ * `at` 由调用方给（建档这一刻）；没给取本适配层此刻。
+ */
+export function writeDraft(path: string, draft: Draft, at?: number): DraftWrite {
   if (!isObj(draft)) throw new Error('草稿必须是 JSON 对象');
-  const text = `${JSON.stringify({ schema: draft.schema ?? DRAFT_SCHEMA, ...draft }, null, 2)}\n`;
-  ensureDir(path); writeFileSync(path, text, 'utf8');
-  return { path, chars: text.length };
+  const writeAt = Number.isInteger(at) && (at as number) > 0 ? (at as number) : Math.floor(Date.now() / 1000);
+  const written = writeDocument({
+    file: path,
+    schema: DRAFT_SCHEMA,
+    writers: ['user', 'system'],
+    replaceWriters: ['user', 'system'],
+    validate: (doc) => (typeof doc['schema'] === 'string' ? null : 'schema 必须是字符串'),
+  }, { writer: 'user', at: writeAt, action: 'replace', doc: { schema: draft.schema ?? DRAFT_SCHEMA, ...draft } as unknown as Record<string, unknown> });
+  if (!written.ok) throw new Error(`草稿落盘被拒绝：${written.reason ?? '未知原因'}`);
+  return { path, chars: readFileSync(path, 'utf8').length };
 }
 /** 丢草稿（「重来后旧的不留」）：缺文件也算已丢（`discarded:false`），不抛。 */
 export function discardDraft(path: string): DraftDiscard {
