@@ -321,7 +321,7 @@ function stepDots() {
 
 function onboardView() {
   return `<div class="view onboard">
-    <div class="onboard-top"><span class="onboard-title">建档</span>${state.archives.length > 0 ? '<button class="btn sm cancel-btn" id="cancel-archive">← 取消</button>' : ''}${stepDots()}<span class="muted" style="margin-left:12px;font-size:11px">第 ${state.step}/6</span></div>
+    <div class="onboard-top"><span class="onboard-title">建档</span>${state.archives.some((a) => a.hasSnapshot) ? '<button class="btn sm cancel-btn" id="cancel-archive">← 取消</button>' : ''}${stepDots()}<span class="muted" style="margin-left:12px;font-size:11px">第 ${state.step}/6</span></div>
     <div class="onboard-main"><div class="step-body">${stepBody()}</div></div>
   </div>`;
 }
@@ -331,7 +331,7 @@ function stepBody() {
   if (state.step === 1) {
     return `<div class="step-card"><h2>角色基本信息</h2><p class="step-sub">名字可以空着；性别和年龄必填。</p>
       <div class="grid-2">
-        <div class="field"><span class="field-label">名字</span><input class="input" data-field="name" placeholder="名字（2–12 字）" value="${esc(state.form.name)}"></div>
+        <div class="field"><span class="field-label">名字</span><input class="input" data-field="name" maxlength="12" placeholder="名字（2–12 字，可空）" value="${esc(state.form.name)}"></div>
         <div class="field"><span class="field-label">生理性别 <em>*</em></span><div class="seg">${['女', '男', '其他'].map((x) => `<button type="button" data-sex="${x}" class="${state.form.sex === x ? 'on' : ''}">${x}</button>`).join('')}</div></div>
       </div>
       <div class="field"><span class="field-label">种族</span><div class="seg">${[['system','从体系里选'],['custom','自己填']].map(([v,t]) => `<button type="button" data-race-mode="${v}" class="${state.form.raceMode === v ? 'on' : ''}">${t}</button>`).join('')}</div>
@@ -349,7 +349,7 @@ function stepBody() {
   if (state.step === 2) {
     return `<div class="step-card"><h2>你</h2><p class="step-sub">都可以空着；空着时，你对她来说就是陌生人。</p>
       <div class="grid-2">
-        <div class="field"><span class="field-label">名字</span><input class="input" data-field="userName" placeholder="你的名字" value="${esc(state.form.userName)}"></div>
+        <div class="field"><span class="field-label">名字</span><input class="input" data-field="userName" maxlength="20" placeholder="你的名字" value="${esc(state.form.userName)}"></div>
         <div class="field"><span class="field-label">生理性别</span><div class="seg">${['女', '男', '其他'].map((x) => `<button type="button" data-user-sex="${x}" class="${state.form.userSex === x ? 'on' : ''}">${x}</button>`).join('')}</div></div>
       </div>
       <div class="grid-2">
@@ -422,12 +422,7 @@ function memoList(kind) {
 
 function bindOnboard() {
   const cancel = $('#cancel-archive');
-  if (cancel) cancel.addEventListener('click', () => {
-    resetForm();
-    if (!state.currentId && state.archives.length > 0) state.currentId = state.archives[0].id;
-    state.screen = 'chat';
-    render();
-  });
+  if (cancel) cancel.addEventListener('click', () => { void cancelOnboarding(); });
   $$('.step-dot').forEach((dot) => dot.addEventListener('click', () => { state.step = Number(dot.dataset.step); state.coach = 0; renderOnboardContent(); }));
   const prev = $('#step-prev');
   if (prev) prev.addEventListener('click', () => { if (state.step > 1) { state.step -= 1; renderOnboardContent(); } });
@@ -630,6 +625,12 @@ async function createArchive() {
   if (state.saving) return;
   const name = displayNameOf();
   const age = Number(state.form.age);
+  /* 名字可空（空 ⇒ 未命名）；填了就按死档案库的 2–12 字来，别等后端报「过短／超长」 */
+  const typed = state.form.name.trim();
+  if (typed !== '') {
+    const len = Array.from(typed).length;
+    if (len < 2 || len > 12) { toast('名字要么留空，要么 2–12 字（现在 ' + len + ' 字）'); return; }
+  }
   if (!state.form.sex) { toast('还缺生理性别'); return; }
   if (!Number.isFinite(age) || age < 0) { toast('还缺创生年龄'); return; }
   if (state.world.sync && state.world.syncState !== 'synced') { toast('现实同步还没成功'); return; }
@@ -784,6 +785,34 @@ function bindChat() {
 function scrollMessages() {
   const box = $('#messages');
   if (box) box.scrollTop = box.scrollHeight;
+}
+
+/**
+ * 取消建档 ⇒ 回到最近一个**已完成建档**的档案。
+ * 首次建档不该走到这里（按钮只在「有已完成档案」时显示）；走到就如实说没有可回的。
+ */
+async function cancelOnboarding() {
+  const target = state.archives.find((a) => a.hasSnapshot);
+  if (!target) { toast('还没有可回的档案'); return; }
+  const scratch = currentArchive();
+  try {
+    /* 取消掉的是刚建的空壳：从列表摘掉（移进 .trash，可人工找回），不留垃圾 */
+    if (scratch && scratch.id !== target.id && !scratch.hasSnapshot && api.hasControl && state.archives.length > 1) {
+      await api.deleteArchive(scratch.id).catch(() => { /* 摘不掉也不拦取消 */ });
+    }
+    if (api.hasControl) await api.switchArchive(target.id).catch(() => { /* 已经指过去就无所谓 */ });
+    state.currentId = target.id;
+    const st = await api.state().catch(() => null);
+    state.snapshot = st ? !!st.snapshot : target.hasSnapshot === true;
+    await loadArchives();
+    if (state.snapshot) await loadChatLog();
+  } catch (error) {
+    toast(error.reason || '取消没成');
+    return;
+  }
+  resetForm();
+  state.screen = state.snapshot ? 'chat' : 'onboard';
+  render();
 }
 
 function resetForm() {
