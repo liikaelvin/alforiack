@@ -150,8 +150,9 @@ button:disabled{cursor:not-allowed}
 .step-dot.pop{animation:dotPop .35s var(--ease)}
 @keyframes dotPop{0%{transform:scale(.9)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
 .step-sep{color:var(--faint);font-size:10px}
-.onboard-main{flex:1;min-height:0;display:flex;justify-content:center;padding:26px 22px 30px;overflow:auto}
-.step-body{width:min(900px,100%);animation:stepIn .35s var(--ease) both}
+.onboard-main{flex:1;min-height:0;display:flex;justify-content:center;padding:26px 22px 30px;overflow:auto;container-type:inline-size}
+/* 卡片宽度跟窗口走（上限放宽到 1080），不是固定 900 卡死；窄了由容器查询接管内部栅格 */
+.step-body{width:min(1080px,100%);animation:stepIn .35s var(--ease) both}
 @keyframes stepIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
 .step-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-soft);padding:26px 28px}
 .step-card h2{font-size:21px;margin:0 0 5px;font-weight:600}
@@ -279,11 +280,33 @@ input[type=range]{width:100%;accent-color:var(--accent);background:transparent}
   .archive{justify-content:center;padding:9px}
   .new-archive span{display:none}
   .messages{padding:18px}
-  .onboard-top{padding:14px 16px}
+  .onboard-top{padding:14px 16px;flex-wrap:wrap;gap:10px}
   .onboard-title{display:none}
   .step-card{padding:20px 18px}
   .axis{grid-template-columns:1fr 1fr 30px}
   .grid-2{grid-template-columns:1fr}
   .sheet{padding:22px 18px}
   .msg{max-width:88%}
+}
+
+/* 建档卡片按**自己有多宽**排，不跟视口断点走：
+   窗口很大时卡片变宽但两列；窗口缩到卡片放不下两列时，栅格自己塌成一列。 */
+@container (max-width:760px){
+  .grid-2{grid-template-columns:1fr}
+  .confirm-line{flex-direction:column;gap:4px}
+  .axis{grid-template-columns:1fr 1fr 30px}
+  .step-foot{flex-wrap:wrap}
+}
+
+/* 比卡片还窄的极端窗口：滑条换到第二行，不横向溢出 */
+@container (max-width:560px){
+  .axis{grid-template-columns:1fr 34px;grid-template-areas:"label val" "input input";row-gap:7px}
+  .axis .axis-label{grid-area:label}
+  .axis input[type="range"]{grid-area:input;width:100%}
+  .axis .axis-val{grid-area:val;justify-self:end}
+  .onboard-main{padding:18px 12px 22px}
+  .step-card{padding:18px 14px}
+  .steps-row{gap:2px}
+  .step-dot{width:24px;height:24px;font-size:10px}
+  .step-sep{display:none}
 }
