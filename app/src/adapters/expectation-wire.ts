@@ -32,7 +32,8 @@
  */
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { writeDocument } from '../core/persist/store.js';
+import { writeJsonAtomic } from '../core/cache/atomic.js';
+import { commitDocumentDraft, openDocumentDraft } from '../core/persist/staging.js';
 import { dirname, join } from 'node:path';
 
 import { writeMemoryEntries } from './memory-store.js';
@@ -313,17 +314,19 @@ export function writeExpectationStore(
     records: Object.freeze(records.map((record) => Object.freeze({ ...record }))),
     ...(stats === undefined ? {} : { stats: Object.freeze({ ...stats }) }),
   });
-  /* 落盘走唯一入口：写者＝期待 agent（这一份数据的主人），时刻＝调用方给的 now */
-  const write = writeDocument({
+  /* 草稿区：镜像 → 覆盖草稿 → 校验 → 提交；真实文件只在校验通过之后才被替换 */
+  const spec = {
     file,
     schema: 'expectation-window/v1',
-    writers: ['agent:expectation', 'system'],
-    replaceWriters: ['agent:expectation'],
+    writers: ['agent:expectation', 'system'] as const,
     stampSchema: false,
-    /* 形状由本件决定（kind/version/updatedAt/records/stats）；写入口只管整份提交与校验 */
-    validate: (doc) => (Array.isArray(doc['records']) ? null : 'records 必须是数组'),
-  }, { writer: 'agent:expectation', at: Math.floor(now), action: 'replace', doc: disk as unknown as Record<string, unknown> });
-  if (!write.ok) throw new Error(`[expectation] 台账落盘被拒绝：${write.reason ?? '未知原因'}`);
+    validate: (doc: Readonly<Record<string, unknown>>) => (Array.isArray(doc['records']) ? null : 'records 必须是数组'),
+  };
+  const draft = openDocumentDraft(spec, { writer: 'agent:expectation', at: Math.floor(now), source: file });
+  if (!draft.ok) throw new Error(`[expectation] 开草稿被拒绝：${draft.reason ?? '未知原因'}`);
+  writeJsonAtomic(draft.path, { meta: { writer: 'agent:expectation', at: Math.floor(now), source: file }, doc: disk as unknown as Record<string, unknown> });
+  const commit = commitDocumentDraft(spec, 'agent:expectation');
+  if (!commit.ok) throw new Error(`[expectation] 提交被拒绝：${commit.reason ?? '未知原因'}`);
   return disk;
 }
 

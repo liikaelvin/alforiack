@@ -28,7 +28,8 @@
  */
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { writeDocument } from '../core/persist/store.js';
+import { writeJsonAtomic } from '../core/cache/atomic.js';
+import { commitDocumentDraft, openDocumentDraft } from '../core/persist/staging.js';
 import { dirname, join } from 'node:path';
 
 import {
@@ -142,17 +143,19 @@ export function readBeliefStore(file: string = BELIEF_STORE_FILE): BeliefStore {
 export function writeBeliefStore(file: string, store: BeliefStore, at: number): BeliefStore {
   if (!Number.isFinite(at)) fail(`写盘的 at 须为有限数（epoch 秒）：${JSON.stringify(at)}`);
   const shaped = beliefStoreOf(store);
-  /* 落盘走唯一入口：写者＝整理 agent（这一份数据的主人），时刻＝调用方给的 at */
-  const write = writeDocument({
+  /* 草稿区：镜像 → 覆盖草稿 → 校验 → 提交；真实文件只在校验通过之后才被替换 */
+  const spec = {
     file,
     schema: `belief-store/${String(shaped['version'] ?? '')}`,
-    writers: ['agent:tidy', 'system'],
-    replaceWriters: ['agent:tidy'],
+    writers: ['agent:tidy', 'system'] as const,
     stampSchema: false,
-    /* 信念库的形状由 `beliefStoreOf` 决定（kind/version/beliefs/memos）；写入口只管整份提交与校验 */
-    validate: (doc) => (Array.isArray(doc['beliefs']) ? null : 'beliefs 必须是数组'),
-  }, { writer: 'agent:tidy', at: Math.floor(at), action: 'replace', doc: shaped as unknown as Record<string, unknown> });
-  if (!write.ok) fail(`信念库落盘被拒绝：${write.reason ?? '未知原因'}`);
+    validate: (doc: Readonly<Record<string, unknown>>) => (Array.isArray(doc['beliefs']) ? null : 'beliefs 必须是数组'),
+  };
+  const draft = openDocumentDraft(spec, { writer: 'agent:tidy', at: Math.floor(at), source: file });
+  if (!draft.ok) fail(`信念库开草稿被拒绝：${draft.reason ?? '未知原因'}`);
+  writeJsonAtomic(draft.path, { meta: { writer: 'agent:tidy', at: Math.floor(at), source: file }, doc: shaped as unknown as Record<string, unknown> });
+  const commit = commitDocumentDraft(spec, 'agent:tidy');
+  if (!commit.ok) fail(`信念库提交被拒绝：${commit.reason ?? '未知原因'}`);
   return shaped;
 }
 
