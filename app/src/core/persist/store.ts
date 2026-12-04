@@ -82,6 +82,12 @@ export interface StoreSpec {
    */
   readonly appendNeedsId?: boolean;
   /**
+   * 缺键是否容错（缺省 `false`）：`true` ⇒ 文件里没有这个数组时当空表读，**下一次写会补齐**。
+   * 只给「同一文件多个数组、老版本文件可能只有其中一个」那类 store 开（记忆库的 `entries`／`atoms`）。
+   * 老档案里 `atoms` 键是后加的，文件缺它时不能把整轮打崩。
+   */
+  readonly missingOk?: boolean;
+  /**
    * 文件形状（可选）：给 `entries` 和**写之前的整份文档**，返回要落盘的整份文档。
    * 缺省＝`{ schema, [key]: entries }`。用于那些顶层还有别的键的文件
    * （例如 `cognition-side.json` 的 `version`／`violations`）——额外键由调用方原样保住，不丢。
@@ -117,7 +123,10 @@ function readStore(spec: StoreSpec): { readonly entries: Record<string, unknown>
   }
   if (!isRecord(parsed)) throw new Error(`[store] ${spec.file} 不是对象`);
   const list = parsed[key];
-  if (!Array.isArray(list)) throw new Error(`[store] ${spec.file} 缺 ${key} 数组`);
+  if (!Array.isArray(list)) {
+    if (spec.missingOk === true) return { entries: [], doc: parsed };
+    throw new Error(`[store] ${spec.file} 缺 ${key} 数组`);
+  }
   return { entries: list.filter(isRecord) as Record<string, unknown>[], doc: parsed };
 }
 

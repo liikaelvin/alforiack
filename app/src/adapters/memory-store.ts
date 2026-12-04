@@ -81,6 +81,7 @@ function memoryStoreOf(path: string): StoreSpec {
     schema: MEMORY_LIBRARY_SCHEMA,
     key: 'entries',
     writers: ['agent:scribe', 'system'],
+    missingOk: true,
     idOf: (entry) => (typeof entry['id'] === 'string' ? entry['id'] : ''),
     validate: (entry) => {
       if (typeof entry['id'] !== 'string' || entry['id'].trim() === '') return 'id 必须非空字符串';
@@ -103,6 +104,7 @@ function atomStoreOf(path: string): StoreSpec {
     schema: MEMORY_LIBRARY_SCHEMA,
     key: 'atoms',
     writers: ['agent:scribe', 'system'],
+    missingOk: true,
     idOf: (entry) => {
       const id = entry['id'];
       /* 与旧 `idKey` 同口径：数字 id 与字符串 id 不混（加类型前缀，避免 1 与 "1" 撞） */
