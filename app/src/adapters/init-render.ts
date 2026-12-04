@@ -33,6 +33,7 @@ import type { Llm } from '../ports/llm.js';
 import type { ClockSource } from '../ports/clock.js';
 import { RUNTIME_MEMORY_FILE } from './turn-assembly.js';
 import { readMemoryLibrary, writeMemoryEntries } from './memory-store.js';
+import { writeDocument } from '../core/persist/store.js';
 import type { MemorySeedEntry } from '../core/init/memory-seed.js';
 import { PROFILE_AXIS_IDS } from './init-profile.js';
 
@@ -353,7 +354,14 @@ export function confirmOf(input: {
       }
       const next = writeCognitionUnique(state, { id, text: item.text, mutability: 'stance', basis: [] });
       cognitionFile = { schema: COGNITION_STORE_SCHEMA, slots: { ...cognitionFile.slots, [item.about]: next.statements } };
-      writeJsonAtomic(cognitionPath, cognitionFile);
+      /* 落盘走唯一入口：写者＝系统（建档准备），整份替换 slots，时刻＝入口这只钟 */
+      const cognitionWrite = writeDocument({
+        file: cognitionPath,
+        schema: COGNITION_STORE_SCHEMA,
+        writers: ['system'],
+        validate: (doc) => (typeof doc['slots'] === 'object' && doc['slots'] !== null ? null : 'slots 必须是对象'),
+      }, { writer: 'system', at: confirmAt, action: 'replace', doc: cognitionFile as unknown as Record<string, unknown> });
+      if (!cognitionWrite.ok) throw new Error(`[init-render] 认知层落盘被拒绝：${cognitionWrite.reason ?? '未知原因'}`);
       written.push({ kind: 'cognition', id, where: { store: 'cognition-store（认知层）', file: cognitionPath, slot: item.about, mutability: 'stance' } });
     } catch (error) {
       failures.push({ itemId: id, code: 'write-failed', reason: error instanceof Error ? error.message : String(error) });
