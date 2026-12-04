@@ -190,3 +190,72 @@ export function readOne(spec: StoreSpec, entryId: string): Record<string, unknow
 export function readAll(spec: StoreSpec): readonly Record<string, unknown>[] {
   return entriesOf(spec);
 }
+
+/* ────────────────────────────── 单例文档 ────────────────────────────── */
+
+/**
+ * 单例文档（快照、稳定身份、建档草稿、死档案）：整份文件就是**一条**，id 固定。
+ *
+ * 与条目库同一套规矩：写者白名单、`at` 必填、结构校验、原子落盘；
+ * 动作只有两个——`patch`（浅合并进现文档）与 `replace`（整份替换，**仅 system**，
+ * 用于建档这类「框架准备」的写）。
+ */
+export interface DocumentSpec {
+  readonly file: string;
+  readonly schema: string;
+  readonly writers: readonly WriterId[];
+  /** 结构校验：返回错误文本 ⇒ 拒绝；`null` ⇒ 合格。 */
+  readonly validate: (doc: Readonly<Record<string, unknown>>) => string | null;
+}
+
+export interface DocumentWriteRequest {
+  readonly writer: WriterId;
+  readonly at: number;
+  readonly action: 'patch' | 'replace';
+  /** `replace` 的整份文档；`patch` 的补丁字段（浅合并）。 */
+  readonly doc: Readonly<Record<string, unknown>>;
+}
+
+/** 提交一条单例文档写请求（唯一入口；同 `submit` 的鉴权／时间／原子写）。 */
+export function writeDocument(spec: DocumentSpec, request: DocumentWriteRequest): WriteResult {
+  const base = { file: spec.file, writer: request.writer, at: request.at, action: 'patch' as WriteAction };
+  const refuse = (reason: string): WriteResult => ({ ok: false, ...base, total: 0, reason });
+  if (!WRITER_IDS.includes(request.writer)) return refuse(`未知写者「${String(request.writer)}」`);
+  if (!spec.writers.includes(request.writer)) {
+    return refuse(`写者「${request.writer}」不在 ${spec.schema} 的白名单 [${spec.writers.join('／')}]`);
+  }
+  if (!Number.isInteger(request.at) || request.at <= 0) {
+    return refuse('缺合法时刻 at（要调用方从请求／触发器带进来的 epoch 秒整数，本件不读钟）');
+  }
+  if (request.action !== 'patch' && request.action !== 'replace') return refuse('单例文档只收 patch／replace');
+  if (request.action === 'replace' && request.writer !== 'system') return refuse('整份替换只允许 system（框架准备）；其余写者用 patch');
+  if (!isRecord(request.doc)) return refuse(`${request.action} 要 doc（对象）`);
+
+  let before: Record<string, unknown> = {};
+  if (existsSync(spec.file)) {
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(spec.file, 'utf8').replace(/^\uFEFF/u, ''));
+      if (isRecord(parsed)) before = parsed;
+    } catch {
+      throw new Error(`[store] ${spec.file} 不是合法 JSON（不覆盖、不猜）`);
+    }
+  }
+  const after = request.action === 'replace'
+    ? { ...request.doc, schema: spec.schema }
+    : { ...before, ...request.doc, schema: spec.schema };
+  const bad = spec.validate(after);
+  if (bad !== null) return refuse(`文档结构不合法：${bad}`);
+  writeJsonAtomic(spec.file, after);
+  return { ok: true, ...base, total: 1, reason: null };
+}
+
+/** 只读一份单例文档（不存在 ⇒ `null`）。 */
+export function readDocument(spec: { readonly file: string }): Record<string, unknown> | null {
+  if (!existsSync(spec.file)) return null;
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(spec.file, 'utf8').replace(/^\uFEFF/u, ''));
+    return isRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}

@@ -349,6 +349,8 @@ import { backupAndTruncateTurns, stampTurnFileNowText, RUNTIME_TURNS_DIR } from 
 // 〔memory-v2·N2／R7〕行式剧本：工具调用一发生就写一行 `角色[工作：<工具标识>]`（发点收在本件，
 // 不塞进 `turn-progress.ts`——那个文件逐字写着「只读：本件不写盘」，纪律不动）。
 import { appendRecordLines } from './memory-record-file.js';
+// 〔数据层〕唯一写入口：写者鉴权 + 时刻由请求带 + 结构校验 + 原子落盘（`core/persist/store.ts`）。
+import { writeDocument } from '../core/persist/store.js';
 // 〔B1〕章程式记忆写链（`charter.memory-write`：记录 → 块 → 索引链引用）。默认 legacy：
 //   `MEMORY_RUNTIME` 不设／`legacy` ⇒ 下面那条 `appendRecordLines` 原路照跑，一个字不变。
 import { memoryWriteCharterEnabled, runMemoryWriteCharter } from './charter-memory-write-wire.js';
@@ -713,7 +715,8 @@ export function buildWriteRoutes(config: UiWriteApiConfig): readonly ServiceRout
         const archive = { blocks: blocksWithFrame } as unknown as ArchiveInput;
         config.session.archive = archive;
         // 〔提示词分层〕把不可变生理事实单独落成稳定件；name/self_claim 可改，不收。
-        try { writeStableIdentity(blocksWithFrame); } catch (error) {
+        // 写走唯一入口（core/persist/store.ts）：写者 system、时刻由入口这只钟给、结构校验 + 原子写。
+        try { writeStableIdentity(blocksWithFrame, config.clock.now().epochSeconds); } catch (error) {
           stderr.write(`[stable-identity] 写入失败：${error instanceof Error ? error.message : String(error)}\n`);
         }
         if (selection !== null) config.session.world = selection;
@@ -1196,14 +1199,16 @@ export function stableIdentityOfBlocks(blocks: Record<string, unknown>): Record<
   return Object.keys(out).length === 0 ? null : out;
 }
 
-function writeStableIdentity(blocks: Record<string, unknown>): void {
+function writeStableIdentity(blocks: Record<string, unknown>, at: number): void {
   const fields = stableIdentityOfBlocks(blocks);
   if (fields === null) return;
-  const file = STABLE_IDENTITY_FILE;
-  mkdirSync(dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  writeFileSync(tmp, `${JSON.stringify({ schema: 'stable-identity/v1', source: 'init/archive blocks.identity', fields }, null, 2)}\n`, 'utf8');
-  renameSync(tmp, file);
+  const result = writeDocument({
+    file: STABLE_IDENTITY_FILE,
+    schema: 'stable-identity/v1',
+    writers: ['system'],
+    validate: (doc) => (typeof doc['fields'] === 'object' && doc['fields'] !== null ? null : 'fields 必须是对象'),
+  }, { writer: 'system', at, action: 'replace', doc: { source: 'init/archive blocks.identity', fields } });
+  if (!result.ok) throw new Error(result.reason ?? '未知原因');
 }
 
 /**

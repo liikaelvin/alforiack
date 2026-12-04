@@ -73,6 +73,29 @@ const raw = JSON.parse(readFileSync(file, 'utf8'));
 ok('写后文件可解析且 schema 在', raw.schema === 'test/v1' && Array.isArray(raw.entries));
 ok('文件里没有 .tmp 残留', !readFileSync(file, 'utf8').includes('.tmp'));
 
+/* 7. 单例文档：鉴权 / 时间 / patch / replace */
+const docFile = join(dir, 'doc.json');
+const docSpec = {
+  file: docFile, schema: 'test-doc/v1', writers: ['system', 'model:character'],
+  validate: (doc) => (typeof doc.name === 'string' ? null : 'name 必须是字符串'),
+};
+const { writeDocument, readDocument } = await import('../dist/core/persist/store.js');
+
+r = writeDocument(docSpec, { writer: 'agent:scribe', at: 300, action: 'patch', doc: { name: 'x' } });
+ok('单例：未授权写者被拒', r.ok === false && /白名单/.test(r.reason), String(r.reason));
+r = writeDocument(docSpec, { writer: 'system', at: 0, action: 'replace', doc: { name: 'x' } });
+ok('单例：缺 at 被拒', r.ok === false && /at/.test(r.reason));
+r = writeDocument(docSpec, { writer: 'model:character', at: 301, action: 'replace', doc: { name: 'x' } });
+ok('单例：非 system 不许整份替换', r.ok === false && /只允许 system/.test(r.reason), String(r.reason));
+r = writeDocument(docSpec, { writer: 'system', at: 302, action: 'replace', doc: { name: 'first', extra: 1 } });
+ok('单例：system replace 成功', r.ok === true && readDocument({ file: docFile })?.name === 'first', String(r.reason));
+r = writeDocument(docSpec, { writer: 'model:character', at: 303, action: 'patch', doc: { name: 'second' } });
+const patched = readDocument({ file: docFile });
+ok('单例：patch 只改字段、保留其余', r.ok === true && patched?.name === 'second' && patched?.extra === 1, JSON.stringify(patched));
+ok('单例：schema 自动写对', patched?.schema === 'test-doc/v1');
+r = writeDocument(docSpec, { writer: 'system', at: 304, action: 'patch', doc: { name: 42 } });
+ok('单例：结构不合法被拒', r.ok === false && /name/.test(r.reason));
+
 rmSync(dir, { recursive: true, force: true });
 if (fails.length > 0) { console.error(`\n检查未过：${fails.length} 条`); process.exit(1); }
 console.log('\n全部通过');

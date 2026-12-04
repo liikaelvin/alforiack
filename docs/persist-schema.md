@@ -49,7 +49,7 @@
 | `app/runtime/expectation-chains.json` | 期待链 | 链 id | `agent:expectation` | 待接 |
 | `app/runtime/topic-store.json` | 话题块链 | 块 id | `agent:scribe` | 待接 |
 | `app/runtime/snapshot.json` | 单例断面 | 固定 | `system` | 待接（单例模式） |
-| `app/runtime/identity.json` | 单例·不可变身份 | 固定 | `system`（建档准备） | 待接 |
+| `app/runtime/identity.json` | 单例·不可变身份 | 固定 | `system`（建档准备） | **已接入**（`writeDocument` replace） |
 | `app/runtime/draft.json` | 单例·建档草稿 | 固定 | `system`、`user`（仅建档期） | 待接 |
 | `app/runtime/dead-archive.json` | 单例·死档案（确认后只读） | 固定 | 无（写一次即封存） | 待接 |
 | `app/runtime/diary/` | 日记（按日一篇） | 日期 | `model:character` | 待接 |
