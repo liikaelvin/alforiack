@@ -107,6 +107,19 @@
 
 自检：`node app/scripts/check-model-tools.mjs`（已进 gate-fast）——解析、strip、权限、先读后写、四个动作、真 port 落盘。
 
+### 5.2.1 为什么还要 function calling
+
+实测（2026-12-04）内嵌 JSON 协议**不可靠**：`deepseek-flash` 完全不调却回「记好了」；
+`deepseek-chat` 会调 `note.list` 但不会接着写。⇒ 工具调用改走 API 层的 `tools`：
+
+- `types/llm.ts` 的 `LlmRequest` 加两个**可选**字段：`tools`（OpenAI `tools` 形状）与 `onToolCalls`（回调）；
+- `adapters/model-local-endpoint.ts`：给了 `tools` 才发该键（不给 ⇒ 请求体与改前逐字相同）；
+  响应里取 `choices[0].message.tool_calls` 逐条回调；只回工具、正文为 null ⇒ 文本按空串（不编造）；
+- 自检 `node app/scripts/check-llm-tools.mjs`（已进 gate-fast）。
+
+> 接线（speech 段带 tools、执行后把结果作为 tool 消息再调一次）还没做——那会动 pipeline，
+> 单独评估。
+
 ## 6. 下一批要做的
 
 1. 快照 / 身份 / 草稿 / 死档案 → store 的**单例模式**（当前只支持条目数组）；

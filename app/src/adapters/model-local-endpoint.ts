@@ -22,7 +22,7 @@ import { env } from 'node:process';
 import type { SsePost } from './model/sse-post.js';
 
 import type { Llm } from '../ports/llm.js';
-import type { LlmRequest } from '../types/llm.js';
+import type { LlmRequest, LlmToolCall } from '../types/llm.js';
 import type { HttpPost } from './model-remote.js';
 
 export interface LocalEndpointConfig {
@@ -73,6 +73,8 @@ export function createLocalEndpointModel(
       };
       if (config.maxTokens !== undefined) payload['max_tokens'] = config.maxTokens;
       if (config.temperature !== undefined) payload['temperature'] = config.temperature;
+      /* 〔工具直通车〕开了工具才发 tools（不给 ⇒ 请求体与改前逐字相同） */
+      if (request.tools !== undefined && request.tools.length > 0) payload['tools'] = request.tools;
 
       const response = await config.httpPost({
         url: config.url,
@@ -94,6 +96,11 @@ export function createLocalEndpointModel(
       if (request.onFinishReason !== undefined) {
         const reason = fakeReason !== '' ? fakeReason : finishReasonOf(parsed);
         if (reason !== null) request.onFinishReason(reason);
+      }
+      /* 〔工具直通车〕模型返回 tool_calls ⇒ 逐个交出（name/arguments 原样，解析归调用方） */
+      if (request.onToolCalls !== undefined) {
+        const calls = toolCallsOf(parsed);
+        if (calls.length > 0) request.onToolCalls(calls);
       }
       return extractText(parsed);
     },
@@ -156,6 +163,31 @@ function finishReasonOf(payload: unknown): string | null {
 }
 
 /** 从响应里取文本；**取不到即失败**（不猜）。 */
+/** 〔工具直通车〕从响应里取 `tool_calls`（OpenAI 形状）；没有 ⇒ 空数组。 */
+function toolCallsOf(payload: unknown): LlmToolCall[] {
+  if (typeof payload !== 'object' || payload === null) return [];
+  const choices = (payload as { choices?: unknown }).choices;
+  if (!Array.isArray(choices) || choices.length === 0) return [];
+  const first: unknown = choices[0];
+  const message = typeof first === 'object' && first !== null ? (first as { message?: unknown }).message : undefined;
+  const raw = typeof message === 'object' && message !== null ? (message as { tool_calls?: unknown }).tool_calls : undefined;
+  if (!Array.isArray(raw)) return [];
+  const calls: LlmToolCall[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'object' || item === null) continue;
+    const record = item as { id?: unknown; function?: unknown };
+    const fn = typeof record.function === 'object' && record.function !== null ? (record.function as { name?: unknown; arguments?: unknown }) : undefined;
+    const name = fn !== undefined && typeof fn.name === 'string' ? fn.name : '';
+    if (name === '') continue;
+    calls.push({
+      id: typeof record.id === 'string' ? record.id : '',
+      name,
+      arguments: fn !== undefined && typeof fn.arguments === 'string' ? fn.arguments : '{}',
+    });
+  }
+  return calls;
+}
+
 function extractText(payload: unknown): string {
   if (typeof payload !== 'object' || payload === null) throw new Error('malformed-response');
   const choices = (payload as { choices?: unknown }).choices;
@@ -163,8 +195,11 @@ function extractText(payload: unknown): string {
   const first: unknown = choices[0];
   const message = typeof first === 'object' && first !== null ? (first as { message?: unknown }).message : undefined;
   const content = typeof message === 'object' && message !== null ? (message as { content?: unknown }).content : undefined;
-  if (typeof content !== 'string') throw new Error('malformed-response(无 content)');
-  return content;
+  if (typeof content === 'string') return content;
+  /* 〔工具直通车〕只回工具调用、正文为 null ⇒ 文本按空串（话由下一轮说；这里不编造） */
+  const calls = typeof message === 'object' && message !== null ? (message as { tool_calls?: unknown }).tool_calls : undefined;
+  if (Array.isArray(calls) && calls.length > 0) return '';
+  throw new Error('malformed-response(无 content)');
 }
 
 /** 从响应里取 token 用量；**没有就返回 `null`**（不估算）。 */

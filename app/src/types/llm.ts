@@ -13,6 +13,29 @@ import type { Timestamp } from './time.js';
 /** 一条消息的角色。依据:`施工决策.md` §十四 —— 调用形如 system + messages。 */
 export type LlmRole = 'system' | 'user' | 'assistant';
 
+/**
+ * 〔工具直通车〕**模型可用的工具声明**（OpenAI `tools[].function` 形状）。
+ *
+ * 为什么走真协议而不是让模型手写 JSON：实测（2026-12-04）deepseek-flash 对内嵌 JSON 完全不遵从，
+ * deepseek-chat 会「读」但不会「写」——所以工具调用必须在 API 层声明，由模型返回结构化的 `tool_calls`。
+ */
+export interface LlmToolSpec {
+  readonly type: 'function';
+  readonly function: {
+    readonly name: string;
+    readonly description?: string;
+    /** JSON Schema（`{type:'object', properties:{…}}`）。 */
+    readonly parameters: Readonly<Record<string, unknown>>;
+  };
+}
+
+/** 〔工具直通车〕模型返回的一次工具调用（`arguments` 是**原始 JSON 串**，由调用方解析）。 */
+export interface LlmToolCall {
+  readonly id: string;
+  readonly name: string;
+  readonly arguments: string;
+}
+
 /** 一条消息。 */
 export interface LlmMessage {
   readonly role: LlmRole;
@@ -44,6 +67,20 @@ export interface LlmRequest {
    * **不给 ⇒ 适配器什么都不做**，与改前逐字相同。
    */
   readonly onFinishReason?: (reason: string) => void;
+  /**
+   * 〔工具直通车〕**可选**：这一轮开放给模型的工具（OpenAI `tools` 形状）。
+   *
+   * 与 `onFinishReason` 同一种最小侵入：不改 `Llm.complete` 的返回类型。
+   * **不给 ⇒ 请求里不带 `tools`**，与改前逐字相同。
+   */
+  readonly tools?: readonly LlmToolSpec[];
+  /**
+   * 〔工具直通车〕**可选**：模型返回 `tool_calls` 时回调一次（原始调用逐条交出）。
+   *
+   * 调用方拿到之后自己执行，再把结果作为 `tool` 消息发回来——多轮编排在调用方，不在适配器。
+   * 模型没返回工具调用 ⇒ 不调它。
+   */
+  readonly onToolCalls?: (calls: readonly LlmToolCall[]) => void;
   /**
    * **到这一刻还没返回,就当作失败。**
    * 依据:`施工决策.md` §十四 裁决三。**它是 core 的策略,不是适配器的偏好。**

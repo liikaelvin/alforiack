@@ -42,6 +42,7 @@ const steps = [
   { name: 'check-clock-sources', args: [script('check-clock-sources.mjs')], timeout: 60000 },
   { name: 'check-persist-gateway', args: [script('check-persist-gateway.mjs')], timeout: 60000 },
   { name: 'check-model-tools', args: [script('check-model-tools.mjs')], timeout: 60000 },
+  { name: 'check-llm-tools', args: [script('check-llm-tools.mjs')], timeout: 60000 },
 ];
 
 const tail = (text, lines = 12) => text.trimEnd().split('\n').slice(-lines).join('\n');
