@@ -44,13 +44,13 @@
 | 文件 | 形态 | 条目 id | 合法写者 | 现状 |
 |---|---|---|---|---|
 | `app/runtime/chat-log.json` | 行式日志（`lines[]`，只追加、上限 500） | 无（不可寻址） | `system` | **已接入** |
-| `app/runtime/memory.json` | 记忆原子（`atoms[]`） | 原子 id | `system`、`agent:scribe` | 待接 |
+| `app/runtime/memory.json` | 记忆原子（`atoms[]`） | 原子 id | `system`、`agent:scribe` | **已接入**（append/patch/delete） |
 | `app/runtime/memory-library.json` | 记忆库条目 | 条目 id | `system`、`agent:scribe` | **已接入**（upsert；模型不在白名单） |
 | `app/runtime/cognition.json` | 认知槽位（`slots`） | 槽位 + 条目 id | `system`（建档期） | **已接入**（整份替换） |
 | `app/runtime/cognition-side.json` | 便签（`notes[]`，`{version,notes}` 形状） | `note.id` | **`model:character`**（只她） | **已接入**（`shape` 钩子保 `version`/`violations`） |
 | `app/runtime/beliefs.json` | 信念（结论 + 沿革） | 信念 id | `agent:tidy`（整份替换） | **已接入** |
 | `app/runtime/expectation-chains.json` | 期待链 | 链 id | `agent:expectation`（整份替换） | **已接入** |
-| `app/runtime/topic-store.json` | 话题块链 | 块 id | `agent:scribe` | 待接 |
+| `app/runtime/topic-store.json` | 话题块链 | 块 id | `agent:scribe`（整份替换） | **已接入** |
 | `app/runtime/snapshot.json` | 单例断面 | 固定 | `system` | 待接（单例模式） |
 | `app/runtime/identity.json` | 单例·不可变身份 | 固定 | `system`（建档准备） | **已接入**（`writeDocument` replace） |
 | `app/runtime/draft.json` | 单例·建档草稿 | 固定 | `system`、`user`（仅建档期） | 待接 |

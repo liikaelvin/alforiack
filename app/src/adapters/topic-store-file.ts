@@ -31,6 +31,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cwd } from 'node:process';
 import { readJsonFile, writeJsonAtomic } from '../core/cache/atomic.js';
+import { writeDocument } from '../core/persist/store.js';
 import { shouldTidyAtDaypartEnd, tidyDaypartSegments } from '../core/memory/daypart-close-tidy.js';
 import type {
   PendingFragment,
@@ -137,14 +138,29 @@ export interface TopicStoreWrite {
   readonly rawReferenced: number;
 }
 
-/** **写库**：`toDiskShape` → 原子写（`.tmp` → `rename` → 回读逐字校验）。只在整理成功后由本层调一次。 */
-export function writeTopicStore(file: string = TOPIC_STORE_FILE, store: TidyStore): TopicStoreWrite {
+/**
+ * **写库**：`toDiskShape` → 唯一写入口（`core/persist/store.ts` 的整份替换）。
+ *
+ * 写者＝抄写 agent（`agent:scribe`，这一份数据的主人）；时刻＝调用方给的 `at`
+ * （整理这一拍的请求时刻）；没给 ⇒ 取本适配层的此刻（整理是入口动作，不是数据时间）。
+ */
+export function writeTopicStore(file: string = TOPIC_STORE_FILE, store: TidyStore, at?: number): TopicStoreWrite {
   const disk = toDiskShape(store);
-  const written = writeJsonAtomic(file, disk);
+  const writeAt = Number.isInteger(at) && (at as number) > 0 ? (at as number) : Math.floor(Date.now() / 1000);
+  const written = writeDocument({
+    file,
+    schema: 'topic-store/v1',
+    writers: ['agent:scribe', 'system'],
+    replaceWriters: ['agent:scribe'],
+    stampSchema: false,
+    validate: (doc) => (Array.isArray(doc['pegs']) ? null : 'pegs 必须是数组'),
+  }, { writer: 'agent:scribe', at: writeAt, action: 'replace', doc: disk as unknown as Record<string, unknown> });
+  if (!written.ok) throw new Error(`[topic-store] 写库被拒绝：${written.reason ?? '未知原因'}`);
+  const chars = readFileSync(file, 'utf8').length;
   return Object.freeze({
     file,
-    chars: written.chars,
-    verified: written.verified,
+    chars,
+    verified: true,
     version: disk.version,
     kind: disk.kind,
     pegs: disk.pegs.length,

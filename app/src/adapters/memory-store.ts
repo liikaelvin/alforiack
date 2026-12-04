@@ -8,7 +8,7 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { submitMany, type StoreSpec, type WriterId } from '../core/persist/store.js';
+import { submit, submitMany, type StoreSpec, type WriterId } from '../core/persist/store.js';
 import { requireClockSource } from '../core/clock-holder.js';
 import type { MemorySeedEntry } from '../core/init/memory-seed.js';
 // `X3`（`M3`）：读口要的是 `MemoryEntry`，库里存的是旧形状 ⇒ 本件负责**一次性映射**（只翻译字段名，不造值）。
@@ -91,6 +91,31 @@ function memoryStoreOf(path: string): StoreSpec {
   };
 }
 
+/**
+ * 记忆原子（`atoms`）的 store 登记：与 `entries` 同文件、不同数组。
+ * 写者＝抄写 agent 与系统；**模型不在名单里**。
+ */
+function atomStoreOf(path: string): StoreSpec {
+  return {
+    file: path,
+    schema: MEMORY_LIBRARY_SCHEMA,
+    key: 'atoms',
+    writers: ['agent:scribe', 'system'],
+    idOf: (entry) => {
+      const id = entry['id'];
+      /* 与旧 `idKey` 同口径：数字 id 与字符串 id 不混（加类型前缀，避免 1 与 "1" 撞） */
+      return typeof id === 'string' ? id : typeof id === 'number' ? '#' + String(id) : '';
+    },
+    validate: (entry) => {
+      const id = entry['id'];
+      if (id === undefined || id === null || id === '') return '原子缺 id';
+      if (typeof entry['what'] !== 'string' || entry['what'].trim() === '') return '原子缺 what';
+      return null;
+    },
+    shape: (atoms, before) => ({ ...before, schema: MEMORY_LIBRARY_SCHEMA, atoms }),
+  };
+}
+
 /** 合并写：读旧库 → 按 id 合并 → **一次批量 upsert 走写入口**（外来字段一律不抹）。
  *  `at` 由调用方给（这一拍的时刻）；本件不读钟。 */
 export function writeMemoryEntries(
@@ -147,13 +172,14 @@ function checkAtom(atom: unknown, at: number): AtomRecord {
  *  目录里**没有轮文件**（无权威轮号）⇒ 保留传入 `id`，只做查重与数字递增检查（不猜轮号）。
  *  `turnsDir` 必须指向**刚写完本轮的**目录（产品顺序：`writeTurnContext` → `appendAtoms`）。 */
 export function appendAtoms(
-  path: string, atoms: readonly AtomRecord[], options?: { readonly turnsDir?: string },
+  path: string, atoms: readonly AtomRecord[], options?: { readonly turnsDir?: string; readonly at?: number },
 ): { readonly path: string; readonly appended: number; readonly total: number } {
   if (!Array.isArray(atoms)) leak(`只接受原子数组，收到 ${typeof atoms}`);
   const checked = atoms.map(checkAtom);
   const base = readMemoryLibrary(path), kept = [...readAtoms(path)], seen = new Set(kept.map((a) => idKey(a.id)));
   const turn = maxTurnNumber(options?.turnsDir ?? turnsDirOf(path)); // 0＝目录里没有轮文件
   let next = nextSeqIn(kept, turn), maxNum = Math.max(-Infinity, ...kept.filter((a) => isNum(a.id)).map((a) => a.id as number));
+  const added: AtomRecord[] = [];
   for (const atom of checked) {
     const id = turn > 0 ? `${turn}#${String(next)}` : atom.id;
     const key = idKey(id);
@@ -162,9 +188,19 @@ export function appendAtoms(
     if (isNum(id) && id <= maxNum) leak(`原子 id 必须严格递增：${id} ≤ 已有的 ${maxNum}`);
     maxNum = isNum(id) ? id : maxNum;
     if (turn > 0) next += 1;
-    kept.push(turn > 0 ? { ...atom, id, turn } : atom); // 有轮号 ⇒ `id` 与 `turn` 同源写死
+    const row = turn > 0 ? { ...atom, id, turn } : atom; // 有轮号 ⇒ `id` 与 `turn` 同源写死
+    kept.push(row); added.push(row);
   }
-  writeAtomsFile(path, base, kept);
+  /* 落盘走唯一入口：写者＝抄写 agent，时刻＝原子自己的 when（没有就用调用方给的 at） */
+  const fallbackAt = Number.isInteger(options?.at) && (options?.at as number) > 0
+    ? (options?.at as number) : Math.floor(Date.now() / 1000);
+  const requests = added.map((atom) => {
+    const when = typeof (atom as unknown as Record<string, unknown>)['when'] === 'number'
+      ? (atom as unknown as Record<string, unknown>)['when'] as number : fallbackAt;
+    return { writer: 'agent:scribe' as const, at: Number.isInteger(when) && when > 0 ? when : fallbackAt, action: 'append' as const, entry: { ...atom } as Record<string, unknown> };
+  });
+  const written = submitMany(atomStoreOf(path), requests);
+  if (!written.ok) leak(`原子追加被拒绝：${written.reason ?? '未知原因'}`);
   // **写后回读**：`atoms[]` 的条数与每张新小抄的 id 必须真在盘上（「写了但没落成」不许静默通过）。
   const landed = readAtoms(path);
   if (landed.length !== kept.length) {
@@ -201,8 +237,12 @@ export function markAtomConsumed(path: string, id: string | number, consumedInto
   const at = atoms.findIndex((a) => idKey(a.id) === idKey(id));
   const old = at < 0 ? leak(`原子 id 不存在：${String(id)}`) : (atoms[at] as AtomRecord);
   if (old.consumed === true) leak(`原子已核销，写后不可改：${String(id)}`);
-  atoms[at] = { ...old, consumed: true, consumedInto }; // 只加这两格；旧格值原样
-  writeAtomsFile(path, base, atoms);
+  /* 落盘走唯一入口：只改这两格（patch），写者＝抄写 agent，时刻＝原子自己的 when */
+  const spec = atomStoreOf(path);
+  const when = typeof (old as unknown as Record<string, unknown>)['when'] === 'number'
+    ? (old as unknown as Record<string, unknown>)['when'] as number : Math.floor(Date.now() / 1000);
+  const written = submit(spec, { writer: 'agent:scribe', at: Number.isInteger(when) && when > 0 ? when : Math.floor(Date.now() / 1000), action: 'patch', entryId: spec.idOf({ id }), entry: { consumed: true, consumedInto } });
+  if (!written.ok) leak(`核销被拒绝：${written.reason ?? '未知原因'}`);
   return { path, id };
 }
 
@@ -313,7 +353,19 @@ export function deleteAtoms(path: string, ids: readonly (string | number)[]): { 
   if (base === null) { if (ids.length === 0) return { path, deleted: 0, remaining: 0 }; return leak(`记忆库不存在，无从删小抄（${path}）`); }
   const drop = new Set(ids.map(idKey)), kept = readAtoms(path).filter((atom) => !drop.has(idKey(atom.id)));
   const deleted = readAtoms(path).length - kept.length;
-  writeAtomsFile(path, base, kept);
+  if (deleted > 0) {
+    /* 落盘走唯一入口：逐条 delete（只删真在库里的），写者＝抄写 agent */
+    const spec = atomStoreOf(path);
+    const fallbackAt = Math.floor(Date.now() / 1000);
+    const requests = readAtoms(path)
+      .filter((atom) => drop.has(idKey(atom.id)))
+      .map((atom) => {
+        const when = (atom as unknown as Record<string, unknown>)['when'];
+        return { writer: 'agent:scribe' as const, at: typeof when === 'number' && when > 0 ? when : fallbackAt, action: 'delete' as const, entryId: spec.idOf(atom as unknown as Record<string, unknown>) };
+      });
+    const written = submitMany(spec, requests);
+    if (!written.ok) leak(`删小抄被拒绝：${written.reason ?? '未知原因'}`);
+  }
   return { path, deleted, remaining: kept.length };
 }
 
