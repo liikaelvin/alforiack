@@ -99,6 +99,7 @@
     prefs: () => api.get('/ui/prefs'),
     savePrefs: (patch) => api.post('/ui/prefs', patch),
     providerModels: () => api.get('/ui/models'),
+    modelStatus: () => api.get('/ui/model-status'),
     worldNow: () => api.get('/ui/world-now'),
   };
 

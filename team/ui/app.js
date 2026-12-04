@@ -54,6 +54,7 @@ const state = {
   deleteInput: '',
   modelOpen: false,
   typing: false,
+  worldNow: null,
   bootTimer: null,
   syncTimer: null,
   snapshot: false,
@@ -97,7 +98,8 @@ const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&
 const raceValue = () => state.form.raceMode === 'system' ? state.form.raceName : state.form.raceMode === 'custom' ? state.form.raceCustom.trim() : '';
 const syncRace = () => { state.form.race = raceValue(); };
 const currentArchive = () => state.archives.find((a) => a.id === state.currentId) || null;
-const displayName = (archive) => archive && archive.name ? archive.name : '未命名';
+/* 显示名只从库里镜像（后端 namesOf：draft → dead-archive → 断面）；空就是「未命名」占位，不另存一份 */
+const displayName = (archive) => (archive && archive.herName ? archive.herName : '未命名');
 const tone = (value) => (value > 0.4 ? '偏右' : value < -0.4 ? '偏左' : '中間');
 
 function toast(text) {
@@ -677,10 +679,8 @@ async function createArchive() {
     await api.confirm(nowSeconds());
     state.snapshot = true;
     state.world.locked = true;
+    /* 不往索引另写名字：显示名由后端从 build 库（draft／死档案）现读 */
     await loadArchives();
-    /* 档案名写回启动器（列表上显示的就是她） */
-    const current = currentArchive();
-    if (current && api.hasControl) await api.renameArchive(current.id, name).catch(() => {});
     await loadChatLog();
     state.screen = 'chat';
     state.saving = false;
@@ -695,12 +695,17 @@ async function createArchive() {
 function chatView() {
   const archive = currentArchive();
   if (!archive) return welcomeView();
+  /* 副标题只写拿得到的：性别／种族／年龄（有才写）＋ 城市·天气（库里读到才写） */
+  const headerSub = [archive.sex, archive.race, archive.age]
+    .filter((v) => typeof v === 'string' && v !== '')
+    .concat(state.worldNow && state.worldNow.city ? [state.worldNow.city + (state.worldNow.weather ? ' ' + state.worldNow.weather : '')] : [])
+    .join(' · ');
   const messages = archive.messages.length
     ? archive.messages.map((m) => `<div class="msg ${m.role === 'user' ? 'me' : ''}"><div class="who-line">${m.role === 'user' ? '你' : esc(displayName(archive))}</div>${esc(m.text)}</div>`).join('')
     : `<div class="empty-chat"><div class="big">○</div>你们还没说过话<br>先说一句吧</div>`;
   return `<div class="view chat-shell">
-    <aside class="sidebar"><div class="side-title">档案</div><div class="archive-list">${state.archives.map((a) => `<button class="archive ${a.id === state.currentId ? 'on' : ''}" data-archive="${a.id}"><span class="avatar">${esc((a.name || '未')[0])}</span><span class="name">${esc(displayName(a))}</span><span class="meta">${esc(a.model ? a.model.replace('deepseek-', '') : '默认')}</span></button>`).join('')}</div><button class="new-archive" id="new-archive">${ICONS.plus}<span>新建档案</span></button></aside>
-    <main class="chat-main"><header class="chat-head"><div><div class="who">${esc(displayName(archive))}</div><div class="sub">${esc(archive.sex || '—')} · ${esc(archive.race || '—')} · ${esc(archive.age || '—')}</div></div><div class="chat-actions"><button class="model-badge" id="model-badge"><b>${esc(modelLabel())}</b></button><button class="icon-btn" id="gear" aria-label="设置">${ICONS.gear}</button></div></header>
+    ${state.archives.some((a) => a.hasSnapshot) ? `<aside class="sidebar"><div class="side-title">档案</div><div class="archive-list">${state.archives.filter((a) => a.hasSnapshot).map((a) => `<button class="archive ${a.id === state.currentId ? 'on' : ''}" data-archive="${a.id}"><span class="avatar">${esc((displayName(a) || '未')[0])}</span><span class="name">${esc(displayName(a))}</span><span class="meta">${esc(modelLabel())}</span></button>`).join('')}</div><button class="new-archive" id="new-archive">${ICONS.plus}<span>新建档案</span></button></aside>` : ''}
+    <main class="chat-main"><header class="chat-head"><div><div class="who">${esc(displayName(archive))}</div><div class="sub">${esc(headerSub)}</div></div><div class="chat-actions"><button class="model-badge" id="model-badge"><b>${esc(modelLabel())}</b></button><button class="icon-btn" id="gear" aria-label="设置">${ICONS.gear}</button></div></header>
       <div class="messages" id="messages">${messages}${state.typing ? '<div class="typing"><i></i><i></i><i></i></div>' : ''}</div>
       <div class="composer"><div class="composer-inner"><textarea id="composer" rows="1" placeholder="说一句话…"></textarea><button class="send-btn" id="send" aria-label="发送" ${state.typing ? 'disabled' : ''}>${ICONS.send}</button></div></div>
     </main></div>`;
@@ -801,9 +806,14 @@ function renderModal() {
 }
 
 function settingsModal() {
+  const archive = currentArchive();
+  const bound = archive && archive.handoffSessionId ? (archive.handoffSessionTitle || archive.handoffSessionId) : '';
   return `<div class="modal"><div class="modal-head"><h3>设置</h3><button class="modal-close" data-close>×</button></div>
-    <div class="option-list"><button class="option" id="open-dsh"><span>DSH 桥接 / 会话绑定<span class="sub">${state.dshBound ? '已绑定会话' : '未绑定'}</span></span><span class="muted">${ICONS.arrow}</span></button>
-    <button class="option" id="open-delete"><span style="color:var(--danger)">删除档案</span><span class="muted">${ICONS.arrow}</span></button></div>
+    <div class="option-list">
+      <button class="option" id="open-model"><span>模型配置<span class="sub">${esc(modelLabel())}</span></span><span class="muted">${ICONS.arrow}</span></button>
+      <button class="option" id="open-dsh"><span>DSH 桥接 / 会话绑定<span class="sub">${bound ? '已绑定：' + esc(bound) : '未绑定'}</span></span><span class="muted">${ICONS.arrow}</span></button>
+      <button class="option" id="open-delete"><span style="color:var(--danger)">删除档案</span><span class="muted">${ICONS.arrow}</span></button>
+    </div>
     <div class="modal-actions"><button class="btn primary" data-close>完成</button></div></div>`;
 }
 
@@ -842,6 +852,14 @@ function bindModal(root) {
     if (e.target === root) { closeModal(); return; }
     if (e.target.closest('[data-close]')) { closeModal(); return; }
     if (e.target.closest('[data-back]')) { state.dshOpen = false; state.deleteOpen = false; renderModal(); return; }
+  });
+  const openModel = $('#open-model');
+  if (openModel) openModel.addEventListener('click', () => {
+    /* 中途换 Key／换模型：走同一屏配置页（存完回对话页） */
+    state.settings = false;
+    state.screen = 'model';
+    state.model.status = 'idle';
+    render();
   });
   const openDsh = $('#open-dsh');
   if (openDsh) openDsh.addEventListener('click', async () => {
@@ -907,10 +925,16 @@ async function deleteArchive() {
     await api.deleteArchive(archive.id);
     closeModal();
     await loadArchives();
-    const stateNow = await api.state().catch(() => null);
-    state.snapshot = !!(stateNow && stateNow.snapshot);
-    if (state.snapshot) await loadChatLog();
-    if (!state.archives.length || !state.snapshot) {
+    /* 删的是当前档案 ⇒ 按设计文档：有下一个已完成档案就切过去，没有就回引导 */
+    const next = state.archives.find((a) => a.hasSnapshot);
+    if (next) {
+      await api.switchArchive(next.id);
+      state.currentId = next.id;
+      const stateNow = await api.state().catch(() => null);
+      state.snapshot = !!(stateNow && stateNow.snapshot);
+      if (state.snapshot) await loadChatLog();
+    } else {
+      state.snapshot = false;
       resetForm();
       state.screen = 'onboard';
       state.step = 1;
@@ -1068,6 +1092,18 @@ async function hydrate() {
       if (saved.selected) state.model.models = [saved.selected];
     }
   }
+  /* 没存过配置：先问后端「这台机器现在能不能用模型」（走 DSH 配置就不拦配置页） */
+  if (!state.model.configured) {
+    try {
+      const status = await api.modelStatus();
+      if (status && status.available) {
+        state.model.configured = true;
+        state.model.selected = status.model || '本机模型';
+        state.model.models = status.model ? [status.model] : [];
+        state.model.source = status.source || '';
+      }
+    } catch { /* 问不到就照旧拦一道配置页 */ }
+  }
   try {
     if (api.hasControl) {
       const st = await api.state();
@@ -1081,6 +1117,10 @@ async function hydrate() {
       state.currentId = 'current';
     }
     if (state.snapshot) await loadChatLog();
+    /* 城市／天气：走产品既有读数口（联网或推算，页面照实显示）；拿不到就不显示，不编 */
+    if (state.snapshot) {
+      api.worldNow().then((now) => { state.worldNow = now; render(); }).catch(() => { /* 没有就不显示 */ });
+    }
   } catch (error) {
     toast('连不上后台：' + (error.reason || (error.message || '')));
   }

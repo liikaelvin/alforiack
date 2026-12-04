@@ -126,13 +126,19 @@ function writeIndex(index) {
   renameSync(`${INDEX_FILE}.tmp`, INDEX_FILE);
 }
 
-/** 档案目录（当前档案的目录**可能不存在**：它正活在 runtime 里）。 */
-const dirOf = (id) => path.join(ARCHIVES, id);
+/**
+ * 档案的**运行时目录**（当前档案的目录**可能不存在**：它正以联接形式活在 `product/app/runtime`）。
+ * 〔修〕每档案一个产品根：断面在 `archives/<id>/app/runtime/snapshot.json`，
+ * 不是 `archives/<id>/snapshot.json`——写错这一层，非当前档案就全被当成「没建过档、没名字」。
+ */
+const dirOf = (id) => path.join(ARCHIVES, id, 'app', 'runtime');
 
-/** 该档案此刻有没有断面（＝建过档）。当前档案问 runtime，其余问自己的目录。 */
+/** 该档案此刻的运行时目录：当前档案问 `product/app/runtime`，其余问 `archives/<id>/app/runtime`。 */
+const runtimeDirOf = (id, index) => (id === index.current ? RUNTIME : dirOf(id));
+
+/** 该档案此刻有没有断面（＝建过档）。 */
 function hasSnapshot(id, index) {
-  const file = id === index.current ? path.join(RUNTIME, 'snapshot.json') : path.join(dirOf(id), 'snapshot.json');
-  return existsSync(file);
+  return existsSync(path.join(runtimeDirOf(id, index), 'snapshot.json'));
 }
 
 /**
@@ -307,7 +313,8 @@ async function createArchive(name) {
   }
   const id = newId();
   mkdirSync(archiveRuntimeOf(PRODUCT, id), { recursive: true });
-  const item = { id, name: typeof name === 'string' && name.trim() !== '' ? name.trim() : nameOf(index.list.length + 1), createdAt: new Date().toISOString() };
+  /* 空名字＝还没建档：界面上显示「未命名」（占位符，不写进档案）；建完档由页面把她的名字写回 */
+  const item = { id, name: typeof name === 'string' ? name.trim() : '', createdAt: new Date().toISOString() };
   const next = { ...index, current: id, list: [...index.list, item] };
   writeIndex(next);
   const reading = switchRuntimeLink(PRODUCT, id);
@@ -344,28 +351,44 @@ const readJsonBody = (req) => new Promise((resolve) => {
   req.on('error', () => resolve({}));
 });
 
-/** 从断面里取「她叫什么」「你叫什么」（取不到就给 null，由页面回退到中性称呼）。 */
-function namesOf(snapshotPath) {
-  try {
-    if (!existsSync(snapshotPath)) return { herName: null, userName: null };
-    const raw = JSON.parse(readFileSync(snapshotPath, 'utf8').replace(/^\uFEFF/u, ''));
-    const archive = raw?.character?.archive;
-    const herName = typeof archive?.name === 'string' && archive.name.trim() !== '' ? archive.name.trim() : null;
-    const userName = typeof archive?.user_name === 'string' && archive.user_name.trim() !== '' ? archive.user_name.trim() : null;
-    return { herName, userName };
-  } catch {
-    return { herName: null, userName: null };
-  }
+/**
+ * 「她叫什么」「你叫什么」——**从库里镜像，不另存一份**。
+ *
+ * 所有者口径（2026-12-04）：「名字直接从数据库中名字的那一栏镜像过来。包括后续的很多东西，
+ * 比如提示词的渲染什么的，都是直接从数据库要。」
+ *
+ * 读的顺序（前一个没有才看下一个，全没有 ⇒ null，由页面显示「未命名」）：
+ *   ① `draft.json` 的 `archive.name`（建档库；提示词渲染读的也是这一份）
+ *   ② `dead-archive.json` 的 `fields.name`（确认时封存的死档案）
+ *   ③ 断面 `snapshot.json` 的 `character.archive.name`（断面是副本，只作旧档案兜底）
+ * 索引 `archives/index.json` 里的 `name` **不参与显示**（它只是给人看的备注，不是事实来源）。
+ */
+function namesOf(runtimeDir) {
+  const readJson = (file) => {
+    try {
+      return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/u, '')) : null;
+    } catch {
+      return null;
+    }
+  };
+  const textOf = (value) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null);
+  const draft = readJson(path.join(runtimeDir, 'draft.json'));
+  const dead = readJson(path.join(runtimeDir, 'dead-archive.json'));
+  const snapshot = readJson(path.join(runtimeDir, 'snapshot.json'));
+  const archive = snapshot?.character?.archive;
+  const herName = textOf(draft?.archive?.name) ?? textOf(dead?.fields?.name) ?? textOf(archive?.name);
+  const userName = textOf(draft?.archive?.user_name) ?? textOf(dead?.fields?.user_name) ?? textOf(archive?.user_name);
+  return { herName, userName };
 }
 
-const snapshotPathOf = (id, index) => (id === index.current ? path.join(RUNTIME, 'snapshot.json') : path.join(dirOf(id), 'snapshot.json'));
+const snapshotPathOf = (id, index) => path.join(runtimeDirOf(id, index), 'snapshot.json');
 
 const archivesView = () => {
   const index = readIndex() ?? ensureIndex();
   return {
     current: index.current,
     list: index.list.map((item) => {
-      const names = namesOf(snapshotPathOf(item.id, index));
+      const names = namesOf(runtimeDirOf(item.id, index));
       return {
         id: item.id,
         name: item.name,
@@ -391,7 +414,7 @@ const staticServer = createHttpServer(async (req, res) => {
   // 顺带把「她叫什么」「你叫什么」给页面——UI 里的人称跟角色名字走，不写死「她」。
   if (clean === '__state') {
     const index = readIndex() ?? ensureIndex();
-    const names = namesOf(path.join(RUNTIME, 'snapshot.json'));
+    const names = namesOf(RUNTIME);
     sendJson(res, 200, {
       snapshot: existsSync(path.join(RUNTIME, 'snapshot.json')),
       current: index.current,

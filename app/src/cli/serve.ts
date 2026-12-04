@@ -51,6 +51,7 @@ import { PRODUCT_HTTP_TIMEOUT_MS } from '../adapters/ui-api-wx.js';
 import { createProductModel } from './product-model.js';
 import { preferencesForPage, readPreferences, writePreferences } from '../adapters/product-preferences.js';
 import { createWeatherRealityReadout } from '../adapters/ui-api-wx.js';
+import { resolveSharedModelClient } from '../adapters/model/shared-client.js';
 import { productSalienceWithKeyframes } from '../adapters/salience-product.js';
 import { writeDshModelReading } from '../adapters/model/dsh-config.js';
 // 〔R48〕**开发者模式观察窗**：`PRODUCT_DEV=1` 才挂（默认未设 ⇒ 一条 `/dev` 路由都没有 ⇒ 一律 404）。
@@ -374,9 +375,26 @@ try {
       },
     },
     /**
-     * 〔一个软件·模型配置〕用**已保存的 key**去问供应商要模型列表（真请求，不是模拟）。
-     * 没配 key ⇒ 回 `{source:'unconfigured'}`，页面如实显示「先填 Key」。
+     * 〔一个软件·模型〕**这台机器现在能不能用模型**（页面据此决定要不要拦一道配置）。
+     * 先看页面存过的配置；没有就看 DSH 配置能不能解析（只读配置，不发请求）。
      */
+    {
+      method: 'GET' as const,
+      path: '/ui/model-status',
+      handler: () => {
+        const prefs = readPreferences();
+        if (prefs.model !== null) {
+          return { available: true, source: 'prefs', model: prefs.model.model, baseUrl: prefs.model.baseUrl };
+        }
+        try {
+          const { config } = resolveSharedModelClient();
+          return { available: true, source: 'dsh', model: config.model, endpoint: config.endpoint };
+        } catch (error) {
+          return { available: false, source: 'none', reason: error instanceof Error ? error.message : String(error) };
+        }
+      },
+    },
+    /** 〔一个软件·模型配置〕用**已保存的 key**去问供应商要模型列表（真请求）；没配 key ⇒ `unconfigured`。 */
     {
       method: 'GET' as const,
       path: '/ui/models',

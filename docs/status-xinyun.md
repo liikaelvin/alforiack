@@ -13,7 +13,9 @@
 - **模型配置落盘**：`/ui/prefs` 写 `product/state/preferences.json`（`legal`／`coachSeen`／`model`）；`/ui/models` 拿用户填的 key 真问 `{baseUrl}/models`；`/ui/world-now` 真做一次 IP 定位＋天气。模型口（`app/src/cli/product-model.ts`）优先用这份配置，文件一变自动重建，不要求重启。
 - **提示词补了一格**：`app/src/adapters/prompt-layers-wire.ts` 新增状态层 `state-user`（对方名字／性别／生日月份）——此前对方信息从未进提示词。
 - **模型整机统一**：全局一个模型，不按角色分（页面上的模型徽章只读显示当前模型）。
-- **现实同步走完整保底链**：`/ui/world-now` 调的就是 `/turn` 开头那个 `refreshWxAtTurnStart`（TTL → 定位 → 天气 → 断网按本地种子推算），读数里 `source`＝`现实`／`推算` 原样回给页面，不冒充已联网。
+- **现实同步走完整保底链**：`/ui/world-now` 调的是既有读数口 `createWeatherRealityReadout`（TTL → 定位 → 天气 → 断网按马尔可夫／种子推算，定位失败沿用上次城市），读数里 `source`＝`现实`／`推算` 原样回给页面，不冒充已联网。
+- **档案名字只有库一个来源**（所有者 2026-12-04）：「名字直接从数据库中名字的那一栏镜像过来」。`launch.mjs:namesOf` 依次读 `draft.json → dead-archive.json → snapshot.json`，`archives/index.json` 里的 `name` **不参与显示**；页面侧栏只列建过档的档案，名字为空显示「未命名」占位、不写盘。
+- **验收脚本入库**：`node app/scripts/ui-drive.mjs --url http://127.0.0.1:8099/` 会自己起无头浏览器，把声明→模型→六步建档→对话点一遍并截图（`_tmp/ui-shots/`）。
 
 ## 1. 一句话
 
