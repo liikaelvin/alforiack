@@ -48,8 +48,8 @@
 | `app/runtime/memory-library.json` | 记忆库条目 | 条目 id | `system`、`agent:scribe` | **已接入**（upsert；模型不在白名单） |
 | `app/runtime/cognition.json` | 认知槽位（`slots`） | 槽位 + 条目 id | `system`、`model:character` | 待接 |
 | `app/runtime/cognition-side.json` | 便签（`notes[]`，`{version,notes}` 形状） | `note.id` | **`model:character`**（只她） | **已接入**（`shape` 钩子保 `version`/`violations`） |
-| `app/runtime/beliefs.json` | 信念（结论 + 沿革） | 信念 id | `agent:tidy` | 待接 |
-| `app/runtime/expectation-chains.json` | 期待链 | 链 id | `agent:expectation` | 待接 |
+| `app/runtime/beliefs.json` | 信念（结论 + 沿革） | 信念 id | `agent:tidy`（整份替换） | **已接入** |
+| `app/runtime/expectation-chains.json` | 期待链 | 链 id | `agent:expectation`（整份替换） | **已接入** |
 | `app/runtime/topic-store.json` | 话题块链 | 块 id | `agent:scribe` | 待接 |
 | `app/runtime/snapshot.json` | 单例断面 | 固定 | `system` | 待接（单例模式） |
 | `app/runtime/identity.json` | 单例·不可变身份 | 固定 | `system`（建档准备） | **已接入**（`writeDocument` replace） |
@@ -138,6 +138,19 @@ commitDraft(store, writer)      → 逐条结构校验 → 通过才原子覆盖
 
 > 接线（speech 段带 tools、执行后把结果作为 tool 消息再调一次）还没做——那会动 pipeline，
 > 单独评估。
+
+## 5.3 整份替换（只给「域主人」）
+
+`writeDocument` 的 `replaceWriters`（缺省 `['system']`）：只给「这一份数据的主人一次算完全表」的域开。
+
+| 文件 | 整份替换的写者 | 为什么 |
+|---|---|---|
+| `identity.json` | `system` | 建档准备 |
+| `beliefs.json` | `agent:tidy` | 整理一次算完全表 |
+| `expectation-chains.json` | `agent:expectation` | 期待链一次推进全表 |
+| `snapshot.json` | `system` | 每轮断面 |
+
+其余写者只能 `patch`。`stampSchema:false` 用于自带 `kind`/`version` 形状的文件（信念库、期待链），不额外盖 `schema` 字段。
 
 ## 6. 下一批要做的
 

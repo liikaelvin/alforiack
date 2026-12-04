@@ -28,6 +28,7 @@
  */
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { writeDocument } from '../core/persist/store.js';
 import { dirname, join } from 'node:path';
 
 import {
@@ -141,10 +142,17 @@ export function readBeliefStore(file: string = BELIEF_STORE_FILE): BeliefStore {
 export function writeBeliefStore(file: string, store: BeliefStore, at: number): BeliefStore {
   if (!Number.isFinite(at)) fail(`写盘的 at 须为有限数（epoch 秒）：${JSON.stringify(at)}`);
   const shaped = beliefStoreOf(store);
-  mkdirSync(dirname(file), { recursive: true });
-  const tmp = join(dirname(file), `.beliefs-${String(at)}-${String(Math.trunc(Math.random() * 1e6))}.tmp`);
-  writeFileSync(tmp, `${JSON.stringify(shaped, null, 2)}\n`, 'utf8');
-  renameSync(tmp, file);
+  /* 落盘走唯一入口：写者＝整理 agent（这一份数据的主人），时刻＝调用方给的 at */
+  const write = writeDocument({
+    file,
+    schema: `belief-store/${String(shaped['version'] ?? '')}`,
+    writers: ['agent:tidy', 'system'],
+    replaceWriters: ['agent:tidy'],
+    stampSchema: false,
+    /* 信念库的形状由 `beliefStoreOf` 决定（kind/version/beliefs/memos）；写入口只管整份提交与校验 */
+    validate: (doc) => (Array.isArray(doc['beliefs']) ? null : 'beliefs 必须是数组'),
+  }, { writer: 'agent:tidy', at: Math.floor(at), action: 'replace', doc: shaped as unknown as Record<string, unknown> });
+  if (!write.ok) fail(`信念库落盘被拒绝：${write.reason ?? '未知原因'}`);
   return shaped;
 }
 

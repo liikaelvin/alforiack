@@ -116,7 +116,7 @@ ok('单例：未授权写者被拒', r.ok === false && /白名单/.test(r.reason
 r = writeDocument(docSpec, { writer: 'system', at: 0, action: 'replace', doc: { name: 'x' } });
 ok('单例：缺 at 被拒', r.ok === false && /at/.test(r.reason));
 r = writeDocument(docSpec, { writer: 'model:character', at: 301, action: 'replace', doc: { name: 'x' } });
-ok('单例：非 system 不许整份替换', r.ok === false && /只允许 system/.test(r.reason), String(r.reason));
+ok('单例：非 system 不许整份替换', r.ok === false && /整份替换只允许/.test(r.reason), String(r.reason));
 r = writeDocument(docSpec, { writer: 'system', at: 302, action: 'replace', doc: { name: 'first', extra: 1 } });
 ok('单例：system replace 成功', r.ok === true && readDocument({ file: docFile })?.name === 'first', String(r.reason));
 r = writeDocument(docSpec, { writer: 'model:character', at: 303, action: 'patch', doc: { name: 'second' } });

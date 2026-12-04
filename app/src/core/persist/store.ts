@@ -266,6 +266,18 @@ export interface DocumentSpec {
   readonly writers: readonly WriterId[];
   /** 结构校验：返回错误文本 ⇒ 拒绝；`null` ⇒ 合格。 */
   readonly validate: (doc: Readonly<Record<string, unknown>>) => string | null;
+  /**
+   * 允许**整份替换**的写者（缺省只有 `system`＝框架准备）。
+   *
+   * 只给「这一份数据的主人一次算完全表」的域开：信念库（`agent:tidy`）、
+   * 期待链（`agent:expectation`）、快照（`system`）。其余一律用 `patch`。
+   */
+  readonly replaceWriters?: readonly WriterId[];
+  /**
+   * 是否往文档里盖 `schema` 字段（缺省 `true`）。
+   * 信念库/期待链/快照这些文件自带 `kind`/`version` 形状，盖一个 `schema` 会改字节 ⇒ 设 `false`。
+   */
+  readonly stampSchema?: boolean;
 }
 
 export interface DocumentWriteRequest {
@@ -288,7 +300,10 @@ export function writeDocument(spec: DocumentSpec, request: DocumentWriteRequest)
     return refuse('缺合法时刻 at（要调用方从请求／触发器带进来的 epoch 秒整数，本件不读钟）');
   }
   if (request.action !== 'patch' && request.action !== 'replace') return refuse('单例文档只收 patch／replace');
-  if (request.action === 'replace' && request.writer !== 'system') return refuse('整份替换只允许 system（框架准备）；其余写者用 patch');
+  const replacers = spec.replaceWriters ?? ['system'];
+  if (request.action === 'replace' && !replacers.includes(request.writer)) {
+    return refuse(`整份替换只允许 [${replacers.join('／')}]；「${request.writer}」请用 patch`);
+  }
   if (!isRecord(request.doc)) return refuse(`${request.action} 要 doc（对象）`);
 
   let before: Record<string, unknown> = {};
@@ -300,9 +315,10 @@ export function writeDocument(spec: DocumentSpec, request: DocumentWriteRequest)
       throw new Error(`[store] ${spec.file} 不是合法 JSON（不覆盖、不猜）`);
     }
   }
+  const stamped = spec.stampSchema === false ? {} : { schema: spec.schema };
   const after = request.action === 'replace'
-    ? { ...request.doc, schema: spec.schema }
-    : { ...before, ...request.doc, schema: spec.schema };
+    ? { ...request.doc, ...stamped }
+    : { ...before, ...request.doc, ...stamped };
   const bad = spec.validate(after);
   if (bad !== null) return refuse(`文档结构不合法：${bad}`);
   writeJsonAtomic(spec.file, after);

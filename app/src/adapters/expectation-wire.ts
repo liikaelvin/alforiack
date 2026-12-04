@@ -32,6 +32,7 @@
  */
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { writeDocument } from '../core/persist/store.js';
 import { dirname, join } from 'node:path';
 
 import { writeMemoryEntries } from './memory-store.js';
@@ -312,12 +313,17 @@ export function writeExpectationStore(
     records: Object.freeze(records.map((record) => Object.freeze({ ...record }))),
     ...(stats === undefined ? {} : { stats: Object.freeze({ ...stats }) }),
   });
-  // 〔B-19〕改前临时名里塞的是 `Date.now()`——自取系统钟（这个进程里第二套时间）。
-  // 临时名只需要**唯一**：用调用方注入的业务时刻 `now`（产品路径上就是 `config.clock` 给的那一档）＋随机尾，
-  // 不再读系统钟，也不新增「必须有钟登记」的装配要求（入参是必填的，缺它编译期就红）。
-  const tmp = join(dir, `.expectation-${String(now)}-${String(Math.trunc(Math.random() * 1e6))}.tmp`);
-  writeFileSync(tmp, `${JSON.stringify(disk, null, 2)}\n`, 'utf8');
-  renameSync(tmp, file);
+  /* 落盘走唯一入口：写者＝期待 agent（这一份数据的主人），时刻＝调用方给的 now */
+  const write = writeDocument({
+    file,
+    schema: 'expectation-window/v1',
+    writers: ['agent:expectation', 'system'],
+    replaceWriters: ['agent:expectation'],
+    stampSchema: false,
+    /* 形状由本件决定（kind/version/updatedAt/records/stats）；写入口只管整份提交与校验 */
+    validate: (doc) => (Array.isArray(doc['records']) ? null : 'records 必须是数组'),
+  }, { writer: 'agent:expectation', at: Math.floor(now), action: 'replace', doc: disk as unknown as Record<string, unknown> });
+  if (!write.ok) throw new Error(`[expectation] 台账落盘被拒绝：${write.reason ?? '未知原因'}`);
   return disk;
 }
 
