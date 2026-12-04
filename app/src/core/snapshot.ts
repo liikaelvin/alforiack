@@ -185,7 +185,7 @@ function writeAtomic(file: string, data: Record<string, unknown>): SnapshotWrite
     schema: SNAPSHOT_SCHEMA,
     writers: ['system'],
     stampSchema: false,
-    validate: (doc) => (typeof doc['turn'] === 'number' || doc['turn'] === null ? null : 'turn 必须是数字或 null'),
+    validate: (doc) => (!('turn' in doc) || typeof doc['turn'] === 'number' || doc['turn'] === null ? null : 'turn 必须是数字或 null'),
   }, { writer: 'system', at, action: 'replace', doc: data });
   if (!written.ok) throw new Error(`断面落盘被拒绝：${written.reason ?? '未知原因'}`);
   const back = readFileSync(file, 'utf8');

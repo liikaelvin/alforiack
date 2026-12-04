@@ -16,6 +16,7 @@
  *    **死档案一旦在盘上 ⇒ 再写一律抛错（不可改）**。落点＝断面同目录的兄弟文件（**团队构造**：文档未给目录名，故随断面推导，可显式覆盖）。
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { writeDocument } from '../core/persist/store.js';
 import { SNAPSHOT_SCHEMA } from '../core/snapshot.js';
 // `B2`：派生块清单（与读侧视图、核验共用同一份）——写盘前逐条摘掉，不另写一份口径。
 import { DERIVED_SNAPSHOT_BLOCKS } from '../core/derive/slim.js';
@@ -256,12 +257,25 @@ export function confirmDraft(draftPath: string, snapshotPath: string, paths: Con
   // ③ 落盘顺序＝**失败可重跑**：记忆（按 id 合并，幂等）→ 断面（rename 覆盖）→ 死档案（**最后**，作封存）。
   //    ⚠️ 多文件之间没有「确实的原子」：中途死掉只会留下「未封存」的中间态，重跑同一份草稿可补齐；死档案一旦落盘即不可重写。
   const memory = writeMemoryEntries(memoryPath, init.seeds, confirmAt);
-  writeFileSync(`${snapshotPath}.tmp`, text, 'utf8');
-  renameSync(`${snapshotPath}.tmp`, snapshotPath);
+  /* 断面与死档案也走唯一写入口（写者＝system，时刻＝确认这一刻） */
+  const snapshotWrite = writeDocument({
+    file: snapshotPath,
+    schema: 'snapshot/1',
+    writers: ['system'],
+    stampSchema: false,
+    validate: (doc) => (!('turn' in doc) || typeof doc['turn'] === 'number' || doc['turn'] === null ? null : 'turn 必须是数字或 null'),
+  }, { writer: 'system', at: confirmAt, action: 'replace', doc: next.snapshot as unknown as Record<string, unknown> });
+  if (!snapshotWrite.ok) throw new Error(`断面落盘被拒绝：${snapshotWrite.reason ?? '未知原因'}`);
   const back = readFileSync(snapshotPath, 'utf8');
   if (back !== text) throw new Error(`提升后回读不一致（${snapshotPath}）：落盘 ${back.length} 字符 ≠ 待写 ${text.length} 字符`);
-  writeFileSync(`${archivePath}.tmp`, archiveText, 'utf8');
-  renameSync(`${archivePath}.tmp`, archivePath);
+  const archiveWrite = writeDocument({
+    file: archivePath,
+    schema: 'dead-archive/v1',
+    writers: ['system'],
+    stampSchema: false,
+    validate: (doc) => (typeof doc['persona'] === 'string' ? null : 'persona 必须是字符串'),
+  }, { writer: 'system', at: confirmAt, action: 'replace', doc: init.archive as unknown as Record<string, unknown> });
+  if (!archiveWrite.ok) throw new Error(`死档案落盘被拒绝：${archiveWrite.reason ?? '未知原因'}`);
   if (readFileSync(archivePath, 'utf8') !== archiveText) throw new Error(`死档案回读不一致（${archivePath}）：落盘内容与待写不同`);
   return {
     path: snapshotPath, draftPath, classId: p.classId, version: p.version, values: Object.keys(p.values).length, pending: p.pending,
