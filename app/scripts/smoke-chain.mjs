@@ -857,15 +857,21 @@ async function main() {
   {
     const readings = turned.body?.readings ?? turned.body?.result?.readings ?? null;
     const loopReading = readings?.retrievalLoop ?? null;
-    if (loopReading === null) {
+    /* 拒答轮（`reply.refusal === true`）不跑检索循环：模型那一侧先被拦下，循环根本不会开。
+     * 这时没有 `retrievalLoop` 是**正确行为**，不能判红（判据只对「正常出话轮」成立）。 */
+    if (readings?.reply?.refusal === true) {
+      console.log('[5b] 本轮模型侧拒答（reply.refusal=true）⇒ 检索循环不跑，跳过读数断言');
+    } else if (loopReading === null) {
       throw new Error(`第5步：/turn 响应里没有 readings.retrievalLoop（检索没开或循环没跑）｜readings 键=${Object.keys(readings ?? {}).join(',')}`);
     }
-    if (typeof loopReading.modelCalls !== 'number' || loopReading.modelCalls < 1) {
+    if (readings?.reply?.refusal !== true && (typeof loopReading.modelCalls !== 'number' || loopReading.modelCalls < 1)) {
       throw new Error(`第5步：readings.retrievalLoop.modelCalls 不是 ≥1 的数：${JSON.stringify(loopReading.modelCalls)}`);
     }
-    console.log(`[5b] 检索循环读数：decision=${String(loopReading.decision)} need=${String(loopReading.need)}`
-      + ` queries=${JSON.stringify(loopReading.queries ?? [])} modelCalls=${String(loopReading.modelCalls)}`
-      + ` hitIds=${JSON.stringify(loopReading.hitIds ?? [])} outcome=${String(loopReading.outcome)}`);
+    if (readings?.reply?.refusal !== true && loopReading !== null) {
+      console.log(`[5b] 检索循环读数：decision=${String(loopReading.decision)} need=${String(loopReading.need)}`
+        + ` queries=${JSON.stringify(loopReading.queries ?? [])} modelCalls=${String(loopReading.modelCalls)}`
+        + ` hitIds=${JSON.stringify(loopReading.hitIds ?? [])} outcome=${String(loopReading.outcome)}`);
+    }
   }
   console.log(`[5] POST /turn -> 200；result.response 非空（${String([...response].length)} 字）：${[...response].slice(0, 40).join('')}${turnRun.retries === 0 ? '' : `（模型输出不合规重试 ${String(turnRun.retries)} 次）`}`);
 
