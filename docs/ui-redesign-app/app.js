@@ -235,6 +235,7 @@ function bindWelcome() {
     state.screen = 'onboard';
     state.step = 1;
     state.coach = state.coachSeen ? 0 : 1;
+    if (!state.coachSeen) state.coachSeen = true;
     render();
   });
 }
@@ -494,6 +495,7 @@ function createArchive() {
   };
   state.archives.push(archive);
   state.currentId = archive.id;
+  state.coachSeen = true;
   state.world.locked = true;
   state.screen = 'chat';
   state.coach = 0;
@@ -517,7 +519,7 @@ function chatView() {
 function bindChat() {
   $$('[data-archive]').forEach((btn) => btn.addEventListener('click', () => { state.currentId = btn.dataset.archive; render(); }));
   const newBtn = $('#new-archive');
-  if (newBtn) newBtn.addEventListener('click', () => { resetForm(); state.screen = 'onboard'; state.step = 1; state.coach = state.coachSeen ? 0 : 1; render(); });
+  if (newBtn) newBtn.addEventListener('click', () => { resetForm(); state.screen = 'onboard'; state.step = 1; state.coach = state.coachSeen ? 0 : 1; if (!state.coachSeen) state.coachSeen = true; render(); });
   const gear = $('#gear');
   if (gear) gear.addEventListener('click', () => { state.settings = true; renderModal(); });
   const badge = $('#model-badge');
@@ -677,7 +679,7 @@ function renderCoach() {
   document.body.appendChild(root);
   if (isLast) {
     $('#coach-done').addEventListener('click', (e) => { e.stopPropagation(); state.coachSeen = true; state.coach = 0; render(); });
-    root.addEventListener('click', (e) => { if (e.target === root || e.target.classList.contains('coach-full')) { state.coach = 0; render(); } });
+    root.addEventListener('click', (e) => { if (e.target === root || e.target.classList.contains('coach-full')) { state.coachSeen = true; state.coach = 0; render(); } });
     return;
   }
   const target = state.coach === 1 ? $('.steps-row') : $('.step-card');
@@ -708,6 +710,7 @@ function renderCoach() {
   });
   root.addEventListener('click', () => {
     state.coach = state.coach < 3 ? state.coach + 1 : 0;
+    if (state.coach === 0) state.coachSeen = true;
     render();
   });
 }
