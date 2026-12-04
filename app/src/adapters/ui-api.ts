@@ -354,6 +354,8 @@ import { appendRecordLines } from './memory-record-file.js';
 // 〔工具直通车〕她这一轮可以带工具块（先读后写）；执行器与便签 port 都在这里接。
 import { executeTools, parseToolCalls, stripToolBlocks } from '../core/tools/model-tools.js';
 import { createNoteToolPort } from './note-tool-port.js';
+import { runToolTurn } from './tool-turn.js';
+import { shouldRunToolTurn } from '../core/tools/tool-trigger.js';
 // 〔数据层〕唯一写入口：写者鉴权 + 时刻由请求带 + 结构校验 + 原子落盘（`core/persist/store.ts`）。
 import { writeDocument } from '../core/persist/store.js';
 // 〔B1〕章程式记忆写链（`charter.memory-write`：记录 → 块 → 索引链引用）。默认 legacy：
@@ -3614,6 +3616,21 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
         },
       };
     })();
+    /**
+     * 〔工具回合〕用户这句话命中触发词（记一下／便签／别忘了…）⇒ 说完话之后再跑一次**带 tools** 的调用，
+     * 让她真去改便签（写者 model:character；先读后写由工具层强制）。
+     * 没命中 ⇒ 一次都不多调；失败只进读数，不改她这轮说的话。
+     */
+    const toolTurn = shouldRunToolTurn(sentence)
+      ? await runToolTurn({
+        at: config.clock.now().epochSeconds,
+        sentence,
+        herReply: toolRun.response,
+        llm: config.llm,
+        deadline: { __kind: 'timestamp', epochSeconds: config.clock.now().epochSeconds + 120 },
+      })
+      : { ran: false, calls: 0, results: [], rejected: [], gap: null };
+
     // 〔UI-逻辑〕**聊天记录**：把这一轮的「他说的」＋「她说出来的几条」追加进本档案的聊天记录。
     //   - 为什么在这里：断面／轮档都落完之后、返回之前，**同一轮同一刻**；不另开写入口（`WRITE_ACTIONS` 未动）。
     //   - 写不成**不让整轮 500**：话已经说出口了，丢一行记录不该把这一轮判成失败；如实进读数与日志。
@@ -3770,6 +3787,7 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
         chatLog,
         // 〔工具直通车〕这一轮她调了什么、成没成（失败只留痕，不改这一轮成败）
         tools: toolRun.reading,
+        toolTurn,
         // 〔memory-v2·N2〕**行式剧本回执**（`file`／`lines`／`chars`；写不成 ⇒ `gap` 一句话）。
         memoryRecord,
         // 〔双泵·单写者〕**后台边界件的本轮读数**（读了什么、并了哪几格、initParams 补丁写没写）——

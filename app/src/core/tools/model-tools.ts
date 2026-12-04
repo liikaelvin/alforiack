@@ -18,7 +18,7 @@
  * 回复里放一段标签围起来的 JSON（其余文字照常当她的话）：
  *
  * ```
- * [[tool]]{"tool":"note.write","args":{"text":"他说喜欢下雨。"}}[[/tool]]
+ * [[tool]]{"tool":"note_write","args":{"text":"他说喜欢下雨。"}}[[/tool]]
  * ```
  *
  * 解析只认这一种形状：不是合法 JSON／不是已知工具／缺必填字段 ⇒ 逐条进 `rejected`，
@@ -26,7 +26,7 @@
  */
 
 /** 模型能用的工具名（**只有这四个**；加记忆工具＝扩权限，必须走裁定）。 */
-export const MODEL_TOOL_NAMES = ['note.list', 'note.write', 'note.edit', 'note.delete', 'note.pin'] as const;
+export const MODEL_TOOL_NAMES = ['note_list', 'note_write', 'note_edit', 'note_delete', 'note_pin'] as const;
 export type ModelToolName = (typeof MODEL_TOOL_NAMES)[number];
 
 export const isModelToolName = (value: unknown): value is ModelToolName =>
@@ -82,7 +82,7 @@ export function stripToolBlocks(reply: string): string {
 export interface NoteToolPort {
   /** **先读**：读得到 ⇒ 条目；读不到 ⇒ `null`（不许猜）。 */
   readonly read: (id: string) => Readonly<Record<string, unknown>> | null;
-  /** 列出现有便签（`note.list` 的落地口；只读）。 */
+  /** 列出现有便签（`note_list` 的落地口；只读）。 */
   readonly list: () => readonly Readonly<Record<string, unknown>>[];
   readonly write: (input: { readonly text: string; readonly about?: string; readonly pinned?: boolean }) => { readonly ok: boolean; readonly id?: string; readonly reason?: string };
   readonly edit: (id: string, patch: { readonly text?: string; readonly about?: string; readonly pinned?: boolean }) => { readonly ok: boolean; readonly reason?: string };
@@ -120,7 +120,7 @@ export function executeTool(call: ToolCall, deps: ToolDeps): ToolResult {
   const args = call.args;
 
   /* 先读那一半：列出她现有的便签（只读、不带业务判断） */
-  if (call.tool === 'note.list') {
+  if (call.tool === 'note_list') {
     const notes = deps.note.list().map((note) => ({
       id: typeof note['id'] === 'string' ? note['id'] : '',
       text: typeof note['text'] === 'string' ? note['text'] : '',
@@ -130,9 +130,9 @@ export function executeTool(call: ToolCall, deps: ToolDeps): ToolResult {
     return { ok: true, tool: call.tool, reason: null, result: { notes } };
   }
 
-  if (call.tool === 'note.write') {
+  if (call.tool === 'note_write') {
     const text = textOf(args['text']);
-    if (text === '') return refuse('note.write 缺 text');
+    if (text === '') return refuse('note_write 缺 text');
     const about = textOf(args['about']);
     const pinned = args['pinned'] === true;
     const done = deps.note.write({ text, ...(about === '' ? {} : { about }), ...(pinned ? { pinned } : {}) });
@@ -146,17 +146,17 @@ export function executeTool(call: ToolCall, deps: ToolDeps): ToolResult {
   const existing = deps.note.read(id);
   if (existing === null) return refuse(`先读再写：没有 id 为「${id}」的便签（改／删／置顶前必须先读到它）`);
 
-  if (call.tool === 'note.edit') {
+  if (call.tool === 'note_edit') {
     const patch: { text?: string; about?: string; pinned?: boolean } = {};
     if (args['text'] !== undefined) patch.text = textOf(args['text']);
     if (args['about'] !== undefined) patch.about = textOf(args['about']);
     if (args['pinned'] !== undefined) patch.pinned = args['pinned'] === true;
-    if (Object.keys(patch).length === 0) return refuse('note.edit 没有要改的字段');
+    if (Object.keys(patch).length === 0) return refuse('note_edit 没有要改的字段');
     const done = deps.note.edit(id, patch);
     if (!done.ok) return refuse(done.reason ?? '改便签被拒');
     return { ok: true, tool: call.tool, reason: null, result: { id } };
   }
-  if (call.tool === 'note.delete') {
+  if (call.tool === 'note_delete') {
     const done = deps.note.delete(id);
     if (!done.ok) return refuse(done.reason ?? '删便签被拒');
     return { ok: true, tool: call.tool, reason: null, result: { id } };
