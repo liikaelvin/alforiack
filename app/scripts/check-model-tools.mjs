@@ -30,12 +30,13 @@ ok('坏块逐条进 rejected', bad.calls.length === 0 && bad.rejected.length ===
 const deps = { at: 1796383000, note: null };
 let r = executeTool({ tool: 'memory.write', args: { text: 'x' } }, { at: 1, note: null });
 ok('模型调记忆工具被拒', r.ok === false && /记忆不在其中/.test(r.reason), String(r.reason));
-ok('工具表只有四个', MODEL_TOOL_NAMES.length === 4 && MODEL_TOOL_NAMES.every((n) => n.startsWith('note.')), MODEL_TOOL_NAMES.join(','));
+ok('工具表只有便签五个动作（没有记忆）', MODEL_TOOL_NAMES.length === 5 && MODEL_TOOL_NAMES.every((n) => n.startsWith('note.')), MODEL_TOOL_NAMES.join(','));
 
 /* 3./4./5. 用假 port 跑四个动作 */
 const notes = new Map();
 const port = {
   read: (id) => notes.get(id) ?? null,
+  list: () => [...notes.values()],
   write: (input) => { const id = `n${notes.size + 1}`; notes.set(id, { id, text: input.text, about: input.about ?? '', pinned: input.pinned === true }); return { ok: true, id }; },
   edit: (id, patch) => { const cur = notes.get(id); if (!cur) return { ok: false, reason: '没有' }; notes.set(id, { ...cur, ...patch }); return { ok: true }; },
   delete: (id) => { if (!notes.has(id)) return { ok: false, reason: '没有' }; notes.delete(id); return { ok: true }; },
@@ -47,6 +48,9 @@ r = executeTool({ tool: 'note.delete', args: { id: 'nope' } }, deps2);
 ok('先读后写：删不存在的 ⇒ 拒', r.ok === false && /先读再写/.test(r.reason), String(r.reason));
 r = executeTool({ tool: 'note.write', args: { text: '' } }, deps2);
 ok('note.write 缺 text ⇒ 拒', r.ok === false && /缺 text/.test(r.reason));
+r = executeTool({ tool: 'note.list', args: {} }, deps2);
+ok('note.list 成功（空表）', r.ok === true && Array.isArray(r.result?.notes) && r.result.notes.length === 0, JSON.stringify(r));
+
 r = executeTool({ tool: 'note.write', args: { text: '他说喜欢下雨。' } }, deps2);
 ok('note.write 成功', r.ok === true && r.result?.id === 'n1', JSON.stringify(r));
 r = executeTool({ tool: 'note.edit', args: { id: 'n1' } }, deps2);

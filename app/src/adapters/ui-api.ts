@@ -351,6 +351,9 @@ import { backupAndTruncateTurns, stampTurnFileNowText, RUNTIME_TURNS_DIR } from 
 // 〔memory-v2·N2／R7〕行式剧本：工具调用一发生就写一行 `角色[工作：<工具标识>]`（发点收在本件，
 // 不塞进 `turn-progress.ts`——那个文件逐字写着「只读：本件不写盘」，纪律不动）。
 import { appendRecordLines } from './memory-record-file.js';
+// 〔工具直通车〕她这一轮可以带工具块（先读后写）；执行器与便签 port 都在这里接。
+import { executeTools, parseToolCalls, stripToolBlocks } from '../core/tools/model-tools.js';
+import { createNoteToolPort } from './note-tool-port.js';
 // 〔数据层〕唯一写入口：写者鉴权 + 时刻由请求带 + 结构校验 + 原子落盘（`core/persist/store.ts`）。
 import { writeDocument } from '../core/persist/store.js';
 // 〔B1〕章程式记忆写链（`charter.memory-write`：记录 → 块 → 索引链引用）。默认 legacy：
@@ -3580,6 +3583,37 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
         '回合末写盘后（抖动轮：13 轴当前值一格不许变）',
       );
     }
+    /**
+     * 〔工具直通车〕她这一轮回复里可以带工具块（`[[tool]]{json}[[/tool]]`）。
+     * 顺序＝解析 → 先读后写执行（写者 model:character，只认便签四个动作）→ 从她的话里剥掉工具块。
+     * 执行失败只影响那一条（结果逐条进读数），不让整轮 500：她的话照旧说出口。
+     */
+    const toolRun = ((): { readonly messages: readonly string[]; readonly response: string; readonly reading: Record<string, unknown> } => {
+      const at = config.clock.now().epochSeconds;
+      const parts = [...bundle.messages, bundle.reply.text];
+      const calls: { tool: string; args: Readonly<Record<string, unknown>> }[] = [];
+      const rejected: string[] = [];
+      for (const part of parts) {
+        const parsed = parseToolCalls(part);
+        calls.push(...parsed.calls);
+        rejected.push(...parsed.rejected);
+      }
+      const results = calls.length === 0 ? [] : executeTools(calls, { at, note: createNoteToolPort(at) });
+      const messages = bundle.messages.map((text) => stripToolBlocks(text)).filter((text) => text !== '');
+      const response = stripToolBlocks(bundle.reply.text);
+      if (calls.length > 0) {
+        log(`[tools] 调用 ${String(calls.length)} 条；成功 ${String(results.filter((row) => row.ok).length)} 条；拒绝 ${String(results.filter((row) => !row.ok).length + rejected.length)} 条`);
+      }
+      return {
+        messages,
+        response,
+        reading: {
+          calls: calls.length,
+          rejected,
+          results: results.map((row) => ({ tool: row.tool, ok: row.ok, reason: row.reason })),
+        },
+      };
+    })();
     // 〔UI-逻辑〕**聊天记录**：把这一轮的「他说的」＋「她说出来的几条」追加进本档案的聊天记录。
     //   - 为什么在这里：断面／轮档都落完之后、返回之前，**同一轮同一刻**；不另开写入口（`WRITE_ACTIONS` 未动）。
     //   - 写不成**不让整轮 500**：话已经说出口了，丢一行记录不该把这一轮判成失败；如实进读数与日志。
@@ -3589,7 +3623,7 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
           at: config.clock.now().epochSeconds,
           // 〔DECISIONS #81〕群聊三个角色：他说的／她说的／她请教的那位说的（后者不记成"用户说的"）。
           ...(fromTeacher ? { teacher: sentence } : { user: sentence }),
-          her: bundle.messages,
+          her: toolRun.messages,
         });
         return { written: written.written, total: written.total, file: written.file };
       } catch (error) {
@@ -3714,10 +3748,10 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
       messageId,
       who: { ...who },
       messageIdSource: message.source,
-      response: bundle.reply.text,
+      response: toolRun.response,
       // 〔R99〕连发：`messages`＝这一轮逐条呈现的几条（模型分的条数）；`pacing`＝数据件里的节奏参数
       //   （`app/data/chat-pacing.json`，团队构造·待确认）。前端逐条弹＋按字数加延迟，全发完才解锁输入。
-      messages: bundle.messages,
+      messages: toolRun.messages,
       // 〔⑤〕供应商拦截（归入次元壁）：她的台词为空，这里带一句系统提示；页面画提示条，不当她的话。
       ...(bundle.refusalNotice === null || bundle.refusalNotice === undefined ? {} : { refusalNotice: bundle.refusalNotice }),
       pacing: loadChatPacing(),
@@ -3734,6 +3768,8 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
         baseWriteback,
         axesWriteback,
         chatLog,
+        // 〔工具直通车〕这一轮她调了什么、成没成（失败只留痕，不改这一轮成败）
+        tools: toolRun.reading,
         // 〔memory-v2·N2〕**行式剧本回执**（`file`／`lines`／`chars`；写不成 ⇒ `gap` 一句话）。
         memoryRecord,
         // 〔双泵·单写者〕**后台边界件的本轮读数**（读了什么、并了哪几格、initParams 补丁写没写）——

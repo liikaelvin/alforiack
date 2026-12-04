@@ -26,7 +26,7 @@
  */
 
 /** 模型能用的工具名（**只有这四个**；加记忆工具＝扩权限，必须走裁定）。 */
-export const MODEL_TOOL_NAMES = ['note.write', 'note.edit', 'note.delete', 'note.pin'] as const;
+export const MODEL_TOOL_NAMES = ['note.list', 'note.write', 'note.edit', 'note.delete', 'note.pin'] as const;
 export type ModelToolName = (typeof MODEL_TOOL_NAMES)[number];
 
 export const isModelToolName = (value: unknown): value is ModelToolName =>
@@ -82,6 +82,8 @@ export function stripToolBlocks(reply: string): string {
 export interface NoteToolPort {
   /** **先读**：读得到 ⇒ 条目；读不到 ⇒ `null`（不许猜）。 */
   readonly read: (id: string) => Readonly<Record<string, unknown>> | null;
+  /** 列出现有便签（`note.list` 的落地口；只读）。 */
+  readonly list: () => readonly Readonly<Record<string, unknown>>[];
   readonly write: (input: { readonly text: string; readonly about?: string; readonly pinned?: boolean }) => { readonly ok: boolean; readonly id?: string; readonly reason?: string };
   readonly edit: (id: string, patch: { readonly text?: string; readonly about?: string; readonly pinned?: boolean }) => { readonly ok: boolean; readonly reason?: string };
   readonly delete: (id: string) => { readonly ok: boolean; readonly reason?: string };
@@ -116,6 +118,17 @@ export function executeTool(call: ToolCall, deps: ToolDeps): ToolResult {
     return refuse(`不认识这个工具「${call.tool}」（模型只能用 ${MODEL_TOOL_NAMES.join('／')}；记忆不在其中）`);
   }
   const args = call.args;
+
+  /* 先读那一半：列出她现有的便签（只读、不带业务判断） */
+  if (call.tool === 'note.list') {
+    const notes = deps.note.list().map((note) => ({
+      id: typeof note['id'] === 'string' ? note['id'] : '',
+      text: typeof note['text'] === 'string' ? note['text'] : '',
+      about: typeof note['about'] === 'string' ? note['about'] : '',
+      pinned: note['pinned'] === true,
+    }));
+    return { ok: true, tool: call.tool, reason: null, result: { notes } };
+  }
 
   if (call.tool === 'note.write') {
     const text = textOf(args['text']);

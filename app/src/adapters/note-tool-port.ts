@@ -15,6 +15,7 @@ import { deleteNoteFile, editNoteFile, pinNoteFile, readNoteList, writeNote } fr
 export function createNoteToolPort(at: number, sidePath: string = cognitionSideFile()): NoteToolPort {
   return {
     read: (id) => readNoteList(sidePath).find((note) => note.id === id) ?? null,
+    list: () => readNoteList(sidePath),
     write: (input) => {
       const result = writeNote(sidePath, input, at);
       return result.ok ? { ok: true, id: result.id } : { ok: false, reason: result.reason };
