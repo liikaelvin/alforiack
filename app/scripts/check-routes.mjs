@@ -93,6 +93,10 @@ const PLAN = [
   // 初始化三步：body 取自既有数据件／真实钟（G1 `smoke-chain.mjs` 同一条，禁手写档案）。
   { key: 'POST /init/archive', body: 'archive-sample' },
   { key: 'POST /init/compile', body: 'empty' },
+  { key: 'POST /init/render', body: 'render-empty' },
+  { key: 'POST /init/render/confirm', body: 'confirm-empty' },
+  { key: 'GET /init/render/state' },
+  /* /init/render* 必须在 /init/confirm 之前：建档完成后权限门会关掉用户直写 */
   { key: 'POST /init/confirm', body: 'confirm-now' },
   // 只读路由（内部无先后依赖，按路由表顺序）
   { key: 'GET /present/self' },
@@ -123,9 +127,6 @@ const PLAN = [
   // 〔R37〕建档案页后端（五条）：两条只读 ＋ 两条 POST ＋ 一条确认。探活只用空／最小 body（不触发模型）。
   { key: 'GET /init/profile' },
   { key: 'POST /init/profile', body: 'profile' },
-  { key: 'POST /init/render', body: 'render-empty' },
-  { key: 'POST /init/render/confirm', body: 'confirm-empty' },
-  { key: 'GET /init/render/state' },
   // 〔DECISIONS #81〕认知层两条产品路由（读口 ＋ 她写便签）。写工作窗口那条随工作块一并删除。
   { key: 'GET /cognition/read' },
   { key: 'POST /cognition/note', body: 'note-write' },
@@ -342,6 +343,9 @@ async function main() {
   cpSync(join(ROOT, 'app/data'), join(RUN, 'app/data'), { recursive: true });
   cpSync(join(ROOT, 'app/runtime'), join(RUN, 'app/runtime'), { recursive: true });
   rmSync(join(RUN, 'app/runtime/dead-archive.json'), { force: true }); // PROBE
+  /* 副本从「还没建档」开始：断面在的话，权限门会拦住建档路由（那是产品正确行为，
+     但路由自检要覆盖 /init/* 全链）⇒ 副本里删掉断面 */
+  rmSync(join(RUN, 'app/runtime/snapshot.json'), { force: true });
   const copied = countFiles(join(RUN, 'app/data')) + countFiles(join(RUN, 'app/runtime'));
   process.chdir(RUN);
   if (process.cwd() !== RUN) throw new Error(`chdir 到副本失败：cwd=${process.cwd()}，期望 ${RUN}`);

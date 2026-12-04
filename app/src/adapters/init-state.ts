@@ -34,6 +34,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { presetOf, PRESET_GEN_VERSION, PRESET_PENDING_COUNT, PRESET_VALUE_COUNT, type PresetValue } from '../core/init/preset-gen.js';
 import { bitsOf, presetPaths } from './init-preset.js';
+import { siblingPath } from './draft-store.js';
 // 〔R50〕断面顶层 `initParams` 块的**只读读回**（形状与校验唯一份在 core；本件不重写、不补值）。
 import { INIT_PARAMS_KEY, readInitParams } from '../core/init/init-params.js';
 import { readSnapshotRaw } from '../core/snapshot.js';
@@ -207,11 +208,13 @@ export function buildInitStateRoute(config: InitStateConfig): ServiceRoute {
       }
       /**
        * 〔不存态〕确认过没有要**看盘上事实**：会话标志是进程内的，重启即丢 ⇒ 页面会误判「没建档」
-       * 又一次走建档、最后被权限门拒。以断面落盘为准（与 `core/init/write-window.ts` 同一判据）。
+       * 又一次走建档、最后被权限门拒。判据与 `core/init/write-window.ts` 完全同源：
+       * **死档案封存**＝确认完成（断面先写、封存最后写，只看断面会把「中途失败」误判成已确认）。
        */
       const snapshotFile = config.snapshotPath ?? presetPaths(config).snapshotPath;
+      const deadArchiveFile = siblingPath(snapshotFile, 'dead-archive.json');
       const diskConfirmedAtRaw = ((): number | null => {
-        if (!existsSync(snapshotFile)) return null;
+        if (!existsSync(deadArchiveFile)) return null;
         const raw = readSnapshotRaw(snapshotFile);
         const at = raw === null ? undefined : raw['at'];
         return typeof at === 'number' && Number.isInteger(at) && at > 0 ? at : 0;

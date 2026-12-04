@@ -545,6 +545,55 @@ function buildSteps(root) {
       files: [script('check-memory-v2-e2e.mjs')],
       timeoutMs: 900000,
     },
+    /* 〔数据层〕写入口／草稿区／时钟／工具直通车（2026-12-04 新增；S28–S33） */
+    {
+      id: 'S28',
+      name: 'check-persist-gateway',
+      why: '唯一写入口：鉴权／时间／upsert／批量／单例／结构校验',
+      argv: [script('check-persist-gateway.mjs')],
+      files: [script('check-persist-gateway.mjs')],
+      timeoutMs: 60000,
+    },
+    {
+      id: 'S29',
+      name: 'check-persist-staging',
+      why: '草稿区：镜像／未提交不生效／坏条目整份拒绝',
+      argv: [script('check-persist-staging.mjs')],
+      files: [script('check-persist-staging.mjs')],
+      timeoutMs: 60000,
+    },
+    {
+      id: 'S30',
+      name: 'check-clock-sources',
+      why: '时钟来源：core 层零自取时钟（例外逐条登记）',
+      argv: [script('check-clock-sources.mjs')],
+      files: [script('check-clock-sources.mjs')],
+      timeoutMs: 60000,
+    },
+    {
+      id: 'S31',
+      name: 'check-llm-tools',
+      why: 'function calling 适配层：tools 请求体／tool_calls 回调',
+      argv: [script('check-llm-tools.mjs')],
+      files: [script('check-llm-tools.mjs')],
+      timeoutMs: 60000,
+    },
+    {
+      id: 'S32',
+      name: 'check-model-tools',
+      why: '工具直通车：权限／先读后写／真 port 落盘',
+      argv: [script('check-model-tools.mjs')],
+      files: [script('check-model-tools.mjs')],
+      timeoutMs: 60000,
+    },
+    {
+      id: 'S33',
+      name: 'check-tool-turn',
+      why: '工具回合：触发词／真执行／失败只进读数',
+      argv: [script('check-tool-turn.mjs')],
+      files: [script('check-tool-turn.mjs')],
+      timeoutMs: 60000,
+    },
   ];
 }
 
