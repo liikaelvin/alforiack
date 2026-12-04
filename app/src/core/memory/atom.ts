@@ -33,6 +33,14 @@ export const SPEAKER_KINDS = ['user', 'world', 'agent', 'plugin', 'role'] as con
 export const SPEAKER_CODE_IDENTIFIERS = SPEAKER_KINDS;
 /** 两位**定值**说话人（简报 F1 给定原值，不查名字）：世界／她自己。 */
 export const FIXED_SPEAKER_NAMES = { world: '世界', role: '她' } as const;
+/**
+ * 用户**没填名字**时的中性称呼（名字可空：`docs/ui-redesign.md` §5.2「名字可以空」，
+ * `archive-form.json` 的 `user_name` 已按 2026-12-03 口径改为选填）。
+ *
+ * 为什么是「你」：全产品对用户一律称「你」（界面、提示词、`state-user` 块都这么写）；
+ * 这里是**中性称呼**，不是替他编一个名字——拿标识符 `user` 顶值仍然禁止。
+ */
+export const NAMELESS_USER_SPEAKER = '你';
 /** 映射表（对外公布的一行一映射；与 `whoOf` 同源，报告直接引它）。 */
 export const WHO_MAP = Object.freeze({
   world: '{ speaker: "世界", kind: "world" }', user: '{ speaker: <用户名字>, kind: "user" }',
@@ -80,13 +88,15 @@ function nameOf(input: Readonly<Record<string, unknown>>, raw: Readonly<Record<s
   for (const key of keys) { candidates.push(readText(raw[key]), readText(input[key])); if (archive !== null) candidates.push(readText(archive[key])); }
   return candidates.find((value): value is string => value !== null && identifierOf(value) === null) ?? null;
 }
-/** `kind` 定后取 `speaker`：世界／她自己取定值；其余取名字，**取不到就抛**（不拿标识符顶）。 */
+/** `kind` 定后取 `speaker`：世界／她自己取定值；用户没名字用中性称呼「你」；其余取不到就抛（不拿标识符顶）。 */
 function speakerNameOf(input: Readonly<Record<string, unknown>>, raw: Readonly<Record<string, unknown>>, kind: SpeakerKind): string {
   if (kind === 'world' || kind === 'role') return FIXED_SPEAKER_NAMES[kind];
   const name = nameOf(input, raw, kind);
   if (name !== null) return name;
+  /* 用户档案允许留空名字 ⇒ 这里不能把它当错误：用中性称呼落记忆，不编具体名字。 */
+  if (kind === 'user') return NAMELESS_USER_SPEAKER;
   throw new Error(`[atom] who.kind="${kind}" 缺名字 ⇒ speaker 判不出（不许把代码标识符「${kind}」写进 who.speaker）：`
-    + `需 who.name／who.displayName／input.${NAME_KEYS[kind].join('／input.')}${kind === 'user' ? '／input.archive.user_name（character.archive.user_name）' : ''}`);
+    + `需 who.name／who.displayName／input.${NAME_KEYS[kind].join('／input.')}`);
 }
 /** `who`：`input.who` 为对象时读它，否则读 `input.speaker`／`input.kind`；标识符先解成 `kind` 再换名字。 */
 function whoOf(input: Readonly<Record<string, unknown>>): AtomWho {

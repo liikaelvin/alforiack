@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { atomOf, type Atom } from '../core/memory/atom.js';
+import { atomOf, NAMELESS_USER_SPEAKER, type Atom } from '../core/memory/atom.js';
 import { TurnContext } from '../core/turn-context.js';
 import { writeTurnContext } from '../core/trace-store.js';
 import type { PipelineResult } from '../core/pipeline.js';
@@ -27,13 +27,14 @@ const producedOf = (result: PipelineResult, segment: string): unknown => { const
 export function turnContextOf(after: Snapshot, result: PipelineResult, sentence: string): TurnContext {
   if (after.turn === null) throw new Error('[turn-assembly] 断面无回合号（turn 缺）⇒ 回合对象造不出（不猜编号）');
   // F1 口径（映射表在 `atom.ts:mapWho`，本件不复制）：用户话 ⇒ `kind:'user'` ＋ **用户名字**
-  // （`character.archive.user_name`）。名字缺 ⇒ 不递（由 `atom.ts` 抛并点名缺哪一维，不拿代码标识符顶）。
+  // （`character.archive.user_name`）。名字可空（建档「你」全部可空）⇒ 空时用中性称呼「你」，
+  // 与 `atom.ts:NAMELESS_USER_SPEAKER` 同源、不编具体名字。
   // `speaker` 也写同一名字：`turn-cache-schema.json` 的 `input.who.speaker` 是必含字段（**不是**代码标识符）。
-  const userName = typeof after.character.archive?.['user_name'] === 'string' && after.character.archive['user_name'].length > 0
-    ? after.character.archive['user_name'] : null;
+  const rawUserName = typeof after.character.archive?.['user_name'] === 'string' ? after.character.archive['user_name'].trim() : '';
+  const userName = rawUserName === '' ? NAMELESS_USER_SPEAKER : rawUserName;
   const input = {
     what: sentence, ...(after.at === null ? {} : { atEpochSeconds: after.at.epochSeconds }),
-    who: { kind: 'user', ...(userName === null ? {} : { name: userName, speaker: userName }) },
+    who: { kind: 'user', name: userName, speaker: userName },
     where: { weather: after.world.weather ?? null, daypart: after.world.daypart ?? null },
   };
   const ctx = new TurnContext(after.turn, input, createHash('sha256').update(JSON.stringify(after), 'utf8').digest('hex'));
