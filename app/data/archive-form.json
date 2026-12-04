@@ -35,7 +35,9 @@
       "type": "text",
       "minLen": 1,
       "maxLen": 20,
-      "example": "「大肥鱼」（可虚构）"
+      "example": "「大肥鱼」（可虚构）",
+      "required": false,
+      "note": "选填（所有者 2026-12-03 口径：建档「二 你」全部可空，见 docs/ui-redesign.md §5.3）；空 ⇒ 死档案该行留空、persona 不写这一行；下游读口都按「空 ⇒ 不编」处理"
     },
     {
       "key": "user_gender",
@@ -46,7 +48,9 @@
         "女",
         "其它"
       ],
-      "example": "「其它」（可虚构）"
+      "example": "「其它」（可虚构）",
+      "required": false,
+      "note": "选填（同上，2026-12-03 口径）；空 ⇒ persona 不写这一行，不按占位值顶"
     },
     {
       "key": "user_birth_month",
