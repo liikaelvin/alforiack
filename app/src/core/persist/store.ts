@@ -44,7 +44,7 @@ export const WRITER_IDS = [
 export type WriterId = (typeof WRITER_IDS)[number];
 
 /** 三个靶向动作；**没有**整文件覆盖。 */
-export const WRITE_ACTIONS = ['append', 'patch', 'delete'] as const;
+export const WRITE_ACTIONS = ['append', 'patch', 'delete', 'upsert'] as const;
 export type WriteAction = (typeof WRITE_ACTIONS)[number];
 
 /** 一条写请求：代码侧拼好之后交进来（模型／用户只给字段、动作、内容）。 */
@@ -126,6 +126,73 @@ const entriesOf = (spec: StoreSpec): Record<string, unknown>[] => readStore(spec
 const duplicateId = (list: readonly Record<string, unknown>[], spec: StoreSpec, id: string): boolean =>
   list.some((entry) => spec.idOf(entry) === id);
 
+/** 鉴权 + 时间 + 动作合法性（`submit`／`submitMany` 共用；不过 ⇒ 返回原因）。 */
+function checkRequest(spec: StoreSpec, request: WriteRequest): string | null {
+  if (!WRITER_IDS.includes(request.writer)) return `未知写者「${String(request.writer)}」`;
+  if (!spec.writers.includes(request.writer)) {
+    return `写者「${request.writer}」不在 ${spec.schema} 的白名单 [${spec.writers.join('／')}]`;
+  }
+  if (!Number.isInteger(request.at) || request.at <= 0) {
+    return '缺合法时刻 at（要调用方从请求／触发器带进来的 epoch 秒整数，本件不读钟）';
+  }
+  if (!WRITE_ACTIONS.includes(request.action)) return `未知动作「${String(request.action)}」（只收 ${WRITE_ACTIONS.join('／')}）`;
+  return null;
+}
+
+/** 在内存里把一条请求应用到条目表；不过 ⇒ `after:null` 与原因（调用方整份放弃）。 */
+function applyRequest(
+  spec: StoreSpec,
+  before: readonly Record<string, unknown>[],
+  request: WriteRequest,
+): { readonly after: Record<string, unknown>[] | null; readonly reason: string | null } {
+  const list = [...before];
+  if (request.action === 'append' || request.action === 'upsert') {
+    const entry = request.entry;
+    if (!isRecord(entry)) return { after: null, reason: `${request.action} 要 entry（整条对象）` };
+    const id = spec.idOf(entry);
+    if (spec.appendNeedsId !== false && id === '') return { after: null, reason: '条目缺 id（靶向定位靠它）' };
+    const index = id === '' ? -1 : list.findIndex((row) => spec.idOf(row) === id);
+    if (request.action === 'append') {
+      if (index >= 0) return { after: null, reason: `条目 id「${id}」已存在（append 不覆盖，要改请用 patch／upsert）` };
+      const bad = spec.validate(entry);
+      if (bad !== null) return { after: null, reason: `条目结构不合法：${bad}` };
+      list.push({ ...entry });
+      return { after: list, reason: null };
+    }
+    const merged = index >= 0 ? { ...list[index], ...entry } : { ...entry };
+    const bad = spec.validate(merged);
+    if (bad !== null) return { after: null, reason: `条目结构不合法：${bad}` };
+    if (index >= 0) list[index] = merged; else list.push(merged);
+    return { after: list, reason: null };
+  }
+  const id = typeof request.entryId === 'string' ? request.entryId.trim() : '';
+  if (id === '') return { after: null, reason: `${request.action} 要 entryId（靶向哪一条）` };
+  const index = list.findIndex((row) => spec.idOf(row) === id);
+  if (index < 0) return { after: null, reason: `没有 id 为「${id}」的条目（先读再写）` };
+  if (request.action === 'delete') {
+    list.splice(index, 1);
+    return { after: list, reason: null };
+  }
+  const patch = request.entry;
+  if (!isRecord(patch)) return { after: null, reason: 'patch 要 entry（补丁字段）' };
+  const merged = { ...list[index], ...patch };
+  const bad = spec.validate(merged);
+  if (bad !== null) return { after: null, reason: `改完的结构不合法：${bad}` };
+  list[index] = merged;
+  return { after: list, reason: null };
+}
+
+/** 落盘（截断 ＋ 形状 ＋ 原子写）；回真正落下去的条目数。 */
+function flush(spec: StoreSpec, beforeDoc: Readonly<Record<string, unknown>>, after: readonly Record<string, unknown>[]): number {
+  const kept = spec.maxEntries !== undefined && spec.maxEntries > 0 && after.length > spec.maxEntries
+    ? after.slice(after.length - spec.maxEntries)
+    : [...after];
+  const key = spec.key ?? 'entries';
+  const body = spec.shape !== undefined ? spec.shape(kept, beforeDoc) : { schema: spec.schema, [key]: kept };
+  writeJsonAtomic(spec.file, body);
+  return kept.length;
+}
+
 /**
  * **提交一条写请求**（唯一入口）。
  *
@@ -134,59 +201,42 @@ const duplicateId = (list: readonly Record<string, unknown>[], spec: StoreSpec, 
  */
 export function submit(spec: StoreSpec, request: WriteRequest): WriteResult {
   const base = { file: spec.file, writer: request.writer, at: request.at, action: (request.action ?? 'append') as WriteAction };
-  const refuse = (reason: string, total: number): WriteResult => ({ ok: false, ...base, total, reason });
-
-  /* ① 鉴权 */
-  if (!WRITER_IDS.includes(request.writer)) return refuse(`未知写者「${String(request.writer)}」`, 0);
-  if (!spec.writers.includes(request.writer)) {
-    return refuse(`写者「${request.writer}」不在 ${spec.schema} 的白名单 [${spec.writers.join('／')}]`, 0);
-  }
-  /* ② 时间：只能来自请求，本件不读钟 */
-  if (!Number.isInteger(request.at) || request.at <= 0) {
-    return refuse(`缺合法时刻 at（要调用方从请求／触发器带进来的 epoch 秒整数，本件不读钟）`, 0);
-  }
-  if (!WRITE_ACTIONS.includes(request.action)) return refuse(`未知动作「${String(request.action)}」（只收 ${WRITE_ACTIONS.join('／')}）`, 0);
-
-  /* ③ 读 → 改 → 写（全程同步，同一调用里完成） */
+  const refused = checkRequest(spec, request);
+  if (refused !== null) return { ok: false, ...base, total: 0, reason: refused };
   const { entries: before, doc: beforeDoc } = readStore(spec);
-  let after: Record<string, unknown>[];
+  const applied = applyRequest(spec, before, request);
+  if (applied.after === null) return { ok: false, ...base, total: before.length, reason: applied.reason };
+  const total = flush(spec, beforeDoc, applied.after);
+  return { ok: true, ...base, total, reason: null };
+}
 
-  if (request.action === 'append') {
-    const entry = request.entry;
-    if (!isRecord(entry)) return refuse('append 要 entry（整条对象）', before.length);
-    const id = spec.idOf(entry);
-    if (spec.appendNeedsId !== false) {
-      if (id === '') return refuse('条目缺 id（靶向定位靠它）', before.length);
-      if (duplicateId(before, spec, id)) return refuse(`条目 id「${id}」已存在（append 不覆盖，要改请用 patch）`, before.length);
-    }
-    const bad = spec.validate(entry);
-    if (bad !== null) return refuse(`条目结构不合法：${bad}`, before.length);
-    after = [...before, { ...entry }];
-  } else {
-    const id = typeof request.entryId === 'string' ? request.entryId.trim() : '';
-    if (id === '') return refuse(`${request.action} 要 entryId（靶向哪一条）`, before.length);
-    const index = before.findIndex((entry) => spec.idOf(entry) === id);
-    if (index < 0) return refuse(`没有 id 为「${id}」的条目（先读再写）`, before.length);
-    if (request.action === 'delete') {
-      after = before.filter((_, i) => i !== index);
-    } else {
-      const patch = request.entry;
-      if (!isRecord(patch)) return refuse('patch 要 entry（补丁字段）', before.length);
-      const merged = { ...before[index], ...patch };
-      const bad = spec.validate(merged);
-      if (bad !== null) return refuse(`改完的结构不合法：${bad}`, before.length);
-      after = before.map((entry, i) => (i === index ? merged : entry));
-    }
+/**
+ * **批量提交**（同一份文件、同一次读改写）：逐个应用，任一不过 ⇒ 整份放弃、文件不动。
+ *
+ * 用于「初始化一次写几十条」这类场景：逐条 `submit` 会把整份文件重写几十次。
+ */
+export function submitMany(spec: StoreSpec, requests: readonly WriteRequest[]): WriteResult {
+  const first = requests[0];
+  /* 空批次＝这批没有条目要写（不报错）：照旧把现有内容落一次盘，形状与条数不变 */
+  if (first === undefined) {
+    const { entries: before, doc: beforeDoc } = readStore(spec);
+    const total = flush(spec, beforeDoc, before);
+    return { ok: true, file: spec.file, writer: 'system', at: 0, action: 'append', total, reason: null };
   }
-
-  /* ④ 截断（只从最旧删）＋ 落盘 */
-  if (spec.maxEntries !== undefined && spec.maxEntries > 0 && after.length > spec.maxEntries) {
-    after = after.slice(after.length - spec.maxEntries);
+  const base = { file: spec.file, writer: first.writer, at: first.at, action: first.action };
+  for (const request of requests) {
+    const refused = checkRequest(spec, request);
+    if (refused !== null) return { ok: false, ...base, total: 0, reason: refused };
   }
-  const key = spec.key ?? 'entries';
-  const body = spec.shape !== undefined ? spec.shape(after, beforeDoc) : { schema: spec.schema, [key]: after };
-  writeJsonAtomic(spec.file, body);
-  return { ok: true, ...base, total: after.length, reason: null };
+  const { entries: before, doc: beforeDoc } = readStore(spec);
+  let list: readonly Record<string, unknown>[] = before;
+  for (const request of requests) {
+    const applied = applyRequest(spec, list, request);
+    if (applied.after === null) return { ok: false, ...base, total: before.length, reason: applied.reason };
+    list = applied.after;
+  }
+  const total = flush(spec, beforeDoc, list);
+  return { ok: true, ...base, total, reason: null };
 }
 
 /** 只读一条：按 id 取（工具「先读后写」的读那一半）。 */

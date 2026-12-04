@@ -29,11 +29,13 @@
 {
   "writer": "system | user | model:character | agent:scribe | agent:tidy | agent:expectation",
   "at": 1796382647,          // epoch 秒，必填；本层不读钟
-  "action": "append | patch | delete",
+  "action": "append | patch | delete | upsert",
   "entryId": "…",            // patch / delete 必填（靶向哪一条）
-  "entry": { }               // append 整条；patch 补丁字段
+  "entry": { }               // append 整条；patch/upsert 要写的字段
 }
 ```
+
+- `upsert`：同 id 存在 ⇒ 浅合并（保留没给的字段）；不存在 ⇒ 追加。初始化一次写几十条用 `submitMany`（同一份文件一次读改写，任一不过整份放弃）。
 
 模型／用户只给「字段、动作、内容」；文件路径、目标定位、时间戳、写者身份由代码侧拼好。
 
@@ -43,7 +45,7 @@
 |---|---|---|---|---|
 | `app/runtime/chat-log.json` | 行式日志（`lines[]`，只追加、上限 500） | 无（不可寻址） | `system` | **已接入** |
 | `app/runtime/memory.json` | 记忆原子（`atoms[]`） | 原子 id | `system`、`agent:scribe` | 待接 |
-| `app/runtime/memory-library.json` | 记忆库条目 | 条目 id | `system`、`agent:scribe` | 待接 |
+| `app/runtime/memory-library.json` | 记忆库条目 | 条目 id | `system`、`agent:scribe` | **已接入**（upsert；模型不在白名单） |
 | `app/runtime/cognition.json` | 认知槽位（`slots`） | 槽位 + 条目 id | `system`、`model:character` | 待接 |
 | `app/runtime/cognition-side.json` | 便签（`notes[]`，`{version,notes}` 形状） | `note.id` | **`model:character`**（只她） | **已接入**（`shape` 钩子保 `version`/`violations`） |
 | `app/runtime/beliefs.json` | 信念（结论 + 沿革） | 信念 id | `agent:tidy` | 待接 |

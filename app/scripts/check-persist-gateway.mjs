@@ -73,6 +73,36 @@ const raw = JSON.parse(readFileSync(file, 'utf8'));
 ok('写后文件可解析且 schema 在', raw.schema === 'test/v1' && Array.isArray(raw.entries));
 ok('文件里没有 .tmp 残留', !readFileSync(file, 'utf8').includes('.tmp'));
 
+/* 6.5 upsert 与批量提交 */
+{
+  const upFile = join(dir, 'upsert.json');
+  const upSpec = {
+    file: upFile, schema: 'test-up/v1', writers: ['agent:scribe', 'system'], key: 'rows',
+    idOf: (e) => (typeof e.id === 'string' ? e.id : ''),
+    validate: (e) => (typeof e.id === 'string' && e.id !== '' && typeof e.text === 'string' ? null : 'id/text 不合法'),
+  };
+  const { submitMany } = await import('../dist/core/persist/store.js');
+  r = submit(upSpec, { writer: 'agent:scribe', at: 400, action: 'upsert', entry: { id: 'a', text: 'one', extra: 'keep' } });
+  ok('upsert 不存在 ⇒ 追加', r.ok === true && readAll(upSpec).length === 1, JSON.stringify(r));
+  r = submit(upSpec, { writer: 'agent:scribe', at: 401, action: 'upsert', entry: { id: 'a', text: 'two' } });
+  const up = readAll(upSpec)[0];
+  ok('upsert 存在 ⇒ 合并且保留外来字段', r.ok === true && up.text === 'two' && up.extra === 'keep', JSON.stringify(up));
+  r = submit(upSpec, { writer: 'model:character', at: 402, action: 'upsert', entry: { id: 'b', text: 'x' } });
+  ok('upsert 也受写者白名单约束', r.ok === false && /白名单/.test(r.reason), String(r.reason));
+
+  const batch = submitMany(upSpec, [
+    { writer: 'system', at: 403, action: 'upsert', entry: { id: 'c', text: 'c1' } },
+    { writer: 'system', at: 403, action: 'upsert', entry: { id: 'd', text: 'd1' } },
+  ]);
+  ok('批量提交一次写两条', batch.ok === true && readAll(upSpec).length === 3, JSON.stringify(batch));
+  const beforeBad = readAll(upSpec).length;
+  const badBatch = submitMany(upSpec, [
+    { writer: 'system', at: 404, action: 'upsert', entry: { id: 'e', text: 'ok' } },
+    { writer: 'system', at: 404, action: 'upsert', entry: { id: 'f', text: 123 } },
+  ]);
+  ok('批量里有一条坏 ⇒ 整份放弃', badBatch.ok === false && readAll(upSpec).length === beforeBad, JSON.stringify(badBatch));
+}
+
 /* 7. 单例文档：鉴权 / 时间 / patch / replace */
 const docFile = join(dir, 'doc.json');
 const docSpec = {

@@ -324,7 +324,10 @@ export function confirmOf(input: {
   readonly body: unknown;
   readonly memoryPath?: string;
   readonly cognitionPath?: string;
+  /** 确认这一刻（入口那只钟给；不给 ⇒ 取此刻）。 */
+  readonly atSeconds?: number;
 }): ConfirmResponse {
+  const confirmAt = Number.isInteger(input.atSeconds) && (input.atSeconds as number) > 0 ? (input.atSeconds as number) : Math.floor(Date.now() / 1000);
   const memoryPath = input.memoryPath ?? RUNTIME_MEMORY_FILE;
   const cognitionPath = input.cognitionPath ?? COGNITION_STORE_FILE;
   const { valid, skipped: invalid } = readConfirmItems(input.body);
@@ -339,7 +342,7 @@ export function confirmOf(input: {
         const library = readMemoryLibrary(memoryPath);
         const exists = library !== null && library.entries.some((entry) => entry.id === id);
         if (exists) { skipped.push({ itemId: id, code: 'already-present', reason: `记忆库里已有 id=${id}（append-only：不覆盖、不改写）` }); continue; }
-        const write = writeMemoryEntries(memoryPath, [memoryEntryOf(item, id)]);
+        const write = writeMemoryEntries(memoryPath, [memoryEntryOf(item, id)], confirmAt);
         written.push({ kind: 'memory', id, where: { store: 'memory-library（心云记忆库）', file: write.path, added: write.added, merged: write.merged, slot: 'memory' } });
         continue;
       }

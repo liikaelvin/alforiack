@@ -383,7 +383,7 @@ export function writeSettlementMemories(input: {
       ],
     };
   });
-  const write = writeMemoryEntries(file, entries);
+  const write = writeMemoryEntries(file, entries, atSeconds);
   return Object.freeze({ file, written: write.added + write.merged, entryIds: Object.freeze(entries.map((entry) => entry.id)) });
 }
 

@@ -8,6 +8,7 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { submitMany, type StoreSpec, type WriterId } from '../core/persist/store.js';
 import { requireClockSource } from '../core/clock-holder.js';
 import type { MemorySeedEntry } from '../core/init/memory-seed.js';
 // `X3`（`M3`）：读口要的是 `MemoryEntry`，库里存的是旧形状 ⇒ 本件负责**一次性映射**（只翻译字段名，不造值）。
@@ -68,23 +69,59 @@ function checkEntry(entry: unknown, at: number): MemorySeedEntry {
   return entry as unknown as MemorySeedEntry;
 }
 
-/** 合并写：读旧库 → 按 id 合并 → 落盘（外来字段一律不抹）。 */
-export function writeMemoryEntries(path: string, entries: readonly MemorySeedEntry[]): MergeWrite {
+/**
+ * 记忆库的 store 登记（`core/persist/store.ts`）：写者＝抄写 agent 与系统。
+ *
+ * **角色主模型不在名单里**——「模型改不了记忆」不是运行时判断，是这条白名单。
+ * 顶层还可能有别的键（`atoms` 等）⇒ 用 `shape` 原样保住。
+ */
+function memoryStoreOf(path: string): StoreSpec {
+  return {
+    file: path,
+    schema: MEMORY_LIBRARY_SCHEMA,
+    key: 'entries',
+    writers: ['agent:scribe', 'system'],
+    idOf: (entry) => (typeof entry['id'] === 'string' ? entry['id'] : ''),
+    validate: (entry) => {
+      if (typeof entry['id'] !== 'string' || entry['id'].trim() === '') return 'id 必须非空字符串';
+      if (typeof entry['text'] !== 'string' || entry['text'].trim() === '') return 'text 必须非空';
+      return null;
+    },
+    shape: (entries, before) => ({ ...before, schema: MEMORY_LIBRARY_SCHEMA, entries }),
+  };
+}
+
+/** 合并写：读旧库 → 按 id 合并 → **一次批量 upsert 走写入口**（外来字段一律不抹）。
+ *  `at` 由调用方给（这一拍的时刻）；本件不读钟。 */
+export function writeMemoryEntries(
+  path: string,
+  entries: readonly MemorySeedEntry[],
+  at: number,
+  writer: WriterId = 'agent:scribe',
+): MergeWrite {
   if (!Array.isArray(entries)) leak(`只接受条目数组，收到 ${typeof entries}`);
   const checked = entries.map(checkEntry);
   const base = readMemoryLibrary(path), kept: Bag[] = base === null ? [] : base.entries.map(asBag), seen = new Set<string>();
-  let added = 0, merged = 0;
+  let added = 0, count = 0;
   for (const incoming of checked) {
     const id = incoming.id;
     if (seen.has(id)) leak(`同一批里 id 重复：${id}`);
     seen.add(id);
-    const at = kept.findIndex((e) => e['id'] === id);
-    if (at < 0) { kept.push(asBag(incoming)); added += 1; }
-    else { kept[at] = mergeEntry(kept[at] as unknown as MemorySeedEntry, incoming) as unknown as Bag; merged += 1; }
+    const index = kept.findIndex((e) => e['id'] === id);
+    if (index < 0) { kept.push(asBag(incoming)); added += 1; }
+    else { kept[index] = mergeEntry(kept[index] as unknown as MemorySeedEntry, incoming) as unknown as Bag; count += 1; }
   }
-  const text = `${JSON.stringify({ ...(base ?? {}), schema: MEMORY_LIBRARY_SCHEMA, entries: kept }, null, 2)}\n`;
-  writeTextVerified(path, text);
-  return { path, added, merged, chars: text.length };
+  /* 受影响的那几条（合并后的整条）走写入口：upsert 同 id、保留外来字段 */
+  const byId = new Map<string, Bag>();
+  for (const row of kept) { const id = row['id']; if (typeof id === 'string') byId.set(id, row); }
+  const requests = checked
+    .map((incoming) => byId.get(incoming.id))
+    .filter((row): row is Bag => row !== undefined)
+    .map((row) => ({ writer, at, action: 'upsert' as const, entry: { ...row } as Record<string, unknown> }));
+  const written = submitMany(memoryStoreOf(path), requests);
+  if (!written.ok) leak(`合并写被拒绝：${written.reason ?? '未知原因'}`);
+  const chars = readFileSync(path, 'utf8').length;
+  return { path, added, merged: count, chars };
 }
 
 /** 读原子（小抄）表：缺文件／缺 `atoms` ⇒ `[]`；`atoms` 非数组 ⇒ 抛。 */

@@ -953,7 +953,7 @@ function confirmHandler(config: UiWriteApiConfig, request: { readonly body?: unk
   //   `adapters/memory-store.ts:writeMemoryEntries`，**不新增写入口**、不造条目。
   //   ⚠️ 只在**真补全发生过**（`completed:true`，即这一步确实提升了断面＋记忆库）时才落：`promoted:false`
   //   （草稿不在／老数据）与「没有世界两维」两条现状**保持改前行为**（`/init/confirm` 仍 200，不因本件返 500）。
-  const productMemory = initSnapshot.completed ? ensureInitProductMemory({ snapshotPath: paths.snapshotPath }) : null;
+  const productMemory = initSnapshot.completed ? ensureInitProductMemory({ snapshotPath: paths.snapshotPath, atSeconds: config.clock.now().epochSeconds }) : null;
   // 〔R50·①〕**初始化参数落盘**（断面顶层 `initParams`，与既有 `classId`／`preset` 并排）：
   //   写进去的就是 `POST/GET /init/profile` **当次**算出的那一份（`session.initProfile`，由 `ui-api-r37.ts` 存），
   //   本处**一个数都不现算**（不拿 `classId` 现算一份顶替：那会是另一份参数）。落盘走 `mergeSnapshot` 并逐位回读。

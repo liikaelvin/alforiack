@@ -69,7 +69,7 @@ export function appendAbsenceAction(input: {
   if (existing) return { id: record.id, text: record.text, path, landed: 'exists' };
   // 动作记录**不是** seed 条目（没有 `quote`／`pending`／`useCount` 那些格）；写口 `writeMemoryEntries` 只按 `id`／`text`
   // 查重与合并、其余格原样落盘 ⇒ 这一格转型是「同一份存储、同一写口」的代价，落盘字节就是 `ActionRecord` 那五格。
-  writeMemoryEntries(path, [record as unknown as MemorySeedEntry]);
+  writeMemoryEntries(path, [record as unknown as MemorySeedEntry], input.at);
   const landed = readMemoryLibrary(path)?.entries.some((entry) => {
     const row = entry as unknown as Record<string, unknown>;
     return row['id'] === record.id && row['kind'] === 'action' && row['text'] === record.text;

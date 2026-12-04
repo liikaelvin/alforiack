@@ -42,7 +42,12 @@ export interface InitProductMemory {
  * 把初始化那份记忆库搬进产品读口（**已存在 ⇒ 不写**）。
  * 来源库不存在 ⇒ 抛（`character.memory.count` 与 `memory.json` 都失去依据，不空档）。
  */
-export function ensureInitProductMemory(input: { readonly snapshotPath: string; readonly productMemoryFile?: string }): InitProductMemory {
+export function ensureInitProductMemory(input: {
+  readonly snapshotPath: string;
+  readonly productMemoryFile?: string;
+  /** 这一拍的时刻（入口那只钟给；本件不读钟）。 */
+  readonly atSeconds: number;
+}): InitProductMemory {
   const libraryPath = siblingPath(input.snapshotPath, MEMORY_LIBRARY_NAME);
   const productPath = input.productMemoryFile ?? RUNTIME_MEMORY_FILE;
   const source = readMemoryLibrary(libraryPath);
@@ -52,6 +57,6 @@ export function ensureInitProductMemory(input: { readonly snapshotPath: string; 
   if (existsSync(productPath)) {
     return { path: productPath, libraryPath, existed: true, sourceEntries: source.entries.length, added: null, merged: null };
   }
-  const write = writeMemoryEntries(productPath, source.entries);
+  const write = writeMemoryEntries(productPath, source.entries, input.atSeconds);
   return { path: productPath, libraryPath, existed: false, sourceEntries: source.entries.length, added: Math.max(0, write.added), merged: Math.max(0, write.merged) };
 }

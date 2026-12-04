@@ -235,7 +235,9 @@ function draftDimensionsOf(raw: Record<string, unknown>, draftPath: string): Dim
  * `preset.pending[3]`（`B2` 起**不再落** 26 值与派生块；值由视图按 `classId` 现算）。
  * 失败即抛（无 `classId`／`pending` 非数组／既有断面 schema 不对），**不写半截**。
  */
-export function confirmDraft(draftPath: string, snapshotPath: string, paths: ConfirmPaths = {}): DraftPromotion {
+export function confirmDraft(draftPath: string, snapshotPath: string, paths: ConfirmPaths = {}, atSeconds?: number): DraftPromotion {
+  /* 确认＝入口动作：时刻取调用方给的（HTTP 入口那只钟），CLI 没给就取此刻 */
+  const confirmAt = Number.isInteger(atSeconds) && (atSeconds as number) > 0 ? (atSeconds as number) : Math.floor(Date.now() / 1000);
   const raw = readJsonObject(draftPath);
   if (raw === null) throw new Error(`草稿不存在（${draftPath}）：没有可提升的东西（请先走七屏 1–4 并写草稿）`);
   // ① **三样的语义校验全部先于任何写**：任一样不过 ⇒ 一个字节都不落。
@@ -253,7 +255,7 @@ export function confirmDraft(draftPath: string, snapshotPath: string, paths: Con
   ensureDir(snapshotPath); ensureDir(memoryPath); ensureDir(archivePath);
   // ③ 落盘顺序＝**失败可重跑**：记忆（按 id 合并，幂等）→ 断面（rename 覆盖）→ 死档案（**最后**，作封存）。
   //    ⚠️ 多文件之间没有「确实的原子」：中途死掉只会留下「未封存」的中间态，重跑同一份草稿可补齐；死档案一旦落盘即不可重写。
-  const memory = writeMemoryEntries(memoryPath, init.seeds);
+  const memory = writeMemoryEntries(memoryPath, init.seeds, confirmAt);
   writeFileSync(`${snapshotPath}.tmp`, text, 'utf8');
   renameSync(`${snapshotPath}.tmp`, snapshotPath);
   const back = readFileSync(snapshotPath, 'utf8');
