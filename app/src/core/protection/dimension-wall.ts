@@ -219,7 +219,15 @@ const parseDimensionFlag = (text: string): DimensionFlag => {
   if (bare !== '未载') return bare;
   const quoted = flagOf(t.replace(/^["「『]|["」』]$/g, ''));
   if (quoted !== '未载') return quoted;
-  return jsonLineOf(t);
+  const direct = jsonLineOf(t);
+  if (direct !== '格式错') return direct;
+  /* 〔实测〕模型常见输出：```json 围栏、或 JSON 前后夹一句解释。
+   * 只在「整串不是 JSON」时才去找其中**唯一**的一个对象；键闭集与词表仍由 `jsonLineOf` 判。
+   * 这不是放宽判据，是把「带围栏的合规答案」从「格式错 ⇒ 拒」里救出来。 */
+  const start = t.indexOf('{');
+  const end = t.lastIndexOf('}');
+  if (start >= 0 && end > start) return jsonLineOf(t.slice(start, end + 1));
+  return '格式错';
 };
 
 /**

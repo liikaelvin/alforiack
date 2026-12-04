@@ -13,6 +13,7 @@
  * 不合成「未注意」段、不写 `null` 顶（`modulationSegmentOf` 的 `missingInputs` 抛点）.
  * 段 3 因此排在感知之后（同一份快照，仍记作 `s3`）。世界锚点（她的创生日）仓内无值 ⇒ 由调用方给；缺 ⇒ 段 4／12 记 missing。
  */
+import { stderr } from 'node:process';
 import { existsSync, readFileSync } from 'node:fs';
 
 import { ascend } from './authority/ascension.js'; import { compileChain, type CompileInputs } from './compile/chain.js'; import { type DerivedInputs, type DerivedSlot } from './compile/derived-current.js';
@@ -1835,6 +1836,13 @@ export async function runPipeline(deps: PipelineDeps, snap: PipelineSnapshot): P
   markSeg('s14');
   const gate = deps.semantic === undefined ? undefined : await gateUserTurn({ category: snap.wall?.category ?? '其它', payload: snap.sentence, atEpochSeconds: at, ...(snap.wall?.passphrase === undefined ? {} : { passphrase: snap.wall.passphrase }) }, { semantic: deps.semantic }, async () => null);
   r['s15'] = gate === undefined ? missing('语义判据：deps.semantic（壁含模型调用；不拿「未接线恒拒」顶替）') : produced({ decision: gate.decision, refused: gate.refused, userText: gate.userText, face: gate.face });
+  /* 〔诊断〕拒答是「世界边界」的唯一出口，但以前只留一句给用户看、不留原因码。
+   * 现在把壁的结论码与语义失败码打进 stderr（**不打印用户文本**），下次拒答时能一眼定位。 */
+  if (gate !== undefined && gate.refused) {
+    const wall = gate.decision as { readonly code?: unknown; readonly reason?: unknown; readonly semantic?: unknown; readonly semanticFailureCode?: unknown };
+    stderr.write(`[wall-refused] result=拒绝 code=${String(wall.code ?? '?')} semantic=${String(wall.semantic ?? '?')}`
+      + ` semanticFailureCode=${String(wall.semanticFailureCode ?? '-')} reason=${String(wall.reason ?? '?')}\n`);
+  }
   recordSegment(ctx, 's15', r['s15']);
   markSeg('s15');
   r['s16'] = snap.ascension === undefined ? missing('飞升输入：ascension（三闸门产物；字段名由调用方给）') : produced(ascend(snap.ascension));
