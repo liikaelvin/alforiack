@@ -506,19 +506,31 @@ function affValues() {
   return RADAR_AFF.map((d) => axisValue(map[d.id]));
 }
 function radarSvg(dims, values) {
-  const cx = 100;
-  const cy = 80;
-  const r = 54;
+  const W = 260;
+  const H = 200;
+  const cx = W / 2;
+  const cy = H / 2;
+  const r = 58;
+  const labelR = r + 22;
   const points = dims.map((d, i) => {
     const angle = -Math.PI / 2 + (i / dims.length) * Math.PI * 2;
-    const radius = 14 + (values[i] ?? 0.08) * (r - 14);
+    const radius = 12 + (values[i] ?? 0.08) * (r - 12);
     return `${(cx + Math.cos(angle) * radius).toFixed(1)},${(cy + Math.sin(angle) * radius).toFixed(1)}`;
   }).join(' ');
+  const rings = [1 / 3, 2 / 3, 1].map((k) => `<polygon points="${dims.map((d, i) => { const a = -Math.PI / 2 + (i / dims.length) * Math.PI * 2; return `${(cx + Math.cos(a) * r * k).toFixed(1)},${(cy + Math.sin(a) * r * k).toFixed(1)}`; }).join(' ')}" fill="none" stroke="#e6dccd" stroke-width=".7"/>`).join('');
   const spokes = dims.map((d, i) => {
     const angle = -Math.PI / 2 + (i / dims.length) * Math.PI * 2;
-    return `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(angle) * r).toFixed(1)}" y2="${(cy + Math.sin(angle) * r).toFixed(1)}" stroke="#ddd2c2" stroke-width=".5"/>`;
+    return `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(angle) * r).toFixed(1)}" y2="${(cy + Math.sin(angle) * r).toFixed(1)}" stroke="#ddd2c2" stroke-width=".6"/>`;
   }).join('');
-  return `<svg viewBox="0 0 200 160" role="img" aria-label="性格雷达">${spokes}<polygon points="${points}" fill="rgba(139,107,69,.18)" stroke="#8b6b45" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="2" fill="#8b6b45"/></svg>`;
+  const labels = dims.map((d, i) => {
+    const angle = -Math.PI / 2 + (i / dims.length) * Math.PI * 2;
+    const x = cx + Math.cos(angle) * labelR;
+    const y = cy + Math.sin(angle) * labelR + 2.5;
+    const cos = Math.cos(angle);
+    const anchor = Math.abs(cos) < 0.25 ? 'middle' : cos > 0 ? 'start' : 'end';
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-size="7.5" fill="#7d7568">${esc(d.name)}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="她的样子">${rings}${spokes}<polygon points="${points}" fill="rgba(139,107,69,.16)" stroke="#8b6b45" stroke-width="1.1"/>${labels}<circle cx="${cx}" cy="${cy}" r="2" fill="#8b6b45"/></svg>`;
 }
 
 function drawRadar() {
