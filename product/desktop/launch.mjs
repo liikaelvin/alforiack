@@ -405,9 +405,26 @@ const archivesView = () => {
   };
 };
 
+/** 跨源放行（页面在后端端口，档案控制口在这里；带 JSON 的 POST 会先打预检）。 */
+const CORS_HEADERS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'content-type',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
+};
+
 const staticServer = createHttpServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://127.0.0.1');
   const clean = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+  /**
+   * 〔修·新建档案不可用〕浏览器的 JSON POST 先发 `OPTIONS` 预检；原来没有这一支，
+   * 预检落到文件服务里回 404、不带 CORS 头 ⇒ 页面看到 `Failed to fetch`。
+   * 预检只在**鉴权/业务之前**回 204，不带任何数据。
+   */
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, CORS_HEADERS);
+    res.end();
+    return;
+  }
   log(`页面请求：${req.method} /${clean}`);
 
   // 当前档案的断面在不在（页面靠它分「建档」还是「对话」；不看后端会话，重启也不分裂）
