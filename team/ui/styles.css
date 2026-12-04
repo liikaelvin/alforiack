@@ -217,6 +217,10 @@ input[type=range]{width:100%;accent-color:var(--accent);background:transparent}
 
 /* ── chat ───────────────────────────────────────────── */
 .chat-shell{height:100%;display:grid;grid-template-columns:240px 1fr;background:var(--bg)}
+.chat-shell.solo{grid-template-columns:minmax(0,1fr);justify-items:center}
+/* 单列时聊天主区居中限宽（用 justify-self 而不是靠 margin 自动吸收：
+   单列 grid 的 item 默认 stretch，宽会铺满整列，max-width 挡不住） */
+.chat-shell.solo .chat-main{width:min(920px,100%);justify-self:center;box-shadow:0 0 0 1px rgba(0,0,0,0);border:0}
 .sidebar{border-right:1px solid var(--line);background:rgba(251,247,239,.85);padding:18px 12px 12px;display:flex;flex-direction:column;min-height:0}
 .side-title{font-size:11px;letter-spacing:.12em;color:var(--faint);padding:0 10px 10px}
 .archive-list{display:grid;gap:4px;overflow:auto;min-height:0}
@@ -238,7 +242,8 @@ input[type=range]{width:100%;accent-color:var(--accent);background:transparent}
 .messages{flex:1;overflow:auto;padding:26px 28px;display:flex;flex-direction:column;gap:16px}
 .empty-chat{margin:auto;text-align:center;color:var(--faint);font-size:13px;line-height:1.8}
 .empty-chat .big{font-size:30px;color:#d7c9b5;margin-bottom:8px}
-.msg{max-width:min(74%,620px);border:1px solid var(--line);background:#fff;border-radius:16px;padding:11px 14px;font-size:13px;line-height:1.7;animation:msgIn .32s var(--ease) both}
+/* 气泡按内容宽度（flex 子项默认 stretch 会把它拉成整宽卡片）；上限 74%／620 */
+.msg{align-self:flex-start;max-width:min(74%,620px);border:1px solid var(--line);background:#fff;border-radius:16px;padding:11px 14px;font-size:13px;line-height:1.7;animation:msgIn .32s var(--ease) both}
 .msg.me{align-self:flex-end;background:#f3e8d7;border-color:#e5d5bf}
 .msg .who-line{font-size:10px;color:var(--faint);margin-bottom:4px}
 @keyframes msgIn{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}

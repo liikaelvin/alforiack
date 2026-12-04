@@ -24,7 +24,7 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 
 import { writeJsonAtomic } from '../cache/atomic.js';
-import type { StoreSpec, WriterId } from './store.js';
+import { readDocument, type DocumentSpec, type StoreSpec, type WriterId } from './store.js';
 
 /** 草稿区的元信息（写进草稿文件，提交时核对）。 */
 export interface DraftMeta {
@@ -49,7 +49,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /* 写者 id 里有冒号（`agent:scribe`），Windows 文件名不允许 ⇒ 换成分隔符 */
 const safeWriter = (writer: WriterId): string => writer.replace(/[^A-Za-z0-9_-]/gu, '-');
 
-const draftPathOf = (store: StoreSpec, writer: WriterId): string => `${store.file}.draft-${safeWriter(writer)}.json`;
+const draftPathOf = (store: StoreSpec, writer: WriterId): string => draftPathOfFile(store.file, writer);
+const draftPathOfFile = (file: string, writer: WriterId): string => `${file}.draft-${safeWriter(writer)}.json`;
 
 const keyOf = (store: StoreSpec): string => store.key ?? 'entries';
 
@@ -86,6 +87,53 @@ export function readDraft(store: StoreSpec, writer: WriterId): { readonly meta: 
   const list = parsed[keyOf(store)];
   const meta = isRecord(parsed['meta']) ? (parsed['meta'] as unknown as DraftMeta) : null;
   return { meta, entries: Array.isArray(list) ? (list.filter(isRecord) as Record<string, unknown>[]) : [], path };
+}
+
+/* ───────────────────────── 单例文档的草稿 ───────────────────────── */
+
+/**
+ * 单例文档（信念库／期待链／话题库／快照）的草稿：先把真实文档镜像一份给 agent，
+ * 它改草稿、提交时才覆盖真实文件。规矩与条目库那份完全一样（写者白名单、meta 核对、结构校验）。
+ */
+export function openDocumentDraft(spec: DocumentSpec, meta: DraftMeta): DraftHandle {
+  if (!spec.writers.includes(meta.writer)) {
+    return { ok: false, path: '', entries: 0, reason: `写者「${meta.writer}」不在 ${spec.schema} 的白名单 [${spec.writers.join('／')}]` };
+  }
+  if (!Number.isInteger(meta.at) || meta.at <= 0) {
+    return { ok: false, path: '', entries: 0, reason: '缺合法时刻 at（要调用方从请求／触发器带进来的 epoch 秒整数）' };
+  }
+  const before = readDocument({ file: spec.file }) ?? {};
+  const path = draftPathOfFile(spec.file, meta.writer);
+  writeJsonAtomic(path, { meta: { ...meta }, doc: before });
+  return { ok: true, path, entries: 1, reason: null };
+}
+
+/** 读文档草稿（改完之后、提交之前看一眼也走它）。 */
+export function readDocumentDraft(spec: DocumentSpec, writer: WriterId): { readonly meta: DraftMeta | null; readonly doc: Readonly<Record<string, unknown>> | null; readonly path: string } {
+  const path = draftPathOfFile(spec.file, writer);
+  if (!existsSync(path)) return { meta: null, doc: null, path };
+  const parsed: unknown = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/u, ''));
+  if (!isRecord(parsed)) return { meta: null, doc: null, path };
+  const meta = isRecord(parsed['meta']) ? (parsed['meta'] as unknown as DraftMeta) : null;
+  const doc = isRecord(parsed['doc']) ? (parsed['doc'] as Readonly<Record<string, unknown>>) : null;
+  return { meta, doc, path };
+}
+
+/** 提交文档草稿：核对 meta → 结构校验 → 原子覆盖真实文件 → 删草稿。 */
+export function commitDocumentDraft(spec: DocumentSpec, writer: WriterId): CommitResult {
+  const path = draftPathOfFile(spec.file, writer);
+  if (!existsSync(path)) return { ok: false, written: 0, reason: '没有草稿（先 openDocumentDraft）' };
+  const draft = readDocumentDraft(spec, writer);
+  if (draft.meta === null) return { ok: false, written: 0, reason: '草稿缺 meta（来源不明，不提交）' };
+  if (draft.meta.writer !== writer) return { ok: false, written: 0, reason: `草稿是「${draft.meta.writer}」写的，不是「${writer}」` };
+  if (draft.meta.source !== spec.file) return { ok: false, written: 0, reason: `草稿镜像自「${draft.meta.source}」，与目标「${spec.file}」不符` };
+  if (draft.doc === null) return { ok: false, written: 0, reason: '草稿缺 doc（没有内容）' };
+  const bad = spec.validate(draft.doc);
+  if (bad !== null) return { ok: false, written: 0, reason: `文档结构不合法：${bad}（真实文件未动）` };
+  const body = spec.stampSchema === false ? { ...draft.doc } : { ...draft.doc, schema: spec.schema };
+  writeJsonAtomic(spec.file, body);
+  try { rmSync(path, { force: true }); } catch { /* 删不掉草稿不影响已提交的事实 */ }
+  return { ok: true, written: 1, reason: null };
 }
 
 export interface CommitResult {

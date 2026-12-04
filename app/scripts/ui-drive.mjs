@@ -200,19 +200,21 @@ async function main() {
   const report = { mode, url: PAGE, steps: [], logs };
 
   /* 已是聊天页（有快照）⇒ 直接验对话；否则走一遍首次流程 */
-  const alreadyChat = await waitFor('.chat-shell', 6000);
+  /* 先过「声明」「模型」两屏（临时 profile 里没有同意记录）；**之后**才判要不要走六步：
+   * 已建档（有断面）⇒ 点完模型屏直接进对话；没建档 ⇒ 才出现欢迎屏与六步。 */
+  if (await waitFor('#legal-check', 8000)) {
+    await shot('01-legal');
+    await click('#legal-check');
+    await click('#legal-next');
+  }
+  if (await waitFor('#use-dsh', 6000)) {
+    await shot('02-model');
+    await click('#use-dsh');
+    await sleep(600);
+  }
+  const alreadyChat = await waitFor('.chat-shell', 25000);
 
   if (!alreadyChat) {
-    if (await waitFor('#legal-check', 8000)) {
-      await shot('01-legal');
-      await click('#legal-check');
-      await click('#legal-next');
-    }
-    if (await waitFor('#use-dsh', 6000)) {
-      await shot('02-model');
-      await click('#use-dsh');
-      await sleep(600);
-    }
     if (await waitFor('#welcome-next', 6000)) {
       await shot('03-welcome');
       await click('#welcome-next');

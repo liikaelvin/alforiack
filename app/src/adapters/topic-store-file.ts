@@ -31,7 +31,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cwd } from 'node:process';
 import { readJsonFile, writeJsonAtomic } from '../core/cache/atomic.js';
-import { writeDocument } from '../core/persist/store.js';
+import { commitDocumentDraft, openDocumentDraft } from '../core/persist/staging.js';
 import { shouldTidyAtDaypartEnd, tidyDaypartSegments } from '../core/memory/daypart-close-tidy.js';
 import type {
   PendingFragment,
@@ -147,15 +147,19 @@ export interface TopicStoreWrite {
 export function writeTopicStore(file: string = TOPIC_STORE_FILE, store: TidyStore, at?: number): TopicStoreWrite {
   const disk = toDiskShape(store);
   const writeAt = Number.isInteger(at) && (at as number) > 0 ? (at as number) : Math.floor(Date.now() / 1000);
-  const written = writeDocument({
+  /* 先写草稿区（镜像 → 覆盖草稿 → 校验 → 提交）：真实文件只在**校验通过之后**才被替换 */
+  const spec = {
     file,
     schema: 'topic-store/v1',
-    writers: ['agent:scribe', 'system'],
-    replaceWriters: ['agent:scribe'],
+    writers: ['agent:scribe', 'system'] as const,
     stampSchema: false,
-    validate: (doc) => (Array.isArray(doc['pegs']) ? null : 'pegs 必须是数组'),
-  }, { writer: 'agent:scribe', at: writeAt, action: 'replace', doc: disk as unknown as Record<string, unknown> });
-  if (!written.ok) throw new Error(`[topic-store] 写库被拒绝：${written.reason ?? '未知原因'}`);
+    validate: (doc: Readonly<Record<string, unknown>>) => (Array.isArray(doc['pegs']) ? null : 'pegs 必须是数组'),
+  };
+  const draft = openDocumentDraft(spec, { writer: 'agent:scribe', at: writeAt, source: file });
+  if (!draft.ok) throw new Error(`[topic-store] 开草稿被拒绝：${draft.reason ?? '未知原因'}`);
+  writeJsonAtomic(draft.path, { meta: { writer: 'agent:scribe', at: writeAt, source: file }, doc: disk });
+  const commit = commitDocumentDraft(spec, 'agent:scribe');
+  if (!commit.ok) throw new Error(`[topic-store] 提交被拒绝：${commit.reason ?? '未知原因'}`);
   const chars = readFileSync(file, 'utf8').length;
   return Object.freeze({
     file,

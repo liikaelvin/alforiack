@@ -709,7 +709,9 @@ function chatView() {
   const messages = archive.messages.length
     ? archive.messages.map((m) => `<div class="msg ${m.role === 'user' ? 'me' : ''}"><div class="who-line">${m.role === 'user' ? '你' : esc(displayName(archive))}</div>${esc(m.text)}</div>`).join('')
     : `<div class="empty-chat"><div class="big">○</div>你们还没说过话<br>先说一句吧</div>`;
-  return `<div class="view chat-shell">
+  /* 没有档案列表（比如没起启动器）时是单列：两列模板下只放一个 main 会掉进 240px 那列 */
+  const hasSidebar = state.archives.some((a) => a.hasSnapshot);
+  return `<div class="view chat-shell${hasSidebar ? '' : ' solo'}">
     ${state.archives.some((a) => a.hasSnapshot) ? `<aside class="sidebar"><div class="side-title">档案</div><div class="archive-list">${state.archives.filter((a) => a.hasSnapshot).map((a) => `<button class="archive ${a.id === state.currentId ? 'on' : ''}" data-archive="${a.id}"><span class="avatar">${esc((displayName(a) || '未')[0])}</span><span class="name">${esc(displayName(a))}</span><span class="meta">${esc(modelLabel())}</span></button>`).join('')}</div><button class="new-archive" id="new-archive">${ICONS.plus}<span>新建档案</span></button></aside>` : ''}
     <main class="chat-main"><header class="chat-head"><div><div class="who">${esc(displayName(archive))}</div><div class="sub">${esc(headerSub)}</div></div><div class="chat-actions"><button class="model-badge" id="model-badge"><b>${esc(modelLabel())}</b></button><button class="icon-btn" id="gear" aria-label="设置">${ICONS.gear}</button></div></header>
       <div class="messages" id="messages">${messages}${state.typing ? '<div class="typing"><i></i><i></i><i></i></div>' : ''}</div>

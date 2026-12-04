@@ -205,7 +205,18 @@ export function buildInitStateRoute(config: InitStateConfig): ServiceRoute {
           paths,
         };
       }
-      const confirmedAt = session.confirmedAtEpochSeconds;
+      /**
+       * 〔不存态〕确认过没有要**看盘上事实**：会话标志是进程内的，重启即丢 ⇒ 页面会误判「没建档」
+       * 又一次走建档、最后被权限门拒。以断面落盘为准（与 `core/init/write-window.ts` 同一判据）。
+       */
+      const snapshotFile = config.snapshotPath ?? presetPaths(config).snapshotPath;
+      const diskConfirmedAtRaw = ((): number | null => {
+        if (!existsSync(snapshotFile)) return null;
+        const raw = readSnapshotRaw(snapshotFile);
+        const at = raw === null ? undefined : raw['at'];
+        return typeof at === 'number' && Number.isInteger(at) && at > 0 ? at : 0;
+      })();
+      const confirmedAt = session.confirmedAtEpochSeconds ?? diskConfirmedAtRaw;
       const canRestart = confirmedAt === null;
       // ── 确认前：**拒绝提供服务内容**（200＋ready:false；不给任何快照字段） ──
       if (canRestart) {
