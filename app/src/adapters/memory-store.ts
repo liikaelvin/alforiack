@@ -246,32 +246,6 @@ export function markAtomConsumed(path: string, id: string | number, consumedInto
   return { path, id };
 }
 
-/** 只碰 `schema`／`entries`／`atoms` 三个键，顶层外来键与 `entries` 原样保留。
- *  `f2` **原子写**（补齐 §一「先写 `.tmp` 再 rename」同口径）：半截文件在 rename 前不会顶替旧库。 */
-function writeAtomsFile(path: string, base: MemoryLibraryFile | null, atoms: readonly AtomRecord[]): string {
-  return writeLibraryFile(path, base, base?.entries ?? [], atoms);
-}
-
-/** **本件唯一落盘点**（原子写：先 `.tmp` 再 rename ＋ 写后回读逐字校验）：`schema`／`entries`／`atoms` 三键由本件写，顶层外来键一律保留。 */
-function writeLibraryFile(path: string, base: MemoryLibraryFile | null, entries: readonly unknown[], atoms: readonly unknown[]): string {
-  const text = `${JSON.stringify({ ...(base ?? {}), schema: MEMORY_LIBRARY_SCHEMA, entries, atoms }, null, 2)}\n`;
-  writeTextVerified(path, text);
-  return text;
-}
-
-/**
- * **落盘的公共动作**（原子写 ＋ **写后回读**）：写 `.tmp` → rename → 把盘上内容读回来**逐字比对**，
- * 不一致（rename 落半截、盘上是别的进程的旧库、文件系统截断）⇒ **真抛**，不静默当「写成功了」。
- * 这里是「记忆没落盘」的牙齿：调用方（`appendAtoms`／`writeEvolutionFields` 等）各自再加一层投影回读。
- */
-function writeTextVerified(path: string, text: string): void {
-  ensureDir(path); const temp = `${path}.tmp`;
-  writeFileSync(temp, text, 'utf8'); renameSync(temp, path);
-  const back = readFileSync(path, 'utf8');
-  if (back !== text) {
-    leak(`写后回读不一致（${path}）：盘上 ${String(back.length)} 字符 ≠ 待写 ${String(text.length)} 字符（先写 .tmp 再 rename，rename 后仍不一致 ⇒ 拒收）`);
-  }
-}
 
 /* ══════════════════════════════════════════════════════════════════════════════════════════════
  * 写侧总装（W1）—— 压缩后的回忆落库／删小抄／读后加固写回／旧 3 条迁移（幂等）
@@ -327,23 +301,29 @@ function assertRecall(entry: unknown, at: number): RecallEntry {
   leak(`第 ${String(at + 1)} 条不是回忆（§2.2 的 12 格 ＋ 演化占位 7 格；尺子外的键一律不成回忆）——旧条目须按 B2 映射表处置，不许当回忆写`);
 }
 
-/** **写侧**落回忆（压缩产物／巩固产物）：按 `id` 合并（同 `id` 新值覆盖同名键，外来键原样），原子写。 */
-export function writeRecallEntries(path: string, entries: readonly RecallEntry[]): MergeWrite {
+/**
+ * **写侧**落回忆（压缩产物／巩固产物）：按 `id` 合并（同 `id` 新值覆盖同名键，外来键原样）。
+ * 落盘走唯一入口（upsert 批量）；`at` 由调用方给，没给取本适配层此刻。
+ */
+export function writeRecallEntries(path: string, entries: readonly RecallEntry[], at?: number): MergeWrite {
   if (!Array.isArray(entries)) leak(`只接受回忆数组，收到 ${typeof entries}`);
-  const checked = entries.map((entry, at) => assertRecall(entry, at));
+  const checked = entries.map((entry, index) => assertRecall(entry, index));
   const base = readMemoryLibrary(path);
   const kept: Bag[] = base === null ? [] : (base.entries as readonly unknown[]).map((entry) => asBag(entry as MemorySeedEntry)), seen = new Set<string>();
   let added = 0, merged = 0;
+  const changed: Bag[] = [];
   for (const incoming of checked) {
     const id = incoming.id;
     if (seen.has(id)) leak(`同一批里回忆 id 重复：${id}`);
     seen.add(id);
-    const at = kept.findIndex((entry) => entry['id'] === id);
-    if (at < 0) { kept.push(asBag(incoming as unknown as MemorySeedEntry)); added += 1; }
-    else { kept[at] = { ...kept[at], ...Object.fromEntries(Object.entries(incoming).filter(([, v]) => v !== undefined)) } as Bag; merged += 1; }
+    const index = kept.findIndex((entry) => entry['id'] === id);
+    if (index < 0) { const row = asBag(incoming as unknown as MemorySeedEntry); kept.push(row); changed.push(row); added += 1; }
+    else { const row = { ...kept[index], ...Object.fromEntries(Object.entries(incoming).filter(([, v]) => v !== undefined)) } as Bag; kept[index] = row; changed.push(row); merged += 1; }
   }
-  const text = writeLibraryFile(path, base, kept, base === null ? [] : readAtoms(path));
-  return { path, added, merged, chars: text.length };
+  const writeAt = Number.isInteger(at) && (at as number) > 0 ? (at as number) : Math.floor(Date.now() / 1000);
+  const written = submitMany(memoryStoreOf(path), changed.map((row) => ({ writer: 'agent:scribe' as const, at: writeAt, action: 'upsert' as const, entry: { ...row } as Record<string, unknown> })));
+  if (!written.ok) leak(`回忆落盘被拒绝：${written.reason ?? '未知原因'}`);
+  return { path, added, merged, chars: readFileSync(path, 'utf8').length };
 }
 
 /** **删小抄**（§2.1「压缩后直接删小抄」；原件仍在 `turns/<n>.json`）。`id` 已不在库里 ⇒ 跳过（**可重复执行**）。 */
@@ -372,7 +352,7 @@ export function deleteAtoms(path: string, ids: readonly (string | number)[]): { 
 /** 一次演化字段写回：`id` ＋ 该条要改的演化占位（**只许演化占位那 7 格**）。 */
 export interface EvolutionFieldWrite { readonly id: string; readonly fields: Readonly<Record<string, unknown>> }
 /** 把演化占位写回 `memory.json` 的 `entries[]`（加固／巩固的唯一落盘点）：只动演化占位，其余格一字不动。 */
-export function writeEvolutionFields(path: string, writes: readonly EvolutionFieldWrite[]): { readonly path: string; readonly written: number; readonly chars: number } {
+export function writeEvolutionFields(path: string, writes: readonly EvolutionFieldWrite[], at?: number): { readonly path: string; readonly written: number; readonly chars: number } {
   if (!Array.isArray(writes)) leak(`只接受写入数组，收到 ${typeof writes}`);
   const base = readMemoryLibrary(path);
   if (base === null) leak(`记忆库不存在，无从写回演化字段（${path}）`);
@@ -385,7 +365,18 @@ export function writeEvolutionFields(path: string, writes: readonly EvolutionFie
     if (!isRecallEntry(kept[at])) leak(`${write.id} 不是回忆（旧条目没有演化位），不许写演化字段`);
     kept[at] = { ...kept[at], ...Object.fromEntries(Object.entries(write.fields).filter(([, v]) => v !== undefined)) } as Bag;
   }
-  const text = writeLibraryFile(path, base, kept, readAtoms(path));
+  /* 落盘走唯一入口：逐条 patch（只改演化占位那几格） */
+  const writeAt = Number.isInteger(at) && (at as number) > 0 ? (at as number) : Math.floor(Date.now() / 1000);
+  const requests = writes.map((write) => ({
+    writer: 'agent:scribe' as const,
+    at: writeAt,
+    action: 'patch' as const,
+    entryId: write.id,
+    entry: Object.fromEntries(Object.entries(write.fields).filter(([, value]) => value !== undefined)) as Record<string, unknown>,
+  }));
+  const flushed = submitMany(memoryStoreOf(path), requests);
+  if (!flushed.ok) leak(`演化字段落盘被拒绝：${flushed.reason ?? '未知原因'}`);
+  const text = readFileSync(path, 'utf8');
   // **写后回读**：每一格「加固／巩固要改的值」必须真在盘上（不靠返回值自称写成了）。
   const landed = new Map((readMemoryLibrary(path)?.entries ?? []).map((entry) => [String((entry as Bag)['id']), entry as unknown as Bag]));
   for (const write of writes) {
@@ -668,8 +659,19 @@ export function migrateLegacySeeds(
     changed = true;
   }
   // 没有要改的条目 ⇒ **不写盘**（第二次运行：连 mtime 都不动，逐字相同）
-  const text = changed ? writeLibraryFile(path, base, rows, atoms) : '';
-  return { path, now, at, atSource: 'library:atoms[].when.min（首轮时刻，at 的上界；团队构造）', migrated, skipped, missingIds, tokens, wrote: changed, chars: text.length };
+  let chars = 0;
+  if (changed) {
+    /* 落盘走唯一入口：这是**框架维护**（旧库词元迁移），写者 system，逐条 upsert */
+    const written = submitMany(memoryStoreOf(path), rows.map((row) => ({
+      writer: 'system' as const,
+      at: Number.isInteger(at) && at > 0 ? at : Math.floor(Date.now() / 1000),
+      action: 'upsert' as const,
+      entry: { ...row } as Record<string, unknown>,
+    })));
+    if (!written.ok) leak(`词元迁移落盘被拒绝：${written.reason ?? '未知原因'}`);
+    chars = readFileSync(path, 'utf8').length;
+  }
+  return { path, now, at, atSource: 'library:atoms[].when.min（首轮时刻，at 的上界；团队构造）', migrated, skipped, missingIds, tokens, wrote: changed, chars };
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════════
