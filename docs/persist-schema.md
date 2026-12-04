@@ -69,6 +69,23 @@
 | `agent:tidy` | 信念 | 记忆原文、认知 |
 | `agent:expectation` | 期待链 | 其他 |
 
+## 4.1 草稿区 + 提交（抄写／整理／期待）
+
+`core/persist/staging.ts`，三步，缺一步都不算生效：
+
+```
+openDraft(store, {writer, at})  → 读真实文件 → 写镜像副本到 <file>.draft-<writer>.json
+（agent 改草稿：真实文件一个字节不动）
+commitDraft(store, writer)      → 逐条结构校验 → 通过才原子覆盖真实文件 → 删草稿
+```
+
+- 草稿带 `meta {writer, at, source}`，提交时核对写者白名单与来源文件；
+- 任一条不合结构 ⇒ **整份拒绝**，真实文件不动；
+- 覆盖用原子写（`.tmp`→`rename`→回读逐字校验）⇒ 读的人只会看到旧的或新的，没有半份；
+- **未提交 = 不生效**（自检里逐字比对真实文件）。
+
+自检：`node app/scripts/check-persist-staging.mjs`（已进 gate-fast，13 条）。
+
 ## 5. 时间规则
 
 - **触发器是唯一时间源**：`TriggerRequest.at` 由 `createTrigger(...).tick()` 那一次读钟产生（`core/trigger/types.ts`）；
