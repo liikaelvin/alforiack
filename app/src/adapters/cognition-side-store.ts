@@ -18,6 +18,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { submit, type StoreSpec } from '../core/persist/store.js';
 import {
   addNote, deleteNote, editNote, emptyCognitionSide, readNotes, setNotePinned,
   type CognitionSideState, type CognitionViolation, type NoteWriteResult,
@@ -87,6 +88,36 @@ export function writeSideFile(file: string, state: CognitionSideState): void {
 
 /* ───────────────────────── 她写：便签（不过期） ───────────────────────── */
 
+/**
+ * 便签文件的 store 登记（`core/persist/store.ts`）。
+ *
+ * - 写者**只有** `model:character`：便签是「她自己的主观认知」，不是系统数据、更不是记忆
+ *   （所有者口径：主模型能改自己的主观认知/日记/便签，改不了记忆）；
+ * - 条目可寻址（`note.id`）、结构固定（`note.ts:Note` 那五格）；
+ * - 顶层还有 `version`／`violations` ⇒ 用 `shape` 原样保住，不丢外来键。
+ */
+function noteStore(file: string): StoreSpec {
+  return {
+    file,
+    schema: 'cognition-side/v3',
+    key: 'notes',
+    writers: ['model:character'],
+    idOf: (entry) => (typeof entry['id'] === 'string' ? entry['id'] : ''),
+    validate: (entry) => {
+      if (typeof entry['id'] !== 'string' || entry['id'] === '') return 'id 必须非空字符串';
+      if (typeof entry['text'] !== 'string' || entry['text'].trim() === '') return 'text 必须非空';
+      if (typeof entry['at'] !== 'number' || !Number.isFinite(entry['at'])) return 'at 必须是有限数';
+      if (typeof entry['pinned'] !== 'boolean') return 'pinned 必须是布尔';
+      return null;
+    },
+    shape: (entries, before) => ({
+      version: 'cognition-side/v3',
+      notes: entries,
+      ...(before['violations'] === undefined ? {} : { violations: before['violations'] }),
+    }),
+  };
+}
+
 /** **贴一张便签**（满了 ⇒ `{ok:false, reason}`，**不写盘**）。 */
 export function writeNote(
   file: string,
@@ -96,7 +127,12 @@ export function writeNote(
   const state = readSideFile(file);
   const result = addNote(state, input, now);
   if (!result.ok) return result;
-  writeSideFile(file, result.state);
+  const beforeIds = new Set(state.notes.map((note) => note.id));
+  const added = result.state.notes.find((note) => !beforeIds.has(note.id));
+  if (added === undefined) return { ok: false, reason: '便签没有产出新条目（内部状态不一致）' };
+  /* 落盘走唯一入口：写者＝她（model:character）、时刻＝调用方给的 now、动作＝append */
+  const write = submit(noteStore(file), { writer: 'model:character', at: now, action: 'append', entry: added as unknown as Record<string, unknown> });
+  if (!write.ok) return { ok: false, reason: write.reason ?? '写盘被拒' };
   return result;
 }
 
@@ -105,22 +141,33 @@ export function editNoteFile(file: string, id: string, patch: { readonly text?: 
   const state = readSideFile(file);
   const result = editNote(state, id, patch, now);
   if (!result.ok) return result;
-  writeSideFile(file, result.state);
+  const changed = result.state.notes.find((note) => note.id === id);
+  if (changed === undefined) return { ok: false, reason: `改完找不到便签 ${id}（内部状态不一致）` };
+  const write = submit(noteStore(file), { writer: 'model:character', at: now, action: 'patch', entryId: id, entry: changed as unknown as Record<string, unknown> });
+  if (!write.ok) return { ok: false, reason: write.reason ?? '写盘被拒' };
   return result;
 }
 
 /** **删便签**。 */
 export function deleteNoteFile(file: string, id: string): { readonly id: string; readonly count: number } {
   const state = readSideFile(file);
+  const target = state.notes.find((note) => note.id === id);
+  /* 删除也要有时间：用**条目自己的 at**（条目的时刻，不是新读一次钟） */
+  const at = target === undefined ? 1 : target.at;
   const next = deleteNote(state, id);
-  writeSideFile(file, next.state);
+  const write = submit(noteStore(file), { writer: 'model:character', at, action: 'delete', entryId: id });
+  if (!write.ok) throw new Error(`[cognition-side] 删便签被拒：${write.reason ?? '未知原因'}`);
   return { id, count: next.state.notes.length };
 }
 
 /** **置顶／取消置顶**。 */
 export function pinNoteFile(file: string, id: string, pinned: boolean): { readonly id: string; readonly pinned: boolean } {
   const state = readSideFile(file);
-  writeSideFile(file, setNotePinned(state, id, pinned));
+  const target = state.notes.find((note) => note.id === id);
+  const at = target === undefined ? 1 : target.at;
+  setNotePinned(state, id, pinned);
+  const write = submit(noteStore(file), { writer: 'model:character', at, action: 'patch', entryId: id, entry: { pinned } });
+  if (!write.ok) throw new Error(`[cognition-side] 改置顶被拒：${write.reason ?? '未知原因'}`);
   return { id, pinned };
 }
 

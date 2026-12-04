@@ -81,6 +81,12 @@ export interface StoreSpec {
    * 目标库／认知这类要能被 `patch`／`delete` 靶向的，保持缺省 `true`。
    */
   readonly appendNeedsId?: boolean;
+  /**
+   * 文件形状（可选）：给 `entries` 和**写之前的整份文档**，返回要落盘的整份文档。
+   * 缺省＝`{ schema, [key]: entries }`。用于那些顶层还有别的键的文件
+   * （例如 `cognition-side.json` 的 `version`／`violations`）——额外键由调用方原样保住，不丢。
+   */
+  readonly shape?: (entries: readonly Record<string, unknown>[], before: Readonly<Record<string, unknown>>) => Record<string, unknown>;
 }
 
 /** 一次写的读数（成功／拒绝都回这个，不抛业务拒绝）。 */
@@ -99,9 +105,10 @@ export interface WriteResult {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const entriesOf = (spec: StoreSpec): Record<string, unknown>[] => {
+/** 读整份文档与条目数组（文件不在 ⇒ `{entries:[], doc:{}}`）。 */
+function readStore(spec: StoreSpec): { readonly entries: Record<string, unknown>[]; readonly doc: Record<string, unknown> } {
   const key = spec.key ?? 'entries';
-  if (!existsSync(spec.file)) return [];
+  if (!existsSync(spec.file)) return { entries: [], doc: {} };
   let parsed: unknown;
   try {
     parsed = JSON.parse(readFileSync(spec.file, 'utf8').replace(/^\uFEFF/u, ''));
@@ -111,8 +118,10 @@ const entriesOf = (spec: StoreSpec): Record<string, unknown>[] => {
   if (!isRecord(parsed)) throw new Error(`[store] ${spec.file} 不是对象`);
   const list = parsed[key];
   if (!Array.isArray(list)) throw new Error(`[store] ${spec.file} 缺 ${key} 数组`);
-  return list.filter(isRecord) as Record<string, unknown>[];
-};
+  return { entries: list.filter(isRecord) as Record<string, unknown>[], doc: parsed };
+}
+
+const entriesOf = (spec: StoreSpec): Record<string, unknown>[] => readStore(spec).entries;
 
 const duplicateId = (list: readonly Record<string, unknown>[], spec: StoreSpec, id: string): boolean =>
   list.some((entry) => spec.idOf(entry) === id);
@@ -139,7 +148,7 @@ export function submit(spec: StoreSpec, request: WriteRequest): WriteResult {
   if (!WRITE_ACTIONS.includes(request.action)) return refuse(`未知动作「${String(request.action)}」（只收 ${WRITE_ACTIONS.join('／')}）`, 0);
 
   /* ③ 读 → 改 → 写（全程同步，同一调用里完成） */
-  const before = entriesOf(spec);
+  const { entries: before, doc: beforeDoc } = readStore(spec);
   let after: Record<string, unknown>[];
 
   if (request.action === 'append') {
@@ -175,7 +184,8 @@ export function submit(spec: StoreSpec, request: WriteRequest): WriteResult {
     after = after.slice(after.length - spec.maxEntries);
   }
   const key = spec.key ?? 'entries';
-  writeJsonAtomic(spec.file, { schema: spec.schema, [key]: after });
+  const body = spec.shape !== undefined ? spec.shape(after, beforeDoc) : { schema: spec.schema, [key]: after };
+  writeJsonAtomic(spec.file, body);
   return { ok: true, ...base, total: after.length, reason: null };
 }
 

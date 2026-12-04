@@ -45,6 +45,7 @@
 | `app/runtime/memory.json` | 记忆原子（`atoms[]`） | 原子 id | `system`、`agent:scribe` | 待接 |
 | `app/runtime/memory-library.json` | 记忆库条目 | 条目 id | `system`、`agent:scribe` | 待接 |
 | `app/runtime/cognition.json` | 认知槽位（`slots`） | 槽位 + 条目 id | `system`、`model:character` | 待接 |
+| `app/runtime/cognition-side.json` | 便签（`notes[]`，`{version,notes}` 形状） | `note.id` | **`model:character`**（只她） | **已接入**（`shape` 钩子保 `version`/`violations`） |
 | `app/runtime/beliefs.json` | 信念（结论 + 沿革） | 信念 id | `agent:tidy` | 待接 |
 | `app/runtime/expectation-chains.json` | 期待链 | 链 id | `agent:expectation` | 待接 |
 | `app/runtime/topic-store.json` | 话题块链 | 块 id | `agent:scribe` | 待接 |
