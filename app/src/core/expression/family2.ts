@@ -42,6 +42,7 @@
  * - 本件不改 `state-matrix.ts` 的既有判定：它只多认一个可选入参 `silentDims`（缺省行为与 R14 逐字相同）。
  */
 
+import { RESTING_TOL } from './state-matrix.js';
 import { readFileSync } from 'node:fs';
 
 import { EMOTION10, type Emotion10Dim } from '../emotion10.js';
@@ -385,13 +386,20 @@ export function renderFamily2(input: MatrixInput): Family2Result {
     };
   }
 
-  /* ① 趋近／疏离：两维各自按自己的档取词；都有词才用「但是」合句 */
+  /* ① 趋近／疏离：两维各自按自己的档取词；都有词才用「但是」合句。
+   * 〔静息带不报〕值贴着该维静息值时，它不构成「想靠近／想退开」的信息——
+   * 不判这一条，静息值也会取到词（实测：distance=0.218=静息，却报「必须拒绝他」）。 */
+  const nearRestingOf = (dim: 'emo_approach' | 'emo_distance' | 'emo_acceptance', value: number | null): boolean => {
+    if (value === null) return true;
+    const resting = input.restingLevels[dim];
+    return typeof resting === 'number' && Math.abs(value - resting) <= RESTING_TOL;
+  };
   const approachValue = levelOf(input, 'emo_approach');
   const distanceValue = levelOf(input, 'emo_distance');
   const approachBand = approachValue === null ? null : cutBandOf('emo_approach', approachValue);
   const distanceBand = distanceValue === null ? null : cutBandOf('emo_distance', distanceValue);
-  const approachWord = approachBand === null ? null : approachWordOf(approachBand);
-  const distanceWord = distanceBand === null ? null : distanceWordOf(distanceBand);
+  const approachWord = approachBand === null || nearRestingOf('emo_approach', approachValue) ? null : approachWordOf(approachBand);
+  const distanceWord = distanceBand === null || nearRestingOf('emo_distance', distanceValue) ? null : distanceWordOf(distanceBand);
   if (approachBand !== null && approachWord === null) suppressed.push(`趋近档${approachBand}：数据件没给词（这一档不报）`);
   if (distanceBand !== null && distanceWord === null) suppressed.push(`疏离档${distanceBand}：数据件没给词（这一档不报）`);
   if (approachWord !== null && distanceWord !== null) {
@@ -414,8 +422,8 @@ export function renderFamily2(input: MatrixInput): Family2Result {
     suppressed.push('接纳：本轮没给这一维');
   } else {
     const band = cutBandOf('emo_acceptance', acceptanceValue);
-    const sentence = acceptanceSentenceOf(band);
-    if (sentence === '') suppressed.push(`接纳档${band}＝第${acceptanceLevelOf(band)}级（静默级：不输出）`);
+    const sentence = nearRestingOf('emo_acceptance', acceptanceValue) ? '' : acceptanceSentenceOf(band);
+    if (sentence === '' && !nearRestingOf('emo_acceptance', acceptanceValue)) suppressed.push(`接纳档${band}＝第${acceptanceLevelOf(band)}级（静默级：不输出）`);
     else parts.push({ kind: 'acceptance', band, level: acceptanceLevelOf(band), sentence, dims: ['emo_acceptance'] });
   }
 

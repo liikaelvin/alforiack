@@ -239,6 +239,18 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     }
   }
   if (world !== null && textOf(world['section']) !== '') stateParts.push(`环境：${textOf(world['section'])}`);
+  /* 〔关系与亲密·所有者 2026-12-05〕只陈述事实，不做解释、不替角色决定：
+   * - 人际关系层面＝**字符串**（属于认知，可改；可能不止一层），模型自己理解它意味着什么边界；
+   * - 亲密程度＝**数值原样**（生理适应程度，按自己的时间常数慢慢变）。 */
+  {
+    const relationAnchor = isObject(draft) && isObject(draft['archive']) ? textOf(draft['archive']['relation_anchor']) : '';
+    const relationFromFrame = textOf((isObject(draft) && isObject(draft['archive']) ? draft['archive']['taIsWho'] : '') as unknown as string);
+    const relation = relationAnchor !== '' ? relationAnchor : relationFromFrame;
+    if (relation !== '') stateParts.push(`你们之间的人际关系层面：${relation}（可能不止一层；属于认知，可改）`);
+    const intimacy = affection === null ? null : num(affection['aff_intimacy']);
+    if (intimacy !== null) stateParts.push(`你对对方的亲密程度：${(intimacy as number).toFixed(2)}`);
+  }
+
   /* 〔库存〕她手上直接管着的量（记忆与期待不在这里：那两条是检索/涌现走的，不写数量）。 */
   {
     const notes = isObject(cognitionSide) && Array.isArray(cognitionSide['notes']) ? cognitionSide['notes'].filter(isObject) : [];
