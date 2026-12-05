@@ -21,7 +21,7 @@
  * 1. **漂移步** `driftStep`（`DriftStep`）：情绪／感情逐维一步是既有引擎（`core/segments/steps.ts`）的活，
  *    本件只**驱动**补演段并如实记残差；未注入 ⇒ 该段 `status:'undetermined'` ＋ gap，**不假装漂移过**。
  * 2. **冲击判据** `shockJudge`（`ShockJudge`）：复苏是否算冲击由**当时数值自然判定**
- *    （`shock = max r_d ≥ ratio ∧ max push ≥ push`，见 `core/turn-context.ts:judgeShock`）；
+ *    （`shock = max r_d ≥ ratio ∧ max push ≥ push`，见 `core/numeric/shock.ts:judgeAppraisalShock`）；
  *    本件**不写任何门槛、不硬编码 true/false**：判据由调用方注入，未注入 ⇒ `kind:'undetermined'` ＋ gap。
  *
  * ## 本件不做

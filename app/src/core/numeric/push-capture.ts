@@ -49,7 +49,7 @@ export function captureEmotionDimStep(ctx: TurnContext, dim: string, input: Emot
   return { composed, intermediates: { rawPush: m.rawPush, g: m.g, push: m.push, decay: m.decay, delta: m.delta }, written, gaps };
 }
 
-/** 一段多维：逐维写；整段是否可判冲击由 `judgeShock` 读同一份 `ctx`（本件不判）。 */
+/** 一段多维：逐维写；整段是否可判冲击由 `shock.ts:judgeAppraisalShock` 读同一份 `ctx`（本件不判）。 */
 export function captureEmotionStep(ctx: TurnContext, perDim: Readonly<Record<string, EmotionCaptureInput>>): { readonly written: readonly string[]; readonly gaps: readonly string[] } {
   const ids = Object.keys(perDim);
   if (ids.length === 0) return { written: [], gaps: ['一个维度都没有给（不按空集充当已并发写）'] };

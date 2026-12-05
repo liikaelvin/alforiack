@@ -14,7 +14,7 @@
  * 不进映射；E3 报告 §6-3 记「走到映射目标的步长／时间常数」未载。`headroom_d` 口径仓内无出处 ⇒ 由调用方逐维给、本件不自算。
  * **缺维不整片空（F2）**：某一维没给 `headroom` **不再抛**（改前抛 ⇒ 整轮八维一格不落，即「整片空」）。改后该维只缺
  * `headrooms.<dim>` 一格：落 `nullCodes['headrooms.<dim>'] = 'not_loaded'` ＋ `gaps` 一条，`pushes／stiffness／deltas／composed`
- * 照写，其余维的 `headrooms` 照写 ⇒ `judgeShock` 仍能对已有 headroom 的维算 `r_d`，不必整片判不了。
+ * 照写，其余维的 `headrooms` 照写 ⇒ `shock.ts:judgeAppraisalShock` 仍能对已有 headroom 的维算 `r_d`，不必整片判不了。
  */
 import { emotionValues, type EmotionKernelCoefficients } from './appraisal-emotion.js';
 import { APPRAISAL_IDS } from './emotion-mapping.js';

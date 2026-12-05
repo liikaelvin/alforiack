@@ -125,31 +125,14 @@ export type TurnContextJson = ReturnType<TurnContext['toJSON']>;
 /** `shock` 判据：`r_d = push_d ÷ headroom_d`，`shock = (max r_d ≥ ratio) ∧ (max push ≥ push)`。
  *  **同源**：只读本对象已写的 `pushes`／`headrooms`，不另算一份；缺 headroom 或 ≤0 的维跳过并记 gap（不按 0 顶）。 */
 /** 判一次并**写回**本对象（`setShock` 的产品调用点）：已写 ⇒ 直接读它（同源，不重判）。 */
-export function judgeShockInto(ctx: TurnContext, thresholds: ShockThresholds | null): ShockReading {
-  const cached = ctx.shock; if (cached !== null) return cached;
-  const reading = judgeShock(ctx, thresholds); ctx.setShock(reading); return reading;
-}
-
-/** 唤醒写回（`setArousal` 的产品调用点）：非有限数 ⇒ 不写、不补 0（`null`≠0）；已写 ⇒ 不重写。 */
 export function recordArousal(ctx: TurnContext, value: number | null): number | null {
   if (typeof value === 'number' && Number.isFinite(value) && ctx.arousal === null) ctx.setArousal(value);
   return ctx.arousal;
 }
 
-export function judgeShock(ctx: TurnContext, thresholds: ShockThresholds | null): ShockReading {
-  const gaps: string[] = []; const rows = Object.entries(ctx.pushes); const ratios: number[] = [];
-  for (const [dim, push] of rows) {
-    const headroom = ctx.headrooms[dim];
-    if (headroom === undefined || headroom <= 0) { gaps.push(`「${dim}」headroom 缺或 ≤0 ⇒ r_d 无定义，该维不参与`); continue; }
-    ratios.push(push / headroom);
-  }
-  const maxPush = rows.length === 0 ? null : Math.max(...rows.map(([, value]) => value));
-  const maxRatio = ratios.length === 0 ? null : Math.max(...ratios);
-  if (thresholds === null) gaps.push('两条判据线未给 ⇒ 冲击判不了（本件不设默认门槛）');
-  else if (maxRatio === null || maxPush === null) gaps.push('推动量或比值缺 ⇒ 冲击判不了');
-  const fired = thresholds === null || maxRatio === null || maxPush === null ? null : maxRatio >= thresholds.ratio && maxPush >= thresholds.push;
-  return { fired, maxRatio, maxPush, thresholds, gaps };
-}
+/* 〔所有者 2026-12-05〕`judgeShockInto`／`judgeShock` **已删**：冲击判据统一到
+ * `core/numeric/shock.ts`（评价层 `judgeAppraisalShock`、通用比值 `judgeShockByRatios`）。
+ * 旧实现是第三套三态判据（`fired: boolean|null`），与「恒布尔」的统一口径冲突，且已无调用。 */
 
 /**
  * **读上一轮**（硬口径 2）：`turnsDir` 里 turn 最大的那个文件＝上一轮（含出生基线 `0000.json`；

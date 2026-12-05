@@ -45,7 +45,7 @@ export function turnContextOf(after: Snapshot, result: PipelineResult, sentence:
   }
   // `s6`：`push_d` 进 `pushes`（`max push` 的唯一来源）＋ 合成值进 `composed`（`feeling` 的取数口）
   // ＋ **F2 中间量** `headroom_d`／`g(d)`／`Δ_d` 逐维进 `headrooms`／`stiffness`／`deltas`（`r_d` 的判据来源）。
-  // 只搬 `s6` 已算出的读数（本件不自算、不补默认值）：`s6` 给 `null` 的格**不写**（该维不入 `r_d`，由 `judgeShock` 记 gap）。
+  // 只搬 `s6` 已算出的读数（本件不自算、不补默认值）：`s6` 给 `null` 的格**不写**（该维不入 `r_d`，由 `shock.ts` 记 gap）。
   //
   // 〔R03〕**十维 s6 的落盘面**（改前这里读的是九维时代的 `push`／`values`／`intermediates`，
   // `core/pipeline.ts` 切到 `emotion10` 后 s6 只交 `levels`／`instantSurprise`／`arousal`／`nextState`
