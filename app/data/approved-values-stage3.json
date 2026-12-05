@@ -390,6 +390,18 @@
       "value": 1,
       "unit": "倍率(默认不放大)",
       "note": "惯性项里的增益"
+    },
+    {
+      "id": "emo.decay_rate.emo_relief",
+      "name": "情绪衰减速率 · 舒缓(第十维·正面)",
+      "tier": "③",
+      "approvalDate": "2026-10-12",
+      "approvalRef": "L-51",
+      "proposal": "team/values-proposal-stage3.md",
+      "proposalSection": "§一 正性维 / §四",
+      "value": 0.05,
+      "unit": "1/单位时间(秒–小时量级)",
+      "note": "第十维舒缓（spec-emotion-v5.md）；取正性档 0.05，团队保底、待所有者裁"
     }
   ],
   "notProposed": [
