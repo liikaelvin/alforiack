@@ -21,71 +21,42 @@ import type { LlmMessage, LlmToolCall, LlmToolSpec } from '../types/llm.js';
 import type { Timestamp } from '../types/time.js';
 import { executeTools, type NoteToolPort, type ToolResult } from '../core/tools/model-tools.js';
 import { createNoteToolPort } from './note-tool-port.js';
+import { createSelfCognitionPort } from './cognition-self-port.js';
+
+const COGNITION_FILE = 'app/runtime/cognition.json';
 
 /** 便签工具的 OpenAI 声明（与 `core/tools/model-tools.ts` 的工具表一一对应）。 */
 export const NOTE_TOOL_SPECS: readonly LlmToolSpec[] = [
   {
     type: 'function',
     function: {
-      name: 'note_list',
-      description: '列出你现有的便签（改／删／置顶前先调它拿 id）',
-      parameters: { type: 'object', properties: {}, additionalProperties: false },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'note_write',
-      description: '记一条便签（不需要先 list）',
+      name: 'edit_cognition',
+      description: '改你自己的认知：便签（type=note）或你对自己的称呼（type=name）。记忆不在可改范围。',
       parameters: {
         type: 'object',
         properties: {
-          text: { type: 'string', description: '要记的话' },
-          about: { type: 'string', description: '关于谁或哪件事' },
+          type: { type: 'string', enum: ['note', 'name'], description: '改哪一栏' },
+          action: { type: 'string', enum: ['list', 'write', 'edit', 'delete', 'pin'], description: '动作' },
+          name: { type: 'string', description: 'type=name 时要叫的名字' },
+          id: { type: 'string', description: 'type=note 的 edit/delete/pin 要先 list 拿到 id' },
+          text: { type: 'string', description: '便签正文' },
+          about: { type: 'string', description: '关于谁/哪件事' },
+          pinned: { type: 'boolean', description: '置顶与否' },
         },
-        required: ['text'],
+        required: ['type', 'action'],
       },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'note_edit',
-      description: '改一条便签（先 note_list 拿 id）',
-      parameters: {
-        type: 'object',
-        properties: {
-          id: { type: 'string' },
-          text: { type: 'string' },
-          about: { type: 'string' },
-        },
-        required: ['id'],
-      },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'note_delete',
-      description: '删一条便签（先 note_list 拿 id）',
-      parameters: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'note_pin',
-      description: '置顶／取消置顶一条便签（先 note_list 拿 id）',
-      parameters: { type: 'object', properties: { id: { type: 'string' }, pinned: { type: 'boolean' } }, required: ['id', 'pinned'] },
     },
   },
 ];
 
 const TOOL_TURN_SYSTEM = [
-  '你是「便签执行器」。下面会给你：用户刚说的话、以及角色刚回的话。',
-  '你的唯一任务：如果用户要求她把某件事记下来／写进便签／别忘了，就调用 note_write 真的记上；',
-  '要改／删／置顶已有便签，先调 note_list 拿到 id 再调对应动作。',
-  '不要说话、不要解释、不要寒暄；只产出工具调用。没有要记的就什么都不要调用。',
+  '你是「认知执行器」。下面会给你：用户刚说的话、以及角色刚回的话。',
+  '按需要调用**唯一一个**工具 edit_cognition（改哪一栏走 type 参数）：',
+  '- 用户要求记下来／写进便签／别忘了 → type=note, action=write, text=…',
+  '- 要改／删／置顶已有便签 → 先 type=note, action=list 拿 id，再 edit／delete／pin',
+  '- 用户给你取名字／改名（「你就叫X」「以后叫你X」）→ type=name, action=write, name=X',
+  '记忆不在可改范围（type 里没有 memory）。名字是写进你自己的认知，不是改死档案。',
+  '不要说话、不要解释、不要寒暄；只产出工具调用。没有要改的就什么都不要调用。',
 ].join('\n');
 
 export interface ToolTurnInput {
@@ -99,6 +70,10 @@ export interface ToolTurnInput {
   readonly sidePath?: string;
   /** 便签 port（缺省按 `at` 现造；自检时可注入假的）。 */
   readonly port?: NoteToolPort;
+  /** 自我认知 port（缺省按 `at` 现造）。 */
+  readonly selfPort?: import('../core/tools/model-tools.js').SelfCognitionPort;
+  /** 认知层落点（缺省＝本次运行目录的 `app/runtime/cognition.json`）。 */
+  readonly cognitionPath?: string;
 }
 
 export interface ToolTurnReading {
@@ -129,6 +104,7 @@ export async function runToolTurn(input: ToolTurnInput): Promise<ToolTurnReading
   if (calls.length === 0) return { ran: true, calls: 0, results: [], rejected: [], gap: null };
 
   const port = input.port ?? createNoteToolPort(input.at, input.sidePath ?? undefined);
+  const selfPort = input.selfPort ?? createSelfCognitionPort(input.at, input.cognitionPath ?? COGNITION_FILE);
   const results: ToolResult[] = [];
   for (const call of calls) {
     let args: Readonly<Record<string, unknown>> = {};
@@ -139,7 +115,7 @@ export async function runToolTurn(input: ToolTurnInput): Promise<ToolTurnReading
       results.push({ ok: false, tool: call.name, reason: `arguments 不是合法 JSON：${call.arguments.slice(0, 80)}`, result: null });
       continue;
     }
-    const [one] = executeTools([{ tool: call.name, args }], { at: input.at, note: port });
+    const [one] = executeTools([{ tool: call.name, args }], { at: input.at, note: port, self: selfPort });
     results.push(one ?? { ok: false, tool: call.name, reason: '执行器没回结果', result: null });
   }
   return {

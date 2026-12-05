@@ -17,6 +17,13 @@ export interface PromptLayersWireInput {
   readonly nowSeconds?: number;
   /** 本轮原话/查询；用于涌现层“与现有信念高度重合”的只读匹配。 */
   readonly queryText?: string;
+  /**
+   * 〔所有者 2026-12-05〕**记忆区正文**（`buildPromptLogBlock` 的产出，由调用方算好传进来）。
+   *
+   * 为什么从外面传：日志块与提示词分层的「动作记忆」必须**同源**——块头（`时段 ｜ 聊天 · 写便签`）、
+   * 折叠区、未整理原文带时段头、末行轮次，一处算、一处印。给了就整块用它，没给才退回本层的旧拼装。
+   */
+  readonly logBlock?: string;
 }
 
 export interface PromptLayersWireResult {
@@ -35,17 +42,15 @@ const TOOLS_TEXT = [
   '不要假设未声明的工具或参数存在；检索只用于取得材料，不用于改变状态。',
   '工具返回的内容会进入返回区；没有返回的结果不得虚构。',
   '',
-  '【便签】便签是你自己的东西，不是记忆。你想记下一句、改一句、删一句、置顶一句时，在回复末尾放工具块（系统会执行，并从你说的话里去掉）：',
-  '要**记一句**：直接 note_write，**不需要先 list** ——',
-  '[[tool]]{"tool":"note_write","args":{"text":"要记的话","about":"关于谁或哪件事"}}[[/tool]]',
-  '要**改／删／置顶**：先 note_list 拿到那个 id，再调对应动作 ——',
-  '[[tool]]{"tool":"note_list"}[[/tool]]',
-  '[[tool]]{"tool":"note_edit","args":{"id":"note-1-…","text":"改成这句"}}[[/tool]]',
-  '[[tool]]{"tool":"note_delete","args":{"id":"note-1-…"}}[[/tool]]',
-  '[[tool]]{"tool":"note_pin","args":{"id":"note-1-…","pinned":true}}[[/tool]]',
-  '**只有真的放了工具块，便签才会被改。** 没放工具块却说「记好了／我记住了」，那就是假话——不许这样。',
-  '她若被要求「记下来／写进便签」，回复里必须出现 note_write 工具块；工具块会被系统执行并从你的话里去掉，用户看不到它。',
-  '改／删／置顶读不到 id 就不动。不需要工具时一个字都不要带工具块。记忆不归你改。',
+  '【改自己的认知】只有**一个**工具 `edit_cognition`，改哪一栏走 `type` 参数（记忆不在可改范围）：',
+  '- 记一句便签：`{"type":"note","action":"write","text":"要记的话","about":"关于谁或哪件事"}`',
+  '- 改／删／置顶便签：先 `{"type":"note","action":"list"}` 拿到 id，再 `edit`／`delete`／`pin`',
+  '- 用户给你取名字／改名：`{"type":"name","action":"write","name":"你要叫的名字"}`',
+  '用法（放在回复末尾，系统会执行并从你说的话里去掉）：',
+  '[[tool]]{"tool":"edit_cognition","args":{"type":"note","action":"write","text":"要记的话"}}[[/tool]]',
+  '[[tool]]{"tool":"edit_cognition","args":{"type":"name","action":"write","name":"蓝安安"}}[[/tool]]',
+  '**只有真的放了工具块才算改过。** 没放工具块却说「记好了／我记住了」，那就是假话——不许这样。',
+  '改／删／置顶读不到 id 就不动。不需要工具时一个字都不要带工具块。',
 ].join('\n');
 
 const AFFECTION_LABELS = new Map<string, string>([
@@ -204,7 +209,7 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   if (world !== null && textOf(world['section']) !== '') stateParts.push(`世界：${textOf(world['section'])}`);
   if (stateParts.length > 0) blocks.push({ id: 'state-now', layer: 'state', title: '此刻', stability: 60, order: 0, text: stateParts.join('\n\n') });
 
-  // 动作记忆：折叠只给一句提示；未整理原文逐字镜像；不再逐块摆块头。
+  // 动作记忆：**优先用调用方算好的日志块**（与 `/turn` 的日志同源）；没给才退回本层旧拼装。
   const blockList = isObject(topic) && Array.isArray(topic['blocks']) ? topic['blocks'] : [];
   const blockObjects = blockList.filter(isObject);
   const atOf = (block: Json): number => Math.max(0, ...(Array.isArray(block['entries'])
@@ -213,7 +218,10 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   const times = blockObjects.map((block) => atOf(block)).filter((at) => at > 0).sort((a, b) => a - b);
   const firstAt = times[0];
   const lastAt = times.length > 0 ? times[times.length - 1] : null;
-  if (blockObjects.length > 0) {
+  if (input.logBlock !== undefined && input.logBlock.trim() !== '') {
+    /* 同源：调用方（`/turn`）已经算好整块记忆区（首行／折叠区／块头／时段头／末行轮次） */
+    blocks.push({ id: 'action-log', layer: 'action', title: '时间记录', stability: 40, order: 0, text: input.logBlock });
+  } else if (blockObjects.length > 0) {
     const windowStart = (input.nowSeconds ?? Math.floor(Date.now() / 1000)) - 7 * 86400;
     const hasFolded = times.some((at) => at < windowStart);
     const untidied = (isObject(chat) && Array.isArray(chat['lines']) ? chat['lines'] : [])

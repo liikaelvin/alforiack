@@ -45,7 +45,7 @@ const port = createNoteToolPort(1796383000, sidePath);
 const base = { at: 1796383000, sentence: '你记住我喜欢下雨', herReply: '好。', deadline: { __kind: 'timestamp', epochSeconds: 1796383120 }, port, sidePath };
 
 /* 2. 有工具调用 ⇒ 真执行 */
-let r = await runToolTurn({ ...base, llm: fakeLlm([{ id: 'c1', name: 'note_write', arguments: '{"text":"他喜欢下雨"}' }]) });
+let r = await runToolTurn({ ...base, llm: fakeLlm([{ id: 'c1', name: 'edit_cognition', arguments: '{"type":"note","action":"write","text":"他喜欢下雨"}' }]) });
 ok('工具回合执行了', r.ran === true && r.calls === 1 && r.results.length === 1 && r.results[0].ok === true, JSON.stringify(r));
 ok('便签真的落盘', readNoteList(sidePath).length === 1, JSON.stringify(readNoteList(sidePath)));
 
@@ -58,12 +58,12 @@ r = await runToolTurn({ ...base, llm: fakeLlm([], true) });
 ok('模型失败 ⇒ gap 而不抛', r.ran === true && /没跑成/.test(r.gap ?? ''), String(r.gap));
 
 /* 5. 坏 arguments ⇒ 那一条被拒 */
-r = await runToolTurn({ ...base, llm: fakeLlm([{ id: 'c2', name: 'note_write', arguments: '{bad json' }]) });
+r = await runToolTurn({ ...base, llm: fakeLlm([{ id: 'c2', name: 'edit_cognition', arguments: '{bad json' }]) });
 ok('坏 arguments 被拒', r.results.length === 1 && r.results[0].ok === false && /不是合法 JSON/.test(r.results[0].reason ?? ''), JSON.stringify(r.results));
 
 /* 6. 记忆工具不存在 */
-r = await runToolTurn({ ...base, llm: fakeLlm([{ id: 'c3', name: 'memory.write', arguments: '{"text":"偷偷写记忆"}' }]) });
-ok('模型调记忆工具被拒', r.results.length === 1 && r.results[0].ok === false && /不认识这个工具/.test(r.results[0].reason ?? ''), JSON.stringify(r.results));
+r = await runToolTurn({ ...base, llm: fakeLlm([{ id: 'c3', name: 'edit_cognition', arguments: '{"type":"memory","action":"write","text":"偷偷写记忆"}' }]) });
+ok('模型改记忆被拒（type=memory 不在可改范围）', r.results.length === 1 && r.results[0].ok === false && /记忆不在其中/.test(r.results[0].reason ?? ''), JSON.stringify(r.results));
 
 rmSync(dir, { recursive: true, force: true });
 if (fails.length > 0) { console.error(`\n检查未过：${fails.length} 条`); process.exit(1); }

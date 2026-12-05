@@ -281,7 +281,7 @@ import { HANDOFF_REPLY_PREFIX } from '../core/handoff.js';
 // 〔日志块〕提示词里的对话日志（纯函数在 core；本层只负责取料与格式化时刻）。
 //   〔摘要行／断裂行／folded〕取料口与排版的分工见 `buildPromptLogBlock`（本件里的唯一组装点）：
 //   断裂行算术＝`fillGaps`、窗口＝`windowedLogOf`（〔memory-v2〕7 天滚动且先切窗后补断行），都在 core（纯函数），本层只搬数据。
-import { buildPromptLog, daypartLabelOfKey, windowedLogOf } from '../core/prompt/log-block.js';
+import { actionLabelsOf, buildPromptLog, daypartLabelOfKey, LOG_RECALL_LINES, windowedLogOf } from '../core/prompt/log-block.js';
 import { buildTurnBase } from '../core/prompt/layers.js';
 import { buildPromptBlocksFromRuntime } from './prompt-layers-wire.js';
 // 〔日志块〕已整理时段的**摘要读口**＝话题库（桩结点／未成条池／太泛池三池同形：`segmentId`＋`summary`＋`at`）。
@@ -354,6 +354,7 @@ import { appendRecordLines } from './memory-record-file.js';
 // 〔工具直通车〕她这一轮可以带工具块（先读后写）；执行器与便签 port 都在这里接。
 import { executeTools, parseToolCalls, stripToolBlocks } from '../core/tools/model-tools.js';
 import { createNoteToolPort } from './note-tool-port.js';
+import { createSelfCognitionPort } from './cognition-self-port.js';
 import { runToolTurn } from './tool-turn.js';
 import { shouldRunToolTurn } from '../core/tools/tool-trigger.js';
 // 〔数据层〕唯一写入口：写者鉴权 + 时刻由请求带 + 结构校验 + 原子落盘（`core/persist/store.ts`）。
@@ -1141,6 +1142,8 @@ export interface PromptLogBlockInput {
   readonly topicStoreFile?: string;
   /** 读失败时的可见落点（缺省静默；调用方可传 stderr）。 */
   readonly log?: (message: string) => void;
+  /** 当前轮次（给了就在记忆区最后一行标出来；不给 ⇒ 不标）。 */
+  readonly turn?: number;
 }
 
 /**
@@ -1172,19 +1175,37 @@ export function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeo
   const lastAt = Math.max(0, ...blocks.map((block) => entryAtOf(block)));
 
   const nowKey = daypartKeyOf(input.nowSeconds).key;
-  const currentLabel = daypartLabelOfKey(nowKey).label;
-  const currentLines = rows
-    .filter((row) => row.at > lastAt)
-    .map((row) => `${row.who === 'her' ? '她' : '你'}：${row.text}`)
-    .filter((line) => line.trim() !== '');
 
-  const lines = [`对话开始于 ${startedAtText}`];
-  if (hasFolded) {
-    lines.push('', '----------------------------', '这部分记忆被折叠，需要的话请回忆检索。', '----------------------------');
+  /* 〔所有者 2026-12-05〕**块头＝区块天头上的代码输出格式**：`时段 ｜ 她做过的事`。
+   * 右半边只收「聊天／写日记／写便签／询问 DSH 专家」；整理者与改认知这类内部动作**不进块头**。 */
+  const ordered = [...blocks].sort((a, b) => entryAtOf(a) - entryAtOf(b));
+  const blockLines: string[] = [];
+  for (const block of ordered) {
+    const seg = typeof block['seg'] === 'string' ? block['seg'] : '';
+    const tools = Array.isArray(block['types']) ? block['types'].filter((t): t is string => typeof t === 'string') : [];
+    /* 那个时段有没有聊天行：按 chat-log 的时段键对（不猜、不按块内容反推） */
+    const hasChat = rows.some((row) => daypartKeyOf(row.at).key === seg);
+    const actions = actionLabelsOf(tools, hasChat);
+    if (actions.length === 0) continue; // 只有内部动作的块：不印（它不是"她做过的事"）
+    const label = daypartLabelOfKey(seg).label;
+    blockLines.push(`${label} ｜ ${actions.join(' · ')}`);
   }
-  if (currentLines.length > 0) {
-    lines.push('----------------------------', currentLabel, ...currentLines);
+
+  /* 未整理：lastAt 之后的原文，**每段带时段头**，时间自然顺到现在 */
+  const untidied = rows.filter((row) => row.at > lastAt);
+  const currentLines: string[] = [];
+  let lastKey = '';
+  for (const row of untidied) {
+    const key = daypartKeyOf(row.at).key;
+    if (key !== lastKey) { currentLines.push(daypartLabelOfKey(key).label); lastKey = key; }
+    currentLines.push(`${row.who === 'her' ? '她' : '你'}：${row.text}`);
   }
+
+  const lines: string[] = [`对话开始于[${startedAtText}]`];
+  if (hasFolded) lines.push('', ...LOG_RECALL_LINES);
+  if (blockLines.length > 0) lines.push('', ...blockLines);
+  if (currentLines.length > 0) lines.push('', ...currentLines);
+  if (input.turn !== undefined) lines.push('', `（现在是第 ${String(input.turn)} 轮）`);
   return lines.join('\n');
 }
 
@@ -1774,7 +1795,17 @@ async function runTurnRound(
   const onReasoning = (text: string): void => { reasoningText += text; };
   // 〔日志块〕提示词里的对话日志（取料＋组装都在 `buildPromptLogBlock`：聊天记录 ＋ 话题库摘要；
   //   排版／断裂行算术／窗口折叠归 `core/prompt/log-block.ts`）。读不到 ⇒ `null` ⇒ 这一块不出现。
-  const logBlock = buildPromptLogBlock({ nowSeconds: feed.readings.atEpochSeconds, log: (message) => { stderr.write(`${message}\n`); } });
+  /* 当前轮次：断面上是「上一轮」，所以这一轮＝turn+1（不另读钟、不另计数） */
+  const logTurn = (() => {
+    const raw = readSnapshotRaw(config.snapshotPath ?? SNAPSHOT_FILE);
+    const prev = raw === null ? undefined : raw['turn'];
+    return typeof prev === 'number' ? prev + 1 : undefined;
+  })();
+  const logBlock = buildPromptLogBlock({
+    nowSeconds: feed.readings.atEpochSeconds,
+    ...(logTurn === undefined ? {} : { turn: logTurn }),
+    log: (message) => { stderr.write(`${message}\n`); },
+  });
   const sayLog = (config as { readonly log?: (message: string) => void }).log;
   sayLog?.(`[prompt-log] ${logBlock === null ? 'none' : `${String(logBlock.split('\n').length)} 行／${String(logBlock.length)} 字`}`);
   // 兜底读数：config.log 没配时，至少让 stderr 留一行（不然这条整块在盘上无从核对）。
@@ -1872,7 +1903,7 @@ async function runTurnRound(
       marks: ['entry'],
     };
     try {
-      const layered = buildPromptBlocksFromRuntime({ nowSeconds: feed.readings.atEpochSeconds, queryText: sentence });
+      const layered = buildPromptBlocksFromRuntime({ nowSeconds: feed.readings.atEpochSeconds, queryText: sentence, ...(logBlock === null ? {} : { logBlock }) });
       const stableBase = buildTurnBase(layered.blocks.filter((block) => block.layer === 'stable'));
       const contextBase = buildTurnBase(layered.blocks.filter((block) => block.layer !== 'stable'));
       layeredSystem = stableBase.system === '' ? undefined : stableBase.system;
@@ -3600,7 +3631,7 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
         calls.push(...parsed.calls);
         rejected.push(...parsed.rejected);
       }
-      const results = calls.length === 0 ? [] : executeTools(calls, { at, note: createNoteToolPort(at) });
+      const results = calls.length === 0 ? [] : executeTools(calls, { at, note: createNoteToolPort(at), self: createSelfCognitionPort(at, 'app/runtime/cognition.json') });
       const messages = bundle.messages.map((text) => stripToolBlocks(text)).filter((text) => text !== '');
       const response = stripToolBlocks(bundle.reply.text);
       if (calls.length > 0) {

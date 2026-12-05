@@ -20,11 +20,11 @@ const store = {
 };
 const text = v2LogBlockOf({ nowSeconds: at }, store, rows, '2026-12-02 22:57:43');
 assert.ok(text !== null);
-assert.ok(text.includes('这部分记忆被折叠，需要的话请回忆检索。'), text);
+assert.ok(text.includes('……更早的那些，我记不得了。'), text);
 assert.ok(!text.includes('｜时段｜'), text);
 assert.ok(text.includes('你：今天有点累，想你了'), text);
 assert.ok(text.includes('她：怎么累的。'), text);
-assert.ok(!text.includes('想不起来了'), text);
+assert.ok(!/｜\s*想不起来了。/u.test(text), text);
 assert.ok(!text.includes('摘要'), text);
 
 // 同 level 只取最新；不重复堆同一段
@@ -35,7 +35,7 @@ const duplicate = v2LogBlockOf({ nowSeconds: at }, {
   ],
 }, rows, '2026-12-02 22:57:43');
 assert.ok(!duplicate.includes('｜时段｜'));
-assert.ok(!duplicate.includes('想不起来了'));
+assert.ok(!/｜\s*想不起来了。/u.test(duplicate));
 
 // 无 blocks ⇒ 交给旧路，不在本函数里编
 assert.equal(v2LogBlockOf({ nowSeconds: at }, { blocks: [] }, rows, '2026-12-02 22:57:43'), null);

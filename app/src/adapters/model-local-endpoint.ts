@@ -76,6 +76,17 @@ export function createLocalEndpointModel(
       /* 〔工具直通车〕开了工具才发 tools（不给 ⇒ 请求体与改前逐字相同） */
       if (request.tools !== undefined && request.tools.length > 0) payload['tools'] = request.tools;
 
+      /* 〔调试〕`PRODUCT_MODEL_DUMP=<path>` 时把这一次**实际送进模型**的请求写一份
+       *（system ＋ messages），供人逐块看提示词。默认关，不影响生产。 */
+      const dumpPath = env['PRODUCT_MODEL_DUMP'];
+      if (typeof dumpPath === 'string' && dumpPath !== '') {
+        try {
+          const { appendFileSync, writeFileSync: writeOnce } = await import('node:fs');
+          const body = `==== request ====\n${JSON.stringify(payload, null, 2)}\n`;
+          void writeOnce;
+          appendFileSync(dumpPath, body, 'utf8');
+        } catch { /* dump 失败不许影响这一轮 */ }
+      }
       const response = await config.httpPost({
         url: config.url,
         // 本地路（`headers` 不给）：只发 content-type，不发 authorization（改前口径逐字不变）。
@@ -120,6 +131,14 @@ export function createLocalEndpointModel(
       };
       if (config.maxTokens !== undefined) payload['max_tokens'] = config.maxTokens;
       if (config.temperature !== undefined) payload['temperature'] = config.temperature;
+      /* 〔调试〕同 `complete`：`PRODUCT_MODEL_DUMP` 指了就落一份本次真实请求（含流式那条说话路）。 */
+      const dumpPathS = env['PRODUCT_MODEL_DUMP'];
+      if (typeof dumpPathS === 'string' && dumpPathS !== '') {
+        try {
+          const { appendFileSync } = await import('node:fs');
+          appendFileSync(dumpPathS, `==== request(stream) ====\n${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+        } catch { /* dump 失败不许影响这一轮 */ }
+      }
       let text = '';
       let finishReason: string | null = null;
       await sse({

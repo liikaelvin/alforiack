@@ -112,6 +112,33 @@ export const MEMORY_LOG_OTHER_TYPE_LABEL = '其它';
 /** 〔memory-v2〕**平时能看到的窗口＝最近 7 天滚动**（§10.9 逐字「窗口＝最近 7 天滚动（滑动，不是自然周）」）。 */
 export const MEMORY_LOG_WINDOW_DAYS = 7;
 
+/**
+ * 〔所有者 2026-12-05〕**块头右半边＝她那段时间实际做过的事**，由代码从调用记录推导；
+ * **整理者**（`memory.tidy`／`worker.dispatch`／`propose_entry`）与**改自己的认知**这类内部动作
+ * **不进块头**——块头是区块天头上的代码输出格式，不是谁干活的日志。
+ *
+ * 映射（逐条，不造词）：
+ * - 那个时段有聊天行 ⇒ `聊天`；
+ * - `handoff`（DSH 桥接）⇒ `询问 DSH 专家`；
+ * - 便签工具（`note_*`）⇒ `写便签`；
+ * - 日记工具（`diary*`）⇒ `写日记`；
+ * - 其余一律过滤。
+ */
+export function actionLabelsOf(tools: readonly string[] | undefined, hasChat: boolean): readonly string[] {
+  const out: string[] = [];
+  const push = (label: string): void => { if (!out.includes(label)) out.push(label); };
+  if (hasChat) push('聊天');
+  for (const tool of tools ?? []) {
+    const name = tool.trim();
+    if (name === '') continue;
+    if (name === 'handoff') { push('询问 DSH 专家'); continue; }
+    if (name.startsWith('note_')) { push('写便签'); continue; }
+    if (name.toLowerCase().startsWith('diary')) { push('写日记'); continue; }
+    /* memory.*／worker.dispatch／propose_entry／cognition* 等：内部动作，不进块头 */
+  }
+  return Object.freeze(out);
+}
+
 /** 块头行（不再有「摘要：…」这一行）。 */
 export function blockLineOf(daypart: PromptLogDaypart): string {
   const types = daypart.types;
