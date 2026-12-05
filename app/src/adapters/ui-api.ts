@@ -3888,7 +3888,9 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
       // 群聊里「她请教的那位说的」不是用户说的 ⇒ 不记成 `用户：`（与聊天记录同一口径）。
       ...(fromTeacher ? [] : [userRecordLineOf(sentence)]),
       analysisLine,
-      ...bundle.messages.filter((line) => line.trim() !== '').map((line) => herRecordLineOf(line)),
+      /* 〔工具块不落记忆〕`bundle.messages` 是模型原文（可能带 `[[tool]]…[[/tool]]`）；
+       * 记忆记录只收台词——不剥就会被 `[memory-record]` 判成「行类型不认识」而整笔失败。 */
+      ...bundle.messages.map((line) => stripToolBlocks(line)).filter((line) => line.trim() !== '').map((line) => herRecordLineOf(line)),
     ];
     const memoryRecord = memoryWriteCharterEnabled()
       ? await (async (): Promise<MemoryRecordReadout> => {
