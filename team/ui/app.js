@@ -39,11 +39,13 @@ const state = {
   currentId: null,
   step: 1,
   coach: 0,
-  form: { name: '', sex: '', raceMode: '', raceSystem: 'arknights', raceName: '', raceCustom: '', race: '', age: '', roles: [], roleInput: '', callTas: [], userName: '', userSex: '', userBirth: '', callYous: [] },
+  form: { name: '', sex: '', raceMode: '', raceSystem: 'arknights', raceName: '', raceCustom: '', race: '', age: '', appearance: '', habit: '', callTas: [], userName: '', userSex: '', userBirth: '', callYous: [] },
   world: { sync: false, syncState: 'off', syncNow: null, nature: '', culture: '', locked: false },
   axes: Object.fromEntries(AXES.map((a) => [a.id, 0])),
   axesTouched: Object.fromEntries(AXES.map((a) => [a.id, false])),
   prose: '',
+  appearance: '',
+  habit: '',
   memos: [],
   rendering: false,
   settings: false,
@@ -355,7 +357,6 @@ function stepBody() {
         <div class="field"><span class="field-label">创生日期（建档当天）</span><input class="input" value="${new Date().toISOString().slice(0, 10)}" disabled></div>
         <div class="field"><span class="field-label">创生年龄 <em>*</em></span><input class="input" type="number" min="0" data-field="age" placeholder="数字，例如：17" value="${esc(state.form.age)}"></div>
       </div>
-      <div class="field"><span class="field-label">社会身份／职业</span><div class="tagfield" id="role-tags">${state.form.roles.map((r, i) => `<span class="chip">${esc(r)}<button data-role-del="${i}">×</button></span>`).join('')}<input id="role-input" placeholder="回车添加，例如：同学"></div></div>
       <div class="field"><span class="field-label">你怎么称呼TA</span><div class="tagfield" id="call-ta-tags">${state.form.callTas.map((r, i) => `<span class="chip">${esc(r)}<button data-call-ta-del="${i}">×</button></span>`).join('')}<input id="call-ta-input" placeholder="输入后回车加入"></div><p class="hint">最多三个，几个叫法都是你。</p></div>
       ${commonFoot()}</div>`;
   }
@@ -401,8 +402,10 @@ function stepBody() {
       ${commonFoot()}</div>`;
   }
   if (state.step === 5) {
-    return `<div class="step-card"><h2>自由描述</h2><p class="step-sub">上面没问到的，写在这里；初始记忆在渲染后直接列出。</p>
-      <div class="field"><span class="field-label">上面没问到的补充</span><textarea class="textarea" id="prose" placeholder="只写上面没问到的：TA 去过哪、发生过什么、喜欢或讨厌什么、你有什么习惯与偏好……">${esc(state.prose)}</textarea><p class="hint" id="prose-count">已写 ${Array.from(state.prose).length} 字</p></div>
+    return `<div class="step-card"><h2>外貌、习惯、初始记忆</h2><p class="step-sub">三栏分开写；写完后点「模型渲染」，由模型整理成条目。</p>
+      <div class="field"><span class="field-label">外貌描述</span><textarea class="textarea" id="appearance" placeholder="长相、身材、常穿的衣服、身上的特征……">${esc(state.form.appearance)}</textarea></div>
+      <div class="field"><span class="field-label">行为习惯</span><textarea class="textarea" id="habit" placeholder="说话方式、小动作、怕什么、喜欢什么、遇到什么事会怎么做……">${esc(state.form.habit)}</textarea></div>
+      <div class="field"><span class="field-label">初始记忆</span><textarea class="textarea" id="prose" placeholder="她记得的事：见过谁、发生过什么、答应过什么……">${esc(state.prose)}</textarea><p class="hint" id="prose-count">已写 ${Array.from(state.prose).length} 字</p></div>
       <div class="row" style="margin:2px 0 12px"><button class="btn" id="render-memos">${state.rendering ? '<span class="spinner"></span> 渲染中' : '模型渲染'}</button><span class="rendering muted">${state.rendering ? '正在整理成条目…' : state.memos.length ? '已生成 ' + state.memos.length + ' 条' : ''}</span></div>
       <div class="two">
         <div class="field"><span class="field-label">她记得的</span><div class="draft-list" id="memo-cog">${memoList('认知层')}</div></div>
@@ -463,17 +466,6 @@ function bindOnboard() {
   if (raceName) raceName.addEventListener('change', () => { state.form.raceName = raceName.value; syncRace(); refreshDots(); });
   const raceCustom = $('#race-custom');
   if (raceCustom) raceCustom.addEventListener('input', () => { state.form.raceCustom = raceCustom.value; syncRace(); });
-  const roleInput = $('#role-input');
-  if (roleInput) roleInput.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    const value = roleInput.value.trim();
-    if (!value) return;
-    if (state.form.roles.length >= 3) { toast('最多三个'); return; }
-    state.form.roles.push(value);
-    renderOnboardContent();
-  });
-  $$('[data-role-del]').forEach((btn) => btn.addEventListener('click', () => { state.form.roles.splice(Number(btn.dataset.roleDel), 1); renderOnboardContent(); }));
   const callTaInput = $('#call-ta-input');
   if (callTaInput) callTaInput.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
@@ -513,6 +505,10 @@ function bindOnboard() {
     }
     refreshDots();
   }));
+  const appearance = $('#appearance');
+  if (appearance) appearance.addEventListener('input', () => { state.form.appearance = appearance.value; });
+  const habit = $('#habit');
+  if (habit) habit.addEventListener('input', () => { state.form.habit = habit.value; });
   const prose = $('#prose');
   if (prose) prose.addEventListener('input', () => { state.prose = prose.value; const count = $('#prose-count'); if (count) count.textContent = `已写 ${Array.from(prose.value).length} 字`; });
   const renderBtn = $('#render-memos');
@@ -564,12 +560,17 @@ function setSync(on) {
 
 async function renderMemos() {
   if (state.rendering) return;
-  if (!state.prose.trim()) { toast('先写一点自由描述，再让模型整理'); return; }
+  if (!state.prose.trim() && !state.form.appearance.trim() && !state.form.habit.trim()) { toast('三栏至少写一栏，再让模型整理'); return; }
   state.rendering = true;
   renderOnboardContent();
   try {
-    /* 真渲染：后端拿自由描述过一次模型，回条目（kind: memory｜cognition） */
-    const result = await api.render(state.prose, nowSeconds() + 600);
+    /* 真渲染：三栏（外貌／行为习惯／初始记忆）一起交给模型整理成条目。 */
+    const freeText = [
+      state.form.appearance.trim() === '' ? '' : `外貌描述：${state.form.appearance.trim()}`,
+      state.form.habit.trim() === '' ? '' : `行为习惯：${state.form.habit.trim()}`,
+      state.prose.trim() === '' ? '' : `初始记忆：${state.prose.trim()}`,
+    ].filter((part) => part !== '').join('\n\n');
+    const result = await api.render(freeText, nowSeconds() + 600);
     state.memos = (result.items || []).map((item) => ({
       text: item.text,
       /* 后端 kind：memory＝记忆库；cognition＝认知层 */
@@ -595,11 +596,13 @@ function archiveBlocksOf() {
   if (raceValue()) identity.push('种族：' + raceValue());
   identity.push('创生日期：' + bornAt);
   if (state.form.age) identity.push('创生年龄：' + state.form.age + ' 岁');
-  if (state.form.roles.length) identity.push('社会身份／职业：' + state.form.roles.join('、'));
+  /* 〔三栏散文〕外貌描述进 identity 的「生理外貌：」行；行为习惯进 trait 区块。 */
+  if (state.form.appearance.trim()) identity.push('生理外貌：' + state.form.appearance.trim());
   if (state.form.callTas.length) identity.push('你怎么称呼TA：' + state.form.callTas.join('、'));
   const blocks = {
     identity: identity.join('\n'),
-    trait: poleTexts().join('\n'),
+    /* trait ＝ 13 根轴生成的性格文字 ＋ 三栏里的「行为习惯」（合并，不互相覆盖）。 */
+    trait: [poleTexts().join('\n'), state.form.habit.trim()].filter((part) => part !== '').join('\n'),
     notice_whitelist: ['日常起居', '情绪起伏', '关系变化'],
     /* 校验要恰好 3 条：她怎么叫你／你怎么叫她／她自称 */
     address_terms: [
@@ -666,7 +669,7 @@ async function createArchive() {
       bornAt,
       race: raceValue(),
       axes: { ...state.axes },
-      identityTags: state.form.roles,
+      identityTags: [],
       callTags: state.form.callTas,
       user: {
         name: state.form.userName,
@@ -831,7 +834,7 @@ async function cancelOnboarding() {
 }
 
 function resetForm() {
-  state.form = { name: '', sex: '', raceMode: '', raceSystem: 'arknights', raceName: '', raceCustom: '', race: '', age: '', roles: [], roleInput: '', callTas: [], userName: '', userSex: '', userBirth: '', callYous: [] };
+  state.form = { name: '', sex: '', raceMode: '', raceSystem: 'arknights', raceName: '', raceCustom: '', race: '', age: '', callTas: [], userName: '', userSex: '', userBirth: '', callYous: [] };
   state.world = { sync: false, syncState: 'off', nature: '', culture: '', locked: false };
   state.axes = Object.fromEntries(AXES.map((a) => [a.id, 0]));
   state.axesTouched = Object.fromEntries(AXES.map((a) => [a.id, false]));
