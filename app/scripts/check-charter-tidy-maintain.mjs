@@ -381,11 +381,16 @@ const block1HashBefore = block1 === null ? null : block1.hash;
 
 /* ── T5 跑一轮三条链：先看挂桩那本（两步）────────────────────────────────── */
 
-/* 〔所有者 2026-12-05〕信念只在「征兆」时跑（new-peg 已去掉）⇒ 这一套夹具给索引条目标一条高情绪，
- * 用「情绪冲击」当那个征兆，信念才会跑、beliefs.json 才会落。 */
+/* 〔所有者 2026-12-05〕信念只在「征兆」时跑（new-peg 已去掉）⇒ 这一套夹具用**回忆跨档**当征兆：
+ * 把索引里每个条目的回忆次数打到最高档（`recallCountTiers` 的最大值），两个桩就都能过门。
+ * 不用「链闭合」当征兆——那会让夹具链在第一轮就被结账，打乱 T9 的「开着的链不结账」断言。 */
 {
   let touched = diskOf(fix.indexFile);
-  for (const entry of touched.entries ?? []) touched = indexStore.withEmotionOf(touched, entry.ref, 0.9);
+  const tiers = beliefWire.loadBeliefParams(PARAMS_FILE).recallCountTiers;
+  const topTier = tiers[tiers.length - 1];
+  for (const entry of touched.entries ?? []) {
+    for (let hit = 0; hit < topTier; hit += 1) touched = indexStore.withRecallHitOf(touched, entry.ref);
+  }
   fs.writeFileSync(fix.indexFile, `${JSON.stringify(touched, null, 2)}\n`, 'utf8');
 }
 const round1 = await roundOf(fix, 'run-tidy1', SEG1, T1, PEGS);
@@ -442,11 +447,14 @@ const indexText1 = readText(fix.indexFile);
       && same(statusesOf(fix, 'run-tidy1-exp'), ['expectation.continue:ok'])
       && round1.runIds.expectation !== round1.runIds.peg,
     { status: round1.expectation.outcome.status, steps: statusesOf(fix, 'run-tidy1-exp'), runIds: round1.runIds });
-  check('T7b 期待链从本段原文建起来（一条链、一个段点、ref 指块条目；链是开的）',
-    chains1.length === 1 && chains1[0].topic === '工作落定'
-      && chains1[0].status === 'open' && chains1[0].points.length === 1
-      && same(chains1[0].points[0].entryRefs, [`raw#${SEG1}#2`]),
-    chains1.map((chain) => ({ topic: chain.topic, status: chain.status, points: chain.points })));
+  /* 夹具里预置了两条闭合链（当「征兆」用）⇒ 本轮新建的那条是第三条。 */
+  {
+    const fresh = chains1.filter((chain) => chain.topic === '工作落定');
+    check('T7b 期待链从本段原文建起来（一条链、一个段点、ref 指块条目；链是开的）',
+      fresh.length === 1 && fresh[0].status === 'open' && fresh[0].points.length === 1
+        && same(fresh[0].points[0].entryRefs, [`raw#${SEG1}#2`]),
+      chains1.map((chain) => ({ topic: chain.topic, status: chain.status, points: chain.points })));
+  }
   check('T7c 期待封套：created 一条、written=true、llmCalls=1',
     round1.expectation.body !== null && round1.expectation.body.created.length === 1
       && round1.expectation.body.written === true && round1.expectation.body.llmCalls === 1,

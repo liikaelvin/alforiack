@@ -34,6 +34,7 @@
 import { createHash } from 'node:crypto';
 
 import { MEMORY_INDEX_MARKS, type MemoryIndexMark } from './index-store.js';
+import { SHOCK_THRESHOLDS } from '../numeric/shock.js';
 import type { ExpectationChainFact } from './expectation-chain.js';
 
 /** 统一抛法（同仓风格：前缀标模块）。 */
@@ -60,7 +61,7 @@ export const BELIEF_STORE_VERSION = 'belief-store/v1';
  * - `entries-changed`（条目变多）：整理每段都会加条目，是常态不是征兆。
  * 二者仍可从读数（`entriesChanged`／`newPeg`）看出，只是**不放行**。
  */
-export const BELIEF_GATE_REASONS = Object.freeze(['emotion-shock', 'recall-tier-crossed', 'chain-closed'] as const);
+export const BELIEF_GATE_REASONS = Object.freeze(['emotion-shock', 'marked', 'recall-tier-crossed', 'chain-closed'] as const);
 export type BeliefGateReasonKind = (typeof BELIEF_GATE_REASONS)[number];
 
 /** 五路汇总输入（§8「汇总输入齐全（内容／情绪／标记／次数／期待链）」；措辞照抄文档）。 */
@@ -81,8 +82,7 @@ export interface BeliefParams {
   readonly materialTextChars: number;
   /** 提示词版本（只用于读数留痕，不参与判定）。 */
   readonly promptVersion: string;
-  /** 〔所有者 2026-12-05〕「情绪冲击」信号阈值：桩下任一条目 `emotion ≥` 本值 ⇒ 出现征兆。 */
-  readonly emotionShockThreshold: number;
+
 }
 
 /** 回忆档位表的校验（非空、≥1 的整数、互不相同、升序 ⇒ 冻结副本；违约抛）。 */
@@ -120,8 +120,6 @@ export function beliefParamsOf(raw: BeliefParams): BeliefParams {
   if (!Number.isInteger(materialTextChars) || materialTextChars < 1) {
     fail(`参数 materialTextChars 须为 ≥1 的整数：${JSON.stringify(materialTextChars)}`);
   }
-  const emotionShockThreshold = positive(raw.emotionShockThreshold, 'emotionShockThreshold');
-  if (emotionShockThreshold > 1) fail(`参数 emotionShockThreshold 须在 (0,1]（情绪量级 0..1）：${JSON.stringify(emotionShockThreshold)}`);
   const tiers = recallTiersOf(raw.recallCountTiers);
   if (typeof raw.promptVersion !== 'string' || raw.promptVersion.trim() === '') {
     fail(`参数 promptVersion 须为非空串：${JSON.stringify(raw.promptVersion)}`);
@@ -133,7 +131,6 @@ export function beliefParamsOf(raw: BeliefParams): BeliefParams {
     maxMaterialEntries,
     materialTextChars,
     promptVersion: raw.promptVersion.trim(),
-    emotionShockThreshold,
   });
 }
 
@@ -167,9 +164,11 @@ export interface BeliefMemo {
   readonly recallTier: number;
   /** 上次汇总时已经「随信念结账」过的闭合链 id。 */
   readonly settledChainIds: readonly string[];
-  /** 〔所有者 2026-12-05〕上次汇总时该桩的**情绪峰值**——「情绪冲击」只报新冲上去的，
-   *  否则同一条强情绪会每段都触发一次（又变成「每段都判」）。 */
-  readonly maxEmotion: number;
+  /** 〔所有者 2026-12-05〕上次汇总时该桩的**情绪均值**——冲击＝「均值变化量 ÷ 上升余量」，
+   *  没有这个基准就判不了「变化」。 */
+  readonly meanEmotion: number;
+  /** 上次汇总时已经算过的「她标记过的条目 ref」——标记是一次性动作，判过一次不再触发。 */
+  readonly markedRefs: readonly string[];
   /** 上次汇总的时刻（epoch 秒）。 */
   readonly at: number;
 }
@@ -241,14 +240,33 @@ export function beliefGateOf(input: BeliefGateInput): BeliefGateReading {
   const reasons: BeliefGateReason[] = [];
   let entriesChanged = false;
   const memo = input.memo;
-  /* 〔所有者 2026-12-05〕「情绪冲击」：**只认新冲上去的峰值**——
-   * 同一条强情绪算过一次就不再触发（否则它每段都在，等于每段都判）。 */
-  const peakEmotion = Math.max(0, ...input.entries.map((entry) => entry.emotion));
-  if (peakEmotion >= params.emotionShockThreshold && peakEmotion > (input.memo?.maxEmotion ?? 0)) {
+  /* 〔所有者 2026-12-05〕「情绪冲击」＝**变化量 ÷ 当前情绪上升余量 ≥ 判据线**（不是绝对值）：
+   * 0.6→0.7 是激活（变化 0.1 ÷ 余量 0.4＝25%，不够）；0.6→0.9 才是冲击（0.3 ÷ 0.4＝75%）。
+   * 判据线**复用** `core/numeric/shock.ts:SHOCK_THRESHOLDS.ratio`（唯一事实源，不新造数）；
+   * 没有上次的均值（新桩）⇒ 判不了「变化」，不算冲击。 */
+  /* 〔所有者 2026-12-05〕「她标记过」：角色给记忆打过 like／dislike（索引 `marks`）——
+   * 那是她主动挑出来的事，比任何统计量都值得重看一遍。 */
+  const markedRefs = input.entries.filter((entry) => entry.marks.length > 0).map((entry) => entry.ref).sort();
+  const freshMarks = markedRefs.filter((ref) => !(input.memo?.markedRefs ?? []).includes(ref));
+  if (freshMarks.length > 0) {
+    const kinds = [...new Set(input.entries.filter((entry) => freshMarks.includes(entry.ref)).flatMap((entry) => entry.marks))].join('／');
     reasons.push(Object.freeze({
-      kind: 'emotion-shock',
-      detail: `桩 ${input.pegId} 情绪峰值冲到 ${peakEmotion.toFixed(2)}（阈值 ${params.emotionShockThreshold}，上次 ${(input.memo?.maxEmotion ?? 0).toFixed(2)}）⇒ 出现征兆`,
+      kind: 'marked',
+      detail: `桩 ${input.pegId} 有 ${String(freshMarks.length)} 条新被她标过（${kinds}）⇒ 出现征兆`,
     }));
+  }
+  const meanEmotion = input.entries.length === 0 ? 0 : input.entries.reduce((sum, entry) => sum + entry.emotion, 0) / input.entries.length;
+  const beforeMean = input.memo?.meanEmotion;
+  if (typeof beforeMean === 'number' && beforeMean < 1) {
+    const delta = meanEmotion - beforeMean;
+    const headroom = 1 - beforeMean;
+    const ratio = delta / headroom;
+    if (delta > 0 && ratio >= SHOCK_THRESHOLDS.ratio) {
+      reasons.push(Object.freeze({
+        kind: 'emotion-shock',
+        detail: `桩 ${input.pegId} 情绪均值 ${beforeMean.toFixed(2)} → ${meanEmotion.toFixed(2)}（变化 ${delta.toFixed(2)} ÷ 余量 ${headroom.toFixed(2)}＝${(ratio * 100).toFixed(0)}% ≥ ${(SHOCK_THRESHOLDS.ratio * 100).toFixed(0)}%）⇒ 出现征兆`,
+      }));
+    }
   }
   if (memo !== null) {
     if (memo.pegId !== input.pegId) fail(`备忘的桩（${memo.pegId}）与入参的桩（${input.pegId}）不是同一个`);
@@ -256,12 +274,14 @@ export function beliefGateOf(input: BeliefGateInput): BeliefGateReading {
     const after = refs.join('\u0000');
     /* 〔所有者 2026-12-05〕条目变化**只记读数、不触发**：条目累计是整理的常态，不是征兆。 */
     entriesChanged = before !== after;
-    if (tier > memo.recallTier) {
-      reasons.push(Object.freeze({
-        kind: 'recall-tier-crossed',
-        detail: `桩 ${input.pegId} 的回忆次数跨档：${String(memo.recallTier)} 档 → ${String(tier)} 档（阈值 ${params.recallCountTiers.join('/')}）`,
-      }));
-    }
+  }
+  /* 跨档：**与有没有备忘无关**（新桩的基准档是 0 ⇒ 只要被想起来过就是「跨档」）。 */
+  const beforeTier = memo === null ? 0 : memo.recallTier;
+  if (tier > beforeTier) {
+    reasons.push(Object.freeze({
+      kind: 'recall-tier-crossed',
+      detail: `桩 ${input.pegId} 的回忆次数跨档：${String(beforeTier)} 档 → ${String(tier)} 档（阈值 ${params.recallCountTiers.join('/')}）`,
+    }));
   }
   /* 链闭合：**与有没有备忘无关**（新桩没有 settledChainIds ⇒ 任何闭合链都是征兆；
    * 有备忘 ⇒ 已结过账的不再算）。 */
@@ -300,7 +320,8 @@ export function beliefMemoOf(input: {
     refs,
     recallTier: recallTierOf(input.entries, params.recallCountTiers),
     settledChainIds: settled,
-    maxEmotion: Math.max(0, ...input.entries.map((entry) => entry.emotion)),
+    meanEmotion: input.entries.length === 0 ? 0 : input.entries.reduce((sum, entry) => sum + entry.emotion, 0) / input.entries.length,
+    markedRefs: Object.freeze(input.entries.filter((entry) => entry.marks.length > 0).map((entry) => entry.ref).sort()) as readonly string[],
     at: input.at,
   });
 }
@@ -582,16 +603,19 @@ export function beliefMemoShapeOf(raw: BeliefMemo): BeliefMemo {
     if (typeof id !== 'string' || id.trim() === '') fail(`备忘 settledChainIds 里有空串或非字符串：${JSON.stringify(raw.settledChainIds)}`);
   }
   if (!Number.isFinite(raw.at)) fail(`备忘 at 须为有限数（epoch 秒）：${JSON.stringify(raw.at)}`);
-  const maxEmotion = raw.maxEmotion === undefined ? 0 : raw.maxEmotion;
-  if (typeof maxEmotion !== 'number' || !Number.isFinite(maxEmotion) || maxEmotion < 0) {
-    fail(`备忘 maxEmotion 须为 ≥0 的有限数：${JSON.stringify(raw.maxEmotion)}`);
+  const markedRefsRaw = raw.markedRefs ?? [];
+  if (!Array.isArray(markedRefsRaw)) fail(`备忘 markedRefs 须为数组：${JSON.stringify(raw.markedRefs)}`);
+  const meanEmotion = raw.meanEmotion ?? raw.maxEmotion ?? 0;
+  if (typeof meanEmotion !== 'number' || !Number.isFinite(meanEmotion) || meanEmotion < 0 || meanEmotion > 1) {
+    fail(`备忘 meanEmotion 须在 [0,1] 的有限数：${JSON.stringify(raw.meanEmotion)}`);
   }
   return Object.freeze({
     pegId: raw.pegId,
     refs: Object.freeze([...raw.refs].sort()) as readonly string[],
     recallTier: raw.recallTier,
     settledChainIds: Object.freeze([...raw.settledChainIds].sort()) as readonly string[],
-    maxEmotion,
+    meanEmotion,
+    markedRefs: Object.freeze(markedRefsRaw.filter((ref): ref is string => typeof ref === 'string')) as readonly string[],
     at: raw.at,
   });
 }

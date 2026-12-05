@@ -371,10 +371,11 @@ const fix = fixtureOf('fix');
 {
   await writeTurn(fix, 'run-w1', LINES1, T1);
 }
-/* 〔所有者 2026-12-05〕信念只在征兆时跑（new-peg 已去掉）⇒ 给索引条目标一条高情绪当「情绪冲击」。 */
+/* 〔所有者 2026-12-05〕信念只在征兆时跑（new-peg 已去掉）⇒ 给索引条目打上「她标记过」，
+ * 用这个征兆放行（比情绪更直接：标记是她主动挑出来的事）。 */
 {
   let touched = JSON.parse(fs.readFileSync(fix.indexFile, 'utf8'));
-  for (const entry of touched.entries ?? []) touched = indexStore.withEmotionOf(touched, entry.ref, 0.9);
+  for (const entry of touched.entries ?? []) touched = indexStore.withMarkOf(touched, entry.ref, 'like');
   fs.writeFileSync(fix.indexFile, `${JSON.stringify(touched, null, 2)}\n`, 'utf8');
 }
 const round1 = await roundOf(fix, 'run-round1', null);

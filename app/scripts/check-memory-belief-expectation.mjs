@@ -209,8 +209,10 @@ const material = beliefMod.beliefMaterialOf({
 
 /* ── N2 代码门（四条信号各自点着）──────────────────────────────────────── */
 {
-  const gateFresh = beliefMod.beliefGateOf({ pegId: PEG, entries: material.entries, chains: [], memo: null, params });
-  check('N2 新挂桩 ⇒ **不**放行（new-peg 已去掉：一开始桩一堆，每个都判得不偿失）',
+  /* 新桩：**没有其他征兆**时不放行（new-peg 已去掉）；有标记／跨档／链闭合时照旧放行。 */
+  const quietEntries = material.entries.map((entry) => ({ ...entry, marks: [], recallCount: 0, emotion: 0 }));
+  const gateFresh = beliefMod.beliefGateOf({ pegId: PEG, entries: quietEntries, chains: [], memo: null, params });
+  check('N2 新挂桩（无其他征兆）⇒ **不**放行（new-peg 已去掉：一开始桩一堆，每个都判得不偿失）',
     gateFresh.possible === false && gateFresh.reasons.length === 0, gateFresh.reasons);
 
   const memo = beliefMod.beliefMemoOf({ pegId: PEG, entries: material.entries, chains: [], params, at: T0 });
