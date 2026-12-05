@@ -44,7 +44,7 @@ import { EMOTION10, type Emotion10Dim } from '../emotion10.js';
 import { FORBIDDEN_DIMENSION_NAMES } from '../expression-prompt.js';
 import { addressFrameNotesOf, addressFrameTextsOf, type AddressFrameRelation } from './address-frame.js';
 import { FAMILY2_REST_LINE, renderFamily2, withReliefResting } from './family2.js';
-import { translateEmotions, type TranslateItem } from './translate.js';
+import { emotionStateOf, translateEmotions, type TranslateItem } from './translate.js';
 
 /** 第一段的段名（`team/spec-expression-final.md` §二逐字）。 */
 export const FIRST_SECTION_TITLE = '当前感受';
@@ -184,7 +184,13 @@ export function expressionSectionsOf(input: ExpressionSectionsInput): Expression
   const items: TranslateItem[] = [];
   for (const entry of rendered.base.entries) {
     if (entry.tracked !== true) continue;
-    items.push({ dim: entry.dim, sentence: entry.sentence, restDistance: entry.restDistance });
+    items.push({
+      dim: entry.dim,
+      sentence: entry.sentence,
+      restDistance: entry.restDistance,
+      band: entry.band,
+      delta: typeof entry.delta === 'number' ? entry.delta : null,
+    });
   }
   for (const part of rendered.parts) {
     const dim = part.dims[0];
@@ -192,9 +198,16 @@ export function expressionSectionsOf(input: ExpressionSectionsInput): Expression
     const value = renderLevels[dim];
     const resting = input.restingLevels[dim];
     if (typeof value !== 'number' || typeof resting !== 'number') continue;
-    items.push({ dim, sentence: part.sentence, restDistance: Math.abs(value - resting) });
+    items.push({
+      dim,
+      sentence: part.sentence,
+      restDistance: Math.abs(value - resting),
+      band: part.band,
+      delta: null,
+    });
   }
-  const translated = translateEmotions(items);
+  const emotionState = emotionStateOf(items, rendered.resting);
+  const translated = translateEmotions(items, emotionState);
   const first = (translated.mood !== '' ? translated.mood : rendered.firstText).trim();
   const secondRaw = translated.relation !== '' ? translated.relation : rendered.family2Text;
   /* 称呼三行并进第二段（不另开段）；静息也照出。 */

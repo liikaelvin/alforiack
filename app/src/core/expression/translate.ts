@@ -32,6 +32,32 @@ export interface TranslateItem {
   readonly sentence: string;
   /** 离静息的距离（越大越显著）。 */
   readonly restDistance: number;
+  /** 档位（1–9；冲击判定要高档才有意义）。 */
+  readonly band: number;
+  /** 与上一轮的变化量（缺 ⇒ 只说明这一维没有上轮数据）。 */
+  readonly delta: number | null;
+}
+
+/**
+ * 〔所有者 2026-12-05〕**情绪状态**——渲染的辅助判据（不是新的数据字段，只在这里用来决定「侧重什么」）。
+ *
+ * - `resting`：静息（角色底色）——几乎不报，一句「很平静」；
+ * - `calm`：平静（日常对话多半在这里）——侧重**有哪些**（种类），强度平缓；
+ * - `excited`：激发（有事引起注意）——侧重**多强烈**（主导项带强度，次要不多说）；
+ * - `impact`：冲击（变化量相对阈值确认；覆盖性、时间短）——强调**突变**。
+ */
+export type EmotionState = 'resting' | 'calm' | 'excited' | 'impact';
+
+/** 冲击阈值：沿用渲染器的 `IMPACT_THRESHOLD` 口径（变化量超过它就算冲击）。 */
+export const IMPACT_DELTA = 0.15;
+
+/** 判定本轮情绪状态（纯函数；静止不静息由调用方给，因为静息判据在渲染器里）。 */
+export function emotionStateOf(items: readonly TranslateItem[], resting: boolean): EmotionState {
+  if (resting) return 'resting';
+  const impacted = items.some((item) => item.delta !== null && Math.abs(item.delta) >= IMPACT_DELTA);
+  if (impacted) return 'impact';
+  const excited = items.some((item) => item.band >= 7);
+  return excited ? 'excited' : 'calm';
 }
 
 /** 组（按"说的是哪件事"分；同组的维不重复说）。 */
@@ -113,7 +139,9 @@ export interface TranslatedSections {
   readonly relation: string;
 }
 
-export function translateEmotions(items: readonly TranslateItem[]): TranslatedSections {
+export function translateEmotions(items: readonly TranslateItem[], state: EmotionState = 'calm'): TranslatedSections {
+  /* 静息：不翻译情绪（调用方用平句）。 */
+  if (state === 'resting') return { mood: '', relation: '' };
   const groups = groupItems(items);
   const moodLines: string[] = [];
 
@@ -124,7 +152,15 @@ export function translateEmotions(items: readonly TranslateItem[]): TranslatedSe
   const posLead = groups.pos[0];
   const negLead = groups.neg[0];
   const posStronger = posLead !== undefined && (negLead === undefined || posLead.restDistance >= negLead.restDistance);
-  if (pos !== '' && neg !== '') {
+  if (state === 'impact') {
+    /* 〔冲击〕侧重**突变**：只出最强那一项（它有覆盖性，矛盾此刻被冲掉），加「一下子」。
+     * 〔激发〕不这样——激发仍保留矛盾（「极度害怕，但也有点高兴」），它只是强度更高。 */
+    const lead = posLead !== undefined && (negLead === undefined || posLead.restDistance >= negLead.restDistance) ? posLead : negLead;
+    if (lead !== undefined) {
+      const body = lead.sentence.trim().replace(/[。！？]+$/u, '');
+      moodLines.push(`你一下子${body}。`);
+    }
+  } else if (pos !== '' && neg !== '') {
     moodLines.push(posStronger ? `${pos}，但也有${neg}。` : `${neg}，但也${pos}。`);
   } else if (pos !== '') {
     moodLines.push(`${pos}。`);
