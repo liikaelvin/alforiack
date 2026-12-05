@@ -123,6 +123,15 @@ export interface DshModelConfig {
 
 /** 读口入参（负控制／联调可注入）。 */
 export interface DshConfigOptions {
+  /**
+   * **不读** `DSH_LLM_API_KEY` 环境变量（产品侧一律 `true`）。
+   *
+   * 所有者 2026-12-05：「把这个系统环境变量删掉：不该用。」
+   * 隐式入口最坑：系统里一个失效的旧 Key 会静默盖掉有效凭据，表现成「世界拒绝/她不出声」，
+   * 而产品配置页里看不出来。所以产品只认两条：**页面里填的**（`state/preferences.json`）
+   * 与 **DSH 凭据文件**；系统环境变量不再参与。
+   */
+  readonly ignoreEnvKey?: boolean;
   /** 读环境变量（缺省＝`process.env`）。 */
   readonly readEnv?: (name: string) => string | undefined;
   /** profiles 根目录（缺省＝`DSH_PROFILES_DIR`，再缺省＝`<home>/.dsh/profiles`）。 */
@@ -434,7 +443,7 @@ interface ApiKeyHit {
 
 /** key 解析顺序：env → 凭据文件 → 抛（**消息里只有键名／路径／原因**）。 */
 function resolveApiKey(options: DshConfigOptions, readEnv: (name: string) => string | undefined, gaps: string[], credentialsFile: string | null): ApiKeyHit {
-  const fromEnv = nonEmpty(readEnv(CLOUD_KEY_ENV));
+  const fromEnv = options.ignoreEnvKey === true ? null : nonEmpty(readEnv(CLOUD_KEY_ENV));
   if (fromEnv !== null) return { key: fromEnv, source: 'env' };
 
   if (credentialsFile === null) {

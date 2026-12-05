@@ -41,7 +41,7 @@ export function resolveSharedModelClient(): SharedModelClient {
   if (sharedClient !== null) return sharedClient;
   const config = resolveDshModelConfig();
   const headers = config.target === 'cloud'
-    ? { authorization: `Bearer ${readDshModelApiKey().key}` }
+    ? { authorization: `Bearer ${readDshModelApiKey({ ignoreEnvKey: true }).key}` }
     : undefined;
   sharedClient = { config, headers };
   return sharedClient;
