@@ -52,7 +52,7 @@ console.log(`合法段名 ⇒ ${ok === null ? 'null（不该）' : '渲染成功
 if (ok === null || !ok.includes('12月5日·上午 ｜ 聊天')) { console.error('FAIL：合法段名没有渲染出块头'); process.exit(1); }
 
 /* 2. 表外段名（哈希链是好的，只是段名被改）：必须抛 */
-writeStore(['2026-12-05#深夜']);
+writeStore(['2026-12-05#天还没亮']);
 let threw = false;
 try {
   uiApi.buildPromptLogBlock({ nowSeconds: day(5, 10), turn: 3, log: (m) => console.error(`（不该出现在 log 里的兜底：${m}）`) });

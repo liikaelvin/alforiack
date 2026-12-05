@@ -8,8 +8,10 @@
  * 时段表（数据件＝`app/data/dayparts.json`，本件是它的运行时常量副本；`app/scripts/h274-daypart-check.mjs`
  * 逐项比对两边，防止两份走样）：
  * ```
- * 05–09 清晨 ｜ 09–12 上午 ｜ 12–14 中午 ｜ 14–18 下午 ｜ 18–22 晚上 ｜ 22–02 睡前 ｜ 02–05 熬夜
+ * 00–05 凌晨 ｜ 05–08 清晨 ｜ 08–11 上午 ｜ 11–14 中午 ｜ 14–17 下午 ｜ 17–19 傍晚 ｜ 19–22 夜晚 ｜ 22–24 深夜
  * ```
+ * 〔所有者 2026-12-05〕「**按照世界氛围统一成 8 段**」——与 `core/world/daypart.ts` 的昼夜八段同名同界
+ * （原来那套 7 段「清晨／上午／中午／下午／晚上／睡前／熬夜」与它并存，名字和边界都对不上）。
  * - **边界左闭右开**：`startHour ≤ h < endHour`；
  * - **避免「猜间隔」**：判定只吃时间戳，不看文本、不看说话人、不看前后间隔；
  * - **时区**：`Asia/Shanghai`＝UTC+8，与 `world/daypart.ts` 的 `DEFAULT_UTC_OFFSET_HOURS` 同一份
@@ -25,7 +27,7 @@
 import { DEFAULT_UTC_OFFSET_HOURS } from '../world/daypart.js';
 
 /** 时段名（逐字、按表序；数据件 `app/data/dayparts.json` 的 `dayparts[].name`）。 */
-export const DAYPART_NAMES = ['清晨', '上午', '中午', '下午', '晚上', '睡前', '熬夜'] as const;
+export const DAYPART_NAMES = ['凌晨', '清晨', '上午', '中午', '下午', '傍晚', '夜晚', '深夜'] as const;
 
 /** 时段名联合（防 `string` 宽化）。 */
 export type DaypartName = (typeof DAYPART_NAMES)[number];
@@ -43,17 +45,19 @@ export interface DaypartWindow {
  * 表序＝`DAYPART_NAMES`；`22–02`／`02–05` 的 `endHour < startHour` 表示跨零点。
  */
 export const DAYPART_WINDOWS: readonly DaypartWindow[] = Object.freeze([
-  Object.freeze({ name: '清晨', startHour: 5, endHour: 9, crossMidnight: false }),
-  Object.freeze({ name: '上午', startHour: 9, endHour: 12, crossMidnight: false }),
-  Object.freeze({ name: '中午', startHour: 12, endHour: 14, crossMidnight: false }),
-  Object.freeze({ name: '下午', startHour: 14, endHour: 18, crossMidnight: false }),
-  Object.freeze({ name: '晚上', startHour: 18, endHour: 22, crossMidnight: false }),
-  Object.freeze({ name: '睡前', startHour: 22, endHour: 2, crossMidnight: true }),
-  Object.freeze({ name: '熬夜', startHour: 2, endHour: 5, crossMidnight: true }),
+  Object.freeze({ name: '凌晨', startHour: 0, endHour: 5, crossMidnight: false }),
+  Object.freeze({ name: '清晨', startHour: 5, endHour: 8, crossMidnight: false }),
+  Object.freeze({ name: '上午', startHour: 8, endHour: 11, crossMidnight: false }),
+  Object.freeze({ name: '中午', startHour: 11, endHour: 14, crossMidnight: false }),
+  Object.freeze({ name: '下午', startHour: 14, endHour: 17, crossMidnight: false }),
+  Object.freeze({ name: '傍晚', startHour: 17, endHour: 19, crossMidnight: false }),
+  Object.freeze({ name: '夜晚', startHour: 19, endHour: 22, crossMidnight: false }),
+  /* 22–24：endHour=24 表示「到当天结束」；跨零点归属那一套随旧七段一起退场（逻辑日从 0 起）。 */
+  Object.freeze({ name: '深夜', startHour: 22, endHour: 24, crossMidnight: false }),
 ]);
 
-/** 逻辑日切点（清晨起点；跨零点窗口都归这一天）。 */
-export const DAY_START_HOUR = 5;
+/** 逻辑日切点：0（世界八段是自然日切分；旧七段的 05:00 逻辑日随它退场）。 */
+export const DAY_START_HOUR = 0;
 
 /** 数据件路径（只作指针；本件不读文件）。 */
 export const DAYPART_TABLE_PATH = 'app/data/dayparts.json';
@@ -93,8 +97,8 @@ export function daypartOf(t: number, utcOffsetHours: number = DEFAULT_UTC_OFFSET
 }
 
 /**
- * 逻辑日键（`YYYY-MM-DD`）：以本地 `05:00` 为一天之始（UTC+8）；
- * 00:00–05:00 归前一日 ⇒ 22–02／02–05 不会被零点切成两个「天」。
+ * 逻辑日键（`YYYY-MM-DD`）：**自然日**（本地 `00:00` 起，UTC+8）——与世界八段的段界一致
+ * （凌晨 00–05 属于当天）。
  */
 export function dayKeyOf(t: number, utcOffsetHours: number = DEFAULT_UTC_OFFSET_HOURS): string {
   assertFiniteTime(t);

@@ -4,8 +4,8 @@
  *
  * 判据：
  *  T1 数据件一致：`app/data/dayparts.json` 的 `dayparts` 与 `daypart.ts:DAYPART_WINDOWS` 逐项相等。
- *  T2 左闭右开：05:00 清晨／08:59 清晨／09:00 上午；21:59 晚上／22:00 睡前；01:59 睡前／02:00 熬夜／04:59 熬夜。
- *  T3 跨日归属：22:00–02:00（睡前）与 02:00–05:00（熬夜）按同一逻辑日；05:00 起新的一天。
+ *  T2 左闭右开：八段（凌晨／清晨／上午／中午／下午／傍晚／夜晚／深夜）逐段边界。
+ *  T3 自然日切分：23:00 属当天深夜；次日 00:30 与 05:00 属新一天（凌晨／清晨）。
  *  T4 只吃时间戳：同一时刻、不同文本 ⇒ 同一时段键（键不含文本）。
  *  T5 切分链：提事开新事件；兑现只置 closed（不出期待）；未见兑现关事件 ⇒ 期待；时段断 ⇒ 关旧事件且事件不跨时段。
  *  T6 负控制：跨时段事件必须抛（`assertEvent`）；非有限数必须抛；改一位时段名的数据件比对必须报不等。
@@ -56,13 +56,14 @@ const at = (y, mo, d, h, mi = 0) => Date.UTC(y, mo - 1, d, h, mi) / 1000 - 8 * 3
 // T2 左闭右开
 {
   const cases = [
-    [at(2026, 10, 21, 5, 0), '清晨'], [at(2026, 10, 21, 8, 59), '清晨'],
-    [at(2026, 10, 21, 9, 0), '上午'], [at(2026, 10, 21, 11, 59), '上午'],
-    [at(2026, 10, 21, 12, 0), '中午'], [at(2026, 10, 21, 13, 59), '中午'],
-    [at(2026, 10, 21, 14, 0), '下午'], [at(2026, 10, 21, 17, 59), '下午'],
-    [at(2026, 10, 21, 18, 0), '晚上'], [at(2026, 10, 21, 21, 59), '晚上'],
-    [at(2026, 10, 21, 22, 0), '睡前'], [at(2026, 10, 22, 1, 59), '睡前'],
-    [at(2026, 10, 22, 2, 0), '熬夜'], [at(2026, 10, 22, 4, 59), '熬夜'],
+    [at(2026, 10, 21, 0, 0), '凌晨'], [at(2026, 10, 21, 4, 59), '凌晨'],
+    [at(2026, 10, 21, 5, 0), '清晨'], [at(2026, 10, 21, 7, 59), '清晨'],
+    [at(2026, 10, 21, 8, 0), '上午'], [at(2026, 10, 21, 10, 59), '上午'],
+    [at(2026, 10, 21, 11, 0), '中午'], [at(2026, 10, 21, 13, 59), '中午'],
+    [at(2026, 10, 21, 14, 0), '下午'], [at(2026, 10, 21, 16, 59), '下午'],
+    [at(2026, 10, 21, 17, 0), '傍晚'], [at(2026, 10, 21, 18, 59), '傍晚'],
+    [at(2026, 10, 21, 19, 0), '夜晚'], [at(2026, 10, 21, 21, 59), '夜晚'],
+    [at(2026, 10, 21, 22, 0), '深夜'], [at(2026, 10, 21, 23, 59), '深夜'],
   ];
   for (const [t, want] of cases) {
     const got = daypartOf(t);
@@ -76,9 +77,11 @@ const at = (y, mo, d, h, mi = 0) => Date.UTC(y, mo - 1, d, h, mi) / 1000 - 8 * 3
   const midnight = daypartKeyOf(at(2026, 10, 22, 1, 0));
   const afterMidnight = daypartKeyOf(at(2026, 10, 22, 2, 30));
   const morning = daypartKeyOf(at(2026, 10, 22, 5, 0));
-  check('T3 23:00 与次日 01:00 同一逻辑日（睡前不跨日断开）', late.dayKey === midnight.dayKey && late.daypart === midnight.daypart && midnight.daypart === '睡前', { late, midnight });
-  check('T3 02:30 熬夜仍属前一逻辑日', afterMidnight.dayKey === late.dayKey, { afterMidnight, late });
-  check('T3 05:00 起新的一天', morning.dayKey !== late.dayKey && morning.daypart === '清晨', { morning, late });
+  /* 八段是自然日切分（逻辑日 00:00 起）：深夜 23:00 属当天，凌晨 00:30 属次日。 */
+  check('T3 23:00 属当天（深夜）', late.daypart === '深夜', late);
+  check('T3 次日 00:30 属新一天（凌晨）', midnight.dayKey !== late.dayKey && midnight.daypart === '凌晨', { late, midnight });
+  check('T3 02:30 与 01:00 同一逻辑日（同日凌晨段）', afterMidnight.dayKey === midnight.dayKey && afterMidnight.daypart === '凌晨', { afterMidnight, midnight });
+  check('T3 05:00 仍是同一天的清晨', morning.dayKey === midnight.dayKey && morning.daypart === '清晨', { morning, midnight });
 }
 
 // T4 只吃时间戳
@@ -93,8 +96,8 @@ const at = (y, mo, d, h, mi = 0) => Date.UTC(y, mo - 1, d, h, mi) / 1000 - 8 * 3
 {
   const nounsOf = () => [];
   const seg = new EventSegmenter({ nounsOf });
-  const A = '2026-10-21#晚上';
-  const B = '2026-10-21#睡前';
+  const A = '2026-10-21#夜晚';
+  const B = '2026-10-21#深夜';
   const t1 = at(2026, 10, 21, 21, 0);
   const t2 = at(2026, 10, 21, 22, 10);
   const tr = [

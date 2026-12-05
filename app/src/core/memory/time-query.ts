@@ -26,19 +26,20 @@ export interface DaypartWindow {
   readonly crossMidnight: boolean;
 }
 
-/** 七段（`app/data/dayparts.json` 的镜像；装载口在适配层，本件只做纯算术）。 */
+/** 八段（`app/data/dayparts.json` h274-v2 的镜像；与世界氛围 `core/world/daypart.ts` 同名同界）。 */
 export const DAYPART_WINDOWS: readonly DaypartWindow[] = [
-  { name: '清晨', startHour: 5, endHour: 9, crossMidnight: false },
-  { name: '上午', startHour: 9, endHour: 12, crossMidnight: false },
-  { name: '中午', startHour: 12, endHour: 14, crossMidnight: false },
-  { name: '下午', startHour: 14, endHour: 18, crossMidnight: false },
-  { name: '晚上', startHour: 18, endHour: 22, crossMidnight: false },
-  { name: '睡前', startHour: 22, endHour: 2, crossMidnight: true },
-  { name: '熬夜', startHour: 2, endHour: 5, crossMidnight: true },
+  { name: '凌晨', startHour: 0, endHour: 5, crossMidnight: false },
+  { name: '清晨', startHour: 5, endHour: 8, crossMidnight: false },
+  { name: '上午', startHour: 8, endHour: 11, crossMidnight: false },
+  { name: '中午', startHour: 11, endHour: 14, crossMidnight: false },
+  { name: '下午', startHour: 14, endHour: 17, crossMidnight: false },
+  { name: '傍晚', startHour: 17, endHour: 19, crossMidnight: false },
+  { name: '夜晚', startHour: 19, endHour: 22, crossMidnight: false },
+  { name: '深夜', startHour: 22, endHour: 24, crossMidnight: false },
 ];
 
 /** 逻辑日从几点起算（`dayparts.json:dayStartHour`）。 */
-export const LOGICAL_DAY_START_HOUR = 5;
+export const LOGICAL_DAY_START_HOUR = 0;
 /** 一次最多翻多久（秒）：一周。 */
 export const TIME_QUERY_MAX_SECONDS = 7 * 86400;
 

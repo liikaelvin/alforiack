@@ -13,9 +13,9 @@ const rows = [
 ];
 const store = {
   blocks: [
-    { seg: '2026-12-02#睡前', level: '时段', entries: [{ at, text: '用户：今天有点累，想你了' }, { at: at + 1, text: '角色：怎么累的。' }] },
+    { seg: '2026-12-02#深夜', level: '时段', entries: [{ at, text: '用户：今天有点累，想你了' }, { at: at + 1, text: '角色：怎么累的。' }] },
     { seg: '2026-12-02', level: '天', entries: [{ at, text: '用户：今天有点累，想你了' }] },
-    { seg: '2026-11-20#睡前', level: '时段', entries: [{ at: at - 10 * 86400, text: '更早的原文' }] },
+    { seg: '2026-11-20#深夜', level: '时段', entries: [{ at: at - 10 * 86400, text: '更早的原文' }] },
   ],
 };
 const text = v2LogBlockOf({ nowSeconds: at }, store, rows, '2026-12-02 22:57:43');
@@ -30,8 +30,8 @@ assert.ok(!text.includes('摘要'), text);
 // 同 level 只取最新；不重复堆同一段
 const duplicate = v2LogBlockOf({ nowSeconds: at }, {
   blocks: [
-    { seg: '2026-12-01#睡前', level: '时段', entries: [{ at: at - 86400, text: '旧' }] },
-    { seg: '2026-12-02#睡前', level: '时段', entries: [{ at, text: '新' }] },
+    { seg: '2026-12-01#深夜', level: '时段', entries: [{ at: at - 86400, text: '旧' }] },
+    { seg: '2026-12-02#深夜', level: '时段', entries: [{ at, text: '新' }] },
   ],
 }, rows, '2026-12-02 22:57:43');
 assert.ok(!duplicate.includes('｜时段｜'));
