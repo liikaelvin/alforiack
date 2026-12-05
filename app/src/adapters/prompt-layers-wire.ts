@@ -24,6 +24,11 @@ export interface PromptLayersWireInput {
    * 折叠区、未整理原文带时段头、末行轮次，一处算、一处印。给了就整块用它，没给才退回本层的旧拼装。
    */
   readonly logBlock?: string;
+  /**
+   * 〔表达层〕「她此刻」「她和他之间」两段人话（由调用方用 `expressionSectionsOf` 算好）。
+   * 给了就摆在【此刻】最前面（数字之前）——数字是读数，人话才是她决定语气的东西。
+   */
+  readonly expressionText?: string;
 }
 
 export interface PromptLayersWireResult {
@@ -62,7 +67,7 @@ const INVENTORY_TEXT = [
 ].join('\n');
 
 const AFFECTION_LABELS = new Map<string, string>([
-  ['aff_intimacy', '亲密'], ['aff_trust', '信任'], ['aff_commitment', '承诺'],
+  ['aff_intimacy', '亲密'], ['aff_trust', '信任'], ['aff_commitment', '承诺'], ['aff_longing', '渴望'],
   ['aff_attach_anx', '依恋焦虑'], ['aff_attach_avo', '依恋回避'],
 ]);
 
@@ -196,6 +201,8 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   for (const item of dimensions) if (isObject(item) && textOf(item['id']) !== '') emotionName.set(textOf(item['id']), textOf(item['name']) || textOf(item['id']));
 
   const stateParts: string[] = [];
+  /* 表达层人话（两段）在最前面：静息时它会写「她现在很平」之类，比数字更直接。 */
+  if (input.expressionText !== undefined && input.expressionText.trim() !== '') stateParts.push(input.expressionText.trim());
   if (emotion !== null) {
     const lines = Object.entries(emotion)
       .map(([id, value]) => num(value) === null ? '' : `${emotionName.get(id) ?? id}：${(num(value) as number).toFixed(3)}`)

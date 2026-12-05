@@ -284,6 +284,7 @@ import { HANDOFF_REPLY_PREFIX } from '../core/handoff.js';
 import { actionLabelsOf, assertDaypartNameOfKey, daypartLabelOfKey, LOG_RECALL_LINES, TAMPERED_MEMORY_PREFIX } from '../core/prompt/log-block.js';
 import { buildTurnBase } from '../core/prompt/layers.js';
 import { buildPromptBlocksFromRuntime } from './prompt-layers-wire.js';
+import { expressionSectionsOf } from '../core/expression/prompt-sections.js';
 // 〔日志块〕已整理时段的**摘要读口**＝话题库（桩结点／未成条池／太泛池三池同形：`segmentId`＋`summary`＋`at`）。
 //   只读一次盘；坏文件／缺桩表 ⇒ `readTopicStore` 抛 ⇒ 组装那层整体退成「这块不出现」（不编、不打死这一轮）。
 import { readTopicStore, writeTopicStore, TOPIC_STORE_FILE } from './topic-store-file.js';
@@ -1902,7 +1903,35 @@ async function runTurnRound(
       marks: ['entry'],
     };
     try {
-      const layered = buildPromptBlocksFromRuntime({ nowSeconds: feed.readings.atEpochSeconds, queryText: sentence, ...(logBlock === null ? {} : { logBlock }) });
+      /* 〔表达层〕把「她此刻」「她和他之间」两段人话算出来交给分层（数字在状态层，人话在最前面）。
+       * 缺料（静息/断面/读不到）⇒ 空串，不拿 0.5 顶、不阻断这一轮。 */
+      const expressionText = (() => {
+        try {
+          /* 读数在 pipeline 里是 `{status, value}` 包装（同 `reply.ts:valueOf`）：先解包再取 levels。 */
+          const raw = pipeline.result.readings['s6'];
+          const s6 = (raw !== undefined && typeof raw === 'object' && 'value' in raw ? (raw as { value?: unknown }).value : raw) as { levels?: Record<string, number>; values?: Record<string, number>; status?: string } | undefined;
+          if (s6 !== undefined && s6.status !== undefined && s6.status !== 'produced') return '';
+          const levels = s6?.levels ?? s6?.values;
+          if (levels === undefined || Object.keys(levels).length === 0) return '';
+          const sections = expressionSectionsOf({
+            levels: levels as never,
+            restingLevels: (expressionState.restingLevels ?? {}) as never,
+            ...(expressionState.prevLevels === undefined ? {} : { prevLevels: expressionState.prevLevels as never }),
+            ...(expressionState.truthDims === undefined ? {} : { truthDims: expressionState.truthDims }),
+            addressFrame: {
+              taIsWho: addressFrameReading.taIsWho,
+              ...(addressFrameReading.iAmWho === undefined ? {} : { iAmWho: addressFrameReading.iAmWho }),
+              ...(addressFrameReading.userName === undefined ? {} : { userName: addressFrameReading.userName }),
+              ...(addressFrameReading.desiredAddresses === undefined ? {} : { desiredAddresses: addressFrameReading.desiredAddresses }),
+            },
+          });
+          return sections.text.trim();
+        } catch (error) {
+          stderr.write(`[expression] 表达层没渲染：${error instanceof Error ? error.message : String(error)}\n`);
+          return '';
+        }
+      })();
+      const layered = buildPromptBlocksFromRuntime({ nowSeconds: feed.readings.atEpochSeconds, queryText: sentence, ...(logBlock === null ? {} : { logBlock }), ...(expressionText === '' ? {} : { expressionText }) });
       const stableBase = buildTurnBase(layered.blocks.filter((block) => block.layer === 'stable'));
       const contextBase = buildTurnBase(layered.blocks.filter((block) => block.layer !== 'stable'));
       layeredSystem = stableBase.system === '' ? undefined : stableBase.system;
