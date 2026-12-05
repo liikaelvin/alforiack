@@ -727,7 +727,11 @@ export function expressionViolations(result: MatrixResult): ExpressionViolations
   const restingTooMany: string[] = [];
   const restingFamily2: string[] = [];
 
-  const reported = result.entries.filter((e) => e.tracked);
+  /* 〔选择性渲染·所有者 2026-12-05〕同一时刻只翻译最主要的几种情绪：
+   * 一种时讲**多强烈**，两三种时讲**有哪些**；再多就成了报菜名（「极度害怕，极度难过，厌烦了，有点高兴」），
+   * 读者反而抓不住重点。这里按强度序只留前 3 条，其余不报。 */
+  const SELECTIVE_MAX = 2;
+  const reported = result.entries.filter((e) => e.tracked).slice(0, SELECTIVE_MAX);
   const pairAt = new Map<number, readonly [number, number]>();
   for (const m of result.merged) pairAt.set(m[1] - 1, m);
 
@@ -830,7 +834,7 @@ export function renderMatrix(input: MatrixInput): MatrixResult {
   const { levels, deltas } = input;
   const tolMilli = Math.round(RESTING_TOL * DIST_SCALE);
 
-  const rows: { dim: Emotion10Dim; value: number; distance: number; order: number }[] = [];
+  const rows: { dim: Emotion10Dim; value: number; distance: number; restDistance: number; order: number }[] = [];
   const entries: MatrixEntry[] = [];
 
   for (const dim of EMOTION10) {
@@ -877,7 +881,7 @@ export function renderMatrix(input: MatrixInput): MatrixResult {
       }
     }
 
-    rows.push({ dim, value, distance: distanceMilli(value), order: EMOTION10.indexOf(dim) });
+    rows.push({ dim, value, distance: distanceMilli(value), restDistance, order: EMOTION10.indexOf(dim) });
     entries.push({
       dim,
       value,
@@ -897,17 +901,24 @@ export function renderMatrix(input: MatrixInput): MatrixResult {
     });
   }
 
-  /* 排序：|值−0.5| 降序；并列负面优先；再并列按 EMOTION10 次序 */
+  /* 排序：**离各自静息值的距离**降序（不是 |值−0.5|——静息值不是 0.5，按它排会把
+   * 「厌烦 0.02」排到「高兴 0.52」前面）；并列负面优先；再并列按 EMOTION10 次序。 */
   const index = new Map(rows.map((r, i) => [r.dim, i]));
   const order = [...rows].sort((a, b) => {
-    if (b.distance !== a.distance) return b.distance - a.distance;
+    if (b.restDistance !== a.restDistance) return b.restDistance - a.restDistance;
     const av = DIM_WORDS[a.dim].valence === 'negative' ? 0 : 1;
     const bv = DIM_WORDS[b.dim].valence === 'negative' ? 0 : 1;
     if (av !== bv) return av - bv;
     return a.order - b.order;
   });
   const sorted: MatrixEntry[] = order.map((r) => entries[index.get(r.dim) as number]);
-  const reported = sorted.filter((e) => e.tracked);
+  /* 〔选择性渲染·所有者 2026-12-05〕同一时刻只翻译最主要的两种情绪：
+   * 一种时讲**多强烈**，两种时讲**有哪些**（一正一负就合「既…又…」）；
+   * 再多就成了报菜名（「极度害怕，极度难过，厌烦了，有点高兴」），读者反而抓不住重点。 */
+  /* 「没有难过」「没有生气」这类**缺席句**信息量最低：先挑有内容的，名额不够才拿它们补位。 */
+  const present = sorted.filter((e) => e.tracked && !e.sentence.startsWith('没有'));
+  const absent = sorted.filter((e) => e.tracked && e.sentence.startsWith('没有'));
+  const reported = [...present, ...absent].slice(0, 2);
   const rest = restOf(sorted, RESTING_TOL);
 
   /* ───────────── 静息支（R14；R16 改为只在第一族里挑最强） ───────────── */
