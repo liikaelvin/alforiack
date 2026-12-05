@@ -262,10 +262,16 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
    * - 人际关系层面＝**字符串**（属于认知，可改；可能不止一层），模型自己理解它意味着什么边界；
    * - 亲密程度＝**数值原样**（生理适应程度，按自己的时间常数慢慢变）。 */
   {
+    /* 〔认同＝保留修改权〕她改过的关系（`cognition.slots.relation`，工具写进去的）优先；
+     * 没有才退回建档时的字符串。「认同」不是认死，是可改。 */
+    const relationRows = isObject(cognition) && isObject(cognition['slots']) && Array.isArray(cognition['slots']['relation'])
+      ? (cognition['slots']['relation'] as unknown[]).filter(isObject)
+      : [];
+    const relationFromCognition = relationRows.map((row) => textOf(row['text'])).filter((text) => text !== '').join('；');
     const relationAnchor = isObject(draft) && isObject(draft['archive']) ? textOf(draft['archive']['relation_anchor']) : '';
     const relationFromFrame = textOf((isObject(draft) && isObject(draft['archive']) ? draft['archive']['taIsWho'] : '') as unknown as string);
-    const relation = relationAnchor !== '' ? relationAnchor : relationFromFrame;
-    if (relation !== '') stateParts.push(`你们之间的人际关系层面：${relation}（可能不止一层；属于认知，可改）`);
+    const relation = relationFromCognition !== '' ? relationFromCognition : (relationAnchor !== '' ? relationAnchor : relationFromFrame);
+    if (relation !== '') stateParts.push(`你们之间的人际关系层面：${relation}（可能不止一层；属于认知，可改，这也是双方保留的修改权）`);
     /* 〔亲密程度·人话〕不给数值、也不给档名标签（「中偏上」不是话）：按 9 档各配一句自然的话。 */
     const intimacy = affection === null ? null : num(affection['aff_intimacy']);
     if (intimacy !== null) {
