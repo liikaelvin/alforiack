@@ -85,6 +85,14 @@ export function actionLabelsOf(tools: readonly string[] | undefined, hasChat: bo
     if (name === 'handoff') { push('询问 DSH 专家'); continue; }
     if (name.startsWith('note_')) { push('写便签'); continue; }
     if (name.toLowerCase().startsWith('diary')) { push('写日记'); continue; }
+    /* 统一工具落行时带 type：`edit_cognition:note|diary|self|user`。
+     * 只有 note／diary 算「她做过的事」；self／user（改自己的认知）按所有者口径**不进块头**。 */
+    if (name.startsWith('edit_cognition:')) {
+      const kind = name.slice('edit_cognition:'.length);
+      if (kind === 'note') push('写便签');
+      else if (kind === 'diary') push('写日记');
+      continue;
+    }
     /* memory.*／worker.dispatch／propose_entry／cognition* 等：内部动作，不进块头 */
   }
   return Object.freeze(out);

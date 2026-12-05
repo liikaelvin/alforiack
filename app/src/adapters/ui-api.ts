@@ -1206,11 +1206,8 @@ export function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeo
           if (body.startsWith('用户：') || body.startsWith('角色：')) set.add('聊天');
           const work = /^角色\[工作：([^\]]+)\]/u.exec(body);
           if (work !== null) {
-            const tool = work[1] ?? '';
-            if (tool === 'handoff') set.add('询问 DSH 专家');
-            else if (tool.startsWith('note_')) set.add('写便签');
-            else if (tool.toLowerCase().startsWith('diary')) set.add('写日记');
-            /* memory.*／worker.dispatch 等内部动作：不进块头 */
+            /* 工具标识 → 她做过的事：**规则只在一处**（`actionLabelsOf`），这里不再重复一套映射。 */
+            for (const label of actionLabelsOf([work[1] ?? ''], false)) set.add(label);
           }
           if (set.size > 0) out.set(seg, set);
         }
@@ -3704,6 +3701,18 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
       const response = stripToolBlocks(bundle.reply.text);
       if (calls.length > 0) {
         log(`[tools] 调用 ${String(calls.length)} 条；成功 ${String(results.filter((row) => row.ok).length)} 条；拒绝 ${String(results.filter((row) => !row.ok).length + rejected.length)} 条`);
+        /* 〔块头取料〕成功的那几条在剧本里落一行（带 type，块头才能区分写便签/写日记）。 */
+        results.forEach((row, index) => {
+          if (!row.ok) return;
+          const args = calls[index]?.args ?? {};
+          const kind = typeof args['type'] === 'string' ? args['type'] : '';
+          emitToolBlockAndRecord({
+            tool: kind === '' ? row.tool : `${row.tool}:${kind}`,
+            status: 'started',
+            atEpochSeconds: at,
+            log,
+          });
+        });
       }
       return {
         messages,
