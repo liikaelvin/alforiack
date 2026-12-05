@@ -144,7 +144,7 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     if (isObject(personaBlocks) && isObject(personaBlocks['blocks'])) {
       const labels: Readonly<Record<string, string>> = {
         trait: '性格', drive: '驱动', self_concept_seed: '自我概念',
-        safe_rules: '安全规则', notice_whitelist: '在意的事', address_terms: '称呼词表',
+        safe_rules: '安全规则', notice_whitelist: '在意的事',
       };
       for (const [key, label] of Object.entries(labels)) {
         const value = personaBlocks['blocks'][key];
@@ -153,6 +153,16 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
           const joined = value.filter((row): row is string => typeof row === 'string' && row.trim() !== '').join('、');
           if (joined !== '') rows.push(`${label}：${joined}`);
         }
+      }
+      /* 称呼词表是**三路裸数组**（建档页写入顺序：他怎么叫你／你怎么叫他／你自称），
+       * 必须逐路标明归属，不能糊成「称呼词表：主人、安安、我」——那样分不清谁叫谁。 */
+      const terms = Array.isArray(personaBlocks['blocks']['address_terms'])
+        ? (personaBlocks['blocks']['address_terms'] as unknown[]).filter((row): row is string => typeof row === 'string' && row.trim() !== '')
+        : [];
+      if (terms.length >= 3) {
+        rows.push(`称呼：他叫你「${terms[0] as string}」；你叫他「${terms[1] as string}」；你自称「${terms[2] as string}」`);
+      } else if (terms.length > 0) {
+        rows.push(`称呼词表（未分路）：${terms.join('、')}`);
       }
     }
     /* ② 死档案 persona 里除名字/自称/生日以外的段（旧档案只有这一份） */
