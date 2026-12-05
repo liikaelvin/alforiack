@@ -1154,6 +1154,8 @@ export async function runPipeline(deps: PipelineDeps, snap: PipelineSnapshot): P
   let feelMatrixNotRun: string | undefined;
   /* 〔级联读数〕跨块可见：谁判的这条句行为。 */
   let actJudgedBy: 'local' | 'llm' | 'local-fallback' | undefined;
+  /** 〔用户体验改进计划〕这一轮的判行结果（七行为／力度／确定性）——供 s5 读数原样带出。 */
+  let actJudged: { readonly act: string; readonly force: string; readonly certainty: string; readonly emotion: string } | undefined;
   let actLlmGap: string | undefined;
   if (deps.actDelta === true) {
     // 〔H242〕数据件由初始化侧装载后注入；缺 ⇒ 抛错点名（main 侧不读文件、不静默回退到本地／云端两档）。
@@ -1217,6 +1219,7 @@ export async function runPipeline(deps: PipelineDeps, snap: PipelineSnapshot): P
     const factors = factorsOf(judged, actData);
     const objectivePush = pushOfAct(judged, actData).push;
     actEmotion = judged.emotion;
+    actJudged = { act: judged.act, force: judged.force, certainty: judged.certainty, emotion: judged.emotion };
     let push: Readonly<Record<string, number>> = objectivePush;
     overlay = overlaySequencer();
     /* ── ②-a 认知层覆盖（第 1 段）────────────────────────────────────────────────
@@ -1637,6 +1640,8 @@ export async function runPipeline(deps: PipelineDeps, snap: PipelineSnapshot): P
     source: deltaSource ?? 'cloud',
     /* 〔级联读数〕谁判的这条句行为：本地 / 模型兜底 / 模型失败回退本地。 */
     ...(actJudgedBy === undefined ? {} : { actJudgedBy }),
+    /* 〔用户体验改进计划〕判行结果原样带出（记录「当时怎么判的」，供开源项目训练）。 */
+    ...(actJudged === undefined ? {} : { judgedAct: actJudged.act, judgedForce: actJudged.force, judgedCertainty: actJudged.certainty }),
     ...(actLlmGap === undefined ? {} : { actLlmGap }),
     ...(fallbackReason === undefined ? {} : { fallbackReason }),
     ...(actEmotion === undefined ? {} : { actEmotion }),

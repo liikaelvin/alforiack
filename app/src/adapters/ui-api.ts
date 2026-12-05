@@ -1069,6 +1069,18 @@ interface TurnBundleData {
   /** `T3`：id 是调用方带的（`body`）还是入口造的（`minted`）。 */
   readonly messageIdSource: MessageIdSource;
   readonly reply: { readonly text: string; readonly refusal: boolean; readonly used: readonly string[]; readonly gaps: readonly string[] };
+  /**
+   * 〔用户体验改进计划〕这一轮**当时**的判行读数（七行为／力度／确定性／表达情绪 ＋ 谁判的）。
+   * 由 `runTurnRound` 从 `pipeline.result.readings.s5.value` 搬出来——**记录当时的判断**，
+   * 不是训练时重判（重判是同一个模型再猜一遍，标签会被污染）。
+   */
+  readonly judged?: {
+    readonly act?: unknown;
+    readonly force?: unknown;
+    readonly certainty?: unknown;
+    readonly emotion?: unknown;
+    readonly actJudgedBy?: unknown;
+  };
   /** 〔⑤〕供应商拦截归入次元壁：她的台词为空，这一格是给页面画的系统提示（不是她的话）。 */
   readonly refusalNotice?: string;
   /**
@@ -2398,6 +2410,13 @@ async function runTurnRound(
   //   （`character.affectionBase` 与 `initParams.affectionBase` 都比；当前值 `character.affection` 可以变）。
   assertSnapshotBaseUnchanged(baseBeforeView, baseBlocksOf(afterWithHistory as unknown as Record<string, unknown>), '回合末写盘前（抖动轮：基线一格不许变）');
   return {
+    /* 〔用户体验改进计划〕**当时**的判行读数（不是事后重判）：从 pipeline 内存结果搬出来，
+     * 供 `/turn` 出口的采集口原样记录。缺 ⇒ 不出现这一格。 */
+    ...(() => {
+      const s5 = (pipeline.result.readings as unknown as { s5?: { value?: Record<string, unknown> } }).s5?.value;
+      if (s5 === undefined) return {};
+      return { judged: { act: s5['judgedAct'], force: s5['judgedForce'], certainty: s5['judgedCertainty'], emotion: s5['actEmotion'], actJudgedBy: s5['actJudgedBy'] } };
+    })(),
     // `w-deliver`：本轮到此时应送达的那批——**与 CLI 打印同形**（`{at, text, memoryId}` 数组，按 `at` 升序）。
     pendingEvents: delivery.pendingEvents,
     pendingEventsNote: delivery.note,
@@ -4005,9 +4024,9 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
             at: config.clock.now().epochSeconds,
             sentence,
             response: bundle.reply.text,
-            /* 判行读数（`s5.value.act`）目前在 pipeline 内存里，桥接层没有带出来 ⇒ 这一格先留 null。
-             * 训练时用「原话 → 她的回复」做弱监督，或在那之前把桥接补上（见 backlog）。 */
-            actJudgedBy: null,
+            /* 〔当时〕的判行：七行为／力度／确定性／表达情绪 ＋ 谁判的（本地／模型）。
+             * 由 `runTurnRound` 从 pipeline 的 s5 读数搬出来（`bundle.judged`），**不是训练时重判**。 */
+            judged: bundle.judged ?? null,
           })}\n`, 'utf8');
           return {};
         } catch (error) {
