@@ -19,7 +19,7 @@ export const NOTE_TOOL_SPECS: readonly LlmToolSpec[] = [
       parameters: {
         type: 'object',
         properties: {
-          type: { type: 'string', enum: ['note', 'diary', 'self', 'user'], description: '改哪一栏' },
+          type: { type: 'string', enum: ['note', 'diary', 'self', 'user', 'relation', 'self_preference', 'self_habit', 'user_preference', 'user_habit', 'appearance'], description: '改哪一栏' },
           action: { type: 'string', enum: ['list', 'write', 'edit', 'delete', 'pin'], description: '动作' },
           name: { type: 'string', description: '（已并入 self：写「我叫X」）' },
           id: { type: 'string', description: 'type=note 的 edit/delete/pin 要先 list 拿到 id' },

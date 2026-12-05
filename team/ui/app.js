@@ -564,20 +564,26 @@ async function renderMemos() {
   state.rendering = true;
   renderOnboardContent();
   try {
-    /* 真渲染：三栏（外貌／行为习惯／初始记忆）一起交给模型整理成条目。 */
-    const freeText = [
-      state.form.appearance.trim() === '' ? '' : `外貌描述：${state.form.appearance.trim()}`,
-      state.form.habit.trim() === '' ? '' : `行为习惯：${state.form.habit.trim()}`,
-      state.prose.trim() === '' ? '' : `初始记忆：${state.prose.trim()}`,
-    ].filter((part) => part !== '').join('\n\n');
-    const result = await api.render(freeText, nowSeconds() + 600);
-    state.memos = (result.items || []).map((item) => ({
-      text: item.text,
-      /* 后端 kind：memory＝记忆库；cognition＝认知层 */
-      kind: item.kind === 'cognition' ? '认知层' : '记忆库',
-      checked: true,
-      id: item.id
-    }));
+    /* 真渲染：**三栏各自独立整理**（各调一次），结果合并；条目带来源栏，便于分辨。 */
+    const columns = [
+      { key: 'appearance', label: '外貌', text: state.form.appearance.trim() },
+      { key: 'habit', label: '行为习惯', text: state.form.habit.trim() },
+      { key: 'memory', label: '初始记忆', text: state.prose.trim() },
+    ].filter((column) => column.text !== '');
+    const merged = [];
+    for (const column of columns) {
+      const result = await api.render(`${column.label}：${column.text}`, nowSeconds() + 600);
+      for (const item of result.items || []) {
+        merged.push({
+          text: item.text,
+          kind: item.kind === 'cognition' ? '认知层' : '记忆库',
+          source: column.label,
+          checked: true,
+          id: item.id,
+        });
+      }
+    }
+    state.memos = merged;
     if (state.memos.length === 0) toast('模型没给出条目');
   } catch (error) {
     toast(error.reason || '渲染没成');

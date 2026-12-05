@@ -189,7 +189,7 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   else gaps.push('身份卡：无 identity.json 或没有不可变字段（旧档案需补填；不拿 name/self_claim 冒充）');
 
   const slots = isObject(cognition) && isObject(cognition['slots']) ? cognition['slots'] : null;
-  const slotTexts = (key: 'self' | 'user'): string[] => {
+  const slotTexts = (key: string): string[] => {
     const list = slots === null ? null : slots[key];
     if (!Array.isArray(list)) return [];
     return list.map((item) => isObject(item) ? textOf(item['text']) : '').filter((text) => text !== '');
@@ -201,6 +201,20 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
    * 「有的东西是常驻渲染的」）。对方侧写仍按需出现（那是她对别人观察的积累，空着不丢人）。 */
   blocks.push({ id: 'stable-self', layer: 'stable', title: '自我认知', stability: 97, order: 0, text: selfTexts.length > 0 ? selfTexts.join('\n') : '（暂无记录。可用 type=self、action=write 写入关于自己的认知。）' });
   if (userTexts.length > 0) blocks.push({ id: 'stable-user', layer: 'stable', title: '对方认知', stability: 96, order: 0, text: userTexts.join('\n') });
+  /* 〔行为习惯四类 ＋ 可改外貌〕（所有者 2026-12-05）：都是认知层可改的条目，各自成块。 */
+  {
+    const classBlocks: readonly (readonly [string, string, number])[] = [
+      ['self_preference', '你的喜好', 95.8],
+      ['self_habit', '你的习惯', 95.6],
+      ['user_preference', '他的喜好', 95.4],
+      ['user_habit', '他的习惯', 95.2],
+      ['appearance', '可改外貌', 95.0],
+    ];
+    for (const [key, title, stability] of classBlocks) {
+      const rows = slotTexts(key);
+      if (rows.length > 0) blocks.push({ id: `stable-${key}`, layer: 'stable', title, stability, order: 0, text: rows.join('\n') });
+    }
+  }
 
   const beliefList = isObject(beliefs) && Array.isArray(beliefs['beliefs']) ? beliefs['beliefs'] : [];
   const activeBeliefs = beliefList

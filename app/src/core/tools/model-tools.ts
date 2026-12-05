@@ -108,7 +108,11 @@ export interface CognitionSlotPort {
 }
 
 /** 认知槽位（只有这两个可改；`world` 不在表里）。 */
-export const COGNITION_SLOTS = ['self', 'user', 'relation'] as const;
+export const COGNITION_SLOTS = [
+  'self', 'user', 'relation',
+  'self_preference', 'self_habit', 'user_preference', 'user_habit',
+  'appearance',
+] as const;
 export type CognitionSlot = (typeof COGNITION_SLOTS)[number];
 
 /**
@@ -146,7 +150,13 @@ const idOfArg = (args: Readonly<Record<string, unknown>>): string => textOf(args
  *
  * **`memory` 不在表里** —— 改不了记忆是「没有这一格」，不是运行时判断。
  */
-export const EDIT_COGNITION_TYPES = ['note', 'diary', 'self', 'user', 'relation'] as const;
+export const EDIT_COGNITION_TYPES = [
+  'note', 'diary', 'self', 'user', 'relation',
+  /* 行为习惯拆成四类（所有者 2026-12-05）：你的喜好／你的习惯／他的喜好／他的习惯 */
+  'self_preference', 'self_habit', 'user_preference', 'user_habit',
+  /* 可改的外貌（外观、穿着、发型…）；生理结构外貌在 `identity.json` 里，不可改、不在这里 */
+  'appearance',
+] as const;
 export type EditCognitionType = (typeof EDIT_COGNITION_TYPES)[number];
 
 /** 每种类型允许的动作（权限表：越权动作直接拒，不猜）。 */
@@ -158,6 +168,11 @@ const ALLOWED_ACTIONS: Readonly<Record<EditCognitionType, readonly string[]>> = 
   /* 关系状态：**经过双方认同**的那一层（不是社会身份，也不是谁单方面认的）。
    * 只收 list／write／edit／delete——关系不是便签，不给 pin。 */
   relation: ['list', 'write', 'edit', 'delete'],
+  self_preference: ['list', 'write', 'edit', 'delete'],
+  self_habit: ['list', 'write', 'edit', 'delete'],
+  user_preference: ['list', 'write', 'edit', 'delete'],
+  user_habit: ['list', 'write', 'edit', 'delete'],
+  appearance: ['list', 'write', 'edit', 'delete'],
 };
 
 /**
@@ -192,7 +207,8 @@ export function executeTool(call: ToolCall, deps: ToolDeps): ToolResult {
   }
 
   /* 自我认知／对方侧写：list/write/edit/delete（edit/delete 先读） */
-  if (type === 'self' || type === 'user' || type === 'relation') {
+  /* 认知层的类（self／user／relation／你的喜好习惯／他的喜好习惯／可改外貌）：同一套先读后写。 */
+  if ((COGNITION_SLOTS as readonly string[]).includes(type)) {
     const slot = type as CognitionSlot;
     if (action === 'list') {
       const rows = deps.cognition.list(slot).map((row) => ({
