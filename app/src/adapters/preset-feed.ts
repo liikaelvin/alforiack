@@ -107,26 +107,8 @@ export function presetParams(preset: SnapshotPreset, current: Readonly<Record<st
   const gaps: string[] = []; const bounds: Record<string, readonly [number, number]> = {};
   const fromResting = restingOf(preset.classId.split('') as Pole[]);
   const resting: Record<string, number> = { ...fromResting.resting };
-  /* 〔补保底〕`restingOf` 只产 9 维：第十维「舒缓」的 id／静息值文档无出处，
-   * `app/data/parameters.json` #17 登记的是「团队保底 · 待所有者裁：取既有 72 格中位数 0.5」。
-   * 此前这里只记 gap、不补 ⇒ 情绪系统一直少一维。现在按那条保底补上，并在 gap 里写明来源，不冒充实测值。 */
-  const RESTING_FALLBACK: Readonly<Record<string, { readonly value: number; readonly why: string }>> = {
-    emo_relief: { value: 0.5, why: 'parameters.json #17「团队保底 · 待所有者裁：取既有 72 格中位数 0.5」' },
-  };
-  for (const [id, fallback] of Object.entries(RESTING_FALLBACK)) {
-    if (resting[id] !== undefined || preset.pending.includes(id)) continue;
-    resting[id] = fallback.value;
-    gaps.push(`情绪静息值「${id}」：restingOf 不产这一维（文档无出处）⇒ 按 ${fallback.why} 补保底 ${String(fallback.value)}；实值待所有者裁`);
-  }
-  for (const id of Object.keys(resting)) {
-    const band = RANGES.get(id);
-    if (band !== undefined) { bounds[id] = [band.low, band.high]; continue; }
-    const fallbackRange = FALLBACK_RANGES[id];
-    if (fallbackRange === undefined) throw new Error(`[preset-feed] 情绪「${id}」区间未载（PARAM_RANGE_BANDS 无此 id）：静息值已有、区间却没有 ⇒ 不静默丢维`);
-    bounds[id] = [fallbackRange[0], fallbackRange[1]];
-  }
+  /* `restingOf` 现在产十维（舒缓的权重行与区间已补齐），这里不再需要保底补维。 */
   const pendingEmo = preset.pending.filter((id) => id.startsWith(EMO_PREFIX));
-  for (const id of pendingEmo) gaps.push(`情绪「${id}」：预设待定项（断面 pending 之一）⇒ 不给值、不以 0／0.5 冒充`);
   if (Object.keys(resting).length !== EMO_SLOT_COUNT - pendingEmo.length) gaps.push(`情绪静息值：补保底后 ${String(Object.keys(resting).length)} 维 ≠ ${String(EMO_SLOT_COUNT - pendingEmo.length)}（${String(EMO_SLOT_COUNT)} 维里 ${String(pendingEmo.length)} 维待定；缺的维不补）`);
   const approved = approvedValues(paths.approved ?? APPROVED_STAGE3_FILE);
   const decayRate: Record<string, number> = {};

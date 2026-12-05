@@ -318,6 +318,38 @@
           ]
         }
       ]
+    },
+    {
+      "d": "emo_relief",
+      "terms": [
+        {
+          "column": "aff_intimacy",
+          "w": 0.55,
+          "role": "main",
+          "basis": [
+            "B-4",
+            "B-5"
+          ]
+        },
+        {
+          "column": "aff_trust",
+          "w": 0.2,
+          "role": "correction",
+          "basis": [
+            "B-4",
+            "B-5"
+          ]
+        },
+        {
+          "column": "aff_commitment",
+          "w": 0.15,
+          "role": "correction",
+          "basis": [
+            "B-5"
+          ]
+        }
+      ],
+      "note": "第十维舒缓：与 joy 同系（事成了／担子卸下）⇒ 权重照 joy（owner：轴决定矩阵，值算出来；不再是 0.5 保底）"
     }
   ]
 }
