@@ -89,7 +89,6 @@ export const PARAM_RANGE_BANDS: readonly ParamRangeBand[] = [
   { index: 14, id: 'emo_fear', low: 0, high: 1, basisKind: 'documented-direction', basisRef: 'team/spec-param-basis.md §2 #14（第 50 行）', note: `${RANGE_NOTE_0_1}；方向同 L202` },
   { index: 15, id: 'emo_anger', low: 0, high: 1, basisKind: 'documented-direction', basisRef: 'team/spec-param-basis.md §2 #15（第 51 行）', note: `${RANGE_NOTE_0_1}；方向同 L202` },
   { index: 16, id: 'emo_surprise', low: 0, high: 1, basisKind: 'documented-direction', basisRef: 'team/spec-param-basis.md §2 #16（第 52 行）', note: `${RANGE_NOTE_0_1}；方向同 L202` },
-  { index: 17, id: 'emo_relief', low: 0, high: 1, basisKind: 'documented-direction', basisRef: 'team/spec-emotion-v5.md §2（第十维舒缓；parameters.json #17 同登记）', note: `${RANGE_NOTE_0_1}；方向同 L202` },
   { index: 18, id: 'emo_approach', low: 0, high: 1, basisKind: 'documented-direction', basisRef: 'team/spec-param-basis.md §2 #18（第 54 行）', note: `${RANGE_NOTE_0_1}；方向同 L202` },
   { index: 19, id: 'emo_distance', low: 0, high: 1, basisKind: 'documented-direction', basisRef: 'team/spec-param-basis.md §2 #19（第 55 行）', note: `${RANGE_NOTE_0_1}；方向同 L202` },
   {

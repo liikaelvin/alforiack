@@ -15,6 +15,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { PARAM_RANGE_BANDS } from '../core/compile/param-ranges.js';
 import { restingOf, type Pole } from '../core/init/preset-gen.js';
+import { axisPositionsOfBasis, presetAxisIdsOf, restingFromAxes } from '../core/init/resting-axes.js';
 // `X4`（总表 `M6`）：`preset.values` 是**派生块**（`core/derive/slim.ts:DERIVED_SNAPSHOT_BLOCKS` 第一条）⇒
 //   瘦身后盘上没有；读侧按现算视图补回，算式只有 `core/derive/snapshot-view.ts`（写侧 promote 写的就是同一个 `presetOf`）。
 import { deriveSnapshotView } from '../core/derive/snapshot-view.js';
@@ -103,13 +104,24 @@ export function readSnapshotPreset(file: string): SnapshotPreset {
 /** 保底维的区间（`parameters.json` 的 `range`；文档登记 0–1，不是本件自造）。 */
 const FALLBACK_RANGES: Readonly<Record<string, readonly [number, number]>> = { emo_relief: [0, 1] };
 
-export function presetParams(preset: SnapshotPreset, current: Readonly<Record<string, number>>, paths: { readonly approved?: string } = {}): PresetFeed {
+export function presetParams(
+  preset: SnapshotPreset,
+  current: Readonly<Record<string, number>>,
+  paths: { readonly approved?: string } = {},
+  /* 〔R68 补齐〕P1–P5 轴位（断面 `initParams.personaAxes`）。给了就把性格偏置加到每一维静息上：
+   * `rest_dim = base · (1 + Σ_P a[dim][P] · (2·t_P − 1))`——此前这一项**一处都没接**，
+   * 拖了性格轴等于白拖。 */
+  personaAxes?: Readonly<Record<string, number>>,
+): PresetFeed {
   const gaps: string[] = []; const bounds: Record<string, readonly [number, number]> = {};
-  const fromResting = restingOf(preset.classId.split('') as Pole[]);
-  const resting: Record<string, number> = { ...fromResting.resting };
-  /* `restingOf` 现在产十维（舒缓的权重行与区间已补齐），这里不再需要保底补维。 */
-  const pendingEmo = preset.pending.filter((id) => id.startsWith(EMO_PREFIX));
-  if (Object.keys(resting).length !== EMO_SLOT_COUNT - pendingEmo.length) gaps.push(`情绪静息值：补保底后 ${String(Object.keys(resting).length)} 维 ≠ ${String(EMO_SLOT_COUNT - pendingEmo.length)}（${String(EMO_SLOT_COUNT)} 维里 ${String(pendingEmo.length)} 维待定；缺的维不补）`);
+  /* 〔切表·所有者 2026-12-05〕静息改由 `resting-axes.json` 算：关系轴（S1–S8，来自极性串）
+   * 与性格轴（P1–P5，来自断面 `initParams.personaAxes`）**进同一组权重**。
+   * 旧的 `restingOf`（只认 S 轴）不再参与这一路；它仍在别处被引用，保留不删。 */
+  const axisIds = presetAxisIdsOf();
+  const axisPos = axisPositionsOfBasis(preset.classId, axisIds, personaAxes);
+  const axesReading = restingFromAxes(axisPos);
+  const resting: Record<string, number> = { ...axesReading.resting };
+  if (axesReading.missingAxes.length > 0) gaps.push(`性格轴位缺：${axesReading.missingAxes.join('、')}（按中间 0.5 算，逐条点名；建档时没传 P 轴就是这样）`);
   const approved = approvedValues(paths.approved ?? APPROVED_STAGE3_FILE);
   const decayRate: Record<string, number> = {};
   for (const [id, value] of approved) if (id.startsWith('emo.decay_rate.')) decayRate[id.slice('emo.decay_rate.'.length)] = value;
