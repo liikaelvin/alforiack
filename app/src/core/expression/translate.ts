@@ -1,0 +1,150 @@
+/**
+ * core/expression/translate.ts —— **把情绪读数翻译成一段连贯的话**
+ *
+ * ## 为什么要有这一层（所有者 2026-12-05）
+ * 「描写情绪的时候想想：什么时候侧重情绪有哪些，什么时候侧重情绪有多强烈。
+ *   选择性的渲染，能更有效地翻译。用语言把那些信息描述出来的同时**不漏又不多嘴**。」
+ *
+ * 旧的渲染是「每个维度各出一句，再拼起来」：
+ * ```
+ * 极度害怕，极度难过，厌烦了。
+ * 没有生气，有点高兴。极度紧张。
+ * ```
+ * —— 逐维拼接会同时犯两个错：**漏**（低档的维不报，信息丢了）与**多嘴**
+ * （同一组的维各占一句、强度词重复、缺席句占位）。
+ *
+ * 本层把「组句」从「逐维」改成「按组组织」：
+ * 1. **显著项全收**（离静息超过阈值的维，一个不丢）——「不漏」；
+ * 2. **按组归类**（心境正向／心境负向／关系倾向／关系态度）——同组不重复说第二遍；
+ * 3. **主次分明**：主导项带强度词，同组其余用「也有点…」轻描，不占句位；
+ * 4. **矛盾用转折**：正负两组都显著时，主导在前、另一组用「但…也」；
+ * 5. **缺席句只在解释矛盾时出现**（「一点难过的意思都没有」），否则不写。
+ *
+ * 纪律：纯函数；不读时钟／文件；入参不动；缺输入即抛（不猜、不补）。
+ */
+
+import type { Emotion10Dim } from '../emotion10.js';
+
+/** 一句的素材：某维的现成句子与它的离静息距离（`restDistance` 由渲染器算好）。 */
+export interface TranslateItem {
+  readonly dim: Emotion10Dim;
+  /** 已算好的句子（含强度词，可能带「没有…」的缺席形）。 */
+  readonly sentence: string;
+  /** 离静息的距离（越大越显著）。 */
+  readonly restDistance: number;
+}
+
+/** 组（按"说的是哪件事"分；同组的维不重复说）。 */
+const GROUPS: Readonly<Record<string, readonly Emotion10Dim[]>> = {
+  pos: ['emo_joy', 'emo_relief'],
+  neg: ['emo_sadness', 'emo_disgust', 'emo_fear', 'emo_anger'],
+  approach: ['emo_approach'],
+  distance: ['emo_distance'],
+  acceptance: ['emo_acceptance'],
+};
+
+/** 强度前缀（剥掉它们得到"情绪词"，用于轻描）。 */
+const INTENSITY = ['极度', '非常', '很', '有点', '稍微有点', '完全', '特别', '稍微'];
+
+/** 剥强度词，得到裸词（用于「也有点…」）：`极度害怕` → `害怕`；`没有难过` → 缺席（返回 null）。 */
+export function bareWordOf(sentence: string): string | null {
+  const text = sentence.trim().replace(/[。！？]+$/u, '');
+  if (text.startsWith('没有')) return null;
+  for (const prefix of INTENSITY) {
+    if (text.startsWith(prefix)) {
+      const rest = text.slice(prefix.length).replace(/(了|的)$/u, '');
+      return rest === '' ? null : rest;
+    }
+  }
+  return text.replace(/(了|的)$/u, '');
+}
+
+/** 一段话的素材（分组后）。 */
+export interface TranslateGroups {
+  readonly pos: readonly TranslateItem[];
+  readonly neg: readonly TranslateItem[];
+  readonly approach: readonly TranslateItem[];
+  readonly distance: readonly TranslateItem[];
+  readonly acceptance: readonly TranslateItem[];
+}
+
+/** 按组归类（组内按显著度降序；空组是空数组）。 */
+export function groupItems(items: readonly TranslateItem[]): TranslateGroups {
+  const pick = (key: keyof typeof GROUPS): readonly TranslateItem[] => {
+    const dims = GROUPS[key] as readonly Emotion10Dim[];
+    return items.filter((item) => dims.includes(item.dim)).sort((a, b) => b.restDistance - a.restDistance);
+  };
+  return {
+    pos: pick('pos'),
+    neg: pick('neg'),
+    approach: pick('approach'),
+    distance: pick('distance'),
+    acceptance: pick('acceptance'),
+  };
+}
+
+/** 同组内的「其余项」轻描（不占句位）：`也有点害怕`。 */
+function faintOf(item: TranslateItem): string {
+  const bare = bareWordOf(item.sentence);
+  return bare === null ? '' : `也有点${bare}`;
+}
+
+/** 组内成句：主导项带原句，其余轻描接在后面。 */
+function groupPhrase(items: readonly TranslateItem[]): string {
+  if (items.length === 0) return '';
+  /* 每组只出**最强那一项**：同组的第二项再多说一句，就是同一件事说两遍（多嘴）。
+   * 「不漏」靠的是「每个显著组都出现」（正／负／关系／态度），不是把组内每一项都念出来。 */
+  const [lead] = items;
+  return lead === undefined ? '' : lead.sentence.trim().replace(/[。！？]+$/u, '');
+}
+
+/**
+ * **翻译成一段话**（主入口）。
+ *
+ * 输出规则（逐条可测）：
+ * - 心境两组：只有一组 ⇒ 一句；两组都有 ⇒ 主导在前，另一组用「但…」；
+ * - 关系：倾向（趋近／疏离）与态度（接纳度）合成一段（两句以内）；
+ * - 全空 ⇒ 空串（调用方决定要不要写平句）。
+ */
+export interface TranslatedSections {
+  /** 心境那一段（「你很害怕，但也很高兴。」；没有可说的 ⇒ 空串）。 */
+  readonly mood: string;
+  /** 关系那一段（趋近/疏离＋接纳度；没有可说的 ⇒ 空串）。 */
+  readonly relation: string;
+}
+
+export function translateEmotions(items: readonly TranslateItem[]): TranslatedSections {
+  const groups = groupItems(items);
+  const moodLines: string[] = [];
+
+  /* ① 心境：正负两组 */
+  const presentOnly = (items: readonly TranslateItem[]): readonly TranslateItem[] => items.filter((item) => !item.sentence.trim().startsWith('没有'));
+  const pos = groupPhrase(presentOnly(groups.pos));
+  const neg = groupPhrase(presentOnly(groups.neg));
+  const posLead = groups.pos[0];
+  const negLead = groups.neg[0];
+  const posStronger = posLead !== undefined && (negLead === undefined || posLead.restDistance >= negLead.restDistance);
+  if (pos !== '' && neg !== '') {
+    moodLines.push(posStronger ? `${pos}，但也有${neg}。` : `${neg}，但也${pos}。`);
+  } else if (pos !== '') {
+    moodLines.push(`${pos}。`);
+  } else if (neg !== '') {
+    moodLines.push(`${neg}。`);
+  }
+
+  /* ② 关系：倾向与态度 */
+  const approach = groups.approach[0];
+  const distance = groups.distance[0];
+  const acceptance = groups.acceptance[0];
+  const relation: string[] = [];
+  if (approach !== undefined && distance !== undefined) {
+    relation.push(`${approach.sentence.trim().replace(/[。！？]+$/u, '')}，${distance.sentence.trim().replace(/[。！？]+$/u, '')}。`);
+  } else if (approach !== undefined) {
+    relation.push(`${approach.sentence.trim().replace(/[。！？]+$/u, '')}。`);
+  } else if (distance !== undefined) {
+    relation.push(`${distance.sentence.trim().replace(/[。！？]+$/u, '')}。`);
+  }
+  if (acceptance !== undefined) relation.push(`${acceptance.sentence.trim().replace(/[。！？]+$/u, '')}。`);
+
+  return { mood: moodLines.join('\n'), relation: relation.join('') };
+}

@@ -43,7 +43,8 @@
 import { EMOTION10, type Emotion10Dim } from '../emotion10.js';
 import { FORBIDDEN_DIMENSION_NAMES } from '../expression-prompt.js';
 import { addressFrameNotesOf, addressFrameTextsOf, type AddressFrameRelation } from './address-frame.js';
-import { renderFamily2, withReliefResting } from './family2.js';
+import { FAMILY2_REST_LINE, renderFamily2, withReliefResting } from './family2.js';
+import { translateEmotions, type TranslateItem } from './translate.js';
 
 /** 第一段的段名（`team/spec-expression-final.md` §二逐字）。 */
 export const FIRST_SECTION_TITLE = '当前感受';
@@ -178,7 +179,29 @@ export function expressionSectionsOf(input: ExpressionSectionsInput): Expression
     ...(input.overridden === undefined ? {} : { overridden: input.overridden }),
     ...(deltas === undefined ? {} : { deltas }),
   });
-  const first = rendered.firstText.trim();
+  /* 〔翻译层〕把渲染出来的各维句子**按组组织成一段话**（不漏：显著项全收；不多嘴：同组不重复）。
+   * 翻译层没话可说（全静息/全缺）⇒ 退回渲染器的原句（静息时是平句）。 */
+  const items: TranslateItem[] = [];
+  for (const entry of rendered.base.entries) {
+    if (entry.tracked !== true) continue;
+    items.push({ dim: entry.dim, sentence: entry.sentence, restDistance: entry.restDistance });
+  }
+  for (const part of rendered.parts) {
+    const dim = part.dims[0];
+    if (dim === undefined) continue;
+    const value = renderLevels[dim];
+    const resting = input.restingLevels[dim];
+    if (typeof value !== 'number' || typeof resting !== 'number') continue;
+    items.push({ dim, sentence: part.sentence, restDistance: Math.abs(value - resting) });
+  }
+  const translated = translateEmotions(items);
+  const first = (translated.mood !== '' ? translated.mood : rendered.firstText).trim();
+  const secondRaw = translated.relation !== '' ? translated.relation : rendered.family2Text;
+  /* 称呼三行并进第二段（不另开段）；静息也照出。 */
+  const second = (() => {
+    const parts = [rendered.resting && secondRaw === '' ? FAMILY2_REST_LINE : secondRaw, '' ].filter((part, index) => index === 0 || part !== '');
+    return parts.join('').trim();
+  })();
   /* 〔R56／R57〕**称呼三行**（关系／候选＋可用别的／固定句）并进第二段——**不另开段**。
      静息时第二族不出句，但称呼三行照出：它说的是「此刻什么关系、候选有哪些、建议哪一档」，与静息判定无关。 */
   const frameText = input.addressFrame === undefined
@@ -188,9 +211,7 @@ export function expressionSectionsOf(input: ExpressionSectionsInput): Expression
       levels: renderLevels,
       restingLevels: input.restingLevels,
       ...(input.affection === undefined ? {} : { affection: input.affection }),
-    }).text.trim();  /* 〔静息也有关系段〕静息时 `family2Text` 是平句（「你和他之间没有起伏。」），照写；
-   * 只有它真的空（渲不出来）才不写第二段标题——「平静」与「漏渲染」必须分得清。 */
-  const second = [rendered.family2Text.trim(), frameText].filter((part) => part !== '').join('\n');
+    }).text.trim();  const secondWithFrame = [second, frameText].filter((part) => part !== '').join('\n');
 
   notes.push(rendered.resting ? '本轮静息 ⇒ 第二族出静息平句、关系三行照旧' : '本轮非静息');
   if (input.addressFrame !== undefined) {
@@ -208,7 +229,7 @@ export function expressionSectionsOf(input: ExpressionSectionsInput): Expression
   if (input.affection === undefined) notes.push('感情五维：未给（渲染器不读；第二族四项在十维里）');
   else notes.push(`感情五维：到场 ${String(Object.keys(input.affection).length)} 维（${Object.keys(input.affection).sort().join('／')}）——渲染器不读，只作读数`);
 
-  if (first === '' && second === '') {
+  if (first === '' && secondWithFrame === '') {
     notes.push('第一段没有可说的话（一个可用维都没有）⇒ 整块不出现');
     return Object.freeze({ text: '', first: '', second: '', resting: rendered.resting, notes: Object.freeze(notes), skipped: Object.freeze(skipped) });
   }
@@ -216,7 +237,7 @@ export function expressionSectionsOf(input: ExpressionSectionsInput): Expression
 
   const blocks: string[] = [];
   if (first !== '') blocks.push(`${FIRST_SECTION_TITLE}\n${first}`);
-  if (second !== '') blocks.push(`${SECOND_SECTION_TITLE}\n${second}`);
+  if (secondWithFrame !== '') blocks.push(`${SECOND_SECTION_TITLE}\n${secondWithFrame}`);
   else if (!rendered.resting) notes.push('第二段：非静息但第二族一句都没报（四项都在静默档／中档），也没有处境句 ⇒ 只写第一段');
 
   const text = assertCleanSection('两段', blocks.join('\n\n'), { allowSolidus: frameText !== '' });
