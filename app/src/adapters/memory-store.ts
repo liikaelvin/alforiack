@@ -85,8 +85,13 @@ function memoryStoreOf(path: string): StoreSpec {
     idOf: (entry) => (typeof entry['id'] === 'string' ? entry['id'] : ''),
     validate: (entry) => {
       if (typeof entry['id'] !== 'string' || entry['id'].trim() === '') return 'id 必须非空字符串';
-      if (typeof entry['text'] !== 'string' || entry['text'].trim() === '') return 'text 必须非空';
-      return null;
+      /* 〔兼容〕回忆条目有两种正文形：`text`（新）与 `event`（真库里的旧形，检索口也按这个兼容）。
+       * 只认 text 会把带 event 的回忆整批拒掉 ⇒ pump 崩、这一轮没有产物。 */
+      const text = entry['text'];
+      const event = entry['event'];
+      if (typeof text === 'string' && text.trim() !== '') return null;
+      if (typeof event === 'string' && event.trim() !== '') return null;
+      return 'text／event 至少要有一个非空';
     },
     /* 三键永远齐（`schema`／`entries`／`atoms`）：旧 `writeLibraryFile` 就是三键齐写，
      * 这里补空 `atoms`，免得建档首次写出来没有 `atoms` 键 ⇒ 后续 appendAtoms 读崩。 */

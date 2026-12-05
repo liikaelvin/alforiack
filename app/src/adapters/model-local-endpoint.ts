@@ -67,7 +67,15 @@ export function createLocalEndpointModel(
         model: config.model,
         messages: [
           { role: 'system', content: request.system },
-          ...request.messages.map((message) => ({ role: message.role, content: message.content })),
+          ...request.messages.map((message) => ({
+            role: message.role,
+            content: message.content,
+            /* 〔多步〕assistant 的 tool_calls 与 tool 的 tool_call_id 必须原样带回（OpenAI 协议） */
+            ...(message.toolCalls !== undefined && message.toolCalls.length > 0
+              ? { tool_calls: message.toolCalls.map((call) => ({ id: call.id, type: 'function', function: { name: call.name, arguments: call.arguments } })) }
+              : {}),
+            ...(message.toolCallId === undefined ? {} : { tool_call_id: message.toolCallId }),
+          })),
         ],
         stream: false,
       };
@@ -125,7 +133,15 @@ export function createLocalEndpointModel(
         model: config.model,
         messages: [
           { role: 'system', content: request.system },
-          ...request.messages.map((message) => ({ role: message.role, content: message.content })),
+          ...request.messages.map((message) => ({
+            role: message.role,
+            content: message.content,
+            /* 〔多步〕assistant 的 tool_calls 与 tool 的 tool_call_id 必须原样带回（OpenAI 协议） */
+            ...(message.toolCalls !== undefined && message.toolCalls.length > 0
+              ? { tool_calls: message.toolCalls.map((call) => ({ id: call.id, type: 'function', function: { name: call.name, arguments: call.arguments } })) }
+              : {}),
+            ...(message.toolCallId === undefined ? {} : { tool_call_id: message.toolCallId }),
+          })),
         ],
         stream: true,
       };

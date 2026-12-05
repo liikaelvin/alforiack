@@ -586,14 +586,6 @@ function buildSteps(root) {
       files: [script('check-model-tools.mjs')],
       timeoutMs: 60000,
     },
-    {
-      id: 'S33',
-      name: 'check-tool-turn',
-      why: '工具回合：触发词／真执行／失败只进读数',
-      argv: [script('check-tool-turn.mjs')],
-      files: [script('check-tool-turn.mjs')],
-      timeoutMs: 60000,
-    },
   ];
 }
 

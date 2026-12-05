@@ -83,7 +83,6 @@ const REQUIRED_DATA_FILES = [
   { file: 'app/data/parameters.json', from: 'app/src/cli/serve.ts:readJsonFile（启动装配）' },
   { file: 'app/data/stage5-run-a.json', from: 'app/src/cli/serve.ts:readJsonFile（启动装配）' },
   { file: 'app/data/preset-axis.json', from: 'app/src/adapters/init-preset.ts:13（模块顶层读，启动即执行）' },
-  { file: 'app/data/tool-trigger.json', from: 'app/src/core/tools/tool-trigger.ts:TOOL_TRIGGER_FILE（模块顶层读，启动即执行）' },
   { file: 'app/data/source-lines.json', from: 'app/src/adapters/source-lines.ts:SOURCE_LINES_FILE（成品无 app/src ⇒ /init/profile 的每条读数行号只认这份清单，B-42）' },
 ];
 

@@ -41,6 +41,7 @@ import type { MemoryMaterial } from './memory/inject.js';
 import { afterRetrievalMaterials, firstRoundMaterials } from './cycle-materials.js';
 import type { RetrievedBlock } from './retrieval-round.js';
 import type { Reading } from './pipeline.js'; import type { Llm } from '../ports/llm.js'; import type { ExpressionProfile } from '../types/expression.js';
+import { withToolSteps, type ToolStepExecutor } from './tool-steps.js';
 import type { LlmMessage, LlmRequest } from '../types/llm.js'; import type { Timestamp } from '../types/time.js';
 // 〔R94／R97〕**检索循环的接线**：编排（一轮一条消息流：请求 → 回执 → 台词）由 `core/retrieval-loop.ts`
 // 一处实现，本件只把「模型口」「台词校验」「记录口」接上去（不复制编排、不复制回执口径）。
@@ -138,6 +139,14 @@ export interface ReplyOptions {
    * - **不给 ⇒ 一个字都不变**（与改前逐字相同）——这是「base 不变」的闸。
    */
   readonly retrievalLoop?: ReplyRetrievalLoopInput;
+  /**
+   * 〔多步·工具直通车〕**这一轮开放给她的工具**（声明 ＋ 执行器，由适配层注入）。
+   *
+   * 给了 ⇒ 她说话那一次调用就带 tools：模型可以在出话的同时调工具，多步循环
+   * （调用 → 结果 → 再调）由 `core/tool-steps.ts:withToolSteps` 收口。
+   * 不给 ⇒ 与改前逐字相同（不带 tools、一次调用）。
+   */
+  readonly tools?: ToolStepExecutor;
   /**
    * 〔动作反馈〕**这一轮她到底在干什么**（事实级、只报真发生的事）。
    * - `recalling`：检索循环真的开始查记忆了（`core/retrieval-loop.ts` 执行查询前）；
@@ -609,7 +618,9 @@ function promptLogReadoutOf(log: string | undefined, system: string): { readonly
   return { chars: (log ?? '').length, hasStartLine: system.includes('对话开始于[') };
 }
 /** 从 `readings` 组装**推理式**提示词并**调一次模型**；缺关键段如实抛（不补默认值、不按 0 顶）。 */
-export async function composeReplyFromReadings(readings: ReplyReadings, llm: Llm, turn: ReplyTurn, options: ReplyOptions = {}): Promise<ReplyComposition> {
+export async function composeReplyFromReadings(readings: ReplyReadings, llmPort: Llm, turn: ReplyTurn, options: ReplyOptions = {}): Promise<ReplyComposition> {
+  /* 〔多步〕带工具时把端口包一层：每次调用都带 tools，模型要求调工具就执行、追加、再调。 */
+  const llm = options.tools === undefined ? llmPort : withToolSteps(llmPort, options.tools);
   const used: string[] = []; const gaps: string[] = [];
   /** 每条返回都过「沉默／拒绝互斥」守卫（不静默放行；见 `assertSilenceOrthogonal`）。 */
   const emit = (composition: ReplyComposition): ReplyComposition => { assertSilenceOrthogonal(composition); return composition; };

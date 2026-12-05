@@ -79,7 +79,10 @@ write(runtime, 'expectation-chains.json', { chains: [] });
 const empty = buildPromptBlocksFromRuntime({ runtimeDir: runtime, dataDir: data });
 const emptySystem = buildTurnBase(empty.blocks).system;
 assert.ok(!emptySystem.includes('生效中的信念'));
-assert.ok(!emptySystem.includes('自我认同'));
+/* 〔所有者 2026-12-05〕自我认同是**常驻格**：没有条目也要摆出来（写「暂无」），
+ * 让她知道自己有这一格、可以用 edit_cognition 写进去。 */
+assert.ok(emptySystem.includes('自我认同'));
+assert.ok(emptySystem.includes('暂无'));
 assert.ok(!emptySystem.includes('动作记忆'));
 assert.ok(!emptySystem.includes('来自期待涌现'));
 

@@ -10,8 +10,14 @@
 
 import type { Timestamp } from './time.js';
 
-/** 一条消息的角色。依据:`施工决策.md` §十四 —— 调用形如 system + messages。 */
-export type LlmRole = 'system' | 'user' | 'assistant';
+/**
+ * 一条消息的角色。依据:`施工决策.md` §十四 —— 调用形如 system + messages。
+ *
+ * 〔工具直通车·多步〕`tool` 是 OpenAI 的工具结果消息（她调了工具、这是结果）：
+ * 参考 `@deepseek-ai/dsh-agent-loop` 的做法——**调用与结果都是会话里的事实**，
+ * 下一步从会话重新派生历史，所以模型能看见自己刚调过什么、拿到了什么。
+ */
+export type LlmRole = 'system' | 'user' | 'assistant' | 'tool';
 
 /**
  * 〔工具直通车〕**模型可用的工具声明**（OpenAI `tools[].function` 形状）。
@@ -40,6 +46,10 @@ export interface LlmToolCall {
 export interface LlmMessage {
   readonly role: LlmRole;
   readonly content: string;
+  /** 〔多步〕assistant 消息携带的工具调用（她自己要求的；内容为空时也有）。 */
+  readonly toolCalls?: readonly LlmToolCall[];
+  /** 〔多步〕`role:'tool'` 时指向哪一次调用（OpenAI `tool_call_id`）。 */
+  readonly toolCallId?: string;
 }
 
 /**

@@ -355,8 +355,7 @@ import { appendRecordLines } from './memory-record-file.js';
 import { executeTools, parseToolCalls, stripToolBlocks } from '../core/tools/model-tools.js';
 import { createNoteToolPort } from './note-tool-port.js';
 import { createSelfCognitionPort } from './cognition-self-port.js';
-import { runToolTurn } from './tool-turn.js';
-import { shouldRunToolTurn } from '../core/tools/tool-trigger.js';
+import { NOTE_TOOL_SPECS } from './tool-turn.js';
 // 〔数据层〕唯一写入口：写者鉴权 + 时刻由请求带 + 结构校验 + 原子落盘（`core/persist/store.ts`）。
 import { writeDocument } from '../core/persist/store.js';
 // 〔B1〕章程式记忆写链（`charter.memory-write`：记录 → 块 → 索引链引用）。默认 legacy：
@@ -1946,6 +1945,38 @@ async function runTurnRound(
       stderr.write(`[prompt-layers] 未生成：${message}\n`);
     }
   }
+  /**
+   * 〔多步·工具直通车〕她能用的工具交给**出话层**：说话那次调用就带 tools，
+   * 模型可以在出话的同时调工具（core/tool-steps 收口：调用 → 结果 → 再调）。
+   * 参考 `@deepseek-ai/dsh-agent-loop`：调用与结果都是这一轮里的事实，不再另起「事后工具回合」。
+   */
+  const toolExecutor = (() => {
+    const toolAt = config.clock.now().epochSeconds;
+    const note = createNoteToolPort(toolAt);
+    const self = createSelfCognitionPort(toolAt, 'app/runtime/cognition.json');
+    return {
+      specs: NOTE_TOOL_SPECS,
+      execute: (calls: readonly { readonly id: string; readonly name: string; readonly arguments: string }[]) =>
+        calls.map((call) => {
+          let args: Readonly<Record<string, unknown>> = {};
+          try {
+            const parsed: unknown = JSON.parse(call.arguments === '' ? '{}' : call.arguments);
+            if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) args = parsed as Record<string, unknown>;
+          } catch {
+            return { id: call.id, name: call.name, ok: false, content: '参数不是合法 JSON，没有执行。' };
+          }
+          const [one] = executeTools([{ tool: call.name, args }], { at: toolAt, note, self });
+          if (one === undefined) return { id: call.id, name: call.name, ok: false, content: '执行器没给结果。' };
+          return {
+            id: call.id,
+            name: call.name,
+            ok: one.ok,
+            content: one.ok ? `已执行 ${call.name}：${JSON.stringify(one.result)}` : `没做成：${one.reason ?? '未知原因'}`,
+          };
+        }),
+    };
+  })();
+
   const replyBase = legacy === undefined
     ? await composeReplyFromReadings(pipeline.result.readings, turnLlm, { archive: config.session.archive as never, sentence: sentenceForModel, constraint: DEFAULT_CONSTRAINT }, {      memoryMaterial, awareness: awarenessReply, expression: expressionStateWithAddress,
       ...(layeredSystem === undefined ? {} : { systemPrompt: layeredSystem }),
@@ -1954,6 +1985,8 @@ async function runTurnRound(
       ...(promptEnv === null ? {} : { prompts: promptEnv }),
       now: turnReminder,
       // 〔流式〕增量直接进块通道（页面逐字显示）；没有 `stream` 实现时 reply 会自动退回整段。
+      /* 〔多步〕工具随这一轮说话一起开放 */
+      tools: toolExecutor,
       onDelta: (delta: string) => { emitTextDelta(delta, roundAt); },
       // 〔memory-v2·R6〕思维链：只收料、不显示（§10.6）；本轮末落 `角色[分析]` 行。
       onReasoning,
@@ -3637,7 +3670,8 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
      */
     const toolRun = ((): { readonly messages: readonly string[]; readonly response: string; readonly reading: Record<string, unknown> } => {
       const at = config.clock.now().epochSeconds;
-      const parts = [...bundle.messages, bundle.reply.text];
+      /* 只解析**完整回复**这一份：`bundle.messages` 是它拆出来的几条，两份都解会把同一次调用执行两遍 */
+      const parts = [bundle.reply.text];
       const calls: { tool: string; args: Readonly<Record<string, unknown>> }[] = [];
       const rejected: string[] = [];
       for (const part of parts) {
@@ -3661,20 +3695,6 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
         },
       };
     })();
-    /**
-     * 〔工具回合〕用户这句话命中触发词（记一下／便签／别忘了…）⇒ 说完话之后再跑一次**带 tools** 的调用，
-     * 让她真去改便签（写者 model:character；先读后写由工具层强制）。
-     * 没命中 ⇒ 一次都不多调；失败只进读数，不改她这轮说的话。
-     */
-    const toolTurn = shouldRunToolTurn(sentence)
-      ? await runToolTurn({
-        at: config.clock.now().epochSeconds,
-        sentence,
-        herReply: toolRun.response,
-        llm: config.llm,
-        deadline: { __kind: 'timestamp', epochSeconds: config.clock.now().epochSeconds + 120 },
-      })
-      : { ran: false, calls: 0, results: [], rejected: [], gap: null };
 
     // 〔UI-逻辑〕**聊天记录**：把这一轮的「他说的」＋「她说出来的几条」追加进本档案的聊天记录。
     //   - 为什么在这里：断面／轮档都落完之后、返回之前，**同一轮同一刻**；不另开写入口（`WRITE_ACTIONS` 未动）。
@@ -3832,7 +3852,6 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
         chatLog,
         // 〔工具直通车〕这一轮她调了什么、成没成（失败只留痕，不改这一轮成败）
         tools: toolRun.reading,
-        toolTurn,
         // 〔memory-v2·N2〕**行式剧本回执**（`file`／`lines`／`chars`；写不成 ⇒ `gap` 一句话）。
         memoryRecord,
         // 〔双泵·单写者〕**后台边界件的本轮读数**（读了什么、并了哪几格、initParams 补丁写没写）——
