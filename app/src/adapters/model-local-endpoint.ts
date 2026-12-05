@@ -72,7 +72,11 @@ export function createLocalEndpointModel(
             content: message.content,
             /* 〔多步〕assistant 的 tool_calls 与 tool 的 tool_call_id 必须原样带回（OpenAI 协议） */
             ...(message.toolCalls !== undefined && message.toolCalls.length > 0
-              ? { tool_calls: message.toolCalls.map((call) => ({ id: call.id, type: 'function', function: { name: call.name, arguments: call.arguments } })) }
+              ? {
+                /* 〔协议〕带工具调用的 assistant 消息，正文为空时用 null（OpenAI 形状；空串会被部分端点拒） */
+                content: message.content === '' ? null : message.content,
+                tool_calls: message.toolCalls.map((call) => ({ id: call.id, type: 'function', function: { name: call.name, arguments: call.arguments } })),
+              }
               : {}),
             ...(message.toolCallId === undefined ? {} : { tool_call_id: message.toolCallId }),
           })),
@@ -103,7 +107,8 @@ export function createLocalEndpointModel(
         body: JSON.stringify(payload),
       });
       if (response.status < 200 || response.status >= 300) {
-        throw new Error(`http-${response.status}`);
+        /* 〔诊断〕带一段响应体：400/401 的原因（字段不合法／鉴权）在 body 里，只报状态码看不出问题。 */
+        throw new Error(`http-${response.status}：${String(response.body ?? '').slice(0, 300)}`);
       }
       const parsed: unknown = JSON.parse(response.body);
       lastUsage = extractUsage(parsed);
@@ -138,7 +143,11 @@ export function createLocalEndpointModel(
             content: message.content,
             /* 〔多步〕assistant 的 tool_calls 与 tool 的 tool_call_id 必须原样带回（OpenAI 协议） */
             ...(message.toolCalls !== undefined && message.toolCalls.length > 0
-              ? { tool_calls: message.toolCalls.map((call) => ({ id: call.id, type: 'function', function: { name: call.name, arguments: call.arguments } })) }
+              ? {
+                /* 〔协议〕带工具调用的 assistant 消息，正文为空时用 null（OpenAI 形状；空串会被部分端点拒） */
+                content: message.content === '' ? null : message.content,
+                tool_calls: message.toolCalls.map((call) => ({ id: call.id, type: 'function', function: { name: call.name, arguments: call.arguments } })),
+              }
               : {}),
             ...(message.toolCallId === undefined ? {} : { tool_call_id: message.toolCallId }),
           })),

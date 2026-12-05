@@ -19,6 +19,7 @@
  *    「候选信条是否与既有九条之一是同一条」⇒ 回那条 id，否则 `unchanged`。**此判据＝团队构造，待裁**。
  * 4. `appraisal` 的六个 id 与逐维区间**读** `app/data/appraisal-schema.json`（唯一事实源），本件不写死。
  */
+import { stripToolBlocks } from '../tools/model-tools.js';
 import { readFileSync } from 'node:fs';
 import { DIARY_SELF, DIARY_SENTENCE_MAX, DIARY_SENTENCE_MIN } from '../memory/diary-write.js';
 
@@ -82,6 +83,7 @@ const SPEECH_RULES: readonly string[] = [
 ];
 const speechOutput = (maxReplyChars: number): readonly string[] => [
   '只输出角色说出的内容，不写旁白、不写引号、不写她的名字、不解释。',
+  '需要改你自己的东西（便签／名字）时，在台词末尾附一个工具块：[[tool]]{"tool":"edit_cognition","args":{…}}[[/tool]]；系统会执行它，并从你说的话里去掉。',
   '字数落在「说话方式」给出的句长区间内。',
   '不出现任何数值、任何括号注释、任何自我说明。',
   `本轮字数硬上限：不超过 ${String(maxReplyChars)} 字（超过即判不合规）。`,
@@ -276,7 +278,10 @@ function validateWall(raw: string): string {
 }
 
 function validateSpeech(raw: string, ctx: ValidateContext): string {
-  const text = raw.trim();
+  /* 〔工具块〕她可以用工具块改自己的东西（便签／名字），那一段不是台词：
+   * 校验只看**剥掉工具块之后**的话（否则工具块里的数字/引号会被判「台词不合规」），
+   * 但**返回原文**——工具块要留给 `/turn` 去解析执行。 */
+  const text = stripToolBlocks(raw).trim();
   if (text === '') fail('speech', '回复为空');
   if (ctx.maxReplyChars === undefined) fail('speech', '缺字数上限（maxReplyChars）⇒ 判不了合规；不自行补数');
   const cap = ctx.maxReplyChars as number, len = [...text].length;
@@ -284,7 +289,7 @@ function validateSpeech(raw: string, ctx: ValidateContext): string {
   if (/[0-9０-９]/u.test(text)) fail('speech', '台词里出现了数值');
   if (/[（）()]/u.test(text)) fail('speech', '台词里出现了括号/括号注释');
   if (/^[「『"“'][\s\S]*[」』"”']$/u.test(text)) fail('speech', '台词被引号包住（只输出她说的话本身）');
-  return text;
+  return raw.trim();
 }
 
 const COMPRESS_KEYS: readonly string[] = ['event', 'feeling', 'quote', 'atomIds'];

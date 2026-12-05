@@ -356,6 +356,7 @@ import { executeTools, parseToolCalls, stripToolBlocks } from '../core/tools/mod
 import { createNoteToolPort } from './note-tool-port.js';
 import { createSelfCognitionPort } from './cognition-self-port.js';
 import { NOTE_TOOL_SPECS } from './tool-turn.js';
+import { runToolAction } from './tool-action.js';
 // 〔数据层〕唯一写入口：写者鉴权 + 时刻由请求带 + 结构校验 + 原子落盘（`core/persist/store.ts`）。
 import { writeDocument } from '../core/persist/store.js';
 // 〔B1〕章程式记忆写链（`charter.memory-write`：记录 → 块 → 索引链引用）。默认 legacy：
@@ -1950,6 +1951,21 @@ async function runTurnRound(
    * 模型可以在出话的同时调工具（core/tool-steps 收口：调用 → 结果 → 再调）。
    * 参考 `@deepseek-ai/dsh-agent-loop`：调用与结果都是这一轮里的事实，不再另起「事后工具回合」。
    */
+  /* 〔行动步骤〕出话之前先跑一次「要不要动工具」（照 DSH：行动与说话分开）。
+   * 她的说话提示词是「只输出台词」，模型因此不敢在台词里写工具块 ⇒ 嘴上说记了、系统里没有。
+   * 行动步骤带 tools、短提示词、**不说话**，执行完再走到出话。 */
+  const toolAt0 = config.clock.now().epochSeconds;
+  const toolAction = await runToolAction({
+    at: toolAt0,
+    sentence,
+    llm: config.llm,
+    note: createNoteToolPort(toolAt0),
+    self: createSelfCognitionPort(toolAt0, 'app/runtime/cognition.json'),
+  });
+  if (toolAction.calls > 0 || toolAction.gap !== null) {
+    stderr.write(`[tool-action] 调用 ${String(toolAction.calls)} 条；成功 ${String(toolAction.results.filter((row) => row.ok).length)} 条${toolAction.gap === null ? '' : `；缺口：${toolAction.gap}`}\n`);
+  }
+
   const toolExecutor = (() => {
     const toolAt = config.clock.now().epochSeconds;
     const note = createNoteToolPort(toolAt);
@@ -1980,7 +1996,22 @@ async function runTurnRound(
   const replyBase = legacy === undefined
     ? await composeReplyFromReadings(pipeline.result.readings, turnLlm, { archive: config.session.archive as never, sentence: sentenceForModel, constraint: DEFAULT_CONSTRAINT }, {      memoryMaterial, awareness: awarenessReply, expression: expressionStateWithAddress,
       ...(layeredSystem === undefined ? {} : { systemPrompt: layeredSystem }),
-      ...(layeredContext === undefined ? {} : { contextPrompt: layeredContext }),
+      /* 〔行动步骤回灌〕她刚用工具做过的事要回到她眼前，否则这一轮可能「只调了工具、不说话」。
+       * 照 DSH 的口径：工具结果属于会话事实，下一步（这里＝说话）看得见。 */
+      ...((): { readonly contextPrompt?: string } => {
+        const actionLine = toolAction.results.filter((row) => row.ok).map((row) => {
+          const payload = row.result;
+          if (payload !== null && payload !== undefined && typeof payload === 'object') {
+            const record = payload as Record<string, unknown>;
+            if (typeof record['name'] === 'string') return `你把对自己的称呼改成了「${record['name']}」`;
+            if (typeof record['id'] === 'string') return `你写或改了一条便签（id=${record['id']}）`;
+          }
+          return `你用工具做了一件事（${row.tool}）`;
+        }).join('；');
+        const merged = [layeredContext ?? '', actionLine === '' ? '' : `（你刚用工具做过：${actionLine}）`]
+          .filter((part) => part.trim() !== '').join('\n\n');
+        return merged === '' ? {} : { contextPrompt: merged };
+      })(),
       ...(selfViewLine === null ? {} : { selfView: selfViewLine }),
       ...(promptEnv === null ? {} : { prompts: promptEnv }),
       now: turnReminder,

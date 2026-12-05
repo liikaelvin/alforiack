@@ -42,14 +42,12 @@ const TOOLS_TEXT = [
   '不要假设未声明的工具或参数存在；检索只用于取得材料，不用于改变状态。',
   '工具返回的内容会进入返回区；没有返回的结果不得虚构。',
   '',
-  '【改自己的认知】只有**一个**工具 `edit_cognition`，改哪一栏走 `type`（记忆不在可改范围）：',
-  '- 记一句便签：`{"type":"note","action":"write","text":"要记的话","about":"关于谁或哪件事"}`',
-  '- 改／删／置顶便签：先 `{"type":"note","action":"list"}` 拿到 id，再 `edit`／`delete`／`pin`',
-  '- 用户给你取名字／改名：`{"type":"name","action":"write","name":"你要叫的名字"}`',
-  '要调就把工具块放在回复末尾（系统会执行并把这一块从你说的话里去掉）：',
-  '[[tool]]{"tool":"edit_cognition","args":{"type":"name","action":"write","name":"蓝安安"}}[[/tool]]',
-  '**只有真的放了工具块才算改过。** 没放工具块却说「记好了／我记住了」，那就是假话——不许这样。',
-  '不需要工具时一个字都不要带工具块。',
+  '【便签】便签是你自己的东西，**不是记忆**（记忆不归你改）。',
+  '用户说「记一下／写条便签／提醒我／别忘了」时，就必须写一条便签（type=note）：',
+  '[[tool]]{"tool":"edit_cognition","args":{"type":"note","action":"write","text":"要记的话","about":"关于谁或哪件事"}}[[/tool]]',
+  '要改／删／置顶便签：先 [[tool]]{"tool":"edit_cognition","args":{"type":"note","action":"list"}}[[/tool]] 拿到 id，再 edit／delete／pin。',
+  '【名字】用户给你取名字／改名时：[[tool]]{"tool":"edit_cognition","args":{"type":"name","action":"write","name":"你要叫的名字"}}[[/tool]]',
+  '工具块放在回复末尾，系统会执行并从你说的话里去掉。**只有真的放了工具块才算记过**——没放却说「记好了」就是假话。',
 ].join('\n');
 
 const AFFECTION_LABELS = new Map<string, string>([
