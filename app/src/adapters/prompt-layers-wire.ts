@@ -158,12 +158,15 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     /* ② 死档案 persona 里除名字/自称/生日以外的段（旧档案只有这一份） */
     const persona = isObject(deadArchive) && typeof deadArchive['persona'] === 'string' ? deadArchive['persona'] : '';
     if (persona.trim() !== '') {
+      /* 死档案的 persona 是「6 项填空」一行一条（名字／自称／她的生日／**你的**名字／性别／出生年月），
+       * 那几行与【当前身份】【对方档案】重复，不能塞进这一块——这里只留真正的散文段（性格／驱动／自我概念）。 */
+      const fillInKeys = /^(名字|自称|她的生日|你的名字|你的性别|你的出生年月|生日|出生年月)：/u;
       rows.push(...persona.split(/\r?\n/u)
         .map((line) => line.trim())
-        .filter((line) => line !== '' && !/^(名字|自称|她的生日)：/u.test(line)));
+        .filter((line) => line !== '' && !fillInKeys.test(line)));
     }
     if (rows.length > 0) {
-      blocks.push({ id: 'stable-persona', layer: 'stable', title: '性格与来历', stability: 96.5, order: 0, text: rows.join('\n') });
+      blocks.push({ id: 'stable-persona', layer: 'stable', title: '性格与规矩', stability: 96.5, order: 0, text: rows.join('\n') });
     }
   }
 
