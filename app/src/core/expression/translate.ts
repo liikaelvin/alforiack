@@ -155,8 +155,11 @@ export function translateEmotions(items: readonly TranslateItem[], state: Emotio
   const negLead = groups.neg[0];
   const posStronger = posLead !== undefined && (negLead === undefined || posLead.restDistance >= negLead.restDistance);
   /* 「理性告诉你…」这类句子自带主语（理性），再加「你」就成「你理性告诉你」——跳过它。 */
-  const withYou = (text: string): string =>
-    (text.startsWith('你') || text.startsWith('理性') ? text : `你${text}`);
+  const withYou = (text: string): string => {
+    const body = text.replace(/^[。！？]+/u, '').trim();
+    if (body === '') return '';
+    return body.startsWith('你') || body.startsWith('理性') ? body : `你${body}`;
+  };
   /* 转折里的次项收「也有点…」：去掉句尾「了」（「厌烦了」→「也有点厌烦」），读着才像一句话。 */
   const soft = (text: string): string => text.replace(/了$/u, '');
   if (pos !== '' && neg !== '') {

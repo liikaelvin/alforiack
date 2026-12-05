@@ -130,6 +130,8 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   const chains = readJson(join(runtimeDir, 'expectation-chains.json'), '期待链', gaps);
   const chat = readJson(join(runtimeDir, 'chat-log.json'), '聊天记录', gaps);
   const stableIdentity = readJson(join(runtimeDir, 'identity.json'), '稳定身份', gaps);
+  const deadArchive = readJson(join(runtimeDir, 'dead-archive.json'), '死档案', gaps);
+  const personaBlocks = readJson(join(runtimeDir, 'persona-blocks.json'), '人格区块', gaps);
   const draft = readJson(join(runtimeDir, 'draft.json'), '初始化草稿', gaps);
   const cognitionSide = readJson(join(runtimeDir, 'cognition-side.json'), '便签', gaps);
   const emotionDims = readJson(join(dataDir, 'emotion-dimensions.json'), '情绪维度表', gaps);
@@ -137,6 +139,37 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   // 稳定层：规则、工具说明、客观身份、常驻认知、生效信念。
   blocks.push({ id: 'stable-rules', layer: 'stable', title: '行为准则', stability: 100, order: 0, text: RULES_TEXT });
   blocks.push({ id: 'stable-tools', layer: 'stable', title: '可用工具', stability: 99, order: 0, text: TOOLS_TEXT });
+  /* 〔人格·建档的 persona〕`dead-archive.persona` 里除了名字/自称/生日，还有性格、驱动、
+   * 自我概念种子——这些是建档时人填的，必须进提示词（此前整段没读，等于白填）。 */
+  {
+    const rows: string[] = [];
+    /* ① 建档页填的散文区块（`persona-blocks.json`，trait／drive／自我概念／安全规则／称呼词表） */
+    if (isObject(personaBlocks) && isObject(personaBlocks['blocks'])) {
+      const labels: Readonly<Record<string, string>> = {
+        trait: '性格', drive: '驱动', self_concept_seed: '自我概念',
+        safe_rules: '安全规则', notice_whitelist: '在意的事', address_terms: '称呼词表',
+      };
+      for (const [key, label] of Object.entries(labels)) {
+        const value = personaBlocks['blocks'][key];
+        if (typeof value === 'string' && value.trim() !== '') rows.push(`${label}：${value.trim()}`);
+        else if (Array.isArray(value) && value.length > 0) {
+          const joined = value.filter((row): row is string => typeof row === 'string' && row.trim() !== '').join('、');
+          if (joined !== '') rows.push(`${label}：${joined}`);
+        }
+      }
+    }
+    /* ② 死档案 persona 里除名字/自称/生日以外的段（旧档案只有这一份） */
+    const persona = isObject(deadArchive) && typeof deadArchive['persona'] === 'string' ? deadArchive['persona'] : '';
+    if (persona.trim() !== '') {
+      rows.push(...persona.split(/\r?\n/u)
+        .map((line) => line.trim())
+        .filter((line) => line !== '' && !/^(名字|自称|她的生日)：/u.test(line)));
+    }
+    if (rows.length > 0) {
+      blocks.push({ id: 'stable-persona', layer: 'stable', title: '性格与来历', stability: 96.5, order: 0, text: rows.join('\n') });
+    }
+  }
+
   /* 紧跟工具之后：她要知道自己手上有什么、用什么去拿（不写数量，数量在状态层）。 */
   blocks.push({ id: 'stable-inventory', layer: 'stable', title: '可用记录', stability: 98.5, order: 0, text: INVENTORY_TEXT });
 

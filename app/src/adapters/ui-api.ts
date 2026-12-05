@@ -731,6 +731,28 @@ export function buildWriteRoutes(config: UiWriteApiConfig): readonly ServiceRout
         try { writeStableIdentity(blocksWithFrame, config.clock.now().epochSeconds); } catch (error) {
           stderr.write(`[stable-identity] 写入失败：${error instanceof Error ? error.message : String(error)}\n`);
         }
+        /* 〔人格区块落盘〕`trait`／`drive`／`self_concept_seed`／`safe_rules` 是建档页填的散文，
+         * 此前只参与校验、**编译完就丢了**（实测：填了性格与驱动，死档案里一个字都没有）。
+         * 这里原样落一份，提示词从它读（换行一条一行，不概括、不改写）。 */
+        try {
+          const personaRows: Record<string, unknown> = {};
+          for (const key of ['trait', 'drive', 'self_concept_seed', 'safe_rules', 'notice_whitelist', 'address_terms']) {
+            const value = blocksWithFrame[key];
+            if (typeof value === 'string' && value.trim() !== '') personaRows[key] = value.trim();
+            else if (Array.isArray(value) && value.length > 0) personaRows[key] = value.filter((row): row is string => typeof row === 'string' && row.trim() !== '');
+          }
+          if (Object.keys(personaRows).length > 0) {
+            writeDocument({
+              file: 'app/runtime/persona-blocks.json',
+              schema: 'persona-blocks/v1',
+              writers: ['system'],
+              stampSchema: false,
+              validate: (doc) => (typeof doc['blocks'] === 'object' && doc['blocks'] !== null ? null : 'blocks 必须是对象'),
+            }, { writer: 'system', at: config.clock.now().epochSeconds, action: 'replace', doc: { schema: 'persona-blocks/v1', blocks: personaRows } });
+          }
+        } catch (error) {
+          stderr.write(`[persona-blocks] 写入失败：${error instanceof Error ? error.message : String(error)}\n`);
+        }
         if (selection !== null) config.session.world = selection;
         if (worldSeed !== null) config.session.worldSeed = worldSeed;
         // `w2`：**可选** `preset` 段（`{bits:"LRLR…", gains:"S1:1,…"}`）⇒ 产草稿（可无限覆盖）；省略 ⇒ 与改前逐字相同。
@@ -1270,7 +1292,11 @@ export function stableIdentityOfBlocks(blocks: Record<string, unknown>): Record<
   const race = pick('种族'); if (race !== null) out['race'] = race;
   const bornAt = pick('创生日期'); if (bornAt !== null) out['bornAt'] = bornAt;
   const age = pick('创生年龄'); if (age !== null) out['ageAtBirth'] = age;
-  const appearance = typeof blocks['appearance'] === 'string' && blocks['appearance'].trim() !== '' ? blocks['appearance'].trim() : null;
+  /* 外貌两种来源：独立区块 `appearance`，或 identity 散文里的「生理外貌：…」行。
+   * 建档页填的是后者（实测：只填 identity 时 appearance 整段丢了）。 */
+  const appearanceBlock = typeof blocks['appearance'] === 'string' && blocks['appearance'].trim() !== '' ? blocks['appearance'].trim() : null;
+  const appearanceLine = pick('生理外貌') ?? pick('外貌');
+  const appearance = appearanceBlock ?? appearanceLine;
   if (appearance !== null) out['appearance'] = appearance;
   return Object.keys(out).length === 0 ? null : out;
 }
@@ -1925,7 +1951,12 @@ async function runTurnRound(
               ...(addressFrameReading.desiredAddresses === undefined ? {} : { desiredAddresses: addressFrameReading.desiredAddresses }),
             },
           });
-          return { mood: [sections.first.trim(), sections.second.trim()].filter((part) => part !== '').join('\n'), advice: sections.advice.trim() };
+          /* 〔对事／对人分节〕情绪对事、关系状态对人：两节各带标题，不混成一段。 */
+          const moodParts = [
+            sections.first.trim() === '' ? '' : `当前感受\n${sections.first.trim()}`,
+            sections.second.trim() === '' ? '' : `关系状态\n${sections.second.trim()}`,
+          ].filter((part) => part !== '');
+          return { mood: moodParts.join('\n\n'), advice: sections.advice.trim() };
         } catch (error) {
           stderr.write(`[expression] 表达层没渲染：${error instanceof Error ? error.message : String(error)}\n`);
           return { mood: '', advice: '' };
