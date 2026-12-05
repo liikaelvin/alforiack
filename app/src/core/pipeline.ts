@@ -37,7 +37,8 @@ import { parseAppraisalDelta, type AppraisalDelta } from './appraisal-delta.js';
 import { inferAppraisalDeltaLocal } from './appraisal-delta-local.js';
 // 〔H233·单 A〕段 5 的**第 0 档来源**：句行为本地判定 ＋ 矩阵查表（`core/act-judge.ts`；不联网、不调模型服务）。
 // 〔H262〕判定输出**四项**（七行为／力度／确定性／表达情绪）：本件先做客观判断，再按固定顺序做三段覆盖。
-import { factorsOf, judgeActWithContext, matrixRowOf, pushOfAct, type ActContextJudgement, type EmotionId } from './act-judge.js';
+import { factorsOf, judgeActWithContext, judgeActWithMargin, matrixRowOf, pushOfAct, type ActContextJudgement, type EmotionId } from './act-judge.js';
+import { judgeActByLlm, ACT_MARGIN_THRESHOLD } from './act-llm.js';
 import { applyModulation as applyActModulation, modulationOfAct } from './act-modulate.js';
 // 〔H262〕**覆盖顺序写死在代码**（认知层 → 增益 → 期待）：顺序闸与轨迹在 `core/overlay-order.ts`。
 import { overlaySequencer, type OverlaySequencer } from './overlay-order.js';
@@ -1151,6 +1152,9 @@ export async function runPipeline(deps: PipelineDeps, snap: PipelineSnapshot): P
     readonly push: Readonly<Record<string, number>>;
   } | undefined;
   let feelMatrixNotRun: string | undefined;
+  /* 〔级联读数〕跨块可见：谁判的这条句行为。 */
+  let actJudgedBy: 'local' | 'llm' | 'local-fallback' | undefined;
+  let actLlmGap: string | undefined;
   if (deps.actDelta === true) {
     // 〔H242〕数据件由初始化侧装载后注入；缺 ⇒ 抛错点名（main 侧不读文件、不静默回退到本地／云端两档）。
     const actData = deps.actData;
@@ -1174,7 +1178,33 @@ export async function runPipeline(deps: PipelineDeps, snap: PipelineSnapshot): P
       && actData.judge.models.implicature !== undefined;
     const contextJudged = judgeActWithContext(snap.sentence, contextReady ? snap.previousHerWords : undefined, actData);
     // 行为类别永远取字面（命中言外之意也不换）⇒ 查矩阵／乘系数与改前逐位相同。
-    const judged = contextJudged.literal;
+    let judged = contextJudged.literal;
+    /* 〔级联·所有者 2026-12-05〕本地判行「拿不准」（第一名与第二名分差 < 阈值）且有模型口 ⇒
+     * 让模型补判一次。所有者口径：「规则不可用：主语变了，宾语变了，承前省略都没招」；
+     * 「LLM 可以胜任，但成本延迟大」⇒ 只在这一档调，绝大多数句子仍走本地（0 ms、零成本）。 */
+    actJudgedBy = 'local';
+    const localVerdict = judgeActWithMargin(snap.sentence, actData);
+    /* 触发条件两条（实测）：① 拿不准（margin 小）；② 本地判「平」——「平」是唯一会把情绪吞掉的类，
+     * 且模型对它过分自信（「被老板骂了」margin 4.18 仍判平）。「平」的复核成本由后面的采样策略控制。 */
+    const needsModelCheck = localVerdict.actMargin < ACT_MARGIN_THRESHOLD || localVerdict.act === '平';
+    if (needsModelCheck && deps.appraisal?.llm !== undefined) {
+      try {
+        const llm = await judgeActByLlm(snap.sentence, deps.appraisal.llm, {
+          timeoutMs: 8000,
+          ...(snap.previousHerWords === undefined ? {} : { context: snap.previousHerWords }),
+        });
+        judged = Object.freeze({
+          act: llm.act,
+          force: llm.force ?? judged.force,
+          certainty: llm.certainty ?? judged.certainty,
+          emotion: llm.emotion ?? judged.emotion,
+        });
+        actJudgedBy = 'llm';
+      } catch (error) {
+        actJudgedBy = 'local-fallback';
+        actLlmGap = `低置信句（margin=${localVerdict.actMargin.toFixed(3)}）走模型判行失败 ⇒ 回退本地判定「${judged.act}」：${error instanceof Error ? error.message : String(error)}`;
+      }
+    }
     // 数据件没有那一格 ⇒ 读数一格不多（「不传模型」负控制）；给了上下文（含空串）且模型在 ⇒ 记读数。
     if (contextOffered && actData.judge.models.implicature !== undefined) {
       actContext = contextJudged;
@@ -1601,6 +1631,9 @@ export async function runPipeline(deps: PipelineDeps, snap: PipelineSnapshot): P
   const s5Value = delta6 === undefined ? undefined : {
     delta: delta6,
     source: deltaSource ?? 'cloud',
+    /* 〔级联读数〕谁判的这条句行为：本地 / 模型兜底 / 模型失败回退本地。 */
+    ...(actJudgedBy === undefined ? {} : { actJudgedBy }),
+    ...(actLlmGap === undefined ? {} : { actLlmGap }),
     ...(fallbackReason === undefined ? {} : { fallbackReason }),
     ...(actEmotion === undefined ? {} : { actEmotion }),
     ...(actContext === undefined ? {} : {

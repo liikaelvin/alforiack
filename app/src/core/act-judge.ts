@@ -98,6 +98,30 @@ function score(model: ActLinearModel, feats: Map<number, number>): { readonly la
   return { label: model.classes[best] as string, margin: (sorted[0] as number) - (sorted[1] ?? 0) };
 }
 
+/** 判定的置信读数：`act` 的第一名与第二名分差（越大越确定；小于阈值就该问模型）。 */
+export interface ActVerdict extends ActJudgement {
+  readonly actMargin: number;
+}
+
+/** 判这句话在做什么 ＋ 置信读数（`actMargin`）：给「低置信 ⇒ 走模型」的级联用。 */
+export function judgeActWithMargin(sentence: string, data: ActData): ActVerdict {
+  const judge = requireActData(data).judge;
+  if (typeof sentence !== 'string' || sentence.trim().length === 0) throw new Error('行为判定：句子为空');
+  const feats = featuresOf(sentence, data);
+  const actScore = score(judge.models.act, feats);
+  const force = score(judge.models.force, feats).label;
+  const certainty = score(judge.models.certainty, feats).label;
+  const emotion = score(judge.models.emotion, feats).label;
+  if (!(ACT_IDS as readonly string[]).includes(actScore.label)) throw new Error(`行为判定：产出非法行为「${actScore.label}」`);
+  return {
+    act: actScore.label as ActId,
+    force: force as ForceId,
+    certainty: certainty as CertaintyId,
+    emotion: emotion as EmotionId,
+    actMargin: actScore.margin,
+  };
+}
+
 /** 判这句话在做什么（七行为 ＋ 力度 ＋ 确定性 ＋ 〔H262〕表达情绪）。 */
 export function judgeAct(sentence: string, data: ActData): ActJudgement {
   const judge = requireActData(data).judge;
