@@ -15,13 +15,13 @@ export const NOTE_TOOL_SPECS: readonly LlmToolSpec[] = [
     type: 'function',
     function: {
       name: 'edit_cognition',
-      description: '改你自己的认知：便签（type=note）或你对自己的称呼（type=name）。记忆不在可改范围。',
+      description: '改你自己的认知：便签（note）、日记（diary）、你对自己的看法（self）、你对他的看法（user）。记忆不在可改范围。',
       parameters: {
         type: 'object',
         properties: {
-          type: { type: 'string', enum: ['note', 'name'], description: '改哪一栏' },
+          type: { type: 'string', enum: ['note', 'diary', 'self', 'user'], description: '改哪一栏' },
           action: { type: 'string', enum: ['list', 'write', 'edit', 'delete', 'pin'], description: '动作' },
-          name: { type: 'string', description: 'type=name 时要叫的名字' },
+          name: { type: 'string', description: '（已并入 self：写「我叫X」）' },
           id: { type: 'string', description: 'type=note 的 edit/delete/pin 要先 list 拿到 id' },
           text: { type: 'string', description: '便签正文' },
           about: { type: 'string', description: '关于谁/哪件事' },

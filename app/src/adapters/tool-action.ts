@@ -21,17 +21,17 @@
  */
 import type { Llm } from '../ports/llm.js';
 import type { LlmToolCall } from '../types/llm.js';
-import { executeTools, type NoteToolPort, type SelfCognitionPort, type ToolResult } from '../core/tools/model-tools.js';
+import { executeTools, type CognitionSlotPort, type DiaryPort, type NoteToolPort, type ToolResult } from '../core/tools/model-tools.js';
 import { NOTE_TOOL_SPECS } from './tool-turn.js';
 
 /** 行动步骤的提示词（**短**：只讲「你是行动器、需要就调工具、不要说话」）。 */
 const ACTION_SYSTEM = [
   '你是「行动器」，不是角色。你只决定**要不要调用工具**，不说话。',
-  '工具只有 edit_cognition：type=note（便签）或 type=name（你对自己的称呼）；记忆不在可改范围。',
+  '工具只有 edit_cognition，type 四类：note（便签）／diary（日记）／self（你对自己的看法）／user（你对他的看法）；记忆不在可改范围。',
   '- 用户让你记一件事／写便签／提醒你 → 先 type=note, action=list 看一眼便签里有没有同样的内容；没有才 write（text=那条内容）',
   '- **同一条不要写两遍**：便签里已经有的，就不要再 write 一次',
   '- 要改／删／置顶已有便签 → 先 type=note, action=list 拿 id，再 edit／delete／pin',
-  '- 用户给你取名字／改名 → type=name, action=write, name=那个名字',
+  '- 用户给你取名字／改名 → type=self, action=write, text="我叫那个名字"',
   '- 只是想聊天、没有要记的东西 → **什么都不要调用**',
 ].join('\n');
 
@@ -42,7 +42,8 @@ export interface ToolActionInput {
   readonly sentence: string;
   readonly llm: Llm;
   readonly note: NoteToolPort;
-  readonly self: SelfCognitionPort;
+  readonly cognition: CognitionSlotPort;
+  readonly diary: DiaryPort;
 }
 
 export interface ToolActionReading {
@@ -77,7 +78,7 @@ export async function runToolAction(input: ToolActionInput): Promise<ToolActionR
       results.push({ ok: false, tool: call.name, reason: `参数不是合法 JSON：${call.arguments.slice(0, 80)}`, result: null });
       continue;
     }
-    const [one] = executeTools([{ tool: call.name, args }], { at: input.at, note: input.note, self: input.self });
+    const [one] = executeTools([{ tool: call.name, args }], { at: input.at, note: input.note, cognition: input.cognition, diary: input.diary });
     results.push(one ?? { ok: false, tool: call.name, reason: '执行器没回结果', result: null });
   }
   return { ran: true, calls: calls.length, results, gap: null };

@@ -38,13 +38,27 @@ const RULES_TEXT = [
 ].join('\n');
 
 const TOOLS_TEXT = [
-  '你能改**自己的认知**：便签（type=note）、你对自己的称呼（type=name）。记忆不归你改。',
-  '记账便签：用户说「记一下／写条便签／提醒我／别忘了」时，必须在回复末尾写——',
-  '[[tool]]{"tool":"edit_cognition","args":{"type":"note","action":"write","text":"要记的话","about":"关于谁或哪件事"}}[[/tool]]',
-  '改／删／置顶：先 [[tool]]{"tool":"edit_cognition","args":{"type":"note","action":"list"}}[[/tool]] 拿 id，再 edit／delete／pin。',
-  '取名／改名：[[tool]]{"tool":"edit_cognition","args":{"type":"name","action":"write","name":"你要叫的名字"}}[[/tool]]',
-  '**只有真的放了工具块才算记过**——没放却说「记好了」，那就是假话。不需要工具时一个字都不要带。',
-  '检索也走工具：要不要查记忆由你定，查什么词也由你定（见 system 末尾「这一轮先决定」）。',
+  '你能改自己的认知：便签（note）、日记（diary）、你对自己的看法（self）、你对他的看法（user）。记忆不归你改。',
+  '要改就在回复末尾放一个工具块：',
+  '[[tool]]{"tool":"edit_cognition","args":{"type":"self","action":"write","text":"…"}}[[/tool]]',
+  'note 支持 list／write／edit／delete／pin；self／user 先 list 拿 id 再 edit／delete；diary 只 write。',
+  '只有真放了工具块才算改过——没放却说「记好了」，那就是假话。',
+].join('\n');
+
+/**
+ * 〔所有者 2026-12-05〕**你有什么**：只讲「有什么、怎么找」，**不写数量**（数量是状态，放状态层）。
+ *
+ * 与「涌现」的分界：这段是**轮椅**（清单＋方法），涌现是**内容自己浮上来**（信念/认知/期待沿革）。
+ * 所以开头就写明「只是清单，不是内容」——两边不抢戏。
+ */
+const INVENTORY_TEXT = [
+  '（只是清单，不是内容；内容要用工具或检索现取）',
+  '- 便签：用 type=note, action=list 看',
+  '- 日记本：一直在，你自己管；想写就 type=diary, action=write',
+  '- 自我认知：用 type=self 看／改',
+  '- 对方侧写：你对他的看法，用 type=user 看／改',
+  '- 记忆：不在眼前；要看就用这一轮末尾的检索请求（给关键词或时间窗口）',
+  '- 期待：要看也一样，用检索（关键词或时间窗口）',
 ].join('\n');
 
 const AFFECTION_LABELS = new Map<string, string>([
@@ -93,11 +107,14 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   const chat = readJson(join(runtimeDir, 'chat-log.json'), '聊天记录', gaps);
   const stableIdentity = readJson(join(runtimeDir, 'identity.json'), '稳定身份', gaps);
   const draft = readJson(join(runtimeDir, 'draft.json'), '初始化草稿', gaps);
+  const cognitionSide = readJson(join(runtimeDir, 'cognition-side.json'), '便签', gaps);
   const emotionDims = readJson(join(dataDir, 'emotion-dimensions.json'), '情绪维度表', gaps);
 
   // 稳定层：规则、工具说明、客观身份、常驻认知、生效信念。
   blocks.push({ id: 'stable-rules', layer: 'stable', title: '行为规则', stability: 100, order: 0, text: RULES_TEXT });
   blocks.push({ id: 'stable-tools', layer: 'stable', title: '工具使用说明', stability: 99, order: 0, text: TOOLS_TEXT });
+  /* 紧跟工具之后：她要知道自己手上有什么、用什么去拿（不写数量，数量在状态层）。 */
+  blocks.push({ id: 'stable-inventory', layer: 'stable', title: '你有什么', stability: 98.5, order: 0, text: INVENTORY_TEXT });
 
   const character = isObject(snapshot) && isObject(snapshot['character']) ? snapshot['character'] : null;
   const identity = (() => {
@@ -204,6 +221,13 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     if (bits.length > 0) stateParts.push(`表达方式：${bits.join('；')}`);
   }
   if (world !== null && textOf(world['section']) !== '') stateParts.push(`世界：${textOf(world['section'])}`);
+  /* 〔库存〕她手上直接管着的量（记忆与期待不在这里：那两条是检索/涌现走的，不写数量）。 */
+  {
+    const notes = isObject(cognitionSide) && Array.isArray(cognitionSide['notes']) ? cognitionSide['notes'].filter(isObject) : [];
+    const slotRows = (key: string): number => (isObject(cognition) && isObject(cognition['slots']) && Array.isArray(cognition['slots'][key]) ? (cognition['slots'][key] as unknown[]).length : 0);
+    const pinned = notes.filter((note) => note['pinned'] === true).length;
+    stateParts.push(`便签：${String(notes.length)} 条${pinned > 0 ? `（置顶 ${String(pinned)}）` : ''}\n自我认知：${String(slotRows('self'))} 条\n对方侧写：${String(slotRows('user'))} 条`);
+  }
   if (stateParts.length > 0) blocks.push({ id: 'state-now', layer: 'state', title: '此刻', stability: 60, order: 0, text: stateParts.join('\n\n') });
 
   /* 〔杀旧链·所有者 2026-12-05〕记忆区**只有一条路**：调用方算好的日志块（`input.logBlock`）。

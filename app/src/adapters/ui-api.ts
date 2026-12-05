@@ -354,7 +354,8 @@ import { appendRecordLines } from './memory-record-file.js';
 // 〔工具直通车〕她这一轮可以带工具块（先读后写）；执行器与便签 port 都在这里接。
 import { executeTools, parseToolCalls, stripToolBlocks } from '../core/tools/model-tools.js';
 import { createNoteToolPort } from './note-tool-port.js';
-import { createSelfCognitionPort } from './cognition-self-port.js';
+import { createCognitionSlotPort } from './cognition-slot-port.js';
+import { createDiaryPort } from './diary-port.js';
 import { NOTE_TOOL_SPECS } from './tool-turn.js';
 import { runToolAction } from './tool-action.js';
 // 〔数据层〕唯一写入口：写者鉴权 + 时刻由请求带 + 结构校验 + 原子落盘（`core/persist/store.ts`）。
@@ -1947,7 +1948,8 @@ async function runTurnRound(
     sentence,
     llm: config.llm,
     note: createNoteToolPort(toolAt0),
-    self: createSelfCognitionPort(toolAt0, 'app/runtime/cognition.json'),
+    cognition: createCognitionSlotPort(toolAt0, 'app/runtime/cognition.json'),
+    diary: createDiaryPort(toolAt0),
   });
   if (toolAction.calls > 0 || toolAction.gap !== null) {
     stderr.write(`[tool-action] 调用 ${String(toolAction.calls)} 条；成功 ${String(toolAction.results.filter((row) => row.ok).length)} 条${toolAction.gap === null ? '' : `；缺口：${toolAction.gap}`}\n`);
@@ -1956,7 +1958,7 @@ async function runTurnRound(
   const toolExecutor = (() => {
     const toolAt = config.clock.now().epochSeconds;
     const note = createNoteToolPort(toolAt);
-    const self = createSelfCognitionPort(toolAt, 'app/runtime/cognition.json');
+    const self = createCognitionSlotPort(toolAt, 'app/runtime/cognition.json');
     return {
       specs: NOTE_TOOL_SPECS,
       execute: (calls: readonly { readonly id: string; readonly name: string; readonly arguments: string }[]) =>
@@ -1968,7 +1970,7 @@ async function runTurnRound(
           } catch {
             return { id: call.id, name: call.name, ok: false, content: '参数不是合法 JSON，没有执行。' };
           }
-          const [one] = executeTools([{ tool: call.name, args }], { at: toolAt, note, self });
+          const [one] = executeTools([{ tool: call.name, args }], { at: toolAt, note, cognition: self, diary: createDiaryPort(toolAt) });
           if (one === undefined) return { id: call.id, name: call.name, ok: false, content: '执行器没给结果。' };
           return {
             id: call.id,
@@ -3697,7 +3699,7 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
         calls.push(...parsed.calls);
         rejected.push(...parsed.rejected);
       }
-      const results = calls.length === 0 ? [] : executeTools(calls, { at, note: createNoteToolPort(at), self: createSelfCognitionPort(at, 'app/runtime/cognition.json') });
+      const results = calls.length === 0 ? [] : executeTools(calls, { at, note: createNoteToolPort(at), cognition: createCognitionSlotPort(at, 'app/runtime/cognition.json'), diary: createDiaryPort(at) });
       const messages = bundle.messages.map((text) => stripToolBlocks(text)).filter((text) => text !== '');
       const response = stripToolBlocks(bundle.reply.text);
       if (calls.length > 0) {

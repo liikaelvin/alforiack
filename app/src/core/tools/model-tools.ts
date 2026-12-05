@@ -91,23 +91,39 @@ export interface NoteToolPort {
 }
 
 /**
- * 她**自己的认知**（`cognition.json` 的 `self` 槽位）——目前只有「名字」一格。
+ * 她**自己的认知**（`cognition.json` 的 `self`／`user` 两个槽位）。
  *
- * 所有者 2026-12-05：「给她取了一个名字，想看看她会不会用工具修改自己的系统认知。」
- * 名字不是死档案（那是建档不变量，确认后不可改），而是她的自我陈述 ⇒ 归 `model:character` 写。
+ * 所有者 2026-12-05：「她能改的认知可不止称呼哦。」
+ * ⇒ 名字不是单独一格，它就是 `self` 里的一条（`text:"我叫蓝安安"`）；
+ * `user` 是她对对方的看法（阿明是谁、他怎么样）。
  */
-export interface SelfCognitionPort {
-  /** 先读：现在的自我认知里，她叫什么（没有 ⇒ `null`）。 */
-  readonly readName: () => string | null;
-  /** 写：把「我叫 name」写进自我认知（同 id 覆盖，不堆历史）。 */
-  readonly setName: (name: string) => { readonly ok: boolean; readonly reason?: string };
+export interface CognitionSlotPort {
+  /** 先读：列出某槽位的条目（`self`／`user`）。 */
+  readonly list: (slot: CognitionSlot) => readonly Readonly<Record<string, unknown>>[];
+  /** 写一条新认知（返回 id）。 */
+  readonly write: (slot: CognitionSlot, text: string) => { readonly ok: boolean; readonly id?: string; readonly reason?: string };
+  /** 改一条已有的（先读后写：id 读不到就不动）。 */
+  readonly edit: (slot: CognitionSlot, id: string, text: string) => { readonly ok: boolean; readonly reason?: string };
+  readonly delete: (slot: CognitionSlot, id: string) => { readonly ok: boolean; readonly reason?: string };
+}
+
+/** 认知槽位（只有这两个可改；`world` 不在表里）。 */
+export const COGNITION_SLOTS = ['self', 'user'] as const;
+export type CognitionSlot = (typeof COGNITION_SLOTS)[number];
+
+/**
+ * 她的**日记本**（只写；读走记忆检索／涌现——日记是给以后想起的，不是摆在眼前翻的）。
+ */
+export interface DiaryPort {
+  readonly write: (text: string) => { readonly ok: boolean; readonly file?: string; readonly reason?: string };
 }
 
 export interface ToolDeps {
   /** 这一拍的时刻（来自请求/触发器；本件不读钟）。 */
   readonly at: number;
   readonly note: NoteToolPort;
-  readonly self: SelfCognitionPort;
+  readonly cognition: CognitionSlotPort;
+  readonly diary: DiaryPort;
 }
 
 export interface ToolResult {
@@ -124,16 +140,21 @@ const idOfArg = (args: Readonly<Record<string, unknown>>): string => textOf(args
  * **可改的类型**（所有者 2026-12-05：工具收敛成一个 `edit_cognition`，改哪一栏走参数）。
  *
  * - `note`：便签（她自己的东西）；
- * - `name`：她对自己的称呼（自我认知，不是死档案）；
+ * - `diary`：她的日记本（只写；读走检索/涌现）；
+ * - `self`：她对自己的看法（含名字、喜好、怕什么）；
+ * - `user`：她对对方的看法。
+ *
  * **`memory` 不在表里** —— 改不了记忆是「没有这一格」，不是运行时判断。
  */
-export const EDIT_COGNITION_TYPES = ['note', 'name'] as const;
+export const EDIT_COGNITION_TYPES = ['note', 'diary', 'self', 'user'] as const;
 export type EditCognitionType = (typeof EDIT_COGNITION_TYPES)[number];
 
 /** 每种类型允许的动作（权限表：越权动作直接拒，不猜）。 */
 const ALLOWED_ACTIONS: Readonly<Record<EditCognitionType, readonly string[]>> = {
   note: ['list', 'write', 'edit', 'delete', 'pin'],
-  name: ['write'],
+  diary: ['write'],
+  self: ['list', 'write', 'edit', 'delete'],
+  user: ['list', 'write', 'edit', 'delete'],
 };
 
 /**
@@ -158,13 +179,46 @@ export function executeTool(call: ToolCall, deps: ToolDeps): ToolResult {
     return refuse(`type=${type} 不允许 action=${action}（允许 ${allowed.join('／')}）`);
   }
 
-  /* 名字：她对自己的称呼（写进自我认知，不是死档案） */
-  if (type === 'name') {
-    const name = textOf(args['name']);
-    if (name === '') return refuse('type=name 缺 name');
-    const done = deps.self.setName(name);
-    if (!done.ok) return refuse(done.reason ?? '写自己的名字被拒');
-    return { ok: true, tool: call.tool, reason: null, result: { type, action, name } };
+  /* 日记：只写（读走检索/涌现） */
+  if (type === 'diary') {
+    const text = textOf(args['text']);
+    if (text === '') return refuse('type=diary 缺 text');
+    const done = deps.diary.write(text);
+    if (!done.ok) return refuse(done.reason ?? '写日记被拒');
+    return { ok: true, tool: call.tool, reason: null, result: { type, action, file: done.file ?? null } };
+  }
+
+  /* 自我认知／对方侧写：list/write/edit/delete（edit/delete 先读） */
+  if (type === 'self' || type === 'user') {
+    const slot = type as CognitionSlot;
+    if (action === 'list') {
+      const rows = deps.cognition.list(slot).map((row) => ({
+        id: typeof row['id'] === 'string' ? row['id'] : '',
+        text: typeof row['text'] === 'string' ? row['text'] : '',
+      }));
+      return { ok: true, tool: call.tool, reason: null, result: { type, action, rows } };
+    }
+    if (action === 'write') {
+      const text = textOf(args['text']);
+      if (text === '') return refuse(`type=${type} action=write 缺 text`);
+      const done = deps.cognition.write(slot, text);
+      if (!done.ok) return refuse(done.reason ?? '写认知被拒');
+      return { ok: true, tool: call.tool, reason: null, result: { type, action, id: done.id ?? null } };
+    }
+    const targetId = idOfArg(args);
+    if (targetId === '') return refuse(`type=${type} action=${action} 缺 id`);
+    const exists = deps.cognition.list(slot).some((row) => (typeof row['id'] === 'string' ? row['id'] : '') === targetId);
+    if (!exists) return refuse(`先读再写：${type} 里没有 id 为「${targetId}」的条目`);
+    if (action === 'edit') {
+      const text = textOf(args['text']);
+      if (text === '') return refuse(`type=${type} action=edit 缺 text`);
+      const done = deps.cognition.edit(slot, targetId, text);
+      if (!done.ok) return refuse(done.reason ?? '改认知被拒');
+      return { ok: true, tool: call.tool, reason: null, result: { type, action, id: targetId } };
+    }
+    const done = deps.cognition.delete(slot, targetId);
+    if (!done.ok) return refuse(done.reason ?? '删认知被拒');
+    return { ok: true, tool: call.tool, reason: null, result: { type, action, id: targetId } };
   }
 
   /* 便签：先读那一半（list）与四个写动作 */
