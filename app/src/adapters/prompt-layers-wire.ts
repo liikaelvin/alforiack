@@ -38,16 +38,13 @@ const RULES_TEXT = [
 ].join('\n');
 
 const TOOLS_TEXT = [
-  '本轮若开放检索，检索方式与可用工具以 system 末尾的「这一轮先决定」段为准。',
-  '不要假设未声明的工具或参数存在；检索只用于取得材料，不用于改变状态。',
-  '工具返回的内容会进入返回区；没有返回的结果不得虚构。',
-  '',
-  '【便签】便签是你自己的东西，**不是记忆**（记忆不归你改）。',
-  '用户说「记一下／写条便签／提醒我／别忘了」时，就必须写一条便签（type=note）：',
+  '你能改**自己的认知**：便签（type=note）、你对自己的称呼（type=name）。记忆不归你改。',
+  '记账便签：用户说「记一下／写条便签／提醒我／别忘了」时，必须在回复末尾写——',
   '[[tool]]{"tool":"edit_cognition","args":{"type":"note","action":"write","text":"要记的话","about":"关于谁或哪件事"}}[[/tool]]',
-  '要改／删／置顶便签：先 [[tool]]{"tool":"edit_cognition","args":{"type":"note","action":"list"}}[[/tool]] 拿到 id，再 edit／delete／pin。',
-  '【名字】用户给你取名字／改名时：[[tool]]{"tool":"edit_cognition","args":{"type":"name","action":"write","name":"你要叫的名字"}}[[/tool]]',
-  '工具块放在回复末尾，系统会执行并从你说的话里去掉。**只有真的放了工具块才算记过**——没放却说「记好了」就是假话。',
+  '改／删／置顶：先 [[tool]]{"tool":"edit_cognition","args":{"type":"note","action":"list"}}[[/tool]] 拿 id，再 edit／delete／pin。',
+  '取名／改名：[[tool]]{"tool":"edit_cognition","args":{"type":"name","action":"write","name":"你要叫的名字"}}[[/tool]]',
+  '**只有真的放了工具块才算记过**——没放却说「记好了」，那就是假话。不需要工具时一个字都不要带。',
+  '检索也走工具：要不要查记忆由你定，查什么词也由你定（见 system 末尾「这一轮先决定」）。',
 ].join('\n');
 
 const AFFECTION_LABELS = new Map<string, string>([
@@ -209,37 +206,13 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   if (world !== null && textOf(world['section']) !== '') stateParts.push(`世界：${textOf(world['section'])}`);
   if (stateParts.length > 0) blocks.push({ id: 'state-now', layer: 'state', title: '此刻', stability: 60, order: 0, text: stateParts.join('\n\n') });
 
-  // 动作记忆：**优先用调用方算好的日志块**（与 `/turn` 的日志同源）；没给才退回本层旧拼装。
-  const blockList = isObject(topic) && Array.isArray(topic['blocks']) ? topic['blocks'] : [];
-  const blockObjects = blockList.filter(isObject);
-  const atOf = (block: Json): number => Math.max(0, ...(Array.isArray(block['entries'])
-    ? block['entries'].filter(isObject).map((entry) => num(entry['at']) ?? 0)
-    : [0]));
-  const times = blockObjects.map((block) => atOf(block)).filter((at) => at > 0).sort((a, b) => a - b);
-  const firstAt = times[0];
-  const lastAt = times.length > 0 ? times[times.length - 1] : null;
+  /* 〔杀旧链·所有者 2026-12-05〕记忆区**只有一条路**：调用方算好的日志块（`input.logBlock`）。
+   * 旧的「本层自己拼：折叠一句＋未整理原文」整段删掉——它就是"偷偷用旧链"的典型：
+   * 没传 logBlock 时会静默退回旧排版，块头、时段头、轮次、用户标注全都没有。 */
   if (input.logBlock !== undefined && input.logBlock.trim() !== '') {
-    /* 同源：调用方（`/turn`）已经算好整块记忆区（首行／折叠区／块头／时段头／末行轮次） */
     blocks.push({ id: 'action-log', layer: 'action', title: '时间记录', stability: 40, order: 0, text: input.logBlock });
-  } else if (blockObjects.length > 0) {
-    const windowStart = (input.nowSeconds ?? Math.floor(Date.now() / 1000)) - 7 * 86400;
-    const hasFolded = times.some((at) => at < windowStart);
-    const untidied = (isObject(chat) && Array.isArray(chat['lines']) ? chat['lines'] : [])
-      .filter(isObject)
-      .filter((line) => lastAt === null || (num(line['at']) ?? 0) > lastAt)
-      .map((line) => `${textOf(line['who']) === 'her' ? '她' : '你'}：${textOf(line['text'])}`)
-      .filter((line) => !line.endsWith('：'));
-    const lines = [
-      firstAt === undefined ? '' : `对话开始于 ${dateText(firstAt)}。`,
-      ...(hasFolded ? ['', '----------------------------', '这部分记忆被折叠，需要的话请回忆检索。', '----------------------------'] : []),
-      ...(untidied.length === 0 ? [] : [
-        '----------------------------',
-        '未整理部分直接提供原文',
-        '----------------------------',
-        untidied.join('\n'),
-      ]),
-    ].filter((line, index) => !(index === 0 && line === ''));
-    blocks.push({ id: 'action-log', layer: 'action', title: '时间记录', stability: 40, order: 0, text: lines.join('\n') });
+  } else {
+    gaps.push('记忆区：调用方没有给日志块（记忆区这一块不出现；不走旧的本地拼装）');
   }
 
   // 涌现层：信念沿革（只在与当前查询高度重合时出现）；期待链只镜像 open 事件。
@@ -266,6 +239,8 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     for (const gram of A) if (B.has(gram)) hit += 1;
     return hit / Math.max(A.size, B.size);
   };
+  /* 涌现层取料：只有这里读块原文（与记忆区的排版无关）。 */
+  const blockObjects = (isObject(topic) && Array.isArray(topic['blocks']) ? topic['blocks'] : []).filter(isObject);
   const query = input.queryText?.trim() ?? '';
   // 来自记忆涌现：与块原文高度重合时，直接返回那条记忆（原文，不摘要）。
   if (query !== '' && blockObjects.length > 0) {

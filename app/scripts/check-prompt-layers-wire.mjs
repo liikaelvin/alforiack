@@ -48,7 +48,9 @@ write(runtime, 'chat-log.json', { lines: [
   { at: at + 11, who: 'her', text: '怎么累的。' },
 ] });
 
-const normal = buildPromptBlocksFromRuntime({ runtimeDir: runtime, dataDir: data, queryText: '他不喜欢被追问' });
+/* 〔杀旧链〕记忆区只由调用方给（`logBlock`）：本层不再自己拼。这里造一份等价的内容验接线。 */
+const logBlock = ['对话开始于[2026-12-02 22:57:43]', '', '12月2日·睡前 ｜ 聊天', '', '12月2日·睡前', '你：今天有点累', '她：怎么累的。'].join('\n');
+const normal = buildPromptBlocksFromRuntime({ runtimeDir: runtime, dataDir: data, queryText: '他不喜欢被追问', logBlock });
 const system = buildTurnBase(normal.blocks).system;
 assert.ok(system.includes('生理性别：女'));
 assert.ok(system.includes('种族：精灵'));
@@ -57,12 +59,12 @@ assert.ok(system.includes('她说话短'));
 assert.ok(system.includes('他不喜欢被追问'));
 assert.ok(system.includes('来自认知涌现'));
 assert.ok(system.includes('旧结论'));
-assert.ok(system.includes('这部分记忆被折叠，需要的话请回忆检索。'));
+assert.ok(system.includes('12月2日·睡前 ｜ 聊天'));
 assert.ok(!system.includes('｜时段｜'));
 assert.ok(system.includes('你：今天有点累'));
 assert.ok(system.includes('期待：他会不会回来'));
 {
-  const memory = buildPromptBlocksFromRuntime({ runtimeDir: runtime, dataDir: data, queryText: '今天有点累' });
+  const memory = buildPromptBlocksFromRuntime({ runtimeDir: runtime, dataDir: data, queryText: '今天有点累', logBlock });
   const memorySystem = buildTurnBase(memory.blocks).system;
   assert.ok(memorySystem.includes('来自记忆涌现'));
   assert.ok(memorySystem.includes('用户：今天有点累'));

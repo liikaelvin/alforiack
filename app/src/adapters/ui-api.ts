@@ -228,7 +228,7 @@ import { resolveWorldSeedFromText } from '../core/init/world-seed.js';
 //   （`PRODUCT_VAULT_DIR/vault-init.log`，形状与判定在 `core/init/vault-init.ts`）。
 //   两个入口（HTTP／CLI）此后都不再传状态文件路径派钥（`adapters/diary-vault.ts` 从该件取钥）。
 import { initializeVaultAtConfirm } from './vault-init-store.js';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 // `w2`（初始化接线）：`/init` 族＝`presetOf(bits)`＋`applyGain` 产草稿、预览给 26 实值＋3 待定、「确认」＝`confirmDraft` 一次原子提升
 //   （实现在 `./init-preset.ts`，只为行数；**不新增写入口**——草稿写／丢、提升寄在既有 archive／restart／confirm 上）。
 import { buildPresetPreviewRoute, discardPresetDraft, draftPositionsOf, presetPaths, promoteAtConfirm, writePresetDraftFromBody } from './init-preset.js';
@@ -281,7 +281,7 @@ import { HANDOFF_REPLY_PREFIX } from '../core/handoff.js';
 // 〔日志块〕提示词里的对话日志（纯函数在 core；本层只负责取料与格式化时刻）。
 //   〔摘要行／断裂行／folded〕取料口与排版的分工见 `buildPromptLogBlock`（本件里的唯一组装点）：
 //   断裂行算术＝`fillGaps`、窗口＝`windowedLogOf`（〔memory-v2〕7 天滚动且先切窗后补断行），都在 core（纯函数），本层只搬数据。
-import { actionLabelsOf, buildPromptLog, daypartLabelOfKey, LOG_RECALL_LINES, windowedLogOf } from '../core/prompt/log-block.js';
+import { actionLabelsOf, daypartLabelOfKey, LOG_RECALL_LINES } from '../core/prompt/log-block.js';
 import { buildTurnBase } from '../core/prompt/layers.js';
 import { buildPromptBlocksFromRuntime } from './prompt-layers-wire.js';
 // 〔日志块〕已整理时段的**摘要读口**＝话题库（桩结点／未成条池／太泛池三池同形：`segmentId`＋`summary`＋`at`）。
@@ -1144,6 +1144,8 @@ export interface PromptLogBlockInput {
   readonly log?: (message: string) => void;
   /** 当前轮次（给了就在记忆区最后一行标出来；不给 ⇒ 不标）。 */
   readonly turn?: number;
+  /** 剧本目录（缺省 `app/runtime/records`）：块头右半边的动作从这里的 `角色[工作：…]` 行推导。 */
+  readonly recordsDir?: string;
   /**
    * 〔所有者 2026-12-05〕**最后一条消息标注当前用户信息**：
    * 例 `（现在跟你说话的人：阿明）`；不知道名字就写「还没告诉你名字」。给了才印。
@@ -1182,15 +1184,48 @@ export function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeo
   const nowKey = daypartKeyOf(input.nowSeconds).key;
 
   /* 〔所有者 2026-12-05〕**块头＝区块天头上的代码输出格式**：`时段 ｜ 她做过的事`。
-   * 右半边只收「聊天／写日记／写便签／询问 DSH 专家」；整理者与改认知这类内部动作**不进块头**。 */
+   * 右半边只收「聊天／写日记／写便签／询问 DSH 专家」；整理者与改认知这类内部动作**不进块头**。
+   * 动作来源＝**剧本行**（`records/YYYY-MM-DD.md` 里的 `角色[工作：…]`）——真库的块没有 `types` 字段。 */
+  const actionsBySeg = (() => {
+    const out = new Map<string, Set<string>>();
+    const dir = input.recordsDir ?? 'app/runtime/records';
+    try {
+      for (const name of readdirSync(dir)) {
+        if (!/^\d{4}-\d{2}-\d{2}\.md$/u.test(name)) continue;
+        for (const rawLine of readFileSync(join(dir, name), 'utf8').split(/\r?\n/u)) {
+          const line = rawLine.trim();
+          if (line === '') continue;
+          const match = /^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s+(.*)$/u.exec(line);
+          if (match === null) continue;
+          const stamp = new Date(`${match[1].replace(' ', 'T')}+08:00`).getTime();
+          if (!Number.isFinite(stamp)) continue;
+          const seg = daypartKeyOf(Math.floor(stamp / 1000)).key;
+          const body = match[2] ?? '';
+          const set = out.get(seg) ?? new Set<string>();
+          if (body.startsWith('用户：') || body.startsWith('角色：')) set.add('聊天');
+          const work = /^角色\[工作：([^\]]+)\]/u.exec(body);
+          if (work !== null) {
+            const tool = work[1] ?? '';
+            if (tool === 'handoff') set.add('询问 DSH 专家');
+            else if (tool.startsWith('note_')) set.add('写便签');
+            else if (tool.toLowerCase().startsWith('diary')) set.add('写日记');
+            /* memory.*／worker.dispatch 等内部动作：不进块头 */
+          }
+          if (set.size > 0) out.set(seg, set);
+        }
+      }
+    } catch { /* 剧本目录不在 ⇒ 只剩聊天（不编动作） */ }
+    return out;
+  })();
   const ordered = [...blocks].sort((a, b) => entryAtOf(a) - entryAtOf(b));
   const blockLines: string[] = [];
   for (const block of ordered) {
     const seg = typeof block['seg'] === 'string' ? block['seg'] : '';
     const tools = Array.isArray(block['types']) ? block['types'].filter((t): t is string => typeof t === 'string') : [];
     /* 那个时段有没有聊天行：按 chat-log 的时段键对（不猜、不按块内容反推） */
-    const hasChat = rows.some((row) => daypartKeyOf(row.at).key === seg);
-    const actions = actionLabelsOf(tools, hasChat);
+    const hasChat = rows.some((row) => daypartKeyOf(row.at).key === seg) || (actionsBySeg.get(seg)?.has('聊天') ?? false);
+    const fromRecords = [...(actionsBySeg.get(seg) ?? [])].filter((label) => label !== '聊天');
+    const actions = [...new Set([...actionLabelsOf(tools, hasChat), ...fromRecords])];
     if (actions.length === 0) continue; // 只有内部动作的块：不印（它不是"她做过的事"）
     const label = daypartLabelOfKey(seg).label;
     blockLines.push(`${label} ｜ ${actions.join(' · ')}`);
@@ -1287,70 +1322,13 @@ export function buildPromptLogBlock(input: PromptLogBlockInput): string | null {
     // ① 段 → 该段最早一句对话的时刻（epoch 秒；推导见上面「时段键是推导的」①）
     const store = readTopicStore(input.topicStoreFile ?? TOPIC_STORE_FILE).store;
     // 〔memory-v2·C1 修复〕有 V2 块 ⇒ 直接走块头＋当前原文；不再把空摘要误判成断裂行。
+    /* 〔杀旧链·所有者 2026-12-05〕**只有块链一条路**：没有块就没有记忆区这一块。
+     * 旧的「摘要行／pegs／断裂行算术／窗口折叠」（buildPromptLog 那条）整条删掉——
+     * 它会在有块时也静默参与（摘要为空就判「想不起来了」），是最典型的"偷偷用旧链"。 */
     const v2Block = v2LogBlockOf(input, store, rows, startedAtText);
     if (v2Block !== null) return v2Block;
-    const conversationAtOf = new Map<string, number>();
-    for (const record of store.rawRecords) {
-      for (const sentence of record.sentences) {
-        if (typeof sentence.t !== 'number' || !Number.isFinite(sentence.t)) continue;
-        const seen = conversationAtOf.get(record.segmentId);
-        if (seen === undefined || sentence.t < seen) conversationAtOf.set(record.segmentId, sentence.t);
-      }
-    }
-    // ② 三个池同形 ⇒ 一起读；按时段键归并。
-    //   〔memory-v2·R1〕**摘要不再进提示词**：这里读到的摘要只用来判「那一段到底有没有记录」
-    //   （空摘要且没有块 ⇒ 断裂行「想不起来了。」）。块头行右半边读的是**块里的 `types`**（工具标识原文），
-    //   没落块的老数据 ⇒ `types` 缺 ⇒ 渲染层印「其它」（§八-3 的旧数据兼容口径）。
-    const stored = [
-      ...store.pegs.flatMap((node) => node.entries),
-      ...store.unpegged.items,
-      ...store.tooGenericPool.items,
-    ];
-    // 〔memory-v2·N3〕块（`blocks[]`；哈希链那条）若已经在库里，块头行以块为准。
-    const typesBySeg = new Map<string, readonly string[]>();
-    const blocksRaw = (store as unknown as Record<string, unknown>)['blocks'];
-    if (Array.isArray(blocksRaw)) {
-      for (const item of blocksRaw) {
-        if (item === null || typeof item !== 'object') continue;
-        const seg = (item as Record<string, unknown>)['seg'];
-        const types = (item as Record<string, unknown>)['types'];
-        if (typeof seg !== 'string' || !Array.isArray(types)) continue;
-        typesBySeg.set(seg, Object.freeze(types.filter((type): type is string => typeof type === 'string')));
-      }
-    }
-    const byKey = new Map<string, { at: number; readonly summaries: string[] }>();
-    for (const entry of stored) {
-      const atSeconds = conversationAtOf.get(entry.segmentId) ?? entry.at / 1000;
-      const key = daypartKeyOf(atSeconds).key;
-      const summary = typeof entry.summary === 'string' ? entry.summary.trim() : '';
-      const row = byKey.get(key) ?? { at: atSeconds, summaries: [] };
-      if (atSeconds < row.at) row.at = atSeconds;
-      // 空摘要 ⇒ 那一段就是「没留下摘要」⇒ 渲染成断裂行（不补、不编）。
-      if (summary !== '') row.summaries.push(summary);
-      byKey.set(key, row);
-    }
-    const dayparts = [...byKey.entries()].map(([key, row]) => {
-      const labels = daypartLabelOfKey(key);
-      const types = typesBySeg.get(key);
-      return Object.freeze({
-        key,
-        label: labels.label,
-        dayLabel: labels.dayLabel,
-        // 有块 ⇒ 块头行以块为准（`summary` 对渲染已无用，只在没有块时判断裂行）。
-        summary: types === undefined && row.summaries.length !== 0 ? row.summaries.join('；') : null,
-        ...(types === undefined ? {} : { types }),
-      });
-    });
-    //   〔memory-v2·R1b〕窗口＝**最近 7 天滚动**（§10.9），且**先切窗口再补断裂行**——
-    //   否则会把「库里最老时段到现在」的每一个空日都补成「想不起来了。」（真库实测 132 行）。
-    const window = windowedLogOf(dayparts, nowKey, input.nowSeconds);
-    return buildPromptLog({
-      startedAtText,
-      dayparts: window.dayparts,
-      currentLabel,
-      currentLines,
-      folded: window.folded,
-    });
+    input.log?.('[prompt-log] 没有块链（blocks 为空）⇒ 记忆区这一块不出现（不走旧的摘要/断裂行那条）');
+    return null;
   } catch (error) {
     // 读不到（聊天记录没了／话题库坏了／桩表找不到）⇒ 这一块整体不出现：不编、不顶空串进提示词。
     // 但缺口必须可见：调用方给了 log 就留一行（默认仍静默，保持旧行为）。
