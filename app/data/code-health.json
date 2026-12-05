@@ -78,14 +78,14 @@
     "testkitImport": {
       "failed": true,
       "hits": [
-        "C:/Users/lenovo/Documents/deepseek-harness/default-workspace/app/data/health-nc/clock-case/uses-testkit.ts→../../testkit/test-clock.js"
+        "app/data/health-nc/clock-case/uses-testkit.ts→../../testkit/test-clock.js"
       ],
       "note": "src 里 import testkit ⇒ ⑦ 必须 FAIL"
     },
     "clockSetter": {
       "failed": true,
       "hits": [
-        "C:/Users/lenovo/Documents/deepseek-harness/default-workspace/app/data/health-nc/clock-case/clock-api.ts→setClock"
+        "app/data/health-nc/clock-case/clock-api.ts→setClock"
       ],
       "note": "src 里出现 setClock ⇒ ⑧ 必须 FAIL"
     },

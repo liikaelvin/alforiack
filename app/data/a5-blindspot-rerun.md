@@ -2,8 +2,8 @@
 
 - 单据：`task-blindspot`（A5）／依据：`team/eng-standards.md` L71–L84 §4.1、`team/dsh/remaining-work-20261015.md` L39
 - 取数时点：**2026-10-14T19:29:19+08:00 ~ 2026-10-14T19:30:30+08:00**（下逐件带各自时刻）
-- 环境：`$n = C:\Users\lenovo\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe`（v24.21.0，93580104 B，mtime 2025-09-29T18:34）
-- 工作区根：`C:\Users\lenovo\Documents\deepseek-harness\default-workspace`
+- 环境：`$n = ~/.dsh/dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe`（v24.21.0，93580104 B，mtime 2025-09-29T18:34）
+- 工作区根：`<工作区根>`
 
 ## 0 · 本次要跑的清单（来自实跑 skipList，不是照抄 §4.1 文字）
 

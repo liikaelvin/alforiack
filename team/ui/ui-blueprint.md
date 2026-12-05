@@ -321,8 +321,8 @@ B 单要动的是 `/boot*` 挂载、`GET /init/state`、`radar.position`、`comp
 ## 9 · 判据与复现（本件的数字都是跑出来的）
 
 ```bash
-cd C:/Users/lenovo/Documents/deepseek-harness/default-workspace
-N="C:/Users/lenovo/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/node/bin/node.exe"
+cd <工作区根>
+N="~/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/node/bin/node.exe"
 
 # ① 自编译**当前 src**（不读 app/dist，避免"读的是旧产物"）
 "$N" app/node_modules/.pnpm/typescript@5.9.3/node_modules/typescript/lib/tsc.js \
