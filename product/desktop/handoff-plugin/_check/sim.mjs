@@ -1,3 +1,5 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 /**
  * _check/sim.mjs —— 门铃离线自检（假会话控制器 ＋ 假产品入口；不碰真端口、不写真数据）
  *
@@ -15,7 +17,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 
-const ROOT = 'C:/Users/lenovo/Documents/deepseek-harness/default-workspace';
+const ROOT = process.env.XINYUN_ROOT ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const SPILL = join(ROOT, '_tmp/doorbell-spill');
 const PORT = 19591;
 rmSync(SPILL, { recursive: true, force: true });

@@ -19,6 +19,18 @@
 「会话最后一条回话」本身分不清是哪一轮写的。上一版 worker 就在这儿把**上一件活**当成**这一件**（实测 `elapsedMs=169`）。
 所以送话前先记下当时那条的原文，取回话时与它比：一样 ⇒ `isNew:false`。
 
+## 装之前：把占位符换成本机路径
+
+`cordis.patch.yml` 里两行是**占位符**（`<产品目录>`），装到哪台机器就换成哪台的真实路径：
+
+```yaml
+callbackUrlFile: <产品目录>/product/state/window-url.txt   # 例：D:/xinyun/product/state/window-url.txt
+handoffDir:      <产品目录>/app/runtime/handoff            # 例：D:/xinyun/app/runtime/handoff
+```
+
+**为什么不在代码里算出来**：这份文件是给 DSH 插件系统读的（不是产品自己读的），
+它不知道产品装在哪；写死本机路径会让别人拷过去直接失效。所以给占位符 + 装时要改。
+
 ## 安装（**未执行，需所有者点头**）
 
 1. ~~把本目录复制到 `~/.dsh/profiles/desktop/node_modules/dsh-xinyun-doorbell/`~~

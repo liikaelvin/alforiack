@@ -26,6 +26,9 @@
         # （端口真被占顺延时，删掉这一行就会自动改用 `callbackUrlFile` 里的 `api=`）。
         callback: http://127.0.0.1:8099/turn
         # 产品地址文件（后端基址 + token 的唯一真值；每次推都现读）
-        callbackUrlFile: C:/Users/lenovo/Documents/deepseek-harness/default-workspace/product/state/window-url.txt
+        # ⚠️ 下面两行是**占位符**：装到你这台机器上时，把 `<产品目录>` 换成本机真实路径
+        #    （Windows 例：`D:/xinyun`；Linux/macOS 例：`/home/you/xinyun`）。
+        #    产品自己**不读这份文件**，它只是给「找 DSH 帮忙」这个插件用的模板。
+        callbackUrlFile: <产品目录>/product/state/window-url.txt
         # 回话太长（>1200 字）时落到哪儿、只推路径
-        handoffDir: C:/Users/lenovo/Documents/deepseek-harness/default-workspace/app/runtime/handoff
+        handoffDir: <产品目录>/app/runtime/handoff
