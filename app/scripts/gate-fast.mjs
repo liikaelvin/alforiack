@@ -29,6 +29,7 @@ const steps = [
   { name: 'check-prompt-layers', args: [script('check-prompt-layers.mjs')], timeout: 60000 },
   { name: 'check-prompt-layers-wire', args: [script('check-prompt-layers-wire.mjs')], timeout: 60000 },
   { name: 'check-stable-identity', args: [script('check-stable-identity.mjs')], timeout: 60000 },
+  { name: 'check-memory-tamper', args: [script('check-memory-tamper.mjs')], timeout: 60000 },
   { name: 'check-prompt-log-v2', args: [script('check-prompt-log-v2.mjs')], timeout: 60000 },
   { name: 'check-charter-contract', args: [script('check-charter-contract.mjs')], timeout: 60000 },
   { name: 'check-charter-memory-write', args: [script('check-charter-memory-write.mjs')], timeout: 60000 },

@@ -281,7 +281,7 @@ import { HANDOFF_REPLY_PREFIX } from '../core/handoff.js';
 // 〔日志块〕提示词里的对话日志（纯函数在 core；本层只负责取料与格式化时刻）。
 //   〔摘要行／断裂行／folded〕取料口与排版的分工见 `buildPromptLogBlock`（本件里的唯一组装点）：
 //   断裂行算术＝`fillGaps`、窗口＝`windowedLogOf`（〔memory-v2〕7 天滚动且先切窗后补断行），都在 core（纯函数），本层只搬数据。
-import { actionLabelsOf, daypartLabelOfKey, LOG_RECALL_LINES } from '../core/prompt/log-block.js';
+import { actionLabelsOf, assertDaypartNameOfKey, daypartLabelOfKey, LOG_RECALL_LINES, TAMPERED_MEMORY_PREFIX } from '../core/prompt/log-block.js';
 import { buildTurnBase } from '../core/prompt/layers.js';
 import { buildPromptBlocksFromRuntime } from './prompt-layers-wire.js';
 // 〔日志块〕已整理时段的**摘要读口**＝话题库（桩结点／未成条池／太泛池三池同形：`segmentId`＋`summary`＋`at`）。
@@ -1217,6 +1217,12 @@ export function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeo
     } catch { /* 剧本目录不在 ⇒ 只剩聊天（不编动作） */ }
     return out;
   })();
+  /* 〔篡改即崩〕块的时段名必须在档位表里（表外的只可能是有人改了记忆）——不兜底、不跳过。 */
+  for (const block of blocks) {
+    const seg = typeof block['seg'] === 'string' ? block['seg'] : '';
+    /* 只有「时段」块的段键带时段名；天／周／月／年块的键是日期或周期（没有时段名）。 */
+    if (block['level'] === '时段') assertDaypartNameOfKey(seg, '块');
+  }
   const ordered = [...blocks].sort((a, b) => entryAtOf(a) - entryAtOf(b));
   const blockLines: string[] = [];
   for (const block of ordered) {
@@ -1330,9 +1336,12 @@ export function buildPromptLogBlock(input: PromptLogBlockInput): string | null {
     input.log?.('[prompt-log] 没有块链（blocks 为空）⇒ 记忆区这一块不出现（不走旧的摘要/断裂行那条）');
     return null;
   } catch (error) {
+    /* 〔篡改即崩〕记忆里的时段名不在档位表 ⇒ 抛出去（这一轮失败），**不许**吞成「这块不出现」。 */
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes(TAMPERED_MEMORY_PREFIX)) throw error;
     // 读不到（聊天记录没了／话题库坏了／桩表找不到）⇒ 这一块整体不出现：不编、不顶空串进提示词。
     // 但缺口必须可见：调用方给了 log 就留一行（默认仍静默，保持旧行为）。
-    input.log?.(`[prompt-log] 日志块读失败：${error instanceof Error ? error.message : String(error)}`);
+    input.log?.(`[prompt-log] 日志块读失败：${message}`);
     return null;
   }
 }

@@ -37,6 +37,26 @@ export function daypartLabelOfKey(key: string): { readonly label: string; readon
   return Object.freeze({ label: daypart === '' ? dayLabel : `${dayLabel}·${daypart}`, dayLabel });
 }
 
+/**
+ * 〔所有者 2026-12-05〕**时段名不在档位表里 ⇒ 记忆被篡改，直接崩。**
+ *
+ * 逐字：「这种情况不该出现，也不可能出现：都是代码定死了，咋可能出现不在表里面的时段名？
+ * 只有造档案才会出现这种情况，那肯定是有人篡改记忆了，崩掉！」
+ *
+ * 所以这里**不兜底、不跳过、不记 gap**：抛出去，让这一轮失败（错误前缀用来区分「篡改」与
+ * 「读不到」，调用方不许把篡改吞成「这块不出现」）。
+ */
+export const TAMPERED_MEMORY_PREFIX = '[记忆被篡改]';
+
+/** 校验时段键的时段名在不在档位表（`app/data/dayparts.json` 的 7 个名字）。不在 ⇒ 抛。 */
+export function assertDaypartNameOfKey(key: string, where = '记忆块'): void {
+  const { daypart } = splitKeyOf(key);
+  if (daypart === '') throw new Error(`${TAMPERED_MEMORY_PREFIX} ${where} 的时段键没有时段名：${JSON.stringify(key)}`);
+  if (!(DAYPART_NAMES as readonly string[]).includes(daypart)) {
+    throw new Error(`${TAMPERED_MEMORY_PREFIX} ${where} 的时段名「${daypart}」不在档位表（=${DAYPART_NAMES.join('／')}）；时段名由代码定死，表外名字只可能是有人改了记忆：${JSON.stringify(key)}`);
+  }
+}
+
 /** 回忆区那两句（所有者定的口径：不许空、不许编、查不到就是忘了）。 */
 export const LOG_RECALL_LINES: readonly string[] = [
   '……更早的那些，我记不得了。',
