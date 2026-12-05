@@ -3,7 +3,7 @@
   "_source": "两因素组内变换估计（行为7类 × 说话人237人，CPED 26,882 句；_tmp/h232/decompose-real.json）",
   "_formula": "push_d = actWeights[act][d] × forceFactor[force] × certaintyFactor[certainty]",
   "_baseline": "差值口径：「平」对全维为 0（平路不动）",
-  "_note": "接纳（d_acceptance）不由句子推动：H192 裁定接纳是关系向度，由 `emotion10.ts:acceptanceOf(感情＋情绪)` 派生；本件已删除各行为的 d_acceptance 格（原为死数据，删于 2026-11-14）。｜〔所有者 2026-12-05〕露／给／攻 的基线抬到 0.16：最敏感角色（情绪波动×依恋焦虑 ≈ ×2.5）用这三类话应能触发冲击（0.16×2.5=0.4＝从 0.2 起算的冲击线）。",
+  "_note": "接纳（d_acceptance）不由句子推动：H192 裁定接纳是关系向度，由 `emotion10.ts:acceptanceOf(感情＋情绪)` 派生；本件已删除各行为的 d_acceptance 格（原为死数据，删于 2026-11-14）。｜〔所有者 2026-12-05〕露／攻 的基线抬到 0.16（一轮即可冲击）、给抬到 0.08（两三轮累积到冲击）：最敏感角色（情绪波动×依恋焦虑 ≈ ×2.5）用这三类话应能触发冲击（0.16×2.5=0.4＝从 0.2 起算的冲击线）。",
   "_signRule": "〔H237〕『让人平静』的行为对负性维必须为负；『平』全 0 为差值基线口径（本条是所有者裁定，逐格复核表见 app/reports/h237-act-weights.md）",
   "_overrides": [
     {
@@ -47,12 +47,12 @@
       "surprise": 0.0101
     },
     "给": {
-      "d_joy": 0.16,
-      "d_sadness": -0.0754,
-      "d_disgust": -0.0663,
-      "d_fear": 0.0286,
-      "d_anger": -0.0156,
-      "d_relief": 0.0143,
+      "d_joy": 0.08,
+      "d_sadness": -0.0377,
+      "d_disgust": -0.0331,
+      "d_fear": 0.0143,
+      "d_anger": -0.0078,
+      "d_relief": 0.0072,
       "surprise": -0.0143
     },
     "要": {
