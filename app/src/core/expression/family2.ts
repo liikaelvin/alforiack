@@ -7,7 +7,7 @@
  * ## 所有者裁定（逐字，照抄，不许改措辞）
  * ```
  * 「趋近是感性的，疏离是理性的。依据：心理学上感性属于驱动力，而理性属于抑制。所以这两个维度不打架。」
- * 「（稍微有点，有点，很……）想靠近，（但是）理性告诉她（也许应该，应该，必须）拒绝。（同时出现的时候加上但是）」
+ * 「（稍微有点，有点，很……）想靠近，（但是）理性告诉你（也许应该，应该，必须）拒绝。（同时出现的时候加上但是）」
  * 「接纳这样：完全不能~，大概不能~，无所谓（静默），大概能~，完全能~，想主动~」
  * 「舒缓这样：极度紧张，有点紧张，有点矜持，（静默），放松，完全放松了」
  * 「重切。」
@@ -281,7 +281,7 @@ export function approachSentenceOf(word: string): string {
   return F2_TEMPLATES.approach.replace('{word}', word);
 }
 
-/** 疏离句（模板来自数据件；含「理性告诉她」）。 */
+/** 疏离句（模板来自数据件；含「理性告诉你」）。 */
 export function distanceSentenceOf(word: string): string {
   return F2_TEMPLATES.distance.replace('{word}', word);
 }
@@ -420,7 +420,7 @@ export function renderFamily2(input: MatrixInput): Family2Result {
 
 /** 结构化违例（每类都是字符串数组；空＝该类过）。 */
 export interface Family2Violations {
-  /** **新①** 趋近与疏离同时出现，却没有「，但是理性告诉她」这一支（应 0）。 */
+  /** **新①** 趋近与疏离同时出现，却没有「，但是理性告诉你」这一支（应 0）。 */
   readonly missingBut: string[];
   /** **新②** 只有一边出现，却带了「但是」（应 0）。 */
   readonly strayBut: string[];
@@ -431,13 +431,13 @@ export interface Family2Violations {
 /** 静默级**不许**出现在输出里的字面（占位符与"无所谓"这类写法都算）。 */
 export const SILENT_MARKERS: readonly string[] = Object.freeze(['静默', '无所谓', '不报', '（无）', '(无)']);
 
-/** 「但是」的唯一形态（所有者逐字：「（趋近句），但是理性告诉她（疏离句）」）。 */
-export const BOTH_MARKER = '，但是理性告诉她';
+/** 「但是」的唯一形态（所有者逐字：「（趋近句），但是理性告诉你（疏离句）」）。 */
+export const BOTH_MARKER = '，但是理性告诉你';
 
 /**
  * **只看输出文字**的回判（不读 `parts`；档位从 `base.entries` 的值现算——免得实现改坏分支后自证过去）：
  * ```
- * 新① 段里同时有「想靠近」和「理性告诉她」，却没有「，但是理性告诉她」  ⇒ 违例
+ * 新① 段里同时有「想靠近」和「理性告诉你」，却没有「，但是理性告诉你」  ⇒ 违例
  * 新② 段里有「但是」，却不是"两边都在"                                    ⇒ 违例
  * 新③ 接纳／舒缓的档落在静默级，段里却出现了该族的措辞（或"静默／无所谓／不报"占位）⇒ 违例
  * ```
@@ -450,7 +450,7 @@ export function family2Violations(result: Family2Result): Family2Violations {
 
   const text = typeof result.paragraph === 'string' ? result.paragraph : '';
   const hasApproach = text.includes('想靠近');
-  const hasDistance = text.includes('理性告诉她');
+  const hasDistance = text.includes('理性告诉你');
   const hasBut = text.includes('但是');
 
   if (hasApproach && hasDistance && !text.includes(BOTH_MARKER)) {

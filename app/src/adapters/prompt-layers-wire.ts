@@ -201,39 +201,45 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   for (const item of dimensions) if (isObject(item) && textOf(item['id']) !== '') emotionName.set(textOf(item['id']), textOf(item['name']) || textOf(item['id']));
 
   const stateParts: string[] = [];
-  /* 表达层人话（两段）在最前面：静息时它会写「她现在很平」之类，比数字更直接。 */
-  if (input.expressionText !== undefined && input.expressionText.trim() !== '') stateParts.push(input.expressionText.trim());
-  if (emotion !== null) {
-    const lines = Object.entries(emotion)
-      .map(([id, value]) => num(value) === null ? '' : `${emotionName.get(id) ?? id}：${(num(value) as number).toFixed(3)}`)
-      .filter((line) => line !== '');
-    if (lines.length > 0) stateParts.push(`情绪：\n${lines.join('；')}`);
+  /* 〔表达层优先·所有者 2026-12-05 裁定「撤数字」〕
+   * 平常只给她**人话两段**（当前感受／你与他之间）；十维、五维、整体、表达方式这些数值
+   * 是给 UI 与日志看的读数，不进提示词。
+   * 兜底：表达层渲染不出来（静息值取不到、断面读不出）⇒ 退回数字，免得她这一轮对自己的状态一无所知。 */
+  const hasExpression = input.expressionText !== undefined && input.expressionText.trim() !== '';
+  if (hasExpression) stateParts.push((input.expressionText as string).trim());
+  if (!hasExpression) {
+    if (emotion !== null) {
+      const lines = Object.entries(emotion)
+        .map(([id, value]) => num(value) === null ? '' : `${emotionName.get(id) ?? id}：${(num(value) as number).toFixed(3)}`)
+        .filter((line) => line !== '');
+      if (lines.length > 0) stateParts.push(`情绪读数（表达层未渲染，退回原始数值）：\n${lines.join('；')}`);
+    }
+    if (affection !== null) {
+      const lines = Object.entries(affection)
+        .map(([id, value]) => num(value) === null ? '' : `${AFFECTION_LABELS.get(id) ?? id}：${(num(value) as number).toFixed(3)}`)
+        .filter((line) => line !== '');
+      if (lines.length > 0) stateParts.push(`感情读数：\n${lines.join('；')}`);
+    }
+    if (derived !== null) {
+      const bits = [['valence', '正负'], ['ambivalence', '矛盾'], ['arousal', '激活']]
+        .map(([key, label]) => num(derived[key]) === null ? '' : `${label}：${(num(derived[key]) as number).toFixed(3)}`)
+        .filter((line) => line !== '');
+      if (bits.length > 0) stateParts.push(`整体感受读数：${bits.join('；')}`);
+    }
+    if (expression !== null) {
+      const bits = [['actionDensity', '动作密度'], ['metaphorTemperature', '比喻温度'], ['selfDisclosure', '自我暴露'], ['initiative', '主动性']]
+        .map(([key, label]) => num(expression[key]) === null ? '' : `${label}：${(num(expression[key]) as number).toFixed(3)}`)
+        .filter((line) => line !== '');
+      if (bits.length > 0) stateParts.push(`表达方式读数：${bits.join('；')}`);
+    }
   }
-  if (affection !== null) {
-    const lines = Object.entries(affection)
-      .map(([id, value]) => num(value) === null ? '' : `${AFFECTION_LABELS.get(id) ?? id}：${(num(value) as number).toFixed(3)}`)
-      .filter((line) => line !== '');
-    if (lines.length > 0) stateParts.push(`感情：\n${lines.join('；')}`);
-  }
-  if (derived !== null) {
-    const bits = [['valence', '正负'], ['ambivalence', '矛盾'], ['arousal', '激活']]
-      .map(([key, label]) => num(derived[key]) === null ? '' : `${label} ${(num(derived[key]) as number).toFixed(3)}`)
-      .filter((line) => line !== '');
-    if (bits.length > 0) stateParts.push(`整体感受：${bits.join('；')}`);
-  }
-  if (expression !== null) {
-    const bits = [['actionDensity', '动作密度'], ['metaphorTemperature', '比喻温度'], ['selfDisclosure', '自我暴露'], ['initiative', '主动性']]
-      .map(([key, label]) => num(expression[key]) === null ? '' : `${label} ${(num(expression[key]) as number).toFixed(3)}`)
-      .filter((line) => line !== '');
-    if (bits.length > 0) stateParts.push(`表达方式：${bits.join('；')}`);
-  }
-  if (world !== null && textOf(world['section']) !== '') stateParts.push(`世界：${textOf(world['section'])}`);
+  if (world !== null && textOf(world['section']) !== '') stateParts.push(`环境：${textOf(world['section'])}`);
   /* 〔库存〕她手上直接管着的量（记忆与期待不在这里：那两条是检索/涌现走的，不写数量）。 */
   {
     const notes = isObject(cognitionSide) && Array.isArray(cognitionSide['notes']) ? cognitionSide['notes'].filter(isObject) : [];
     const slotRows = (key: string): number => (isObject(cognition) && isObject(cognition['slots']) && Array.isArray(cognition['slots'][key]) ? (cognition['slots'][key] as unknown[]).length : 0);
     const pinned = notes.filter((note) => note['pinned'] === true).length;
-    stateParts.push(`便签：${String(notes.length)} 条${pinned > 0 ? `（置顶 ${String(pinned)}）` : ''}\n自我认知：${String(slotRows('self'))} 条\n对方侧写：${String(slotRows('user'))} 条`);
+    stateParts.push(`便签：${String(notes.length)} 条${pinned > 0 ? `（置顶 ${String(pinned)}）` : ''}\n自我认知：${String(slotRows('self'))} 条\n对方认知：${String(slotRows('user'))} 条`);
   }
   if (stateParts.length > 0) blocks.push({ id: 'state-now', layer: 'state', title: '当前状态', stability: 60, order: 0, text: stateParts.join('\n\n') });
 
