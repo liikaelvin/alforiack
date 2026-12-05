@@ -38,6 +38,7 @@ import { inferAppraisalDeltaLocal } from './appraisal-delta-local.js';
 // 〔H233·单 A〕段 5 的**第 0 档来源**：句行为本地判定 ＋ 矩阵查表（`core/act-judge.ts`；不联网、不调模型服务）。
 // 〔H262〕判定输出**四项**（七行为／力度／确定性／表达情绪）：本件先做客观判断，再按固定顺序做三段覆盖。
 import { factorsOf, judgeActWithContext, judgeActWithMargin, matrixRowOf, pushOfAct, type ActContextJudgement, type EmotionId } from './act-judge.js';
+import { judgeAppraisalShock } from './numeric/shock.js';
 import { judgeActByLlm, ACT_JUDGE_MODE, ACT_MARGIN_THRESHOLD } from './act-llm.js';
 import { applyModulation as applyActModulation, modulationOfAct } from './act-modulate.js';
 // 〔H262〕**覆盖顺序写死在代码**（认知层 → 增益 → 期待）：顺序闸与轨迹在 `core/overlay-order.ts`。
@@ -1507,6 +1508,12 @@ export async function runPipeline(deps: PipelineDeps, snap: PipelineSnapshot): P
     Object.entries(pushes10Raw).filter(([dim]) => dim !== 'emo_relief'),
   ));
   const headrooms10 = emo10 === undefined || emo10In === undefined ? undefined : headroomsOf(emo10, emo10In.state.levels);
+  /* 〔所有者 2026-12-05〕**冲击＝一次全系统信号**（从评价层发出，只影响当前轮次）：
+   * 唯一出口 `core/numeric/shock.ts:judgeAppraisalShock`（`r_d = push_d ÷ headroom_d`）。
+   * 本轮消费者（记忆原子／情感冲击位移／信念门）都读这一份，不各自再判一次。 */
+  const shock10 = pushes10 === undefined || headrooms10 === undefined
+    ? undefined
+    : judgeAppraisalShock({ pushes: pushes10, headrooms: headrooms10 });
   // ── 〔H207〕**舒缓的来路**：`d_relief` 在评价层里是可选键；缺 ⇒ **未判**（该维保持原值），不补 0、不当「没有舒缓」──
   let relief: ReliefReading | undefined;
   if (emo10 !== undefined && delta6 !== undefined) {
@@ -1694,6 +1701,8 @@ export async function runPipeline(deps: PipelineDeps, snap: PipelineSnapshot): P
     // `feelMatrixNotRun`（本段跑了但矩阵不可用 ⇒ 原话点名，推动量退回客观位移）。两格互斥；都没有 ⇒ 本段没跑。
     ...(feelMatrix === undefined ? {} : { feelMatrix }),
     ...(feelMatrixNotRun === undefined ? {} : { feelMatrixNotRun }),
+    /* 本轮冲击信号（一轮内有效；不写进断面、不延续到下一轮）。 */
+    ...(shock10 === undefined ? {} : { shock: shock10 }),
   };
   r['s5'] = s5Value === undefined ? missing(deltaWhy ?? '评价七数未产出（未点名原因＝契约违例）') : produced(s5Value);
   // 段 6 情绪（〔H207〕**十维**）：`applyDelta` 推进九个持续维 ＋ 当轮惊讶；`arousal`＝`max(恐惧,怒,惊讶)`；
@@ -1765,7 +1774,13 @@ export async function runPipeline(deps: PipelineDeps, snap: PipelineSnapshot): P
     : impulseMatrix === undefined ? impulseLeg.perDim : impulseMatrix.push;
   let affection: ReturnType<typeof affectionOfEmotion> | undefined; let affWhy: string | undefined;
   if (levels10withSurprise !== undefined && affResting !== undefined) {
-    try { affection = affectionOfEmotion(levels10withSurprise, affResting, {}, affCurrent, affWindowStat, affDriverValues, affImpulse, affExpectation, affSettle); } catch (error) { affWhy = error instanceof Error ? error.message : String(error); }
+    try {
+      affection = affectionOfEmotion(
+        levels10withSurprise, affResting, {}, affCurrent, affWindowStat, affDriverValues, affImpulse, affExpectation, affSettle,
+        /* 〔所有者 2026-12-05〕冲击＝一次全系统信号：本段读 s5 那一份，不自己再判。 */
+        shock10 === undefined ? null : { shock: shock10.shock, basis: shock10.note },
+      );
+    } catch (error) { affWhy = error instanceof Error ? error.message : String(error); }
   }
   // `resting` **原样随产出交出**（同一引用，不重算、不四舍五入）⇒ 核验口：`s7.value.resting` 与断面 `character.affectionBase` 逐位相同。
   // 〔R71·#39／R83〕读数：行为／代表力度／力度换算／逐维幅度／档数／被上限钳住的维／不落值的维。

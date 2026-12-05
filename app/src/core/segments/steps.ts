@@ -61,12 +61,15 @@ export function affectionOfEmotion(
   impulse?: Readonly<Record<string, number>> | null,
   expectation?: Readonly<Record<string, number>> | null,
   settle?: Readonly<Record<string, number>> | null,
+  /** 〔所有者 2026-12-05〕**本轮冲击信号**（评价层 `shock.ts` 的唯一出口）；给了 ⇒ 不再按「情绪 ≥ θ」自判。 */
+  shock?: { readonly shock: boolean; readonly basis: string } | null,
 ): { readonly classId: string; readonly current: Readonly<Record<string, number>>; readonly impact: ImpactFinding; readonly step: AffectionStepResult; readonly skipped: readonly SkippedDim[] } {
   const s = loadAffectionState(resting, paths, current);
   const impact = detectImpact({
     emotion, theta: s.theta, capC: s.capC,
     anxiety: s.current['aff_attach_anx'] as number, avoidance: s.current['aff_attach_avo'] as number,
     shift: null, rise: null, steps: null, // #37／#38 调制形状与 #39 幅度表未载 ⇒ 不调制、不换算档数
+    shock: shock ?? null,
   });
   if (impact.status !== 'resolved') throw new Error(`冲击检测未定：${impact.reason}（不按 0 顶）`);
   // 〔R60〕驱动维：有值才送进式子；缺值的进 `skipped`（「无可算输入」，不按 0 顶）。

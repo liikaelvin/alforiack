@@ -37,6 +37,12 @@ export interface ImpactInput {
   readonly emotion: Readonly<Record<string, number>>; readonly theta: { readonly base: number; readonly min: number };
   readonly capC: number; readonly anxiety: number; readonly avoidance: number;
   readonly shift?: ((anxiety: number) => number) | null; readonly rise?: ThresholdRiseByAvoidance | null; readonly steps?: number | null;
+  /**
+   * 〔所有者 2026-12-05〕**全系统统一的冲击结论**（`core/numeric/shock.ts:judgeAppraisalShock` 的唯一出口）。
+   * 给了 ⇒ `triggered` 用它，**不再按「情绪某维 ≥ θ」自己再判一次**（那会变成第二套判据）；
+   * 没给 ⇒ 保留旧判据（θ），并在 `gaps` 里点名「未拿到统一冲击状态」。
+   */
+  readonly shock?: { readonly shock: boolean; readonly basis: string } | null;
 }
 /** 冲击读数：`triggered`＋两个上限（幅度 C／档数 3）＋未载项。 */
 export interface ImpactFinding {
@@ -59,7 +65,12 @@ export function detectImpact(input: ImpactInput): Resolved<ImpactFinding> {
   const gaps: string[] = [];
   if (unmodulated) gaps.push('阈值状态调制（焦虑↓／回避↑）的形状与系数未载（参数清单 #37／#38）⇒ 本步不调制，用 base');
   if (input.steps === null || input.steps === undefined) gaps.push('各维冲击的幅度表未载（参数清单 #39）⇒ 冲击只判不落（档数记 0）');
-  return resolved({ triggered: isImpact(intensity, theta.value), dimension, intensity, theta: theta.value, magnitude: magnitude.value, steps: steps.value, gaps });
+  /* 〔所有者 2026-12-05〕**冲击判据只有一条**（`shock.ts`）；本件的 θ 只是「没拿到统一状态」时的旧回退。 */
+  const unified = input.shock ?? null;
+  const triggered = unified === null ? isImpact(intensity, theta.value) : unified.shock;
+  if (unified === null) gaps.push('未拿到全系统统一的冲击状态（`shock.ts` 的结论）⇒ 本件回退到旧的「情绪某维 ≥ θ」判据');
+  else if (unified.shock !== isImpact(intensity, theta.value)) gaps.push(`统一冲击状态（${unified.basis}）与 θ 判据不一致 ⇒ 以统一状态为准`);
+  return resolved({ triggered, dimension, intensity, theta: theta.value, magnitude: magnitude.value, steps: steps.value, gaps });
 }
 
 /** 六维一步入参（`impactSteps`＝档数、`stepWidth`＝1 档在维单位上的宽度；两者**都不给**时按归一化幅度落位移）。 */
