@@ -152,20 +152,20 @@ export function translateEmotions(items: readonly TranslateItem[], state: Emotio
   const posLead = groups.pos[0];
   const negLead = groups.neg[0];
   const posStronger = posLead !== undefined && (negLead === undefined || posLead.restDistance >= negLead.restDistance);
-  if (state === 'impact') {
-    /* 〔冲击〕侧重**突变**：只出最强那一项（它有覆盖性，矛盾此刻被冲掉），加「一下子」。
-     * 〔激发〕不这样——激发仍保留矛盾（「极度害怕，但也有点高兴」），它只是强度更高。 */
-    const lead = posLead !== undefined && (negLead === undefined || posLead.restDistance >= negLead.restDistance) ? posLead : negLead;
-    if (lead !== undefined) {
-      const body = lead.sentence.trim().replace(/[。！？]+$/u, '');
-      moodLines.push(`你一下子${body}。`);
-    }
-  } else if (pos !== '' && neg !== '') {
-    moodLines.push(posStronger ? `${pos}，但也有${neg}。` : `${neg}，但也${pos}。`);
+  const withYou = (text: string): string => (text.startsWith('你') ? text : `你${text}`);
+  /* 转折里的次项收「也有点…」：去掉句尾「了」（「厌烦了」→「也有点厌烦」），读着才像一句话。 */
+  const soft = (text: string): string => text.replace(/了$/u, '');
+  if (pos !== '' && neg !== '') {
+    moodLines.push(withYou(posStronger ? `${pos}，但也有点${soft(neg)}。` : `${neg}，但也${soft(pos)}。`));
   } else if (pos !== '') {
-    moodLines.push(`${pos}。`);
+    moodLines.push(withYou(`${pos}。`));
   } else if (neg !== '') {
-    moodLines.push(`${neg}。`);
+    moodLines.push(withYou(`${neg}。`));
+  }
+  /* 〔冲击〕**保留矛盾**（所有者：覆盖只是因为一下子刺激太大，体现变化量才是目的）：
+   * 只在主导项前加「一下子」，让「变化」读得出来，不删另一组。 */
+  if (state === 'impact' && moodLines.length > 0) {
+    moodLines[0] = (moodLines[0] as string).replace(/^你/u, '你一下子');
   }
 
   /* ② 关系：倾向与态度 */
@@ -173,14 +173,15 @@ export function translateEmotions(items: readonly TranslateItem[], state: Emotio
   const distance = groups.distance[0];
   const acceptance = groups.acceptance[0];
   const relation: string[] = [];
+  const noun = (item: TranslateItem): string => item.sentence.trim().replace(/[。！？]+$/u, '');
   if (approach !== undefined && distance !== undefined) {
-    relation.push(`${approach.sentence.trim().replace(/[。！？]+$/u, '')}，${distance.sentence.trim().replace(/[。！？]+$/u, '')}。`);
+    relation.push(withYou(`${noun(approach)}，${noun(distance)}。`));
   } else if (approach !== undefined) {
-    relation.push(`${approach.sentence.trim().replace(/[。！？]+$/u, '')}。`);
+    relation.push(withYou(`${noun(approach)}。`));
   } else if (distance !== undefined) {
-    relation.push(`${distance.sentence.trim().replace(/[。！？]+$/u, '')}。`);
+    relation.push(withYou(`${noun(distance)}。`));
   }
-  if (acceptance !== undefined) relation.push(`${acceptance.sentence.trim().replace(/[。！？]+$/u, '')}。`);
+  if (acceptance !== undefined) relation.push(withYou(`${noun(acceptance)}。`));
 
   return { mood: moodLines.join('\n'), relation: relation.join('') };
 }
