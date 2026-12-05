@@ -84,6 +84,7 @@
     profile: (payload) => api.post('/init/profile', payload),
     render: (freeText, deadlineEpochSeconds, profile) => api.post('/init/render', { freeText, deadlineEpochSeconds, profile }),
     renderConfirm: (items) => api.post('/init/render/confirm', { items }),
+    feedback: (payload) => api.post('/feedback', payload),
     writeArchive: (payload) => api.post('/init/archive', payload),
     compile: () => api.post('/init/compile', {}),
     confirm: (atEpochSeconds) => api.post('/init/confirm', { atEpochSeconds }),

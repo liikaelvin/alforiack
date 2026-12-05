@@ -34,6 +34,7 @@ const state = {
   renderedScreen: null,
   legal: false,
   coachSeen: false,
+  experienceProgram: false,
   model: { configured: false, key: '', baseUrl: 'https://api.deepseek.com/v1', models: [], selected: '', reasoning: '默认', status: 'idle', hasKey: false },
   archives: [],
   currentId: null,
@@ -729,7 +730,7 @@ function chatView() {
     .concat(state.daypart ? [state.daypart] : [])
     .join(' · ');
   const messages = archive.messages.length
-    ? archive.messages.map((m) => `<div class="msg ${m.role === 'user' ? 'me' : ''}"><div class="who-line">${m.role === 'user' ? '你' : esc(displayName(archive))}</div>${esc(m.text)}</div>`).join('')
+    ? archive.messages.map((m, i) => `<div class="msg ${m.role === 'user' ? 'me' : ''}"><div class="who-line">${m.role === 'user' ? '你' : esc(displayName(archive))}</div>${esc(m.text)}</div>`).join('')
     : `<div class="empty-chat"><div class="big">○</div>你们还没说过话<br>先说一句吧</div>`;
   /* 没有档案列表（比如没起启动器）时是单列：两列模板下只放一个 main 会掉进 240px 那列 */
   const hasSidebar = state.archives.some((a) => a.hasSnapshot);
@@ -924,6 +925,7 @@ function settingsModal() {
     <div class="option-list">
       <button class="option" id="open-model"><span>模型配置<span class="sub">${esc(modelLabel())}</span></span><span class="muted">${ICONS.arrow}</span></button>
       <button class="option" id="open-dsh"><span>DSH 桥接 / 会话绑定<span class="sub">${bound ? '已绑定：' + esc(bound) : '未绑定'}</span></span><span class="muted">${ICONS.arrow}</span></button>
+      <button class="option" id="toggle-experience"><span>用户体验改进计划<span class="sub">${state.experienceProgram ? '已加入：自动保留对话样本（原话＋系统判断），只在本机' : '未加入'}</span></span><span class="muted">${state.experienceProgram ? '开' : '关'}</span></button>
       <button class="option" id="open-delete"><span style="color:var(--danger)">删除档案</span><span class="muted">${ICONS.arrow}</span></button>
     </div>
     <div class="modal-actions"><button class="btn primary" data-close>完成</button></div></div>`;
@@ -964,6 +966,12 @@ function bindModal(root) {
     if (e.target === root) { closeModal(); return; }
     if (e.target.closest('[data-close]')) { closeModal(); return; }
     if (e.target.closest('[data-back]')) { state.dshOpen = false; state.deleteOpen = false; renderModal(); return; }
+  });
+  const toggleExperience = $('#toggle-experience');
+  if (toggleExperience) toggleExperience.addEventListener('click', async () => {
+    state.experienceProgram = !state.experienceProgram;
+    await api.savePrefs({ experienceProgram: state.experienceProgram }).catch(() => {});
+    renderModal();
   });
   const openModel = $('#open-model');
   if (openModel) openModel.addEventListener('click', () => {
@@ -1187,6 +1195,7 @@ async function hydrate() {
   try { prefs = await api.prefs(); } catch { prefs = null; }
   state.legal = prefs !== null ? prefs.legal === true : prefGet(PREF.legal, false);
   state.coachSeen = prefs !== null ? prefs.coachSeen === true : prefGet(PREF.coach, false);
+  state.experienceProgram = prefs !== null ? prefs.experienceProgram === true : false;
   const serverModel = prefs !== null ? prefs.model : null;
   if (serverModel) {
     state.model.configured = true;

@@ -247,6 +247,7 @@ import { createSemanticFilterFromModel } from '../core/protection/dimension-wall
 import { DEFAULT_CONSTRAINT } from '../core/injection.js';
 // `U4-b`：出话改由**新链**（`runPipeline` 的读数 → 一次模型调用）；旧链 `runTurn` 只留作 `body.legacyTurn` 对照。
 import { composeReplyFromReadings } from '../core/reply.js';
+import { readPreferences } from './product-preferences.js';
 // 〔R77〕**世界行（位置／天气／时段）每轮按现实重算**：同步＝是 ⇒ 城市＋现实天气；不同步 ⇒ 种子＋马尔可夫链、不报地名
 //   （`team/DECISIONS-xinyun.md` §41）。取数口只读盘（`wx-reality.json`／状态文件 `world.seed`·`world.sync`），**不触网**。
 import { turnWorldLineOf } from './world-line-of-turn.js';
@@ -339,7 +340,7 @@ import { judgeOnce } from './wall-judge-cache.js';
 import { buildTitlePrompt, readTitle } from '../core/conversation-title.js';
 import { buildArchive, planImport, readArchive } from '../core/history-archive.js';
 import { CHAT_LOG_FILE, CHAT_LOG_MAX_LINES, CHAT_LOG_SCHEMA } from './chat-log-wire.js';
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 /**
@@ -819,6 +820,7 @@ export function buildWriteRoutes(config: UiWriteApiConfig): readonly ServiceRout
       },
     },
     { method: 'POST', path: '/turn', handler: (request) => turnHandler(config, request) },
+    { method: 'POST', path: '/feedback', handler: (request) => feedbackHandler(config, request) },
     /**
      * 〔memory-v2·R10〕**插队一句话**（DSH 语义：不打断在飞的那次调用，进下一次调用的上下文）。
      *
@@ -907,6 +909,29 @@ function readWorldFromBody(raw: unknown): [WorldSelection | null, { provided: bo
 }
 
 /** **`POST /init/confirm`**（既定动作；`task-177`：世界两维**在此落盘**，见 `ui-api-world.ts`）。 */
+/** 反馈写路由（**不并进 `WRITE_ACTIONS`**：那五条是业务写口，这条是采集口）。 */
+export const FEEDBACK_WRITE_ACTIONS: readonly string[] = ['POST /feedback'];
+
+/**
+ * **`POST /feedback` —— 用户体验改进计划**（所有者 2026-12-05）
+ *
+ * 一句话：「这句不对」⇒ 把**原句 ＋ 她的回复 ＋ 时刻**追加进 `app/runtime/feedback.jsonl`。
+ * - **只留在本机**：不联网、不上传、不写进记忆与提示词；
+ * - 不判断对错、不改任何状态（纯采集，供以后训练判行／表达）；
+ * - 空内容 ⇒ 抛（不记空条目）。
+ */
+function feedbackHandler(config: UiWriteApiConfig, request: { readonly body?: unknown }): unknown {
+  const body = request.body as { userText?: unknown; herText?: unknown; note?: unknown } | null;
+  const userText = typeof body?.userText === 'string' ? body.userText.trim() : '';
+  const herText = typeof body?.herText === 'string' ? body.herText.trim() : '';
+  const note = typeof body?.note === 'string' ? body.note.trim() : '';
+  if (userText === '' && herText === '' && note === '') throw new Error('[feedback] 内容为空：至少要有原句、她的回复或备注之一');
+  const record = { at: config.clock.now().epochSeconds, userText, herText, note };
+  mkdirSync('app/runtime', { recursive: true });
+  appendFileSync(join('app/runtime', 'feedback.jsonl'), `${JSON.stringify(record)}\n`, 'utf8');
+  return { note: '记下了（只留在本机）', written: true, at: record.at };
+}
+
 function confirmHandler(config: UiWriteApiConfig, request: { readonly body?: unknown }): unknown {
   if (config.session.archive === null) throw new Error('尚未写档案');
   const at = Number((request.body as { atEpochSeconds?: unknown } | null)?.atEpochSeconds ?? 0);
@@ -3970,6 +3995,26 @@ async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: 
         },
       },
       // `C1`：这一轮**走了哪条路**——现在只有一条：统一装配的 `main:pump`（旧路已删，不再有 `fallback:` 分支）。
+      // 〔用户体验改进计划·所有者 2026-12-05〕加入后**自动**留样本：原话 ＋ 系统判断 ＋ 她的回复。
+      // 「跟用户没关系」：不采身份、不上传、不进提示词、不改任何状态，只写本机 `app/runtime/experience.jsonl`。
+      // 未加入（默认）⇒ 一个字不写。
+      ...(() => {
+        try {
+          if (readPreferences().experienceProgram !== true) return {};
+          appendFileSync(join('app/runtime', 'experience.jsonl'), `${JSON.stringify({
+            at: config.clock.now().epochSeconds,
+            sentence,
+            response: bundle.reply.text,
+            /* 判行读数（`s5.value.act`）目前在 pipeline 内存里，桥接层没有带出来 ⇒ 这一格先留 null。
+             * 训练时用「原话 → 她的回复」做弱监督，或在那之前把桥接补上（见 backlog）。 */
+            actJudgedBy: null,
+          })}\n`, 'utf8');
+          return {};
+        } catch (error) {
+          log(`[experience] 样本没落下：${error instanceof Error ? error.message : String(error)}`);
+          return {};
+        }
+      })(),
       // 〔turn.post〕`postSteps` 是**另一次 pump** 里处理的整理信号（与 `steps` 里那条 `user.said` 不同拍）；
       //   `postError` 是整理那一拍自己的失败原文（`null`＝没跑／没出错；不影响本轮出话）。
       signal: { event: 'user.said', signal: run.signal, seq: run.seq, path: 'wired-main:pump', messageId, who: { ...who }, steps: run.steps, postSteps: run.postSteps ?? [], postError: run.postError ?? null },

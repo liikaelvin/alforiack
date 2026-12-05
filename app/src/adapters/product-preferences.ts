@@ -25,6 +25,8 @@ export interface ProductModelPrefs {
 }
 
 export interface ProductPreferences {
+  /** 〔用户体验改进计划〕加入后自动留对话样本（原话＋系统判断＋回复），只在本机。 */
+  readonly experienceProgram?: boolean;
   readonly legal: boolean;
   readonly coachSeen: boolean;
   readonly model: ProductModelPrefs | null;
@@ -62,7 +64,7 @@ export function readPreferences(): ProductPreferences {
         return { baseUrl, apiKey, model: name, reasoning: textOf(m['reasoning']) || '默认' } satisfies ProductModelPrefs;
       })()
     : null;
-  return { legal: record['legal'] === true, coachSeen: record['coachSeen'] === true, model };
+  return { legal: record['legal'] === true, coachSeen: record['coachSeen'] === true, experienceProgram: record['experienceProgram'] === true, model };
 }
 
 /**
@@ -75,6 +77,8 @@ export function writePreferences(patch: unknown): ProductPreferences {
   const next: ProductPreferences = {
     legal: typeof body['legal'] === 'boolean' ? body['legal'] : current.legal,
     coachSeen: typeof body['coachSeen'] === 'boolean' ? body['coachSeen'] : current.coachSeen,
+    /* 〔用户体验改进计划〕加入＝true（默认 false；未给就沿用现有）。 */
+    experienceProgram: typeof body['experienceProgram'] === 'boolean' ? body['experienceProgram'] : current.experienceProgram,
     model: (() => {
       if (body['model'] === null) return null;
       if (typeof body['model'] !== 'object' || body['model'] === null) return current.model;
@@ -100,6 +104,7 @@ export function preferencesForPage(prefs: ProductPreferences = readPreferences()
   return {
     legal: prefs.legal,
     coachSeen: prefs.coachSeen,
+    experienceProgram: prefs.experienceProgram === true,
     model: prefs.model === null
       ? null
       : { baseUrl: prefs.model.baseUrl, model: prefs.model.model, reasoning: prefs.model.reasoning, hasKey: true },

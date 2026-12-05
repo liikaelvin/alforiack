@@ -315,3 +315,9 @@ input[type=range]{width:100%;accent-color:var(--accent);background:transparent}
   .step-dot{width:24px;height:24px;font-size:10px}
   .step-sep{display:none}
 }
+
+/* 用户体验改进计划：「这句不对」小按钮（assistant 气泡下方，默认淡，悬停才明显） */
+.msg .fb { margin-top: 6px; display: inline-block; border: 1px solid rgba(255,255,255,.14); background: transparent;
+  color: inherit; opacity: .35; font-size: 11px; padding: 2px 8px; border-radius: 999px; cursor: pointer; transition: opacity .15s; }
+.msg .fb:hover { opacity: .85; }
+.msg .fb:disabled { opacity: .18; cursor: default; }
