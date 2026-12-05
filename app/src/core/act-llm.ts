@@ -100,3 +100,17 @@ export async function judgeActByLlm(sentence: string, llm: Llm, options: ActLlmO
 
 /** 本地判定「拿不准」的阈值（第一名与第二名分差小于它 ⇒ 交给模型）。可按实测调。 */
 export const ACT_MARGIN_THRESHOLD = 0.5;
+
+/**
+ * **判行模式**（所有者 2026-12-05）：
+ * > 「留着，但是先注释掉，用回退链直接走 LLM。等后面数据攒起来了，我们训练。」
+ *
+ * - `'llm'`（**当前默认**）：每句直接走模型判行；本地线性模型只作失败回退。
+ * - `'cascade'`：本地先判，拿不准或判「平」才问模型（省调用，但本地判错过「倾诉」类，
+ *   见 `_tmp` 重训实验：字级 54%、词级 64%，核心样例仍错）。
+ * - `'local'`：只用本地（零成本，仅供对比／缺模型时）。
+ */
+export type ActJudgeMode = 'llm' | 'cascade' | 'local';
+
+/** 当前生效的判行模式（改这里一处；级联代码保留，等数据攒够再切回）。 */
+export const ACT_JUDGE_MODE: ActJudgeMode = 'llm';

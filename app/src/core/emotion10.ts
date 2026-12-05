@@ -236,9 +236,14 @@ export function applyDelta(state: Emotion10State, delta: Emotion10Delta, coeffs:
   return Object.freeze({ levels: Object.freeze(next) as Emotion10Levels, instantSurprise: surprise });
 }
 
-/** **轮末**：清空瞬时惊讶（「存在一轮」——下一轮不残留）。累积水平一字不动。 */
+/** **轮末**：清空瞬时惊讶（「存在一轮」——下一轮不残留）。累积水平一字不动。
+ *
+ *  **例外（所有者 2026-12-05）**：「舒缓值是单轮次生效，下一句重判，不保留状态」
+ *  ⇒ `emo_relief` 在轮末**归零**，下一轮从 0 起算当轮推动（与「舒缓是担子卸下的瞬间」相符，
+ *  不跨轮累积成长期情绪）。其余九维照旧累积。 */
 export function clearInstant(state: Emotion10State): Emotion10State {
-  return Object.freeze({ levels: state.levels, instantSurprise: null });
+  const levels: Record<string, number> = { ...state.levels, emo_relief: 0 };
+  return Object.freeze({ levels: Object.freeze(levels) as Emotion10Levels, instantSurprise: null });
 }
 
 /**

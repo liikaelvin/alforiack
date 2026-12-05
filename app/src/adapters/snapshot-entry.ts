@@ -259,7 +259,10 @@ export function readingsToSnapshot(before: Snapshot, result: PipelineResult, at:
   // 〔R03〕**十维 s6 的取值面是 `levels`**（改前读九维时代的 `values` ⇒ 切到 `emotion10` 后恒 `undefined`
   // ⇒ `character.emotion` 每轮都写不上 ⇒ 下一轮的 `emotion9.state` 没有上轮水平可读）。当轮瞬时惊讶加回
   // `emo_surprise` 一位（与「瞬时维只存在于当轮这一份取值」同口径，`core/pipeline.ts:1356-1358`）。
-  const emoRaw = field(producedOf(result, 's6'), 'levels');
+  /* 〔下一轮入参〕写回快照的是**下一轮要读的那份**：`s6.nextState.levels`（轮末 `clearInstant` 之后，
+   * `emo_relief` 已按所有者口径归零——「舒缓单轮生效，下一句重判，不保留状态」）。
+   * 没有 `nextState` 才退回当轮 `levels`（与改前逐字相同）。 */
+  const emoRaw = field(field(producedOf(result, 's6'), 'nextState'), 'levels') ?? field(producedOf(result, 's6'), 'levels');
   const surprise = field(producedOf(result, 's6'), 'instantSurprise');
   const emo = numbers(isObj(emoRaw) && typeof surprise === 'number' && Number.isFinite(surprise)
     ? { ...emoRaw, emo_surprise: surprise } : emoRaw);

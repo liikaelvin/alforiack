@@ -38,7 +38,7 @@ import { inferAppraisalDeltaLocal } from './appraisal-delta-local.js';
 // 〔H233·单 A〕段 5 的**第 0 档来源**：句行为本地判定 ＋ 矩阵查表（`core/act-judge.ts`；不联网、不调模型服务）。
 // 〔H262〕判定输出**四项**（七行为／力度／确定性／表达情绪）：本件先做客观判断，再按固定顺序做三段覆盖。
 import { factorsOf, judgeActWithContext, judgeActWithMargin, matrixRowOf, pushOfAct, type ActContextJudgement, type EmotionId } from './act-judge.js';
-import { judgeActByLlm, ACT_MARGIN_THRESHOLD } from './act-llm.js';
+import { judgeActByLlm, ACT_JUDGE_MODE, ACT_MARGIN_THRESHOLD } from './act-llm.js';
 import { applyModulation as applyActModulation, modulationOfAct } from './act-modulate.js';
 // 〔H262〕**覆盖顺序写死在代码**（认知层 → 增益 → 期待）：顺序闸与轨迹在 `core/overlay-order.ts`。
 import { overlaySequencer, type OverlaySequencer } from './overlay-order.js';
@@ -1184,9 +1184,13 @@ export async function runPipeline(deps: PipelineDeps, snap: PipelineSnapshot): P
      * 「LLM 可以胜任，但成本延迟大」⇒ 只在这一档调，绝大多数句子仍走本地（0 ms、零成本）。 */
     actJudgedBy = 'local';
     const localVerdict = judgeActWithMargin(snap.sentence, actData);
-    /* 触发条件两条（实测）：① 拿不准（margin 小）；② 本地判「平」——「平」是唯一会把情绪吞掉的类，
-     * 且模型对它过分自信（「被老板骂了」margin 4.18 仍判平）。「平」的复核成本由后面的采样策略控制。 */
-    const needsModelCheck = localVerdict.actMargin < ACT_MARGIN_THRESHOLD || localVerdict.act === '平';
+    /* ── 判行分流（所有者 2026-12-05）──────────────────────────────────────────────
+     * 「留着，但是先注释掉，用回退链直接走 LLM。等后面数据攒起来了，我们训练。」
+     * 当前 `ACT_JUDGE_MODE='llm'`：每句直接问模型；本地判定只作失败回退。
+     * 级联分支（本地先判、拿不准或判「平」才问模型）**保留在下面**，切 `ACT_JUDGE_MODE='cascade'` 即启用。 */
+    const needsModelCheck = ACT_JUDGE_MODE === 'llm'
+      || ((localVerdict.actMargin < ACT_MARGIN_THRESHOLD || localVerdict.act === '平')
+        && ACT_JUDGE_MODE === 'cascade');
     if (needsModelCheck && deps.appraisal?.llm !== undefined) {
       try {
         const llm = await judgeActByLlm(snap.sentence, deps.appraisal.llm, {
