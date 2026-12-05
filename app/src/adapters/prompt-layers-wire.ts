@@ -322,10 +322,18 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     }
   }
   /* 〔对方那边〕`world.section` 是**对方**的位置／天气／此刻（「你只知道对方那边正是什么天气」），
-   * 不是她的环境——标成「环境」会让她以为自己身在雨里。时间由记忆区负责，这里不重复。 */
+   * 不是她的环境——标成「环境」会让她以为自己身在雨里。
+   *
+   * 〔所有者 2026-12-05〕**「现在：<时段>」不再删**：改前把它剥掉（理由写「时间由记忆区负责」），
+   * 结果【当前状态】里没有「现在是什么时段」——她只能从记忆区的时间戳自己推。时段是**她的时间感**，
+   * 与「对方那边」并列写一行。 */
   if (world !== null) {
-    const section = textOf(world['section']).replace(/[；;]\s*现在：[^；;]*/u, '').trim();
+    const rawSection = textOf(world['section']);
+    const match = /[；;]\s*现在：([^；;]*)/u.exec(rawSection);
+    const nowPart = match === null ? '' : (match[1] ?? '').trim();
+    const section = rawSection.replace(/[；;]\s*现在：[^；;]*/u, '').trim();
     if (section !== '') stateParts.push(`对方那边：${section}`);
+    if (nowPart !== '') stateParts.push(`现在：${nowPart}`);
   }
   /* 〔关系与亲密·所有者 2026-12-05〕只陈述事实，不做解释、不替角色决定：
    * - 人际关系层面＝**字符串**（属于认知，可改；可能不止一层），模型自己理解它意味着什么边界；
