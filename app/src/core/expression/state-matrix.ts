@@ -129,7 +129,7 @@ export const HIGH_MIN_BAND: Band = 7;
 /** 瞬时维占一句的门（档 ≥ 4，"还算吃惊"以上）。 */
 export const SURPRISE_MIN_BAND: Band = 4;
 /** 全场都不报、且**非静息**时的那一句（含"平"字，是**唯一**豁免禁词检查的句子）。 */
-export const FLAT_LINE = '情绪平静';
+export const FLAT_LINE = '情绪平静。';
 
 /** **静息**时的整句（全场都不报 ⇒ 只有「安静」，没有情绪描述可跟）。 */
 export const REST_FLAT_LINE = '安静。';

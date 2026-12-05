@@ -57,7 +57,7 @@ assert.ok(system.includes('种族：精灵'));
 assert.ok(!system.includes('姓名：蓝安安'));
 assert.ok(system.includes('她说话短'));
 assert.ok(system.includes('他不喜欢被追问'));
-assert.ok(system.includes('来自认知涌现'));
+assert.ok(system.includes('认知浮现'));
 assert.ok(system.includes('旧结论'));
 assert.ok(system.includes('12月2日·睡前 ｜ 聊天'));
 assert.ok(!system.includes('｜时段｜'));
@@ -66,7 +66,7 @@ assert.ok(system.includes('期待：他会不会回来'));
 {
   const memory = buildPromptBlocksFromRuntime({ runtimeDir: runtime, dataDir: data, queryText: '今天有点累', logBlock });
   const memorySystem = buildTurnBase(memory.blocks).system;
-  assert.ok(memorySystem.includes('来自记忆涌现'));
+  assert.ok(memorySystem.includes('记忆浮现'));
   assert.ok(memorySystem.includes('用户：今天有点累'));
 }
 assert.ok(!system.includes('不该出现'));
@@ -83,7 +83,7 @@ const emptySystem = buildTurnBase(empty.blocks).system;
 assert.ok(!emptySystem.includes('生效中的信念'));
 /* 〔所有者 2026-12-05〕自我认同是**常驻格**：没有条目也要摆出来（写「暂无」），
  * 让她知道自己有这一格、可以用 edit_cognition 写进去。 */
-assert.ok(emptySystem.includes('自我认同'));
+assert.ok(emptySystem.includes('自我认知'));
 assert.ok(emptySystem.includes('暂无'));
 assert.ok(!emptySystem.includes('动作记忆'));
 assert.ok(!emptySystem.includes('来自期待涌现'));

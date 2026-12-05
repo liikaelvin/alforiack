@@ -1250,7 +1250,7 @@ export function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeo
   if (hasFolded) lines.push('', ...LOG_RECALL_LINES);
   if (blockLines.length > 0) lines.push('', ...blockLines);
   if (currentLines.length > 0) lines.push('', ...currentLines);
-  if (input.turn !== undefined) lines.push('', `（现在是第 ${String(input.turn)} 轮）`);
+  if (input.turn !== undefined) lines.push('', `（当前轮次：第 ${String(input.turn)} 轮）`);
   if (input.userLine !== undefined && input.userLine !== '') lines.push('', input.userLine);
   return lines.join('\n');
 }
@@ -1798,7 +1798,7 @@ async function runTurnRound(
     const archive = config.session.archive as { readonly user_name?: unknown } | null | undefined;
     const raw = archive === null || archive === undefined ? undefined : archive.user_name;
     const name = typeof raw === 'string' ? raw.trim() : '';
-    return name === '' ? '（现在跟你说话的人还没告诉你名字）' : `（现在跟你说话的人：${name}）`;
+    return name === '' ? '（当前对话者尚未告知姓名）' : `（当前对话者：${name}）`;
   })();
   const logBlock = buildPromptLogBlock({
     nowSeconds: feed.readings.atEpochSeconds,

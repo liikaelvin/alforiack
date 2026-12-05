@@ -37,17 +37,17 @@ export interface PromptLayersWireResult {
 }
 
 const RULES_TEXT = [
-  '只输出角色说出的内容。不需要旁白。',
-  '你没有身体，也不在任何天气里；你只知道对方那边正是什么天气。',
-  '对于对方的物理体感表达，根据角色状态去共情，而非“感同身受”。',
+  '你只输出角色说出的台词，不写旁白，不作解释。',
+  '你没有身体，也不身处任何天气之中；你只知道对方所处之地的天气。',
+  '对方的身体感受，你以自己的状态作出回应，而不声称感同身受。',
 ].join('\n');
 
 const TOOLS_TEXT = [
-  '你能改自己的认知：便签（note）、日记（diary）、你对自己的看法（self）、你对他的看法（user）。记忆不归你改。',
-  '要改就在回复末尾放一个工具块：',
+  '你可以修改自己的认知，共四类：便签（note）、日记（diary）、你对自己的看法（self）、你对他的看法（user）。记忆不在此列。',
+  '修改方式：在回复末尾附一个工具调用块，格式如下——',
   '[[tool]]{"tool":"edit_cognition","args":{"type":"self","action":"write","text":"…"}}[[/tool]]',
-  'note 支持 list／write／edit／delete／pin；self／user 先 list 拿 id 再 edit／delete；diary 只 write。',
-  '只有真放了工具块才算改过——没放却说「记好了」，那就是假话。',
+  '各类型允许的动作：note 支持 list、write、edit、delete、pin；self 与 user 须先用 list 取得 id，再 edit 或 delete；diary 仅支持 write。',
+  '只有确实附上了调用块，修改才会发生；未附而声称已记录，与事实不符。',
 ].join('\n');
 
 /**
@@ -57,13 +57,13 @@ const TOOLS_TEXT = [
  * 所以开头就写明「只是清单，不是内容」——两边不抢戏。
  */
 const INVENTORY_TEXT = [
-  '（只是清单，不是内容；内容要用工具或检索现取）',
-  '- 便签：用 type=note, action=list 看',
-  '- 日记本：一直在，你自己管；想写就 type=diary, action=write',
-  '- 自我认知：用 type=self 看／改',
-  '- 对方侧写：你对他的看法，用 type=user 看／改',
-  '- 记忆：不在眼前；要看就用这一轮末尾的检索请求（给关键词或时间窗口）',
-  '- 期待：要看也一样，用检索（关键词或时间窗口）',
+  '以下只是清单，不是内容本身；具体内容须以工具或检索取得。',
+  '便签：用 type=note、action=list 查看。',
+  '日记：一直存在，由你自己管理；需要记录时用 type=diary、action=write。',
+  '自我认知：用 type=self 查看或修改。',
+  '对方认知：你对他的看法，用 type=user 查看或修改。',
+  '记忆：不在你眼前；需要查看时，使用本轮末尾的检索请求，给出关键词或时间窗口。',
+  '期待：与记忆相同，需要查看时也使用检索，给出关键词或时间窗口。',
 ].join('\n');
 
 const AFFECTION_LABELS = new Map<string, string>([
@@ -116,10 +116,10 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   const emotionDims = readJson(join(dataDir, 'emotion-dimensions.json'), '情绪维度表', gaps);
 
   // 稳定层：规则、工具说明、客观身份、常驻认知、生效信念。
-  blocks.push({ id: 'stable-rules', layer: 'stable', title: '行为规则', stability: 100, order: 0, text: RULES_TEXT });
-  blocks.push({ id: 'stable-tools', layer: 'stable', title: '工具使用说明', stability: 99, order: 0, text: TOOLS_TEXT });
+  blocks.push({ id: 'stable-rules', layer: 'stable', title: '行为准则', stability: 100, order: 0, text: RULES_TEXT });
+  blocks.push({ id: 'stable-tools', layer: 'stable', title: '可用工具', stability: 99, order: 0, text: TOOLS_TEXT });
   /* 紧跟工具之后：她要知道自己手上有什么、用什么去拿（不写数量，数量在状态层）。 */
-  blocks.push({ id: 'stable-inventory', layer: 'stable', title: '你有什么', stability: 98.5, order: 0, text: INVENTORY_TEXT });
+  blocks.push({ id: 'stable-inventory', layer: 'stable', title: '可用记录', stability: 98.5, order: 0, text: INVENTORY_TEXT });
 
   const character = isObject(snapshot) && isObject(snapshot['character']) ? snapshot['character'] : null;
   const identity = (() => {
@@ -133,7 +133,7 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
       textOf(fields['ageAtBirth']) ? `创生年龄：${textOf(fields['ageAtBirth'])}` : '',
     ].filter((line) => line !== '');
   })();
-  if (identity.length > 0) blocks.push({ id: 'stable-identity', layer: 'stable', title: '身份卡', stability: 98, order: 0, text: identity.join('\n') });
+  if (identity.length > 0) blocks.push({ id: 'stable-identity', layer: 'stable', title: '身份档案', stability: 98, order: 0, text: identity.join('\n') });
   else gaps.push('身份卡：无 identity.json 或没有不可变字段（旧档案需补填；不拿 name/self_claim 冒充）');
 
   const slots = isObject(cognition) && isObject(cognition['slots']) ? cognition['slots'] : null;
@@ -147,14 +147,14 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   /* 〔常驻〕自我认同是**常驻格**：没有条目也摆出来（写「（暂无）」），
    * 让她知道自己有这一格、可以用 edit_cognition 写进去（所有者 2026-12-05：
    * 「有的东西是常驻渲染的」）。对方侧写仍按需出现（那是她对别人观察的积累，空着不丢人）。 */
-  blocks.push({ id: 'stable-self', layer: 'stable', title: '自我认同', stability: 97, order: 0, text: selfTexts.length > 0 ? selfTexts.join('\n') : '（暂无；你可以用 edit_cognition 写下关于自己的认知）' });
-  if (userTexts.length > 0) blocks.push({ id: 'stable-user', layer: 'stable', title: '对方侧写', stability: 96, order: 0, text: userTexts.join('\n') });
+  blocks.push({ id: 'stable-self', layer: 'stable', title: '自我认知', stability: 97, order: 0, text: selfTexts.length > 0 ? selfTexts.join('\n') : '（暂无记录。可用 type=self、action=write 写入关于自己的认知。）' });
+  if (userTexts.length > 0) blocks.push({ id: 'stable-user', layer: 'stable', title: '对方认知', stability: 96, order: 0, text: userTexts.join('\n') });
 
   const beliefList = isObject(beliefs) && Array.isArray(beliefs['beliefs']) ? beliefs['beliefs'] : [];
   const activeBeliefs = beliefList
     .map((item) => isObject(item) ? { text: textOf(item['text']), replacedBy: item['replacedBy'] } : null)
     .filter((item): item is { text: string; replacedBy: unknown } => item !== null && item.text !== '' && (item.replacedBy === null || item.replacedBy === undefined));
-  if (activeBeliefs.length > 0) blocks.push({ id: 'stable-beliefs', layer: 'stable', title: '生效中的信念', stability: 95, order: 0, text: activeBeliefs.map((item) => item.text).join('\n') });
+  if (activeBeliefs.length > 0) blocks.push({ id: 'stable-beliefs', layer: 'stable', title: '当前信念', stability: 95, order: 0, text: activeBeliefs.map((item) => item.text).join('\n') });
 
   // 当前身份（名字/自称/来历/设定）：可随对话与整理变化 ⇒ 状态层，不进稳定身份卡。
   // 稳定层只放不可变生理事实（sex/race/bornAt/...）；这里让模型知道「她叫什么、从哪来、是谁」。
@@ -187,7 +187,7 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     userBirthMonth === '' ? '' : `生日月份：${userBirthMonth}`,
   ].filter((line) => line !== '');
   if (userParts.length > 0) {
-    blocks.push({ id: 'state-user', layer: 'state', title: '对方（你）', stability: 69, order: 0, text: userParts.join('\n') });
+    blocks.push({ id: 'state-user', layer: 'state', title: '对方档案', stability: 69, order: 0, text: userParts.join('\n') });
   }
 
   // 状态层：断面数值；只搬数值，不改写。
@@ -235,13 +235,13 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     const pinned = notes.filter((note) => note['pinned'] === true).length;
     stateParts.push(`便签：${String(notes.length)} 条${pinned > 0 ? `（置顶 ${String(pinned)}）` : ''}\n自我认知：${String(slotRows('self'))} 条\n对方侧写：${String(slotRows('user'))} 条`);
   }
-  if (stateParts.length > 0) blocks.push({ id: 'state-now', layer: 'state', title: '此刻', stability: 60, order: 0, text: stateParts.join('\n\n') });
+  if (stateParts.length > 0) blocks.push({ id: 'state-now', layer: 'state', title: '当前状态', stability: 60, order: 0, text: stateParts.join('\n\n') });
 
   /* 〔杀旧链·所有者 2026-12-05〕记忆区**只有一条路**：调用方算好的日志块（`input.logBlock`）。
    * 旧的「本层自己拼：折叠一句＋未整理原文」整段删掉——它就是"偷偷用旧链"的典型：
    * 没传 logBlock 时会静默退回旧排版，块头、时段头、轮次、用户标注全都没有。 */
   if (input.logBlock !== undefined && input.logBlock.trim() !== '') {
-    blocks.push({ id: 'action-log', layer: 'action', title: '时间记录', stability: 40, order: 0, text: input.logBlock });
+    blocks.push({ id: 'action-log', layer: 'action', title: '记忆记录', stability: 40, order: 0, text: input.logBlock });
   } else {
     gaps.push('记忆区：调用方没有给日志块（记忆区这一块不出现；不走旧的本地拼装）');
   }
@@ -281,7 +281,7 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
       .slice(0, 3);
     const texts = hits.map((entry) => textOf(entry['text'])).filter((text) => text !== '');
     if (texts.length > 0) {
-      blocks.push({ id: 'emergent-memory', layer: 'emergent', title: '来自记忆涌现', stability: 22, order: 0, text: texts.join('\n') });
+      blocks.push({ id: 'emergent-memory', layer: 'emergent', title: '记忆浮现', stability: 22, order: 0, text: texts.join('\n') });
     }
   }
   if (query !== '' && beliefRows.length > 0) {
@@ -299,7 +299,7 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
       return ordered.map((belief) => belief.text).join('\n');
     }).filter((text) => text !== '');
     if (lineageTexts.length > 0) {
-      blocks.push({ id: 'emergent-cognition', layer: 'emergent', title: '来自认知涌现', stability: 21, order: 0, text: `与现有信念高度重合的沿革：\n${lineageTexts.join('\n\n')}` });
+      blocks.push({ id: 'emergent-cognition', layer: 'emergent', title: '认知浮现', stability: 21, order: 0, text: `与当前信念高度重合的演变记录：\n${lineageTexts.join('\n\n')}` });
     }
   }
 
@@ -311,7 +311,7 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     const topicText = textOf(chain['topic']);
     return [topicText === '' ? '' : `期待：${topicText}`, ...points].filter((line) => line !== '').join('\n');
   }).filter((text) => text !== '');
-  if (openTexts.length > 0) blocks.push({ id: 'emergent-expectation', layer: 'emergent', title: '来自期待涌现', stability: 20, order: 0, text: openTexts.join('\n\n') });
+  if (openTexts.length > 0) blocks.push({ id: 'emergent-expectation', layer: 'emergent', title: '期待浮现', stability: 20, order: 0, text: openTexts.join('\n\n') });
   gaps.push('涌现：记忆按块原文重合；认知仅信念沿革；期待仅 open 链');
 
   return { blocks, gaps };

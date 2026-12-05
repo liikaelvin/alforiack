@@ -57,7 +57,7 @@ export interface RenderStateResult {
 }
 
 /** 全部贴中性时的那一句（规则⑥）。 */
-export const FLAT_LINE = '她现在很平';
+export const FLAT_LINE = '你此刻很平静。';
 
 /**
  * 距离判据的定点标尺（千分位）：`|值−0.5|` 用整数千分位算，不用浮点减。

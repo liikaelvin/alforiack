@@ -46,9 +46,9 @@ import { addressFrameNotesOf, addressFrameTextsOf, type AddressFrameRelation } f
 import { renderFamily2, withReliefResting } from './family2.js';
 
 /** 第一段的段名（`team/spec-expression-final.md` §二逐字）。 */
-export const FIRST_SECTION_TITLE = '她此刻';
+export const FIRST_SECTION_TITLE = '当前感受';
 /** 第二段的段名（同上）。 */
-export const SECOND_SECTION_TITLE = '她和他之间';
+export const SECOND_SECTION_TITLE = '你与他之间';
 
 /** 十维取值表（缺维＝没有这一维，不补 0、不补静息值）。 */
 export type LevelMap = Readonly<Partial<Record<Emotion10Dim, number>>>;
