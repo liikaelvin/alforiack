@@ -61,7 +61,7 @@ export const BELIEF_STORE_VERSION = 'belief-store/v1';
  * - `entries-changed`（条目变多）：整理每段都会加条目，是常态不是征兆。
  * 二者仍可从读数（`entriesChanged`／`newPeg`）看出，只是**不放行**。
  */
-export const BELIEF_GATE_REASONS = Object.freeze(['emotion-shock', 'marked', 'recall-tier-crossed', 'chain-closed'] as const);
+export const BELIEF_GATE_REASONS = Object.freeze(['emotion-shock', 'entries-fallback', 'recall-tier-crossed', 'chain-closed'] as const);
 export type BeliefGateReasonKind = (typeof BELIEF_GATE_REASONS)[number];
 
 /** 五路汇总输入（§8「汇总输入齐全（内容／情绪／标记／次数／期待链）」；措辞照抄文档）。 */
@@ -82,6 +82,8 @@ export interface BeliefParams {
   readonly materialTextChars: number;
   /** 提示词版本（只用于读数留痕，不参与判定）。 */
   readonly promptVersion: string;
+  /** 〔所有者 2026-12-05〕信念的**保底**：桩下每攒够这么多条就强制判一次（不会因一直没征兆而永远没结论）。 */
+  readonly beliefEveryEntries: number;
 
 }
 
@@ -120,6 +122,10 @@ export function beliefParamsOf(raw: BeliefParams): BeliefParams {
   if (!Number.isInteger(materialTextChars) || materialTextChars < 1) {
     fail(`参数 materialTextChars 须为 ≥1 的整数：${JSON.stringify(materialTextChars)}`);
   }
+  const beliefEveryEntries = positive(raw.beliefEveryEntries, 'beliefEveryEntries');
+  if (!Number.isInteger(beliefEveryEntries) || beliefEveryEntries < 1) {
+    fail(`参数 beliefEveryEntries 须为 ≥1 的整数：${JSON.stringify(beliefEveryEntries)}`);
+  }
   const tiers = recallTiersOf(raw.recallCountTiers);
   if (typeof raw.promptVersion !== 'string' || raw.promptVersion.trim() === '') {
     fail(`参数 promptVersion 须为非空串：${JSON.stringify(raw.promptVersion)}`);
@@ -131,6 +137,7 @@ export function beliefParamsOf(raw: BeliefParams): BeliefParams {
     maxMaterialEntries,
     materialTextChars,
     promptVersion: raw.promptVersion.trim(),
+    beliefEveryEntries,
   });
 }
 
@@ -167,8 +174,8 @@ export interface BeliefMemo {
   /** 〔所有者 2026-12-05〕上次汇总时该桩的**情绪均值**——冲击＝「均值变化量 ÷ 上升余量」，
    *  没有这个基准就判不了「变化」。 */
   readonly meanEmotion: number;
-  /** 上次汇总时已经算过的「她标记过的条目 ref」——标记是一次性动作，判过一次不再触发。 */
-  readonly markedRefs: readonly string[];
+  /** 上次汇总时的条目数（保底「每攒够 N 条判一次」的基准）。 */
+  readonly countAt: number;
   /** 上次汇总的时刻（epoch 秒）。 */
   readonly at: number;
 }
@@ -246,13 +253,13 @@ export function beliefGateOf(input: BeliefGateInput): BeliefGateReading {
    * 没有上次的均值（新桩）⇒ 判不了「变化」，不算冲击。 */
   /* 〔所有者 2026-12-05〕「她标记过」：角色给记忆打过 like／dislike（索引 `marks`）——
    * 那是她主动挑出来的事，比任何统计量都值得重看一遍。 */
-  const markedRefs = input.entries.filter((entry) => entry.marks.length > 0).map((entry) => entry.ref).sort();
-  const freshMarks = markedRefs.filter((ref) => !(input.memo?.markedRefs ?? []).includes(ref));
-  if (freshMarks.length > 0) {
-    const kinds = [...new Set(input.entries.filter((entry) => freshMarks.includes(entry.ref)).flatMap((entry) => entry.marks))].join('／');
+  /* 〔所有者 2026-12-05〕**保底**：桩下每攒够 `beliefEveryEntries`（30）条就强制判一次——
+   * 既不会因为一直没征兆而永远没有结论，也不会每段都判（条目累计本身不是征兆）。 */
+  const lastCount = input.memo?.countAt ? input.memo.countAt : 0;
+  if (input.entries.length >= lastCount + params.beliefEveryEntries) {
     reasons.push(Object.freeze({
-      kind: 'marked',
-      detail: `桩 ${input.pegId} 有 ${String(freshMarks.length)} 条新被她标过（${kinds}）⇒ 出现征兆`,
+      kind: 'entries-fallback',
+      detail: `桩 ${input.pegId} 条目攒到 ${String(input.entries.length)} 条（上次判时 ${String(lastCount)} 条，保底每 ${String(params.beliefEveryEntries)} 条）⇒ 强制汇总`,
     }));
   }
   const meanEmotion = input.entries.length === 0 ? 0 : input.entries.reduce((sum, entry) => sum + entry.emotion, 0) / input.entries.length;
@@ -321,7 +328,7 @@ export function beliefMemoOf(input: {
     recallTier: recallTierOf(input.entries, params.recallCountTiers),
     settledChainIds: settled,
     meanEmotion: input.entries.length === 0 ? 0 : input.entries.reduce((sum, entry) => sum + entry.emotion, 0) / input.entries.length,
-    markedRefs: Object.freeze(input.entries.filter((entry) => entry.marks.length > 0).map((entry) => entry.ref).sort()) as readonly string[],
+    countAt: input.entries.length,
     at: input.at,
   });
 }
@@ -603,8 +610,8 @@ export function beliefMemoShapeOf(raw: BeliefMemo): BeliefMemo {
     if (typeof id !== 'string' || id.trim() === '') fail(`备忘 settledChainIds 里有空串或非字符串：${JSON.stringify(raw.settledChainIds)}`);
   }
   if (!Number.isFinite(raw.at)) fail(`备忘 at 须为有限数（epoch 秒）：${JSON.stringify(raw.at)}`);
-  const markedRefsRaw = raw.markedRefs ?? [];
-  if (!Array.isArray(markedRefsRaw)) fail(`备忘 markedRefs 须为数组：${JSON.stringify(raw.markedRefs)}`);
+  const countAt = raw.countAt === undefined ? 0 : raw.countAt;
+  if (!Number.isInteger(countAt) || countAt < 0) fail(`备忘 countAt 须为 ≥0 的整数：${JSON.stringify(raw.countAt)}`);
   const meanEmotion = raw.meanEmotion ?? raw.maxEmotion ?? 0;
   if (typeof meanEmotion !== 'number' || !Number.isFinite(meanEmotion) || meanEmotion < 0 || meanEmotion > 1) {
     fail(`备忘 meanEmotion 须在 [0,1] 的有限数：${JSON.stringify(raw.meanEmotion)}`);
@@ -615,7 +622,7 @@ export function beliefMemoShapeOf(raw: BeliefMemo): BeliefMemo {
     recallTier: raw.recallTier,
     settledChainIds: Object.freeze([...raw.settledChainIds].sort()) as readonly string[],
     meanEmotion,
-    markedRefs: Object.freeze(markedRefsRaw.filter((ref): ref is string => typeof ref === 'string')) as readonly string[],
+    countAt,
     at: raw.at,
   });
 }

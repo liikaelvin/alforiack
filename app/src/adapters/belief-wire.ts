@@ -120,6 +120,7 @@ export function loadBeliefParams(file: string = BELIEF_PARAMS_FILE): BeliefParam
     maxMaterialEntries: unwrap(params.maxMaterialEntries, `${file}:params.maxMaterialEntries`) as number,
     materialTextChars: unwrap(params.materialTextChars, `${file}:params.materialTextChars`) as number,
     promptVersion: unwrap(params.promptVersion, `${file}:params.promptVersion`) as string,
+    beliefEveryEntries: unwrap(params.beliefEveryEntries, `${file}:params.beliefEveryEntries`) as number,
   });
 }
 

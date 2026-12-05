@@ -280,10 +280,14 @@ let round1 = null;
 let roundId1 = null;
 {
   await writeTurn(fix, 'run-w1', LINES1, T1);
-  /* 〔所有者 2026-12-05〕信念只在征兆时跑（new-peg 已去掉）⇒ 给索引条目打上「她标记过」当征兆。 */
+  /* 〔所有者 2026-12-05〕信念只在征兆时跑（new-peg 已去掉；「她标记过」也已去掉）⇒ 用**回忆跨档**当征兆。 */
   {
     let touched = JSON.parse(fs.readFileSync(fix.indexFile, 'utf8'));
-    for (const entry of touched.entries ?? []) touched = indexStore.withMarkOf(touched, entry.ref, 'like');
+    const tiersRaw = JSON.parse(fs.readFileSync(PARAMS_FILE, 'utf8')).params.recallCountTiers.value;
+    const topTier = tiersRaw[tiersRaw.length - 1];
+    for (const entry of touched.entries ?? []) {
+      for (let hit = 0; hit < topTier; hit += 1) touched = indexStore.withRecallHitOf(touched, entry.ref);
+    }
     fs.writeFileSync(fix.indexFile, `${JSON.stringify(touched, null, 2)}\n`, 'utf8');
   }
   const runtime = runtimeModule.createCharterRuntime({
@@ -480,7 +484,11 @@ const beliefRound = envelopeOf(path.join(fix.runsDir, `${roundId1}-bel`, 'output
   /* 同上：信念只在征兆时跑 ⇒ 给条目打标记。 */
   {
     let touched = JSON.parse(fs.readFileSync(n1Fix.indexFile, 'utf8'));
-    for (const entry of touched.entries ?? []) touched = indexStore.withMarkOf(touched, entry.ref, 'like');
+    const tiersRaw = JSON.parse(fs.readFileSync(PARAMS_FILE, 'utf8')).params.recallCountTiers.value;
+    const topTier = tiersRaw[tiersRaw.length - 1];
+    for (const entry of touched.entries ?? []) {
+      for (let hit = 0; hit < topTier; hit += 1) touched = indexStore.withRecallHitOf(touched, entry.ref);
+    }
     fs.writeFileSync(n1Fix.indexFile, `${JSON.stringify(touched, null, 2)}\n`, 'utf8');
   }
   const roundId = runtimeModule.uniqueCharterRunIdOf({ prefix: 'tr', atEpochSeconds: T1, runsDir: n1Fix.runsDir });
@@ -546,7 +554,11 @@ const beliefRound = envelopeOf(path.join(fix.runsDir, `${roundId1}-bel`, 'output
   await writeTurn(crashFix, 'run-w5', LINES1, T1);
   {
     let touched = JSON.parse(fs.readFileSync(crashFix.indexFile, 'utf8'));
-    for (const entry of touched.entries ?? []) touched = indexStore.withMarkOf(touched, entry.ref, 'like');
+    const tiersRaw = JSON.parse(fs.readFileSync(PARAMS_FILE, 'utf8')).params.recallCountTiers.value;
+    const topTier = tiersRaw[tiersRaw.length - 1];
+    for (const entry of touched.entries ?? []) {
+      for (let hit = 0; hit < topTier; hit += 1) touched = indexStore.withRecallHitOf(touched, entry.ref);
+    }
     fs.writeFileSync(crashFix.indexFile, `${JSON.stringify(touched, null, 2)}\n`, 'utf8');
   }
   const roundId = runtimeModule.uniqueCharterRunIdOf({ prefix: 'tr', atEpochSeconds: T1, runsDir: crashFix.runsDir });

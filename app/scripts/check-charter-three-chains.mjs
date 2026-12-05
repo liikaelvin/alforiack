@@ -375,7 +375,12 @@ const fix = fixtureOf('fix');
  * 用这个征兆放行（比情绪更直接：标记是她主动挑出来的事）。 */
 {
   let touched = JSON.parse(fs.readFileSync(fix.indexFile, 'utf8'));
-  for (const entry of touched.entries ?? []) touched = indexStore.withMarkOf(touched, entry.ref, 'like');
+  /* 硬读参数件（不依赖 beliefWire：这两个脚本没有那个变量名）。 */
+  const tiersRaw = JSON.parse(fs.readFileSync(PARAMS_FILE, 'utf8')).params.recallCountTiers.value;
+  const topTier = tiersRaw[tiersRaw.length - 1];
+  for (const entry of touched.entries ?? []) {
+    for (let hit = 0; hit < topTier; hit += 1) touched = indexStore.withRecallHitOf(touched, entry.ref);
+  }
   fs.writeFileSync(fix.indexFile, `${JSON.stringify(touched, null, 2)}\n`, 'utf8');
 }
 const round1 = await roundOf(fix, 'run-round1', null);
