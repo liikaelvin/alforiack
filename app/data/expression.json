@@ -636,8 +636,8 @@
   "family2": {
     "note": "第二族三套措辞。**措辞本身逐字照抄 owner 定稿** `team/spec-expression-family2.md`；**档→词／级的映射 spec 没给，是团队构造·可调**（逐档写在下面的表里，要改只改这里，不改代码）。",
     "templates": {
-      "approach": "{word}想靠近",
-      "distance": "理性告诉你{word}拒绝",
+      "approach": "{word}想靠近他",
+      "distance": "理性告诉你{word}拒绝他",
       "both": "{approach}，但是{distance}",
       "bothNote": "「但是」只在趋近与疏离**同时出现**时加；单独出现不加（所有者逐字）。"
     },
@@ -678,12 +678,12 @@
     "acceptance": {
       "dim": "emo_acceptance",
       "words": [
-        "完全不能接受",
-        "大概不能接受",
+        "完全不能接受眼前的相处",
+        "大概不能接受眼前的相处",
         null,
-        "大概能接受",
-        "完全能接受",
-        "想主动接受"
+        "大概能接受眼前的相处",
+        "完全能接受眼前的相处",
+        "想主动接受眼前的相处"
       ],
       "levelByBand": [
         1,

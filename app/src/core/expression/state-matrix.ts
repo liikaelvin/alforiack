@@ -132,7 +132,7 @@ export const SURPRISE_MIN_BAND: Band = 4;
 export const FLAT_LINE = '情绪平静。';
 
 /** **静息**时的整句（全场都不报 ⇒ 只有「安静」，没有情绪描述可跟）。 */
-export const REST_FLAT_LINE = '安静。';
+export const REST_FLAT_LINE = '你此刻很平静。';
 
 /** 静息前缀（所有者逐字：「安静状态两个字，后面跟着情绪描述」）。 */
 export const REST_WORD = '安静';
@@ -530,7 +530,8 @@ export function synthSentenceOf(a: MatrixEntry, b: MatrixEntry): string {
   /* 强的在前：档高的那句放前；同档保持排序次序（不额外搅动） */
   const hi = a.band >= b.band ? a : b;
   const lo = a.band >= b.band ? b : a;
-  return `${prefix}${synthPhraseOf(hi.dim, hi.band)}，${synthPhraseOf(lo.dim, lo.band)}。`;
+  /* 〔合句〕正负同时成立时写成「既……又……」的完整句，不再把两句判断并排堆叠。 */
+  return `${prefix}既${synthPhraseOf(hi.dim, hi.band)}，又${synthPhraseOf(lo.dim, lo.band)}。`;
 }
 
 /* ───────────────────────── 整段（R10：一段连贯的话，不用「／」） ───────────────────────── */
@@ -583,9 +584,24 @@ export function paragraphOf(lines: readonly string[]): string {
   }
   if (current.length > 0) groups.push(current);
 
+  /* 〔合句独立成段〕「既……又……」是完整句：不再把别的判断用逗号接到它后面，否则「又」对不上。 */
+  const selfContained = (line: string): boolean => line.includes('既') && line.includes('又');
+  const splitGroups: string[][] = [];
+  for (const group of groups) {
+    const rest: string[] = [];
+    for (const line of group) {
+      if (selfContained(line)) {
+        if (rest.length > 0) { splitGroups.push(rest.splice(0, rest.length)); }
+        splitGroups.push([line]);
+      } else {
+        rest.push(line);
+      }
+    }
+    if (rest.length > 0) splitGroups.push(rest);
+  }
   const paragraphs: string[] = [];
   let firstSentenceSeen = false;
-  for (const group of groups) {
+  for (const group of splitGroups) {
     const pieces: string[] = [];
     for (const line of group) {
       const core = trimEnd(line);
@@ -991,23 +1007,26 @@ export function renderMatrix(input: MatrixInput): MatrixResult {
   /* 合成：相邻两维一正一负且都 ≥ 档6 ⇒ 一句（**强度都留着、强的在前**，见 `synthSentenceOf`） */
   const lines: string[] = [];
   const merged: (readonly [number, number])[] = [];
+  const used = new Set<number>();
   for (let i = 0; i < reported.length; i += 1) {
+    if (used.has(i)) continue;
     const a = reported[i] as MatrixEntry;
-    const b = reported[i + 1];
     const va = DIM_WORDS[a.dim].valence;
-    const vb = b === undefined ? 'neutral' : DIM_WORDS[b.dim].valence;
-    const bothSided = (va === 'positive' || va === 'negative') && (vb === 'positive' || vb === 'negative');
-    if (
-      b !== undefined &&
-      bothSided &&
-      va !== vb &&
-      a.band >= SYNTH_MIN_BAND &&
-      b.band >= SYNTH_MIN_BAND
-    ) {
-      lines.push(synthSentenceOf(a, b));
-      merged.push([lines.length - 1, i + 1]);
-      i += 1;
-      continue;
+    /* 〔合句〕不再要求「相邻」：同一段里只要有一正一负、且两边都 ≥ 档6，就合成一句
+     *（「既极度害怕，又有点高兴」）。相邻与否是数据排列的偶然，不该决定读起来顺不顺。 */
+    if ((va === 'positive' || va === 'negative') && a.band >= SYNTH_MIN_BAND) {
+      const paired = reported.findIndex((b, k) => {
+        if (k <= i || used.has(k)) return false;
+        const vb = DIM_WORDS[b.dim].valence;
+        return (vb === 'positive' || vb === 'negative') && vb !== va && b.band >= SYNTH_MIN_BAND;
+      });
+      if (paired >= 0) {
+        lines.push(synthSentenceOf(a, reported[paired] as MatrixEntry));
+        merged.push([lines.length - 1, i + 1]);
+        used.add(i);
+        used.add(paired);
+        continue;
+      }
     }
     lines.push(a.sentence);
   }

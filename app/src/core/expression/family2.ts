@@ -281,6 +281,9 @@ export function approachSentenceOf(word: string): string {
   return F2_TEMPLATES.approach.replace('{word}', word);
 }
 
+/** 静息时关系段的平句（不给它，读者分不清「平静」与「漏渲染」）。 */
+export const FAMILY2_REST_LINE = '你和他之间没有起伏。';
+
 /** 疏离句（模板来自数据件；含「理性告诉你」）。 */
 export function distanceSentenceOf(word: string): string {
   return F2_TEMPLATES.distance.replace('{word}', word);
@@ -366,14 +369,19 @@ export function renderFamily2(input: MatrixInput): Family2Result {
     if (sentence === '') suppressed.push(`舒缓档${band}＝第${reliefLevelOf(band)}级（静默级：不输出）`);
     else reliefPart = { kind: 'relief', band, level: reliefLevelOf(band), sentence, dims: ['emo_relief'] };
   }
-  const reliefText = reliefPart === null ? '' : `${reliefPart.sentence}。`;
-  const firstText = `${base.paragraph}${reliefText}`;
+  /* 〔合并同族〕舒缓与第一族是同一段感受：用逗号并入，不再另起一句（「很高兴，也完全放松了」）。 */
+  /* 〔补主语〕第一族整段是判断句，缺主语：统一补出「你」（B 的静息句已带「你」，不重复加）。 */
+  const withYou = (text: string): string => (text.trim() === '' || text.trim().startsWith('你') ? text : `你${text}`);
+  const firstText = withYou(reliefPart === null
+    ? base.paragraph
+    : `${base.paragraph.replace(/。$/u, '')}，${reliefPart.sentence}。`);
 
   if (base.resting) {
     suppressed.push('静息：趋近／疏离／接纳一律不报（舒缓已归「她此刻」）');
     return {
       base, parts: reliefPart === null ? [] : [reliefPart], firstText,
-      paragraph: firstText, family2Text: '', resting: true, suppressed,
+      /* 静息不等于「这段没有」：给一句平的关系陈述，读者才分得清「平静」与「漏渲染」。 */
+      paragraph: firstText, family2Text: FAMILY2_REST_LINE, resting: true, suppressed,
     };
   }
 
@@ -411,7 +419,8 @@ export function renderFamily2(input: MatrixInput): Family2Result {
     else parts.push({ kind: 'acceptance', band, level: acceptanceLevelOf(band), sentence, dims: ['emo_acceptance'] });
   }
 
-  const family2Text = parts.length === 0 ? '' : `${parts.map((p) => p.sentence).join('。')}。`;
+  /* 〔所有者 2026-12-05〕三句之间用**换行**分句，不用句号连排（「两句换个行就清楚多了」）。 */
+  const family2Text = parts.length === 0 ? '' : parts.map((p) => `${p.sentence}。`).join('\n');
   const allParts = reliefPart === null ? parts : [...parts, reliefPart];
   return { base, parts: allParts, firstText, paragraph: `${firstText}${family2Text}`, family2Text, resting: false, suppressed };
 }

@@ -48,7 +48,7 @@ import { renderFamily2, withReliefResting } from './family2.js';
 /** 第一段的段名（`team/spec-expression-final.md` §二逐字）。 */
 export const FIRST_SECTION_TITLE = '当前感受';
 /** 第二段的段名（同上）。 */
-export const SECOND_SECTION_TITLE = '你与他之间';
+export const SECOND_SECTION_TITLE = '你和他之间';
 
 /** 十维取值表（缺维＝没有这一维，不补 0、不补静息值）。 */
 export type LevelMap = Readonly<Partial<Record<Emotion10Dim, number>>>;
@@ -188,9 +188,11 @@ export function expressionSectionsOf(input: ExpressionSectionsInput): Expression
       levels: renderLevels,
       restingLevels: input.restingLevels,
       ...(input.affection === undefined ? {} : { affection: input.affection }),
-    }).text.trim();  const second = [rendered.resting ? '' : rendered.family2Text.trim(), frameText].filter((part) => part !== '').join('\n');
+    }).text.trim();  /* 〔静息也有关系段〕静息时 `family2Text` 是平句（「你和他之间没有起伏。」），照写；
+   * 只有它真的空（渲不出来）才不写第二段标题——「平静」与「漏渲染」必须分得清。 */
+  const second = [rendered.family2Text.trim(), frameText].filter((part) => part !== '').join('\n');
 
-  notes.push(rendered.resting ? '本轮静息 ⇒ 第二族的句子不出现' : '本轮非静息');
+  notes.push(rendered.resting ? '本轮静息 ⇒ 第二族出静息平句、关系三行照旧' : '本轮非静息');
   if (input.addressFrame !== undefined) {
     notes.push(...addressFrameNotesOf({
       ...input.addressFrame,
