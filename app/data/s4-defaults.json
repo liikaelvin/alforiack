@@ -4433,6 +4433,174 @@
         "gapRef": "**起草步**；且 `w` 各元对应＝**G-014**（`design-gaps` A-16）——**该前置未解时不得给数**（同 §4② 第 99 行）",
         "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
       }
+    },
+    {
+      "classId": "C1",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
     }
   ],
   "hung": [
