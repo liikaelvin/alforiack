@@ -201,14 +201,15 @@ export interface BeliefGateInput {
 }
 
 /**
- * **代码门**（§3-R4／§4）：四条信号里有一条 ⇒ `possible:true`，交模型；一条都没有 ⇒ 不交。
+ * **代码门**（§3-R4／§4）：**出现征兆才交模型**（所有者 2026-12-05：
+ * 「出现征兆的时候触发」——原来把「条目变化」也当信号，于是**每整理一次就重判一遍信念**）。
  * ```
- * ① 新挂桩       没有备忘（这个桩从没汇总过）
- * ② 条目变化     当前条目的 ref 集合 ≠ 上次汇总时的（新增／消失／合并后的 ref 变化）
- * ③ 回忆跨档     当前回忆档 > 上次汇总时的档（§4「回忆次数跨档」）
- * ④ 期待链闭合   有 closed 且不在备忘 settledChainIds 里的链（§3-R7「闭合 → 信念请求条件之一」）
+ * ① 新挂桩       没有备忘（这个桩从没汇总过）——第一次必须有结论
+ * ② 回忆跨档     当前回忆档 > 上次汇总时的档（§4「回忆次数跨档」）——越来越常想起
+ * ③ 期待链闭合   有 closed 且不在备忘 settledChainIds 里的链——兑现／落空是大事
  * ```
- * 注意：`abandoned`（R8 整条链废弃）**不是**信号——废弃没有结论要汇总。
+ * **「条目变多」不是征兆**：整理每段都会往桩里加条目，那是常态；它只记读数（`entriesChanged`），
+ * 不单独放行模型。注意：`abandoned`（R8 整条链废弃）**也不是**信号——废弃没有结论要汇总。
  */
 export function beliefGateOf(input: BeliefGateInput): BeliefGateReading {
   if (!isRecord(input)) fail(`门的入参须为对象：${JSON.stringify(input)}`);
@@ -219,6 +220,7 @@ export function beliefGateOf(input: BeliefGateInput): BeliefGateReading {
   const refs = Object.freeze(input.entries.map((entry) => entry.ref).sort()) as readonly string[];
   const tier = recallTierOf(input.entries, params.recallCountTiers);
   const reasons: BeliefGateReason[] = [];
+  let entriesChanged = false;
   const memo = input.memo;
   if (memo === null) {
     reasons.push(Object.freeze({ kind: 'new-peg', detail: `桩 ${input.pegId} 还没有汇总过（新挂桩）` }));
@@ -226,12 +228,8 @@ export function beliefGateOf(input: BeliefGateInput): BeliefGateReading {
     if (memo.pegId !== input.pegId) fail(`备忘的桩（${memo.pegId}）与入参的桩（${input.pegId}）不是同一个`);
     const before = memo.refs.join('\u0000');
     const after = refs.join('\u0000');
-    if (before !== after) {
-      reasons.push(Object.freeze({
-        kind: 'entries-changed',
-        detail: `桩 ${input.pegId} 的条目变了：${String(memo.refs.length)} 条 → ${String(refs.length)} 条`,
-      }));
-    }
+    /* 〔所有者 2026-12-05〕条目变化**只记读数、不触发**：条目累计是整理的常态，不是征兆。 */
+    entriesChanged = before !== after;
     if (tier > memo.recallTier) {
       reasons.push(Object.freeze({
         kind: 'recall-tier-crossed',
@@ -250,6 +248,8 @@ export function beliefGateOf(input: BeliefGateInput): BeliefGateReading {
   return Object.freeze({
     possible: reasons.length > 0,
     reasons: Object.freeze(reasons) as readonly BeliefGateReason[],
+    /* 读数：这一段的条目有没有变（**不参与放行**，只让人看懂「为什么这一段没判」）。 */
+    entriesChanged,
     recallTier: tier,
   });
 }

@@ -226,9 +226,9 @@ const material = beliefMod.beliefMaterialOf({
     memo,
     params,
   });
-  check('N2 条目变化 ⇒ possible，信号 entries-changed',
-    gateChanged.possible === true && gateChanged.reasons.some((reason) => reason.kind === 'entries-changed'),
-    gateChanged.reasons.map((reason) => reason.kind));
+  check('N2 条目变化 ⇒ **不**放行（条目累计是常态，不是征兆；只记读数 entriesChanged）',
+    gateChanged.possible === false && gateChanged.reasons.length === 0 && gateChanged.entriesChanged === true,
+    { possible: gateChanged.possible, reasons: gateChanged.reasons.map((reason) => reason.kind), entriesChanged: gateChanged.entriesChanged });
 
   const tier0Memo = beliefMod.beliefMemoOf({ pegId: PEG, entries: [entryFact(REF_A)], chains: [], params, at: T0 });
   const gateTier = beliefMod.beliefGateOf({
@@ -464,6 +464,8 @@ const scriptedLlm = (texts) => {
   // 条目变化 ⇒ 替换：旧信念留痕
   let changedIndex = indexMod.withPegOf(index, REF_C, PEG);
   changedIndex = indexMod.withEmotionOf(changedIndex, REF_C, 0.4);
+  /* 〔所有者 2026-12-05〕条目变化不再放行 ⇒ 用「回忆跨档」当征兆（多打几次回忆）。 */
+  for (let hit = 0; hit < 20; hit += 1) changedIndex = indexMod.withRecallHitOf(changedIndex, REF_C);
   const llm2 = scriptedLlm(['{"action":"replace","text":"他会回来，而且会解释","why":"新条目补充","refs":["raw#h#1"]}']);
   const reading2 = await beliefWire.runBeliefRound({
     llm: llm2,
