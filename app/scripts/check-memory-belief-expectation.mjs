@@ -209,10 +209,9 @@ const material = beliefMod.beliefMaterialOf({
 
 /* ── N2 代码门（四条信号各自点着）──────────────────────────────────────── */
 {
-  const gateNew = beliefMod.beliefGateOf({ pegId: PEG, entries: material.entries, chains: [], memo: null, params });
-  check('N2 新挂桩 ⇒ possible，信号 new-peg',
-    gateNew.possible === true && gateNew.reasons.some((reason) => reason.kind === 'new-peg'),
-    gateNew.reasons.map((reason) => reason.kind));
+  const gateFresh = beliefMod.beliefGateOf({ pegId: PEG, entries: material.entries, chains: [], memo: null, params });
+  check('N2 新挂桩 ⇒ **不**放行（new-peg 已去掉：一开始桩一堆，每个都判得不偿失）',
+    gateFresh.possible === false && gateFresh.reasons.length === 0, gateFresh.reasons);
 
   const memo = beliefMod.beliefMemoOf({ pegId: PEG, entries: material.entries, chains: [], params, at: T0 });
   const gateQuiet = beliefMod.beliefGateOf({ pegId: PEG, entries: material.entries, chains: [], memo, params });
@@ -428,7 +427,8 @@ const scriptedLlm = (texts) => {
     deadline: stamp(T0 + 300),
     index,
     blocks,
-    chains: [openChain],
+    /* 〔所有者 2026-12-05〕new-peg 不再放行 ⇒ 这一轮用「链闭合」当征兆，门才会开。 */
+    chains: [closedChain],
     params,
     store: beliefMod.emptyBeliefStore(),
     storeFile,

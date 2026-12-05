@@ -280,6 +280,12 @@ let round1 = null;
 let roundId1 = null;
 {
   await writeTurn(fix, 'run-w1', LINES1, T1);
+  /* 〔所有者 2026-12-05〕信念只在征兆时跑（new-peg 已去掉）⇒ 给索引条目标一条高情绪当「情绪冲击」。 */
+  {
+    let touched = JSON.parse(fs.readFileSync(fix.indexFile, 'utf8'));
+    for (const entry of touched.entries ?? []) touched = indexStore.withEmotionOf(touched, entry.ref, 0.9);
+    fs.writeFileSync(fix.indexFile, `${JSON.stringify(touched, null, 2)}\n`, 'utf8');
+  }
   const runtime = runtimeModule.createCharterRuntime({
     runsDir: fix.runsDir,
     llm: fakeLlmOf(log1),
@@ -471,6 +477,12 @@ const beliefRound = envelopeOf(path.join(fix.runsDir, `${roundId1}-bel`, 'output
 {
   const n1Fix = fixtureOf('e4-queued-then-die');
   await writeTurn(n1Fix, 'run-w4', LINES1, T1);
+  /* 同上：信念只在征兆时跑 ⇒ 给这条夹具也标一条高情绪。 */
+  {
+    let touched = JSON.parse(fs.readFileSync(n1Fix.indexFile, 'utf8'));
+    for (const entry of touched.entries ?? []) touched = indexStore.withEmotionOf(touched, entry.ref, 0.9);
+    fs.writeFileSync(n1Fix.indexFile, `${JSON.stringify(touched, null, 2)}\n`, 'utf8');
+  }
   const roundId = runtimeModule.uniqueCharterRunIdOf({ prefix: 'tr', atEpochSeconds: T1, runsDir: n1Fix.runsDir });
   // 「进程 A」：runtime 建起来、活入队，**一件都不跑**就被丢掉（最坏情况：入队后立刻断电）。
   const dead = runtimeModule.createCharterRuntime({ runsDir: n1Fix.runsDir, llm: fakeLlmOf(null), now: () => FIXED_MS });
@@ -532,6 +544,11 @@ const beliefRound = envelopeOf(path.join(fix.runsDir, `${roundId1}-bel`, 'output
 {
   const crashFix = fixtureOf('e5-crash-mid-run');
   await writeTurn(crashFix, 'run-w5', LINES1, T1);
+  {
+    let touched = JSON.parse(fs.readFileSync(crashFix.indexFile, 'utf8'));
+    for (const entry of touched.entries ?? []) touched = indexStore.withEmotionOf(touched, entry.ref, 0.9);
+    fs.writeFileSync(crashFix.indexFile, `${JSON.stringify(touched, null, 2)}\n`, 'utf8');
+  }
   const roundId = runtimeModule.uniqueCharterRunIdOf({ prefix: 'tr', atEpochSeconds: T1, runsDir: crashFix.runsDir });
   const crashed = runtimeModule.createCharterRuntime({
     runsDir: crashFix.runsDir,

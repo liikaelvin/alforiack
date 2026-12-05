@@ -381,6 +381,13 @@ const block1HashBefore = block1 === null ? null : block1.hash;
 
 /* ── T5 跑一轮三条链：先看挂桩那本（两步）────────────────────────────────── */
 
+/* 〔所有者 2026-12-05〕信念只在「征兆」时跑（new-peg 已去掉）⇒ 这一套夹具给索引条目标一条高情绪，
+ * 用「情绪冲击」当那个征兆，信念才会跑、beliefs.json 才会落。 */
+{
+  let touched = diskOf(fix.indexFile);
+  for (const entry of touched.entries ?? []) touched = indexStore.withEmotionOf(touched, entry.ref, 0.9);
+  fs.writeFileSync(fix.indexFile, `${JSON.stringify(touched, null, 2)}\n`, 'utf8');
+}
 const round1 = await roundOf(fix, 'run-tidy1', SEG1, T1, PEGS);
 const tidyRun1 = round1.peg;
 const chainText1 = readText(fix.chainFile);
