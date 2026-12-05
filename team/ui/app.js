@@ -224,7 +224,7 @@ function modelView() {
       </select></div>
     </div>
     <div class="row between" style="margin-top:6px">
-      <span class="model-status ${status === 'error' ? 'error' : status === 'ok' ? 'ok' : ''}" id="model-status">${status === 'loading' ? '<span class="spinner"></span> 获取中…' : status === 'testing' ? '<span class="spinner"></span> 测试中…' : status === 'ok' ? '连接成功' : status === 'error' ? '获取失败，请检查 Key' : '未测试'}</span>
+      <span class="model-status ${status === 'error' ? 'error' : status === 'ok' ? 'ok' : ''}" id="model-status">${status === 'loading' ? '<span class="spinner"></span> 获取中…' : status === 'testing' ? '<span class="spinner"></span> 测试中…' : status === 'ok' ? '连接成功' : status === 'error' ? esc(state.model.error || '获取失败，请检查 Key') : '未测试'}</span>
       <button class="btn primary" id="save-model" ${models.length ? '' : 'disabled'}>测试并保存</button>
     </div>
     <p class="hint" style="margin-top:12px">模型暂时整台机器统一（全局一个）；换 Key／换模型都在这一屏。</p>
@@ -285,6 +285,19 @@ function bindModel() {
         },
         legal: true
       });
+      /* 〔真测试〕用刚保存的这个 Key 向供应商要一次模型列表（`/ui/models` 是真请求）。
+       * 连不上 ⇒ 立刻回滚成「没有模型配置」：绝不在盘上留一个用不了的 Key
+       *（那种 Key 会让每句话都被当成「模型不可达」拒掉，而页面上看不出来）。 */
+      let listed = null;
+      try { listed = await api.providerModels(); } catch (error) { listed = null; }
+      const usable = listed !== null && Array.isArray(listed.list) && listed.list.length > 0;
+      if (!usable) {
+        await api.savePrefs({ model: null }).catch(() => {});
+        state.model.status = 'error';
+        state.model.error = '这个 Key 连不上，已不保存。换一个 Key，或点「用本机已配好的 DSH 模型」。';
+        render();
+        return;
+      }
       state.model.configured = true;
       state.model.status = 'ok';
       state.screen = state.snapshot ? 'chat' : 'welcome';
