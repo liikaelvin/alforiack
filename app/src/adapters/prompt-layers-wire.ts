@@ -128,7 +128,10 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   };
   const selfTexts = slotTexts('self');
   const userTexts = slotTexts('user');
-  if (selfTexts.length > 0) blocks.push({ id: 'stable-self', layer: 'stable', title: '自我认同', stability: 97, order: 0, text: selfTexts.join('\n') });
+  /* 〔常驻〕自我认同是**常驻格**：没有条目也摆出来（写「（暂无）」），
+   * 让她知道自己有这一格、可以用 edit_cognition 写进去（所有者 2026-12-05：
+   * 「有的东西是常驻渲染的」）。对方侧写仍按需出现（那是她对别人观察的积累，空着不丢人）。 */
+  blocks.push({ id: 'stable-self', layer: 'stable', title: '自我认同', stability: 97, order: 0, text: selfTexts.length > 0 ? selfTexts.join('\n') : '（暂无；你可以用 edit_cognition 写下关于自己的认知）' });
   if (userTexts.length > 0) blocks.push({ id: 'stable-user', layer: 'stable', title: '对方侧写', stability: 96, order: 0, text: userTexts.join('\n') });
 
   const beliefList = isObject(beliefs) && Array.isArray(beliefs['beliefs']) ? beliefs['beliefs'] : [];

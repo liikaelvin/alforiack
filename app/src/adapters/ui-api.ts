@@ -1144,6 +1144,11 @@ export interface PromptLogBlockInput {
   readonly log?: (message: string) => void;
   /** 当前轮次（给了就在记忆区最后一行标出来；不给 ⇒ 不标）。 */
   readonly turn?: number;
+  /**
+   * 〔所有者 2026-12-05〕**最后一条消息标注当前用户信息**：
+   * 例 `（现在跟你说话的人：阿明）`；不知道名字就写「还没告诉你名字」。给了才印。
+   */
+  readonly userLine?: string;
 }
 
 /**
@@ -1206,6 +1211,7 @@ export function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeo
   if (blockLines.length > 0) lines.push('', ...blockLines);
   if (currentLines.length > 0) lines.push('', ...currentLines);
   if (input.turn !== undefined) lines.push('', `（现在是第 ${String(input.turn)} 轮）`);
+  if (input.userLine !== undefined && input.userLine !== '') lines.push('', input.userLine);
   return lines.join('\n');
 }
 
@@ -1801,9 +1807,17 @@ async function runTurnRound(
     const prev = raw === null ? undefined : raw['turn'];
     return typeof prev === 'number' ? prev + 1 : undefined;
   })();
+  /* 最后一条消息的「当前用户信息」：名字从会话档案取（没有就如实说没告诉名字）。 */
+  const logUserLine = (() => {
+    const archive = config.session.archive as { readonly user_name?: unknown } | null | undefined;
+    const raw = archive === null || archive === undefined ? undefined : archive.user_name;
+    const name = typeof raw === 'string' ? raw.trim() : '';
+    return name === '' ? '（现在跟你说话的人还没告诉你名字）' : `（现在跟你说话的人：${name}）`;
+  })();
   const logBlock = buildPromptLogBlock({
     nowSeconds: feed.readings.atEpochSeconds,
     ...(logTurn === undefined ? {} : { turn: logTurn }),
+    userLine: logUserLine,
     log: (message) => { stderr.write(`${message}\n`); },
   });
   const sayLog = (config as { readonly log?: (message: string) => void }).log;
