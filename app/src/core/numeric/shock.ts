@@ -75,6 +75,35 @@ const finite = (value: number | null | undefined): number | null =>
 /**
  * 判一次冲击：**结论恒为布尔**。纯函数——只读入参，不读盘、不改 `ctx`（写回由 `atom.ts` 负责）。
  */
+/**
+ * 〔所有者 2026-12-05〕**冲击判据的通用出口**（判据全场统一，量的来源各自代入）。
+ *
+ * 评价层给的是「推动量 ÷ 余量」；信念门给的是「桩的均值变化 ÷ 上升余量」——**同一个比值、同一条线**。
+ * 本函数只负责「比值 → 结论」，不关心量从哪来；`push` 腿不给 ⇒ 只按比值线判（信念门没有「推动量」这个量）。
+ */
+export function judgeShockByRatios(input: {
+  readonly ratios: readonly number[];
+  readonly push?: number | null;
+  readonly thresholds?: ShockThresholds;
+}): { readonly shock: boolean; readonly maxRatio: number | null; readonly note: string } {
+  const thresholds = input.thresholds ?? SHOCK_THRESHOLDS;
+  const values = input.ratios.filter((ratio) => Number.isFinite(ratio));
+  const maxRatio = values.length === 0 ? null : Math.max(...values);
+  const pushGiven = typeof input.push === 'number' && Number.isFinite(input.push) ? input.push : null;
+  if (maxRatio === null) {
+    return Object.freeze({ shock: false, maxRatio: null, note: '没有可用的比值（变化量或余量缺）⇒ 无冲击' });
+  }
+  const ratioOk = maxRatio >= thresholds.ratio;
+  const pushOk = pushGiven === null ? true : pushGiven >= thresholds.push;
+  return Object.freeze({
+    shock: ratioOk && pushOk,
+    maxRatio,
+    note: `max r=${String(maxRatio)} ${ratioOk ? '≥' : '<'} ratio 线 ${String(thresholds.ratio)}`
+      + (pushGiven === null ? '（无推动量腿）' : `；push=${String(pushGiven)} ${pushOk ? '≥' : '<'} push 线 ${String(thresholds.push)}`)
+      + ` ⇒ ${String(ratioOk && pushOk)}`,
+  });
+}
+
 export function judgeAppraisalShock(input: ShockInput): ShockDecision {
   const thresholds = input.thresholds ?? SHOCK_THRESHOLDS;
   const rows = Object.entries(input.pushes)

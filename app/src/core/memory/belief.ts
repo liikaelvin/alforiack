@@ -34,7 +34,7 @@
 import { createHash } from 'node:crypto';
 
 import { MEMORY_INDEX_MARKS, type MemoryIndexMark } from './index-store.js';
-import { SHOCK_THRESHOLDS } from '../numeric/shock.js';
+import { judgeShockByRatios } from '../numeric/shock.js';
 import type { ExpectationChainFact } from './expectation-chain.js';
 
 /** 统一抛法（同仓风格：前缀标模块）。 */
@@ -267,11 +267,12 @@ export function beliefGateOf(input: BeliefGateInput): BeliefGateReading {
   if (typeof beforeMean === 'number' && beforeMean < 1) {
     const delta = meanEmotion - beforeMean;
     const headroom = 1 - beforeMean;
-    const ratio = delta / headroom;
-    if (delta > 0 && ratio >= SHOCK_THRESHOLDS.ratio) {
+    /* 判据与评价层**同一条线**（`shock.ts:judgeShockByRatios`，唯一事实源）；本门只把自己的量代进去。 */
+    const verdict = judgeShockByRatios({ ratios: [delta / headroom] });
+    if (delta > 0 && verdict.shock) {
       reasons.push(Object.freeze({
         kind: 'emotion-shock',
-        detail: `桩 ${input.pegId} 情绪均值 ${beforeMean.toFixed(2)} → ${meanEmotion.toFixed(2)}（变化 ${delta.toFixed(2)} ÷ 余量 ${headroom.toFixed(2)}＝${(ratio * 100).toFixed(0)}% ≥ ${(SHOCK_THRESHOLDS.ratio * 100).toFixed(0)}%）⇒ 出现征兆`,
+        detail: `桩 ${input.pegId} 情绪均值 ${beforeMean.toFixed(2)} → ${meanEmotion.toFixed(2)}（变化 ${delta.toFixed(2)} ÷ 余量 ${headroom.toFixed(2)}＝${((delta / headroom) * 100).toFixed(0)}%；${verdict.note}）⇒ 出现征兆`,
       }));
     }
   }
