@@ -49,11 +49,16 @@ const RULES_TEXT = [
 ].join('\n');
 
 const TOOLS_TEXT = [
-  '你可以修改自己的认知，共四类：便签（note）、日记（diary）、你对自己的看法（self）、你对他的看法（user）。记忆不在此列。',
-  '修改方式：在回复末尾附一个工具调用块，格式如下——',
+  '你能改自己的认知，记忆不归你改：',
+  '- note 便签（记一句／改／删／置顶）、diary 日记（只写）；',
+  '- self 你对自己的看法、self_preference 你的喜好、self_habit 你的习惯；',
+  '- user 你对他的看法、user_preference 他的喜好、user_habit 他的习惯；',
+  '- relation 你们的关系、appearance 可改的外貌。',
+  '用法：在回复末尾放一个工具块——',
   '[[tool]]{"tool":"edit_cognition","args":{"type":"self","action":"write","text":"…"}}[[/tool]]',
-  '各类型允许的动作：note 支持 list、write、edit、delete、pin；self 与 user 须先用 list 取得 id，再 edit 或 delete；diary 仅支持 write。',
-  '只有确实附上了调用块，修改才会发生；未附而声称已记录，与事实不符。',
+  'note 支持 list／write／edit／delete／pin；其余先用 list 取得 id，再 edit／delete；diary 只 write。',
+  '只有确实附上了工具块，修改才会发生；未附而声称已记录，与事实不符。',
+  '记忆与期待不在眼前：要看就用本轮末尾的检索请求，给出关键词或时间窗口。',
 ].join('\n');
 
 /**
@@ -62,15 +67,7 @@ const TOOLS_TEXT = [
  * 与「涌现」的分界：这段是**轮椅**（清单＋方法），涌现是**内容自己浮上来**（信念/认知/期待沿革）。
  * 所以开头就写明「只是清单，不是内容」——两边不抢戏。
  */
-const INVENTORY_TEXT = [
-  '以下只是清单，不是内容本身；具体内容须以工具或检索取得。',
-  '便签：用 type=note、action=list 查看。',
-  '日记：一直存在，由你自己管理；需要记录时用 type=diary、action=write。',
-  '自我认知：用 type=self 查看或修改。',
-  '对方认知：你对他的看法，用 type=user 查看或修改。',
-  '记忆：不在你眼前；需要查看时，使用本轮末尾的检索请求，给出关键词或时间窗口。',
-  '期待：与记忆相同，需要查看时也使用检索，给出关键词或时间窗口。',
-].join('\n');
+/* 〔合并〕「可用记录」已并进 `TOOLS_TEXT`（同一件事：有什么、怎么拿），不再单开一块。 */
 
 /** 亲密程度 9 档 → 一句自然的话（档名仍是数据件的 9 个；这里只把它们说成人话）。 */
 const INTIMACY_SENTENCES: Readonly<Record<string, string>> = {
@@ -170,8 +167,6 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     }
   }
 
-  /* 紧跟工具之后：她要知道自己手上有什么、用什么去拿（不写数量，数量在状态层）。 */
-  blocks.push({ id: 'stable-inventory', layer: 'stable', title: '可用记录', stability: 98.5, order: 0, text: INVENTORY_TEXT });
 
   const character = isObject(snapshot) && isObject(snapshot['character']) ? snapshot['character'] : null;
   const identity = (() => {
@@ -200,15 +195,13 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
    * 让她知道自己有这一格、可以用 edit_cognition 写进去（所有者 2026-12-05：
    * 「有的东西是常驻渲染的」）。对方侧写仍按需出现（那是她对别人观察的积累，空着不丢人）。 */
   blocks.push({ id: 'stable-self', layer: 'stable', title: '自我认知', stability: 97, order: 0, text: selfTexts.length > 0 ? selfTexts.join('\n') : '（暂无记录。可用 type=self、action=write 写入关于自己的认知。）' });
-  if (userTexts.length > 0) blocks.push({ id: 'stable-user', layer: 'stable', title: '对方认知', stability: 96, order: 0, text: userTexts.join('\n') });
+  /* 对方认知不常驻（所有者 2026-12-05：块太多会分散注意力）——状态层给数量，内容用 list 查。 */
   /* 〔行为习惯四类 ＋ 可改外貌〕（所有者 2026-12-05）：都是认知层可改的条目，各自成块。 */
   {
+    /* 常驻只留她自己的两栏（直接决定她怎么说话）；他的喜好／习惯与可改外貌改数量。 */
     const classBlocks: readonly (readonly [string, string, number])[] = [
       ['self_preference', '你的喜好', 95.8],
       ['self_habit', '你的习惯', 95.6],
-      ['user_preference', '他的喜好', 95.4],
-      ['user_habit', '他的习惯', 95.2],
-      ['appearance', '可改外貌', 95.0],
     ];
     for (const [key, title, stability] of classBlocks) {
       const rows = slotTexts(key);
@@ -338,7 +331,15 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     const notes = isObject(cognitionSide) && Array.isArray(cognitionSide['notes']) ? cognitionSide['notes'].filter(isObject) : [];
     const slotRows = (key: string): number => (isObject(cognition) && isObject(cognition['slots']) && Array.isArray(cognition['slots'][key]) ? (cognition['slots'][key] as unknown[]).length : 0);
     const pinned = notes.filter((note) => note['pinned'] === true).length;
-    stateParts.push(`便签：${String(notes.length)} 条${pinned > 0 ? `（置顶 ${String(pinned)}）` : ''}\n自我认知：${String(slotRows('self'))} 条\n对方认知：${String(slotRows('user'))} 条`);
+    const counts = [
+      `便签：${String(notes.length)} 条${pinned > 0 ? `（置顶 ${String(pinned)}）` : ''}`,
+      `自我认知：${String(slotRows('self'))} 条`,
+      `对方认知：${String(slotRows('user'))} 条`,
+      `他的喜好：${String(slotRows('user_preference'))} 条`,
+      `他的习惯：${String(slotRows('user_habit'))} 条`,
+      `可改外貌：${String(slotRows('appearance'))} 条`,
+    ];
+    stateParts.push(counts.join('\n'));
   }
   if (stateParts.length > 0) blocks.push({ id: 'state-now', layer: 'state', title: '当前状态', stability: 60, order: 0, text: stateParts.join('\n\n') });
   /* 〔表达建议〕独立一段、排在最后：它是「怎么说话」的提示，不是状态。 */
