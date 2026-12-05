@@ -48,6 +48,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { ENDPOINT_EPS, affectionBaseOf, presetOf, restingOf, type Pole, type PresetValue } from './preset-gen.js';
+import { axisPositionsOfBasis, presetAxisIdsOf, restingFromAxes } from './resting-axes.js';
 import { AFFECTION_PERSONA, RESTING_PERSONA, applyPersonaEndpoints, personaTableGaps } from './persona-endpoints.js';
 import type { DynamicsParamsInput } from '../numeric/emotion-dynamics.js';
 
@@ -424,14 +425,13 @@ export function runtimeParamsOf(data: InitParamsData, compiled: CompiledProfile)
   // 〔H254／H256〕静息／感情基础＝**基座 ＋ 人格端点表的逐格系数**（`base·(1 + Σ a·(2t−1))`）。
   // 基座仍只由既有两处产出给（`restingOf`／`affectionBaseOf`，本件不重写算式、不另存数值）；
   // 系数表只给**相对位移**（a 逐格独立），算式只在 `persona-endpoints.ts` 一处；越界由它夹住并逐维登记。
-  const baseResting = restingOf(compiled.classId.split('') as Pole[]);
-  const restingAdj = applyPersonaEndpoints(RESTING_PERSONA, baseResting.resting, personaAxes, '静息');
+  /* 〔切表·所有者 2026-12-05〕静息改由 `resting-axes` 算（关系轴＋性格轴同组权重），
+   * 与运行时 `preset-feed` 同一条路——两处必须同源，否则初始化存的与每轮算的不一致。 */
+  const restingAdj = restingFromAxes(axisPositionsOfBasis(compiled.classId, presetAxisIdsOf(), personaAxes)).resting;
   const affection = affectionBaseOf(compiled.classId.split('') as Pole[]);
   const affectionAdj = applyPersonaEndpoints(AFFECTION_PERSONA, affection.base, personaAxes, '感情基础');
-  for (const id of baseResting.pending) gaps.push(`静息维「${id}」无值（preset-axis.pending），resting 不含该维`);
-  gaps.push(`静息 = restingOf 的基座 ${String(Object.keys(baseResting.resting).length)} 维 ＋ 端点表逐格系数 ⇒ ${String(Object.keys(restingAdj.values).length)} 维（`
-    + `含 \`emo_relief\`：该维无矩阵基座，基座取表登记 baseFallback；缺维由下游 s6 按「静息水平缺维」点名，本件不补）`);
-  gaps.push(...restingAdj.gaps, ...restingAdj.clamped.map((c) => `钳制｜${c}`));
+  /* (`resting-axes` 不产 pending；缺的轴由 `missingAxes` 记，见下面那行) */
+  gaps.push(`静息 = resting-axes（关系轴 S1–S8 ＋ 性格轴）⇒ ${String(Object.keys(restingAdj).length)} 维`);
   for (const miss of affection.missing) gaps.push(`感情基础「${miss.id}」无基座：${miss.why}`);
   gaps.push(`感情基础 = affectionBaseOf 的基座 ${String(Object.keys(affection.base).length)} 维 ＋ 端点表逐格系数 ⇒ ${String(Object.keys(affectionAdj.values).length)} 维`);
   gaps.push(...personaTableGaps(RESTING_PERSONA, '静息端点表'), ...personaTableGaps(AFFECTION_PERSONA, '感情端点表'));
@@ -440,9 +440,9 @@ export function runtimeParamsOf(data: InitParamsData, compiled: CompiledProfile)
     personaParams,
     expressionParams,
     personaAxes,
-    resting: restingAdj.values,
+    resting: restingAdj,
     affectionBase: affectionAdj.values,
-    dynamicsParams: { persona: personaParams, axes: personaAxes, resting: restingAdj.values },
+    dynamicsParams: { persona: personaParams, axes: personaAxes, resting: restingAdj },
     gaps,
     version: INIT_PARAMS_VERSION,
   };
