@@ -29,11 +29,11 @@ ok('坏块逐条进 rejected', bad.calls.length === 0 && bad.rejected.length ===
 
 /* 2. 工具表 */
 ok('工具表只有一个 edit_cognition', MODEL_TOOL_NAMES.length === 1 && MODEL_TOOL_NAMES[0] === 'edit_cognition', MODEL_TOOL_NAMES.join(','));
-ok('可改四类：note/diary/self/user（记忆不在）', EDIT_COGNITION_TYPES.join(',') === 'note,diary,self,user', EDIT_COGNITION_TYPES.join(','));
+ok('可改五类：note/diary/self/user/relation（记忆不在）', EDIT_COGNITION_TYPES.join(',') === 'note,diary,self,user,relation', EDIT_COGNITION_TYPES.join(','));
 
 /* 假 port */
 const notes = new Map();
-const slots = { self: [], user: [] };
+const slots = { self: [], user: [], relation: [] };
 let diaryText = '';
 const deps = {
   at: 1796383000,
@@ -91,6 +91,14 @@ ok('self delete 成功', r.ok === true && slots.self.length === 0);
 
 r = run({ type: 'user', action: 'write', text: '阿明：常熬夜' });
 ok('user write 成功', r.ok === true && slots.user.length === 1, JSON.stringify(r));
+
+r = run({ type: 'relation', action: 'write', text: '我们之间是恋人。' });
+ok('relation write 成功', r.ok === true && slots.relation.length === 1, JSON.stringify(r));
+r = run({ type: 'relation', action: 'list' });
+const relationId = r.result?.rows?.[0]?.id;
+ok('relation list 成功', r.ok === true && typeof relationId === 'string', JSON.stringify(r));
+r = run({ type: 'relation', action: 'delete', id: relationId });
+ok('relation delete 成功', r.ok === true && slots.relation.length === 0, JSON.stringify(r));
 
 r = run({ type: 'diary', action: 'write', text: '今天他来看我，我有点高兴。' });
 ok('diary write 成功', r.ok === true && diaryText !== '', JSON.stringify(r));

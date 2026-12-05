@@ -108,7 +108,7 @@ export interface CognitionSlotPort {
 }
 
 /** 认知槽位（只有这两个可改；`world` 不在表里）。 */
-export const COGNITION_SLOTS = ['self', 'user'] as const;
+export const COGNITION_SLOTS = ['self', 'user', 'relation'] as const;
 export type CognitionSlot = (typeof COGNITION_SLOTS)[number];
 
 /**
@@ -146,7 +146,7 @@ const idOfArg = (args: Readonly<Record<string, unknown>>): string => textOf(args
  *
  * **`memory` 不在表里** —— 改不了记忆是「没有这一格」，不是运行时判断。
  */
-export const EDIT_COGNITION_TYPES = ['note', 'diary', 'self', 'user'] as const;
+export const EDIT_COGNITION_TYPES = ['note', 'diary', 'self', 'user', 'relation'] as const;
 export type EditCognitionType = (typeof EDIT_COGNITION_TYPES)[number];
 
 /** 每种类型允许的动作（权限表：越权动作直接拒，不猜）。 */
@@ -155,6 +155,9 @@ const ALLOWED_ACTIONS: Readonly<Record<EditCognitionType, readonly string[]>> = 
   diary: ['write'],
   self: ['list', 'write', 'edit', 'delete'],
   user: ['list', 'write', 'edit', 'delete'],
+  /* 关系状态：**经过双方认同**的那一层（不是社会身份，也不是谁单方面认的）。
+   * 只收 list／write／edit／delete——关系不是便签，不给 pin。 */
+  relation: ['list', 'write', 'edit', 'delete'],
 };
 
 /**
@@ -189,7 +192,7 @@ export function executeTool(call: ToolCall, deps: ToolDeps): ToolResult {
   }
 
   /* 自我认知／对方侧写：list/write/edit/delete（edit/delete 先读） */
-  if (type === 'self' || type === 'user') {
+  if (type === 'self' || type === 'user' || type === 'relation') {
     const slot = type as CognitionSlot;
     if (action === 'list') {
       const rows = deps.cognition.list(slot).map((row) => ({

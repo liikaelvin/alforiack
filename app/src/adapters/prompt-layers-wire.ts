@@ -7,6 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PromptBlock } from '../core/prompt/layers.js';
+import { intimacyBandNameOf } from '../core/expression/address-frame.js';
 
 export interface PromptLayersWireInput {
   /** 运行目录；缺省 app/runtime。 */
@@ -70,6 +71,19 @@ const INVENTORY_TEXT = [
   '记忆：不在你眼前；需要查看时，使用本轮末尾的检索请求，给出关键词或时间窗口。',
   '期待：与记忆相同，需要查看时也使用检索，给出关键词或时间窗口。',
 ].join('\n');
+
+/** 亲密程度 9 档 → 一句自然的话（档名仍是数据件的 9 个；这里只把它们说成人话）。 */
+const INTIMACY_SENTENCES: Readonly<Record<string, string>> = {
+  很低: '你和他之间还很生疏。',
+  低: '你和他还不算熟。',
+  中偏下: '你和他多少有点熟了。',
+  中下: '你和他已经说得上话。',
+  中: '你和他有些亲近了。',
+  中上: '你和他挺亲近。',
+  中偏上: '你和他很亲近。',
+  高: '你和他已经很亲近了。',
+  很高: '你和他几乎无话不谈。',
+};
 
 const AFFECTION_LABELS = new Map<string, string>([
   ['aff_intimacy', '亲密'], ['aff_trust', '信任'], ['aff_commitment', '承诺'], ['aff_longing', '渴望'],
@@ -238,7 +252,12 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
       if (bits.length > 0) stateParts.push(`表达方式读数：${bits.join('；')}`);
     }
   }
-  if (world !== null && textOf(world['section']) !== '') stateParts.push(`环境：${textOf(world['section'])}`);
+  /* 〔对方那边〕`world.section` 是**对方**的位置／天气／此刻（「你只知道对方那边正是什么天气」），
+   * 不是她的环境——标成「环境」会让她以为自己身在雨里。时间由记忆区负责，这里不重复。 */
+  if (world !== null) {
+    const section = textOf(world['section']).replace(/[；;]\s*现在：[^；;]*/u, '').trim();
+    if (section !== '') stateParts.push(`对方那边：${section}`);
+  }
   /* 〔关系与亲密·所有者 2026-12-05〕只陈述事实，不做解释、不替角色决定：
    * - 人际关系层面＝**字符串**（属于认知，可改；可能不止一层），模型自己理解它意味着什么边界；
    * - 亲密程度＝**数值原样**（生理适应程度，按自己的时间常数慢慢变）。 */
@@ -247,8 +266,18 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     const relationFromFrame = textOf((isObject(draft) && isObject(draft['archive']) ? draft['archive']['taIsWho'] : '') as unknown as string);
     const relation = relationAnchor !== '' ? relationAnchor : relationFromFrame;
     if (relation !== '') stateParts.push(`你们之间的人际关系层面：${relation}（可能不止一层；属于认知，可改）`);
+    /* 〔亲密程度·人话〕不给数值、也不给档名标签（「中偏上」不是话）：按 9 档各配一句自然的话。 */
     const intimacy = affection === null ? null : num(affection['aff_intimacy']);
-    if (intimacy !== null) stateParts.push(`你对对方的亲密程度：${(intimacy as number).toFixed(2)}`);
+    if (intimacy !== null) {
+      try {
+        const { name } = intimacyBandNameOf(intimacy as number);
+        const line = INTIMACY_SENTENCES[name];
+        if (line !== undefined) stateParts.push(line);
+        else stateParts.push(`你对他的亲密程度：${name}。`);
+      } catch {
+        /* 亲密值不在声明区间 ⇒ 不写（不编、不拿档名顶） */
+      }
+    }
   }
 
   /* 〔库存〕她手上直接管着的量（记忆与期待不在这里：那两条是检索/涌现走的，不写数量）。 */
