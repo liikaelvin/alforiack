@@ -142,8 +142,10 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     const rows: string[] = [];
     /* ① 建档页填的散文区块（`persona-blocks.json`，trait／drive／自我概念／安全规则／称呼词表） */
     if (isObject(personaBlocks) && isObject(personaBlocks['blocks'])) {
+      /* 〔性格不进提示词〕`trait`（13 根轴的人话）是**情绪系统的计算输入**，
+       * 不是给她看的文本——摆进提示词等于把权重表念给她听。这里只留规矩类。 */
       const labels: Readonly<Record<string, string>> = {
-        trait: '性格', drive: '驱动', self_concept_seed: '自我概念',
+        drive: '驱动', self_concept_seed: '自我概念',
         safe_rules: '安全规则', notice_whitelist: '在意的事',
       };
       for (const [key, label] of Object.entries(labels)) {
@@ -231,7 +233,21 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   // 当前身份（名字/自称/来历/设定）：可随对话与整理变化 ⇒ 状态层，不进稳定身份卡。
   // 稳定层只放不可变生理事实（sex/race/bornAt/...）；这里让模型知道「她叫什么、从哪来、是谁」。
   const draftArchive = isObject(draft) && isObject(draft['archive']) ? draft['archive'] : null;
-  const selfName = textOf(draftArchive?.['name']) || textOf(character?.['self_claim']);
+  /* 〔名字的来路〕她写进 `self` 的「我叫X」优先（工具能改），没有才用建档名——
+   * 否则她改了认知层，提示词里的「名字」还是建档时那个，等于改了不生效。 */
+  const selfNameFromCognition = (() => {
+    if (slots === null || !Array.isArray(slots['self'])) return '';
+    for (const row of slots['self'] as unknown[]) {
+      if (!isObject(row)) continue;
+      const id = typeof row['id'] === 'string' ? row['id'] : '';
+      const text = textOf(row['text']);
+      if (id.startsWith('name:')) return id.slice('name:'.length);
+      const match = /^我叫(.+)$/u.exec(text);
+      if (match !== null && match[1] !== undefined) return match[1].trim();
+    }
+    return '';
+  })();
+  const selfName = selfNameFromCognition !== '' ? selfNameFromCognition : (textOf(draftArchive?.['name']) || textOf(character?.['self_claim']));
   const selfClaim = textOf(draftArchive?.['self_claim']);
   const selfProse = isObject(draft) ? textOf(draft['prose']) : '';
   const currentSelfParts = [
