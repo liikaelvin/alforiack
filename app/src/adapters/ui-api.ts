@@ -1925,7 +1925,7 @@ async function runTurnRound(
               ...(addressFrameReading.desiredAddresses === undefined ? {} : { desiredAddresses: addressFrameReading.desiredAddresses }),
             },
           });
-          return { mood: sections.first.trim(), advice: sections.second.trim() };
+          return { mood: [sections.first.trim(), sections.second.trim()].filter((part) => part !== '').join('\n'), advice: sections.advice.trim() };
         } catch (error) {
           stderr.write(`[expression] 表达层没渲染：${error instanceof Error ? error.message : String(error)}\n`);
           return { mood: '', advice: '' };
@@ -1933,10 +1933,13 @@ async function runTurnRound(
       })();
       /* 〔表达建议放最后〕「当前感受」是状态 ⇒ 进状态层（`expressionText`）；
        * 「你和他之间」是**该怎么说话的建议** ⇒ 挪到最后、贴在用户这句旁边（`logBlock` 末尾）。 */
-      const logBlockWithAdvice = logBlock === null || expressionParts.advice === ''
-        ? logBlock
-        : `${logBlock}\n\n${expressionParts.advice}`;
-      const layered = buildPromptBlocksFromRuntime({ nowSeconds: feed.readings.atEpochSeconds, queryText: sentence, ...(logBlockWithAdvice === null ? {} : { logBlock: logBlockWithAdvice }), ...(expressionParts.mood === '' ? {} : { expressionText: expressionParts.mood }) });
+      const layered = buildPromptBlocksFromRuntime({
+        nowSeconds: feed.readings.atEpochSeconds,
+        queryText: sentence,
+        ...(logBlock === null ? {} : { logBlock }),
+        ...(expressionParts.mood === '' ? {} : { expressionText: expressionParts.mood }),
+        ...(expressionParts.advice === '' ? {} : { adviceText: expressionParts.advice }),
+      });
       const stableBase = buildTurnBase(layered.blocks.filter((block) => block.layer === 'stable'));
       const contextBase = buildTurnBase(layered.blocks.filter((block) => block.layer !== 'stable'));
       layeredSystem = stableBase.system === '' ? undefined : stableBase.system;

@@ -133,15 +133,17 @@ function groupPhrase(items: readonly TranslateItem[]): string {
  * - 全空 ⇒ 空串（调用方决定要不要写平句）。
  */
 export interface TranslatedSections {
-  /** 心境那一段（「你很害怕，但也很高兴。」；没有可说的 ⇒ 空串）。 */
+  /** 心境（**状态**）：「你很害怕，但也很高兴。」 */
   readonly mood: string;
-  /** 关系那一段（趋近/疏离＋接纳度；没有可说的 ⇒ 空串）。 */
-  readonly relation: string;
+  /** 关系状态（**状态**）：接不接受眼前的相处。 */
+  readonly relationState: string;
+  /** 关系建议（**表达建议**）：该靠近还是该退开——它决定怎么说，不是她此刻是什么。 */
+  readonly relationAdvice: string;
 }
 
 export function translateEmotions(items: readonly TranslateItem[], state: EmotionState = 'calm'): TranslatedSections {
   /* 静息：不翻译情绪（调用方用平句）。 */
-  if (state === 'resting') return { mood: '', relation: '' };
+  if (state === 'resting') return { mood: '', relationState: '', relationAdvice: '' };
   const groups = groupItems(items);
   const moodLines: string[] = [];
 
@@ -170,20 +172,24 @@ export function translateEmotions(items: readonly TranslateItem[], state: Emotio
     moodLines[0] = (moodLines[0] as string).replace(/^你/u, '你一下子');
   }
 
-  /* ② 关系：倾向与态度 */
+  /* ② 关系：趋近／疏离＝**表达建议**（该靠近还是退开）；接纳度＝**关系状态**（接不接受眼前的相处）。 */
   const approach = groups.approach[0];
   const distance = groups.distance[0];
   const acceptance = groups.acceptance[0];
-  const relation: string[] = [];
   const noun = (item: TranslateItem): string => item.sentence.trim().replace(/[。！？]+$/u, '');
+  const adviceParts: string[] = [];
   if (approach !== undefined && distance !== undefined) {
-    relation.push(withYou(`${noun(approach)}，${noun(distance)}。`));
+    adviceParts.push(withYou(`${noun(approach)}，${noun(distance)}。`));
   } else if (approach !== undefined) {
-    relation.push(withYou(`${noun(approach)}。`));
+    adviceParts.push(withYou(`${noun(approach)}。`));
   } else if (distance !== undefined) {
-    relation.push(withYou(`${noun(distance)}。`));
+    adviceParts.push(withYou(`${noun(distance)}。`));
   }
-  if (acceptance !== undefined) relation.push(withYou(`${noun(acceptance)}。`));
+  const relationState = acceptance === undefined ? '' : withYou(`${noun(acceptance)}。`);
 
-  return { mood: moodLines.join('\n'), relation: relation.join('') };
+  return {
+    mood: moodLines.join('\n'),
+    relationState,
+    relationAdvice: adviceParts.join(''),
+  };
 }

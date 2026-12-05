@@ -29,6 +29,11 @@ export interface PromptLayersWireInput {
    * 给了就摆在【此刻】最前面（数字之前）——数字是读数，人话才是她决定语气的东西。
    */
   readonly expressionText?: string;
+  /**
+   * 〔所有者 2026-12-05〕**表达建议**（该靠近还是该退开）——单独一块，摆在**最后**：
+   * 它不是「她此刻是什么」，是「这一句该怎么说」。不混进状态层，也不混进记忆。
+   */
+  readonly adviceText?: string;
 }
 
 export interface PromptLayersWireResult {
@@ -242,6 +247,10 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     stateParts.push(`便签：${String(notes.length)} 条${pinned > 0 ? `（置顶 ${String(pinned)}）` : ''}\n自我认知：${String(slotRows('self'))} 条\n对方认知：${String(slotRows('user'))} 条`);
   }
   if (stateParts.length > 0) blocks.push({ id: 'state-now', layer: 'state', title: '当前状态', stability: 60, order: 0, text: stateParts.join('\n\n') });
+  /* 〔表达建议〕独立一段、排在最后：它是「怎么说话」的提示，不是状态。 */
+  if (input.adviceText !== undefined && input.adviceText.trim() !== '') {
+    blocks.push({ id: 'advice', layer: 'state', title: '表达建议', stability: 5, order: 0, text: input.adviceText.trim() });
+  }
 
   /* 〔杀旧链·所有者 2026-12-05〕记忆区**只有一条路**：调用方算好的日志块（`input.logBlock`）。
    * 旧的「本层自己拼：折叠一句＋未整理原文」整段删掉——它就是"偷偷用旧链"的典型：

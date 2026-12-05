@@ -49,7 +49,7 @@ import { emotionStateOf, translateEmotions, type TranslateItem } from './transla
 /** 第一段的段名（`team/spec-expression-final.md` §二逐字）。 */
 export const FIRST_SECTION_TITLE = '当前感受';
 /** 第二段的段名（同上）。 */
-export const SECOND_SECTION_TITLE = '你和他之间';
+export const SECOND_SECTION_TITLE = '关系状态';
 
 /** 十维取值表（缺维＝没有这一维，不补 0、不补静息值）。 */
 export type LevelMap = Readonly<Partial<Record<Emotion10Dim, number>>>;
@@ -85,6 +85,11 @@ export interface ExpressionSections {
   readonly first: string;
   /** 第二段正文（不带段名；空串＝这一段不出现）。〔R56〕含「称呼的处境」那四句（不另开段）。 */
   readonly second: string;
+  /**
+   * 〔所有者 2026-12-05〕**表达建议**（该靠近还是该退开）——它决定怎么说，
+   * 不是「她此刻是什么」⇒ 不进状态层，由调用方放到提示词最后、贴着用户这一句。
+   */
+  readonly advice: string;
   /** 本轮是否静息（渲染器判的；静息时**第二族的句子**为空——〔R56〕处境句例外，照出）。 */
   readonly resting: boolean;
   /** 拼装读数（不进提示词：静息与否、第二族哪些没报、感情到场情况）。 */
@@ -209,7 +214,8 @@ export function expressionSectionsOf(input: ExpressionSectionsInput): Expression
   const emotionState = emotionStateOf(items, rendered.resting);
   const translated = translateEmotions(items, emotionState);
   const first = (translated.mood !== '' ? translated.mood : rendered.firstText).trim();
-  const secondRaw = translated.relation !== '' ? translated.relation : rendered.family2Text;
+  /* 关系**状态**（接不接受眼前的相处）留在状态层；趋近／疏离（该靠近还是退开）走 `advice`。 */
+  const secondRaw = translated.relationState !== '' ? translated.relationState : (rendered.resting ? rendered.family2Text : '');
   /* 称呼三行并进第二段（不另开段）；静息也照出。 */
   const second = (() => {
     const parts = [rendered.resting && secondRaw === '' ? FAMILY2_REST_LINE : secondRaw, '' ].filter((part, index) => index === 0 || part !== '');
@@ -244,7 +250,7 @@ export function expressionSectionsOf(input: ExpressionSectionsInput): Expression
 
   if (first === '' && secondWithFrame === '') {
     notes.push('第一段没有可说的话（一个可用维都没有）⇒ 整块不出现');
-    return Object.freeze({ text: '', first: '', second: '', resting: rendered.resting, notes: Object.freeze(notes), skipped: Object.freeze(skipped) });
+    return Object.freeze({ text: '', first: '', second: '', advice: translated.relationAdvice.trim(), resting: rendered.resting, notes: Object.freeze(notes), skipped: Object.freeze(skipped) });
   }
   if (first === '') notes.push('第一段没有可说的话（一个可用维都没有）⇒ 只写第二段（〔R56〕处境句不受情绪维缺值影响）');
 
@@ -254,5 +260,5 @@ export function expressionSectionsOf(input: ExpressionSectionsInput): Expression
   else if (!rendered.resting) notes.push('第二段：非静息但第二族一句都没报（四项都在静默档／中档），也没有处境句 ⇒ 只写第一段');
 
   const text = assertCleanSection('两段', blocks.join('\n\n'), { allowSolidus: frameText !== '' });
-  return Object.freeze({ text, first, second, resting: rendered.resting, notes: Object.freeze(notes), skipped: Object.freeze(skipped) });
+  return Object.freeze({ text, first, second, advice: translated.relationAdvice.trim(), resting: rendered.resting, notes: Object.freeze(notes), skipped: Object.freeze(skipped) });
 }
