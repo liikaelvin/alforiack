@@ -199,7 +199,7 @@ function fakeLlmOf(log, options = {}) {
       const peg = /桩：(\S+)/u.exec(user)?.[1] ?? '未知';
       if (log !== null) log.push({ kind: 'belief', peg, user });
       if (system.includes('现在的信念是')) {
-        return JSON.stringify({ action: 'replace', text: `夹具信念（替换）：${peg}这件事有了结论`, why: '夹具：替换' });
+        return JSON.stringify({ action: 'replace', text: `夹具信念（替换）：${peg}这件事有了结论`, why: '夹具：替换', refs: ['raw#fixture#1'] });
       }
       return JSON.stringify({ action: 'create', text: `夹具信念：${peg}这件事他放在心上`, why: '夹具' });
     },

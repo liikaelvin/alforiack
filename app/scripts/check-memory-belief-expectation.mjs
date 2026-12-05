@@ -323,7 +323,7 @@ const material = beliefMod.beliefMaterialOf({
   const oldId = beliefMod.currentBeliefOf(store, PEG).id;
   const replaced = beliefMod.applyBelief(store, {
     peg: PEG,
-    decision: { action: 'replace', text: '他会回来，而且会解释', why: '新条目补充' },
+    decision: { action: 'replace', text: '他会回来，而且会解释', why: '新条目补充', refs: ['raw#x#1'] },
     at: T0 + 600,
   });
   const history = beliefMod.beliefHistoryOf(replaced.store, PEG);
@@ -464,7 +464,7 @@ const scriptedLlm = (texts) => {
   // 条目变化 ⇒ 替换：旧信念留痕
   let changedIndex = indexMod.withPegOf(index, REF_C, PEG);
   changedIndex = indexMod.withEmotionOf(changedIndex, REF_C, 0.4);
-  const llm2 = scriptedLlm(['{"action":"replace","text":"他会回来，而且会解释","why":"新条目补充"}']);
+  const llm2 = scriptedLlm(['{"action":"replace","text":"他会回来，而且会解释","why":"新条目补充","refs":["raw#h#1"]}']);
   const reading2 = await beliefWire.runBeliefRound({
     llm: llm2,
     at: T0 + DAY,
@@ -488,7 +488,7 @@ const scriptedLlm = (texts) => {
     reading2.settleChainIds.length === 0, reading2.settleChainIds);
 
   // 闭合链作为信号：跑一轮，结账名单里有它
-  const closedLlm = scriptedLlm(['{"action":"replace","text":"他会回来，而且会解释（链已闭合）","why":"期待链闭合"}']);
+  const closedLlm = scriptedLlm(['{"action":"replace","text":"他会回来，而且会解释（链已闭合）","why":"期待链闭合","refs":["raw#h#1"]}']);
   const closedReading = await beliefWire.runBeliefRound({
     llm: closedLlm,
     at: T0 + DAY + 60,
@@ -645,9 +645,12 @@ const scriptedLlm = (texts) => {
 
   const keep = beliefWire.parseBeliefDecisionOf('{"action":"keep","why":"证据不足"}');
   check('N10 信念判定解析：keep 不带文本', keep.action === 'keep' && keep.why === '证据不足', keep);
-  const replace = beliefWire.parseBeliefDecisionOf('```json\n{"action":"replace","text":"新结论"}\n```');
-  check('N10 信念判定解析：剥围栏、replace 带文本、why 缺省如实记',
-    replace.action === 'replace' && replace.text === '新结论' && replace.why === '模型未给理由', replace);
+  const replace = beliefWire.parseBeliefDecisionOf('```json\n{"action":"replace","text":"新结论","refs":["raw#x#1"]}\n```');
+  check('N10 信念判定解析：剥围栏、replace 带文本与 refs、why 缺省如实记',
+    replace.action === 'replace' && replace.text === '新结论' && replace.why === '模型未给理由'
+    && Array.isArray(replace.refs) && replace.refs.length === 1, replace);
+  check('N10 信念判定：replace 没给 refs ⇒ 抛（换结论必须有原文证据）',
+    throwsOf(() => beliefWire.parseBeliefDecisionOf('{"action":"replace","text":"新结论"}')) !== '');
   check('N10 信念判定：未知 action ⇒ 抛',
     throwsOf(() => beliefWire.parseBeliefDecisionOf('{"action":"update","text":"x"}')) !== '');
   check('N10 信念判定：create／replace 没带文本 ⇒ 抛',

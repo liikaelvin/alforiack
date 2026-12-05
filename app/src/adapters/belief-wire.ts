@@ -296,8 +296,22 @@ export function renderBeliefPromptOf(material: BeliefMaterial, current: { readon
   const system = [
     '你是心云记忆的「信念汇总」工序：把一个桩下全部条目汇总成一句断言（信念）。',
     '信念是「这个桩当前的结论」，可以随条目变化被替换；替换会留痕，历史不丢。',
+    '',
+    '# 判定（只有一条判据：新条目和当前结论**矛盾**没有）',
+    '- create：这个桩上现在没有信念，条目里能读出一句稳定的结论 ⇒ 产生；',
+    '- replace：**新条目与当前信念矛盾**（说的是反的）时才允许替换；',
+    '- keep：其余一律保持。',
+    '',
+    '# 以下都不算「推翻」（不许 replace）',
+    '- 新条目只是补充细节，结论没变；',
+    '- 只是语气更重／更轻，事没变；',
+    '- 只是同一件事又被提了一次；',
+    '- 你没把握（证据不足 ⇒ keep，宁可不动）。',
+    '',
+    '# 输出',
     '只输出一个 JSON 对象，不要别的话：',
-    '{"action":"create|replace|keep","text":"<一句断言，replace／create 时必填>","why":"<一句话理由>"}',
+    '{"action":"create|replace|keep","text":"<一句断言，replace／create 时必填>","refs":["<原文 ref>"],"why":"<一句话理由>"}',
+    '- refs：**replace 必填**——矛盾的那几条原文 ref（必须逐字来自上面的条目列表）；create 可空。',
     currentLine,
     '判定纪律：只依据上面给的条目与五路输入，不编造条目、不推测没有的数据；证据不足就 action="keep"。',
   ].join('\n');
@@ -339,9 +353,17 @@ export function parseBeliefDecisionOf(raw: string): BeliefDecision {
   if (typeof conclusion !== 'string' || conclusion.trim() === '') {
     fail(`模型回复是 ${action} 但没给非空 text（结论本体不许空）：${JSON.stringify(parsed.text)}`);
   }
+  /* `refs`：**换结论必须有原文证据**（与期待链 `closes` 必须给 refs 同一口径）。 */
+  const refsRaw = parsed.refs;
+  const refs = Array.isArray(refsRaw)
+    ? refsRaw.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map((item) => item.trim())
+    : [];
+  if (action === 'replace' && refs.length === 0) {
+    fail(`模型回复是 replace 但没给 refs（换信念必须有原文证据：矛盾的那几条 ref）`);
+  }
   return action === 'create'
-    ? Object.freeze({ action: 'create' as const, text: conclusion.trim(), why })
-    : Object.freeze({ action: 'replace' as const, text: conclusion.trim(), why });
+    ? Object.freeze({ action: 'create' as const, text: conclusion.trim(), why, ...(refs.length === 0 ? {} : { refs: Object.freeze(refs) }) })
+    : Object.freeze({ action: 'replace' as const, text: conclusion.trim(), why, refs: Object.freeze(refs) });
 }
 
 /** 剥 ```json 围栏（只剥围栏；语义一个字不改）。 */

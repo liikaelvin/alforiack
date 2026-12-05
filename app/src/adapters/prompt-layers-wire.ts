@@ -446,8 +446,13 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   const chainList = isObject(chains) && Array.isArray(chains['chains']) ? chains['chains'] : [];
   const open = chainList.filter((chain) => isObject(chain) && textOf(chain['status']) === 'open');
   const openTexts = open.map((chain) => {
-    const points = Array.isArray(chain['points']) ? chain['points'].filter(isObject).map((point) => textOf(point['event'])).filter((text) => text !== '') : [];
     const topicText = textOf(chain['topic']);
+    /* 段点里的 event 常与 topic 同句（整理时把同一句既当主题又当事件）⇒ 同句只留一份，
+     * 否则【期待浮现】会写成「期待：X\nX」这种重复。 */
+    const points = (Array.isArray(chain['points']) ? chain['points'] : [])
+      .filter(isObject)
+      .map((point) => textOf(point['event']))
+      .filter((text) => text !== '' && text !== topicText);
     return [topicText === '' ? '' : `期待：${topicText}`, ...points].filter((line) => line !== '').join('\n');
   }).filter((text) => text !== '');
   if (openTexts.length > 0) blocks.push({ id: 'emergent-expectation', layer: 'emergent', title: '期待浮现', stability: 20, order: 0, text: openTexts.join('\n\n') });

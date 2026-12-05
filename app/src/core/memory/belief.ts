@@ -485,8 +485,9 @@ export interface Belief {
 
 /** 模型那一段交出的判定（`adapters/belief-wire.ts` 解析后交进来；本件不猜）。 */
 export type BeliefDecision =
-  | { readonly action: 'create'; readonly text: string; readonly why: string }
-  | { readonly action: 'replace'; readonly text: string; readonly why: string }
+  /** `refs`＝支撑这句结论的原文 ref（create 可空；replace **必填**——换结论必须有证据）。 */
+  | { readonly action: 'create'; readonly text: string; readonly why: string; readonly refs?: readonly string[] }
+  | { readonly action: 'replace'; readonly text: string; readonly why: string; readonly refs: readonly string[] }
   | { readonly action: 'keep'; readonly why: string };
 
 /** 整份信念库＋门的备忘。 */
