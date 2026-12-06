@@ -41,7 +41,7 @@ const TEST_ENTRY = Object.freeze({
   consumedBy: ['pump'],
   lifetime: '—',
   check: '—',
-  anchor: { file: 'app/src/core/main.ts', text: 'const register = (module: RegisteredModule): void => {', line: 1462 },
+  anchor: { file: 'app/src/core/main-run.ts', text: 'function registerModule(rt: MainRuntime, module: RegisteredModule): void {', line: 181 },
   extensible: true,
 });
 

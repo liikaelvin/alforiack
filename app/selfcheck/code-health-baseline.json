@@ -4,11 +4,6 @@
   "why": "〔TASK-STRUCTURE-DEBT-20261206〕把 ①「单文件 ≤400」改成与 ② 同一套棘轮：400／80 阈值不动，现存越线者逐条登记（这是\"已登记债\"，不是新例外）；规则＝新出现的越线⇒FAIL、已登记的继续变长⇒FAIL、登记项已回到线内或文件已删⇒FAIL（陈旧登记）。每条 reason 只写可复算的事实＋本轮处置。",
   "files": [
     {
-      "file": "core/main.ts",
-      "lines": 3137,
-      "reason": "职责：main 骨架：只做神经，不做业务（A3）；3137 行／46 个函数，最大函数 746 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
-    },
-    {
       "file": "core/subconscious/layers.ts",
       "lines": 1771,
       "reason": "职责：分层：整句层与概念层（纯函数·零模型·零魔数·不落盘）；1771 行／33 个函数，最大函数 189 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
@@ -400,12 +395,6 @@
     }
   ],
   "functions": [
-    {
-      "file": "core/main.ts",
-      "name": "createMain",
-      "lines": 746,
-      "reason": "746 行；被其他文件引用 33 处；本轮不拆（拆它要同批改调用点）"
-    },
     {
       "file": "core/subconscious/turn-write.ts",
       "name": "wireTurnEnd",
