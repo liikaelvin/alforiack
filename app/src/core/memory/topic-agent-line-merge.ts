@@ -194,82 +194,97 @@ function alreadyMergedReadingOf(input: MergeSegmentInput, existing: TopicLine): 
   });
 }
 
-/** 一次尝试：拼提示词 → 调云端 → 宽容解析 → 结构化校验 → 通过则落库；返回是否已定稿。 */
+/** 一次尝试的模型口径：拼提示词 → 调云端 → 宽容解析 → 结构化校验（不改状态，只回本次输入）。 */
+interface MergeAskOutcome {
+  readonly prompt: string;
+  readonly rawReply: string | null;
+  readonly parseError: string | null;
+  readonly validation: TopicActionValidation | null;
+  readonly previousErrors: readonly string[];
+}
+
+async function mergeAskOnce(
+  lines: readonly TopicLine[],
+  input: MergeSegmentInput,
+  attempt: number,
+): Promise<MergeAskOutcome> {
+  const prompt = buildTopicPrompt(input.eventId, input.context, topicLibraryOf(lines), input.previousErrors, input.daypartKey);
+  let rawReply: string | null = null;
+  let parseError: string | null = null;
+  let validation: TopicActionValidation | null = null;
+  let previousErrors = input.previousErrors;
+  try {
+    const reply = await input.askModel(Object.freeze({
+      eventId: input.eventId,
+      prompt,
+      promptVersion: TOPIC_AGENT_PROMPT_VERSION,
+      thinking: TOPIC_AGENT_THINKING,
+      maxTokens: TOPIC_AGENT_MAX_TOKENS,
+      temperature: TOPIC_AGENT_TEMPERATURE,
+      attempt,
+    }));
+    rawReply = typeof reply === 'string' ? reply : String(reply);
+    const parsed = parseTopicReply(rawReply);
+    if (!parsed.ok) {
+      parseError = parsed.why;
+      previousErrors = Object.freeze([parsed.why]);
+    } else {
+      validation = validateTopicAction(parsed.raw, lines, input.texts, input.posOf);
+      previousErrors = validation.errors;
+    }
+  } catch (error) {
+    parseError = `调用失败：${error instanceof Error ? error.message : String(error)}`;
+    previousErrors = Object.freeze([parseError]);
+  }
+  return { prompt, rawReply, parseError, validation, previousErrors };
+}
+
+/** 校验通过：落库并记段读数（返回是否已定稿）。 */
+function applyMergedOutcome(
+  state: MergeRunState,
+  input: MergeSegmentInput,
+  action: NonNullable<TopicActionValidation['action']>,
+): boolean {
+  const applied = applyTopicAction(state.lines, { eventId: input.eventId }, action, input.at);
+  state.lines = applied.lines;
+  const status = action.action === 'merge'
+    ? 'merged'
+    : action.action === 'new'
+      ? 'created'
+      : 'dropped';
+  const reading: TopicSegmentReading = Object.freeze({
+    eventId: input.eventId,
+    daypartKey: input.daypartKey,
+    at: input.at,
+    status,
+    lineId: applied.reading.lineId,
+    lineName: applied.reading.lineName,
+    renamedFrom: applied.reading.renamedFrom,
+    renamedTo: applied.reading.renamedTo,
+    summary: action.summary === '' ? null : action.summary,
+    why: action.why,
+    afterEventId: applied.reading.afterEventId,
+    truncated: input.context.truncated,
+    sentenceCount: input.context.sentenceCount,
+    attempts: Object.freeze([...input.attemptReadings]),
+    lastError: null,
+  });
+  state.readings.push(reading);
+  if (status === 'dropped') state.dropped.push(reading);
+  return true;
+}
+
+/** 一次尝试：跑模型口径 → 记尝试读数 → 通过则落库；返回是否已定稿。 */
 async function mergeAttemptOnce(state: MergeRunState, input: MergeSegmentInput, attempt: number): Promise<boolean> {
   state.attemptsTotal += 1;
   if (attempt > 1) state.retried += 1;
-  const { eventId, daypartKey, at, context, texts, askModel, posOf } = input;
-  let lines = state.lines;
-  const readings = state.readings;
-  const dropped = state.dropped;
-  const attemptReadings = input.attemptReadings;
-  let previousErrors = input.previousErrors;
-      const prompt = buildTopicPrompt(eventId, context, topicLibraryOf(lines), previousErrors, daypartKey);
-      let rawReply: string | null = null;
-      let parseError: string | null = null;
-      let validation: TopicActionValidation | null = null;
-      try {
-        const reply = await askModel(Object.freeze({
-          eventId,
-          prompt,
-          promptVersion: TOPIC_AGENT_PROMPT_VERSION,
-          thinking: TOPIC_AGENT_THINKING,
-          maxTokens: TOPIC_AGENT_MAX_TOKENS,
-          temperature: TOPIC_AGENT_TEMPERATURE,
-          attempt,
-        }));
-        rawReply = typeof reply === 'string' ? reply : String(reply);
-        const parsed = parseTopicReply(rawReply);
-        if (!parsed.ok) {
-          parseError = parsed.why;
-          previousErrors = Object.freeze([parsed.why]);
-        } else {
-          validation = validateTopicAction(parsed.raw, lines, texts, posOf);
-          previousErrors = validation.errors;
-        }
-      } catch (error) {
-        parseError = `调用失败：${error instanceof Error ? error.message : String(error)}`;
-        previousErrors = Object.freeze([parseError]);
-      }
-      const errors = validation === null ? Object.freeze(parseError === null ? [] : [parseError]) : validation.errors;
-      attemptReadings.push(Object.freeze({ attempt, prompt, rawReply, parseError, validation, errors }));
-
-      if (validation !== null && validation.ok && validation.action !== null) {
-        const applied = applyTopicAction(lines, { eventId }, validation.action, at);
-        lines = applied.lines;
-        const action = validation.action;
-        const status = action.action === 'merge'
-          ? 'merged'
-          : action.action === 'new'
-            ? 'created'
-            : 'dropped';
-        const reading: TopicSegmentReading = Object.freeze({
-          eventId,
-          daypartKey,
-          at,
-          status,
-          lineId: applied.reading.lineId,
-          lineName: applied.reading.lineName,
-          renamedFrom: applied.reading.renamedFrom,
-          renamedTo: applied.reading.renamedTo,
-          summary: action.summary === '' ? null : action.summary,
-          why: action.why,
-          afterEventId: applied.reading.afterEventId,
-          truncated: context.truncated,
-          sentenceCount: context.sentenceCount,
-          attempts: Object.freeze([...attemptReadings]),
-          lastError: null,
-        });
-        readings.push(reading);
-        if (status === 'dropped') dropped.push(reading);
-      state.lines = lines;
-      input.previousErrors = previousErrors;
-      return true;
-    }
-    state.lines = lines;
-    input.previousErrors = previousErrors;
-    return false;
-  }
+  const outcome = await mergeAskOnce(state.lines, input, attempt);
+  input.previousErrors = outcome.previousErrors;
+  const errors = outcome.validation === null ? Object.freeze(outcome.parseError === null ? [] : [outcome.parseError]) : outcome.validation.errors;
+  input.attemptReadings.push(Object.freeze({ attempt, prompt: outcome.prompt, rawReply: outcome.rawReply, parseError: outcome.parseError, validation: outcome.validation, errors }));
+  if (outcome.validation === null || !outcome.validation.ok || outcome.validation.action === null) return false;
+  return applyMergedOutcome(state, input, outcome.validation.action);
+}
 
 /** 重试用尽：进 `pending`（原文保留等下一次）＋一条 pending 读数。 */
 function pendingOutcomeOf(state: MergeRunState, input: MergeSegmentInput): void {

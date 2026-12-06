@@ -119,6 +119,42 @@ export interface RawReferenceReading {
   readonly missing: readonly number[];
 }
 
+/** 句号 → 要追加的 summaryId（保序去重）＋找不到的句号＋这次涉及的句号；形状错一律抛。 */
+function rawReferenceMarksOf(
+  existing: TidyRawRecord,
+  references: readonly { readonly summaryId: string; readonly sentences: readonly number[] }[],
+): { marks: Map<number, string[]>; missing: number[]; touched: Set<number> } {
+  /** 句号 → 要追加的 summaryId 列表（保序、去重）。 */
+  const marks = new Map<number, string[]>();
+  const missing: number[] = [];
+  const touched = new Set<number>();
+  const known = new Set(existing.sentences.map((sentence) => sentence.idx));
+  for (const [index, reference] of references.entries()) {
+    if (!isRecord(reference)) fail(`markRawReferenced.references[${String(index)}] 须为对象：${JSON.stringify(reference)}`);
+    const summaryId = reference.summaryId;
+    if (typeof summaryId !== 'string' || summaryId === '') {
+      fail(`markRawReferenced.references[${String(index)}].summaryId 须为非空串：${JSON.stringify(summaryId)}`);
+    }
+    if (!Array.isArray(reference.sentences)) {
+      fail(`markRawReferenced.references[${String(index)}].sentences 须为数组：${JSON.stringify(reference.sentences)}`);
+    }
+    for (const no of reference.sentences) {
+      if (typeof no !== 'number' || !Number.isInteger(no) || no < 1) {
+        fail(`markRawReferenced.references[${String(index)}].sentences[] 须为 ≥1 的整数：${JSON.stringify(no)}`);
+      }
+      if (!known.has(no)) {
+        missing.push(no);
+        continue;
+      }
+      touched.add(no);
+      const list = marks.get(no) ?? [];
+      if (!list.includes(summaryId)) list.push(summaryId);
+      marks.set(no, list);
+    }
+  }
+  return { marks, missing, touched };
+}
+
 /**
  * **摘要写入时打引用标记**（〔H330〕纯函数）：把 `summaryId` 追加进它引用各句的 `referencedBy`。
  *
@@ -148,34 +184,7 @@ export function markRawReferenced(
   if (existing === undefined) {
     fail(`markRawReferenced 找不到段 ${segmentId} 的原始记录（原始记录入库必须发生在打标记之前）`);
   }
-  /** 句号 → 要追加的 summaryId 列表（保序、去重）。 */
-  const marks = new Map<number, string[]>();
-  const missing: number[] = [];
-  const touched = new Set<number>();
-  const known = new Set(existing.sentences.map((sentence) => sentence.idx));
-  for (const [index, reference] of input.references.entries()) {
-    if (!isRecord(reference)) fail(`markRawReferenced.references[${String(index)}] 须为对象：${JSON.stringify(reference)}`);
-    const summaryId = reference.summaryId;
-    if (typeof summaryId !== 'string' || summaryId === '') {
-      fail(`markRawReferenced.references[${String(index)}].summaryId 须为非空串：${JSON.stringify(summaryId)}`);
-    }
-    if (!Array.isArray(reference.sentences)) {
-      fail(`markRawReferenced.references[${String(index)}].sentences 须为数组：${JSON.stringify(reference.sentences)}`);
-    }
-    for (const no of reference.sentences) {
-      if (typeof no !== 'number' || !Number.isInteger(no) || no < 1) {
-        fail(`markRawReferenced.references[${String(index)}].sentences[] 须为 ≥1 的整数：${JSON.stringify(no)}`);
-      }
-      if (!known.has(no)) {
-        missing.push(no);
-        continue;
-      }
-      touched.add(no);
-      const list = marks.get(no) ?? [];
-      if (!list.includes(summaryId)) list.push(summaryId);
-      marks.set(no, list);
-    }
-  }
+  const { marks, missing, touched } = rawReferenceMarksOf(existing, input.references);
   let newMarks = 0;
   let alreadyMarked = 0;
   const nextSentences: TidyRawSentence[] = existing.sentences.map((sentence) => {
