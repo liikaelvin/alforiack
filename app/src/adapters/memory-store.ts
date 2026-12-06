@@ -766,7 +766,7 @@ export function readMemoryEntriesForSelfView(path: string): SelfViewMemoryRead {
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════════
- * 〔R94〕**检索循环要的记忆切片**（`core/retrieval-loop.ts` 的 `memories`）
+ * 〔R94〕**`memory.recall` 要的记忆切片**（`core/tools/recall-tools.ts` 的 `memories`）
  *
  * 为什么要另一支：`readMemoryEntriesForSelfView`（上面那支）是**只读展示口**（`MemoryEntry` 是
  * `types/memory.ts` 的完整形状：`at`／`useCount`／`activation` 缺一就跳过该条——那是那个口的口径，不改）。

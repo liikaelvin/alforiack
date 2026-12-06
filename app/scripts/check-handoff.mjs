@@ -10,6 +10,7 @@
  *   ③ 门铃适配器：POST /handoff/say，202 就完事（**不等回话**）；非 202 ⇒ 抛
  *   ④ 对面推回来的东西变成一条消息：字 ⇒ 前缀＋正文（太长落文件）；位置 ⇒ 只给路径、不读不搬
  *   ⑤ 通道缺口 ⇒ 抛 handoff-transport-missing（不假装送到）
+ *   ⑥〔T2 收口〕出话层（唯一那条路）执行：送一条、剔掉那行、失败只记 gap（旁路已删）
  */
 const ROOT = new URL('../../', import.meta.url);
 import fs from 'node:fs';
@@ -114,50 +115,57 @@ console.log('\n⑦ 装配：档案索引 → 门铃端口（每轮现读；三�
   check('缺口会写一行读数（交调用方打）', (() => { const seen = []; wirePort.handoffPortOf({ readFile: () => { throw new Error('ENOENT'); }, post }, (line) => { seen.push(line); }); return seen.length === 1 && seen[0].startsWith('handoff:'); })());
 }
 
-console.log('\n⑧ 循环里执行：她的 `〔找人〕` 那行被送出去、并从台词里剔掉');
+console.log('\n⑧ 出话层执行：她的 `〔找人〕` 那行被送出去、并从台词里剔掉（`core/reply.ts`；〔T2 收口〕旁路已删，这里测唯一那条出话路）');
 {
-  const loop = await import(new URL('app/dist/core/retrieval-loop.js', ROOT).href);
-  const sendable = async (input) => {
-    const sent = [];
-    const result = await loop.runRetrievalLoop({
-      turn: 1, fixedPrompt: '固定部分', decision: 'forced-off', memories: [],
-      complete: () => input.text,
-      handoff: { sessionId: 'session-abc', send: async (sessionId, content) => { sent.push({ sessionId, content }); } },
-    });
-    return { result, sent };
+  const reply = await import(new URL('app/dist/core/reply.js', ROOT).href);
+  const expr = await import(new URL('app/dist/core/expression-derivation.js', ROOT).href);
+  const LEVELS = Object.fromEntries(['emo_joy', 'emo_sadness', 'emo_acceptance', 'emo_disgust', 'emo_fear', 'emo_anger', 'emo_surprise', 'emo_relief', 'emo_approach', 'emo_distance'].map((dim) => [dim, 0.5]));
+  const READINGS = () => ({
+    s3: { status: 'produced', value: ['emo_valence', 'emo_ambivalence', 'emo_arousal'].map((id) => ({ id, status: 'computed', value: 0.1, reason: null })) },
+    s6: { status: 'produced', value: { values: { emo_joy: 0.5, emo_sadness: 0.1 } } },
+    s7: { status: 'produced', value: { step: { after: { aff_intimacy: 0.5, aff_commitment: 0.5, aff_trust: 0.5, aff_longing: 0.5, aff_attach_anx: 0.5, aff_attach_avo: 0.5 } } } },
+    s11: { status: 'produced', value: { profile: expr.NEUTRAL_EXPRESSION_BASELINE } },
+    s12: { status: 'produced', value: { section: '山里的清晨。' } },
+    s14: { status: 'produced', value: { deadline: { __kind: 'timestamp', epochSeconds: 1700000600 } } },
+  });
+  const TURN = {
+    archive: { blocks: { trait: '话不多。', identity: '蓝鲸娘。', address_terms: '主人', user: '程序员。', drive: '安静。', notice_whitelist: '尾鳍。' } },
+    sentence: '今天有点累。', constraint: '只输出台词',
+  };
+  const ENV = { model: 'handoff-fixture-model', clock: { nowMilliseconds: () => 1700000000000 }, writer: () => {} };
+  /** 出话一次：台词由桩给，端口/缺口都从外面给。 */
+  const speak = async (answer, extra = {}) => {
+    const llm = { async complete() { return answer; } };
+    const out = await reply.composeReplyFromReadings(READINGS(), llm, TURN, { prompts: ENV, expression: { restingLevels: LEVELS, prevLevels: LEVELS }, ...extra });
+    return out;
   };
 
-  const one = await sendable({ text: '今天有点累。\n〔找人〕把那件事办一下' });
-  check('送出去一条（同一个会话）', one.sent.length === 1 && one.sent[0].sessionId === 'session-abc' && one.sent[0].content.text === '把那件事办一下');
-  check('台词里那行被剔掉，其余逐字保留', one.result.line === '今天有点累。');
-  check('读数 handoffSent＝1、无缺口', one.result.handoffSent === 1 && one.result.handoffGap === null);
+  const sent = [];
+  const port = { sessionId: 'session-abc', send: async (sessionId, content) => { sent.push({ sessionId, content }); } };
+  const one = await speak('今天有点累。\n〔找人〕把那件事办一下', { handoff: port });
+  check('送出去一条（同一个会话）', sent.length === 1 && sent[0].sessionId === 'session-abc' && sent[0].content.text === '把那件事办一下');
+  check('台词里那行被剔掉，其余逐字保留', one.text === '今天有点累。', one.text);
+  check('读数 used 里带 handoff（这一轮真送了出去）', one.used.includes('handoff'), one.used);
 
-  const pathOne = await sendable({ text: '〔找人〕D:/tmp/a.png' });
-  check('给位置也送（abs path 当位置，不当字）', pathOne.sent[0]?.content.path === 'D:/tmp/a.png' && pathOne.result.line === '');
+  const pathOne = await speak('〔找人〕D:/tmp/a.png', { handoff: port });
+  check('给位置也送（abs path 当位置，不当字）', sent.at(-1)?.content.path === 'D:/tmp/a.png' && pathOne.text === '', pathOne.text);
 
-  const failing = await loop.runRetrievalLoop({
-    turn: 1, fixedPrompt: '固定部分', decision: 'forced-off', memories: [],
-    complete: () => '〔找人〕办一下',
-    handoff: { sessionId: 'session-abc', send: async () => { throw new Error('门铃拒收（HTTP 401）'); } },
-  });
-  check('送失败 ⇒ 如实记缺口、这一轮照旧（不 500）', failing.handoffSent === 0 && String(failing.handoffGap).includes('401'));
+  const flakySent = [];
+  const failing = await speak('〔找人〕办一下', { handoff: { sessionId: 's', send: async () => { flakySent.push(1); throw new Error('门铃拒收（HTTP 401）'); } } });
+  check('送失败 ⇒ 如实记缺口、这一轮照旧（不 500）', String(failing.gaps.find((row) => row.startsWith('handoff:')) ?? '').includes('401'), failing.gaps);
 
-  const unplugged = await loop.runRetrievalLoop({ turn: 1, fixedPrompt: '固定部分', decision: 'forced-off', memories: [], complete: () => '〔找人〕办一下' });
-  check('负控制：没给通道 ⇒ 不认那行（当普通台词，不静默丢内容）', unplugged.handoffSent === 0 && unplugged.line === '〔找人〕办一下');
+  const unplugged = await speak('〔找人〕办一下');
+  check('负控制：没给通道 ⇒ 不认那行（当普通台词，不静默丢内容）', unplugged.text === '〔找人〕办一下' && !unplugged.used.includes('handoff'), unplugged.text);
 
-  // 提示词：通道在 ⇒ 多一段教她怎么写；通道不在 ⇒ 逐字＝改前那一份（"base 不变"的闸）。
-  const withPort = await loop.runRetrievalLoop({
-    turn: 1, fixedPrompt: '固定部分', memories: [],
-    complete: () => '{"need": false, "queries": [], "why": "不用查"}',
-    handoff: { sessionId: 'session-abc', send: async () => {} },
-  });
-  const withoutPort = await loop.runRetrievalLoop({
-    turn: 1, fixedPrompt: '固定部分', memories: [],
-    complete: () => '{"need": false, "queries": [], "why": "不用查"}',
-  });
-  check('通道在 ⇒ system 里教了「〔找人〕」怎么写（否则她不可能凭空写对）', withPort.prompts[0].system.includes('〔找人〕') && withPort.prompts[0].system.includes('不念给用户听'));
-  check('通道在 ⇒ system 逐字＝roundSystemPrompt(固定部分, true)', withPort.prompts[0].system === loop.roundSystemPrompt('固定部分', true));
-  check('负控制：通道不在 ⇒ system 逐字＝改前那一份（多一个字都不行）', withoutPort.prompts[0].system === loop.roundSystemPrompt('固定部分'));
+  // 提示词：通道在 ⇒ 多一段教她怎么写；通道不在 ⇒ 不加（"没有假装能找人"的闸）；判据段一直在。
+  const withPort = await speak('好。', { handoff: port });
+  const withoutPort = await speak('好。');
+  const systemOf = (out) => out.request?.system ?? '';
+  check('通道在 ⇒ system 里教了「〔找人〕」怎么写（否则她不可能凭空写对）',
+    systemOf(withPort).includes('〔找人〕') && systemOf(withPort).includes('不念给用户听'));
+  check('负控制：通道不在 ⇒ 那一段一个字都没有', !systemOf(withoutPort).includes('不念给用户听'));
+  check('判据段（推理 vs 编造）两条路都在（B3：judge 段保留）',
+    systemOf(withoutPort).includes('说往事之前，先分清「推理」和「编造」') && systemOf(withPort).includes('说往事之前，先分清「推理」和「编造」'));
 }
 
 console.log('\n⑨ 每档案指定会话的写入口（启动器那一格；产品只读它）');

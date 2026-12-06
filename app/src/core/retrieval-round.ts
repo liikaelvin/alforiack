@@ -111,7 +111,7 @@ export function missReceipt(queries: readonly string[], reason = '检索执行�
 
 /**
  * 命中回执：〔R95〕那句 ＋ 帧的原文（编号＝传入顺序；原文**原样**，不截断、不改写）。
- * 唯一实现——`retrieval-loop.ts:framesSection` 与 `runRetrievalRound` 都读它，禁第二份。
+ * 唯一实现——`runRetrievalRound` 与工具回执（`core/tools/recall-tools.ts`）都走这一份口径，禁第二份。
  */
 export function hitReceipt(hits: readonly { readonly id: string; readonly text: string }[]): string {
   return [COMPLETION_RULE_LINE, ...hits.map((hit, index) => `${String(index + 1)}. [${hit.id}] ${hit.text}`)].join('\n');

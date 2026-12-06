@@ -12,7 +12,7 @@
  * 「多跳＝多次工具调用」：本件是单次调用；步数上限仍归 `core/tool-steps.ts:TOOL_STEP_LIMIT`（默认 3）。
  */
 import type { LlmToolSpec } from '../../types/llm.js';
-import type { ToolContext, ToolDefinition } from './registry.js';
+import type { BlockRecallReading, ToolContext, ToolDefinition } from './registry.js';
 import type { ToolResult } from './model-tools.js';
 import type { CognitionReadView } from '../cognition/work-notes.js';
 import { searchableEntries } from '../diary/library.js';
@@ -22,11 +22,12 @@ import {
 } from '../retrieval-tools.js';
 import type { CognitionPart, RetrievalHit, RetrievalResult } from '../retrieval-tools.js';
 import { missReceipt } from '../retrieval-round.js';
+import { isBlockKeyOf } from '../memory/recall-window.js';
 
 /**
  * 单次工具回执的字数上限（所有者 2026-11-25：「单轮回执总量 3000 字」）。
- * 与 `core/retrieval-loop.ts:MAX_RECEIPT_CHARS` **同一条口径**；不直接 import 编排件，
- * 免得工具注册表把整条检索循环拖进提示词模块（`app/scripts/check-tool-registry.mjs` 会核两处相等）。
+ * 〔T2 收口〕检索旁路退役后**这里是唯一一份**（旧 `retrieval-loop.ts:MAX_RECEIPT_CHARS` 已删）；
+ * 回执超了明说「还有几条没展开」，不静默截断。
  */
 export const TOOL_RECEIPT_BUDGET_CHARS = 3000;
 
@@ -64,28 +65,67 @@ function receiptOf(label: string, result: RetrievalResult): string {
   return lines.join('\n');
 }
 
+/**
+ * 〔memory-v2·R9-part2〕**整段翻**的回执：关键词长得像时段键（`2026-11-29#睡前`）时，
+ * 直接给那一段的原句（不是摘要）。同一份 3000 字预算，超了同样明说。
+ */
+function blockReceiptOf(seg: string, reading: BlockRecallReading): string {
+  const head = `[心云·整段] 时段键「${seg}」翻出 ${String(reading.entries.length)} 条原句（按${reading.orderedBy === 'score' ? '分数' : '时间'}排）：`;
+  if (reading.entries.length === 0) {
+    const why = reading.gaps.join('；');
+    return missReceipt([seg], why === '' ? '这一段没有可读的原句' : `这一段没有可读的原句：${why}`);
+  }
+  const lines: string[] = [head];
+  let used = charCount(head);
+  let shown = 0;
+  for (const entry of reading.entries) {
+    const line = `${String(shown + 1)}. [${entry.ref}] ${entry.text}`;
+    if (used + charCount(line) + 1 > TOOL_RECEIPT_BUDGET_CHARS) break;
+    lines.push(line);
+    used += charCount(line) + 1;
+    shown += 1;
+  }
+  if (shown < reading.entries.length) {
+    lines.push(`（回执到 ${String(TOOL_RECEIPT_BUDGET_CHARS)} 字上限：还有 ${String(reading.entries.length - shown)} 条这次没展开）`);
+  }
+  return lines.join('\n');
+}
+
 /* ───────────────────────── 一、memory.recall ───────────────────────── */
 
 const MEMORY_RECALL_SPEC: LlmToolSpec = {
   type: 'function',
   function: {
     name: 'memory.recall',
-    description: '查心云：按关键词检索你经历过的事（说过的、发生过的）。只读；查不到就是没有，不补位、不编。',
+    description: '查心云：按关键词检索你经历过的事（说过的、发生过的）。也可以只给一个时段键（如 2026-11-29#睡前）整段翻那一段的原句。只读；查不到就是没有，不补位、不编。',
     parameters: {
       type: 'object',
       properties: {
-        keyword: { type: 'string', description: '关键词（可多词，空格分隔）；查什么由你定' },
+        keyword: { type: 'string', description: '关键词（可多词，空格分隔）；也可以是时段键（2026-11-29#睡前）' },
       },
       required: ['keyword'],
     },
   },
 };
 
-/** 查心云：复用 `searchMemory`（六路配分、命中只看关键词）；多跳＝多次调用。 */
+/** 查心云：复用 `searchMemory`（六路配分、命中只看关键词）；多跳＝多次调用；时段键走按块开窗。 */
 function executeMemoryRecall(call: { readonly args: Readonly<Record<string, unknown>> }, context: ToolContext): ToolResult {
   const tool = 'memory.recall';
   const keyword = textOf(call.args['keyword']);
   if (context.retrieval === undefined) return unavailable(tool, '记忆库未注入（检索口没接上）⇒ 这次查不了，不编内容', keyword);
+  /* 〔memory-v2·R9-part2〕时段键 ⇒ 整段翻（**同一份取料口**，不换检索算法）；没接按块开窗 ⇒ 照常按关键词查。 */
+  const blockRecall = context.retrieval.blockRecall;
+  if (blockRecall !== undefined && isBlockKeyOf(keyword)) {
+    const reading = blockRecall(keyword);
+    if (reading === null) return unavailable(tool, '时段键没读出这一段（库里找不到这一段；不补位）', keyword);
+    return {
+      ok: true,
+      tool,
+      reason: null,
+      result: { keyword, block: true, refs: reading.entries.map((entry) => entry.ref), hits: reading.entries, empty: reading.entries.length === 0, gaps: reading.gaps },
+      content: blockReceiptOf(keyword, reading),
+    };
+  }
   const result = searchMemory(keyword, context.retrieval.memories(), context.retrieval.memoryOptions?.() ?? {});
   return {
     ok: true,

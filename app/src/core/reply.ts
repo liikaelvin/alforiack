@@ -29,7 +29,7 @@ import { assembleInferencePrompt } from './inference-prompt.js';
 import { readRefusal } from './refusal.js'; import { AFFECTION_DIMENSIONS } from './numeric/affection-impact.js';
 import { outputOrganizationFaceOf } from './numeric/bandwidth.js';
 // U2（§3.6）：说话这一处走统一调用层——`renderPrompt('speech')`（固定八段骨架）＋`callModel`（过预算／落记录）。
-import { callModel, fixedMaterials, recordCompletedCall, renderPrompt, validateOutput } from './prompt/index.js';
+import { callModel, fixedMaterials, renderPrompt } from './prompt/index.js';
 import type { PromptMaterials, PromptMaterialsSource, PromptRecordWriter, ModelTier } from './prompt/index.js';
 import type { MillisecondSource } from '../types/model-wiring.js';
 // 缺口纪律：**单一口径＝缺一即抛**（不按 0 顶）。s3 三行里任一行不是 `computed` ⇒ 抛并点名缺哪条派生量、
@@ -41,17 +41,16 @@ import type { MemoryMaterial } from './memory/inject.js';
 import { afterRetrievalMaterials, firstRoundMaterials } from './cycle-materials.js';
 import type { RetrievedBlock } from './retrieval-round.js';
 import type { Reading } from './pipeline.js'; import type { Llm } from '../ports/llm.js'; import type { ExpressionProfile } from '../types/expression.js';
-import { withToolSteps, type ToolStepExecutor } from './tool-steps.js';
+import { TOOL_STEP_LIMIT, withToolSteps, type ToolStepExecutor } from './tool-steps.js';
 import type { LlmMessage, LlmRequest } from '../types/llm.js'; import type { Timestamp } from '../types/time.js';
-// 〔R94／R97〕**检索循环的接线**：编排（一轮一条消息流：请求 → 回执 → 台词）由 `core/retrieval-loop.ts`
-// 一处实现，本件只把「模型口」「台词校验」「记录口」接上去（不复制编排、不复制回执口径）。
-import { RetrievalArchive, runRetrievalLoop, streamFingerprintOf, handoffAskSection, roundSystemPrompt } from './retrieval-loop.js';
-import type { BlockRecallReading } from './retrieval-loop.js';
-import type { LoopModelRequest, QueryOutcome, QueryOutcomeCode, RetrievalLoopResult } from './retrieval-loop.js';
+// 〔T2 收口〕**检索只剩工具一条路**：`memory.recall` 由 `core/tool-steps.ts` 的步骤循环执行，
+// 本件不再有「先问要不要查、再检索、再说话」的旁路相位（`runRetrievalLoop` 已删除）。
+// 判据段（「推理 vs 编造」）保留：它是给说话提示词的规则，与检索怎么被触发无关。
+import { judgeRulesSection } from './retrieval-judge.js';
 // 〔DECISIONS #81〕找人：**所有出话路共用**——送出去＋从台词里剔掉；流式时先把那行藏住。
+// 那一段教法（`handoffAskSection`）与解析规则同一件（`core/handoff-request.ts`），不跟检索旁路一起退役。
+import { handoffAskSection } from './handoff-request.js';
 import { deliverHandoffOf, handoffDeltaFilterOf, type HandoffPort } from './handoff-line.js';
-import type { MemoryEntry, MemorySearchOptions } from './retrieval-tools.js';
-import { createHash } from 'node:crypto';
 /** 一节读数表（＝`PipelineResult['readings']`，逐字同形）。 */
 export type ReplyReadings = Readonly<Record<string, Reading>>;
 /**
@@ -130,30 +129,20 @@ export interface ReplyOptions {
    */
   readonly handoff?: HandoffPort;
   /**
-   * 〔R94／R97〕**检索循环的接线口**（`core/retrieval-loop.ts` 的编排挂进本件的出话路）。
-   * - 给了 ⇒ 一轮一条消息流：`[system] [user 他这句话]` → `phase 'first'`（结构化请求 `{need,queries,why}`）
-   *   →（`need=true`）检索 ⇒ **追加一条 user（帧／回执）** → `phase 'after-retrieval'`（台词，同一个 system）；
-   * - 第一段**直接给了台词**（没有 `{…}`）⇒ 那一句就是台词，**只 1 次调用**；`decision:'forced-off'` ⇒ 也只 1 次，
-   *   且 system 逐字＝改前那一份；
-   * - 任何一段失败（模型超时／抛错／直答过不了台词校验）⇒ **降级为 need=false 那条路**（system 逐字＝改前、再出一次），不 500；
-   * - **不给 ⇒ 一个字都不变**（与改前逐字相同）——这是「base 不变」的闸。
-   */
-  readonly retrievalLoop?: ReplyRetrievalLoopInput;
-  /**
    * 〔多步·工具直通车〕**这一轮开放给她的工具**（声明 ＋ 执行器，由适配层注入）。
    *
    * 给了 ⇒ 她说话那一次调用就带 tools：模型可以在出话的同时调工具，多步循环
    * （调用 → 结果 → 再调）由 `core/tool-steps.ts:withToolSteps` 收口。
+   * **记忆只能从这里查**（`memory.recall`；旁路已退役）：不调就不查，调一次查一次。
    * 不给 ⇒ 与改前逐字相同（不带 tools、一次调用）。
    */
   readonly tools?: ToolStepExecutor;
   /**
-   * 〔动作反馈〕**这一轮她到底在干什么**（事实级、只报真发生的事）。
-   * - `recalling`：检索循环真的开始查记忆了（`core/retrieval-loop.ts` 执行查询前）；
-   * - `thinking`：检索结束、回到模型推理（下一段调用前）。
-   * 不给 ⇒ 一个回调都不发（行为与改前逐字相同）；阶段字符串归调用方（装配层）解释与落盘/推送。
+   * 〔memory-v2·R10〕**插队一句话（steer）**：这一轮开讲前取一次排队中的用户原话
+   * （DSH 语义：不打断在飞的那次调用，原话作为 user 消息进这一次调用的上下文）。
+   * 不给／没插 ⇒ 一条都不加（与改前逐字相同）。
    */
-  readonly onPhase?: (phase: 'recalling' | 'thinking') => void;
+  readonly steer?: (max?: number) => readonly string[];
   /**
    * 〔日志块〕**对话日志**（`core/prompt/log-block.ts:buildPromptLog` 的原样文本）：
    * 由装配层按"首行＋时段头＋摘要行／断裂行＋当前时段正文"组好交进来。
@@ -191,69 +180,24 @@ export interface ReplyOptions {
 }
 
 /**
- * 〔R94〕检索循环的入参（见 `ReplyOptions.retrievalLoop`）。
- * 本件**不读盘、不造记忆**：记忆切片由装配侧从产品记忆库映射后注入（`memory-store.ts:readMemoryEntriesForRetrieval`）。
+ * 〔T2 收口·B6〕**工具路的读数**（`/turn` 的 `readings.toolPath` 就搬这一份，不另算）。
+ *
+ * 检索旁路退役后，「这一轮她查没查记忆、查了几次、回执多少字、几跳」只能从工具路看：
+ * - `calls`＝模型发起的工具调用条数（含失败；`memory.recall` 只是其中一种）；
+ * - `batches`＝执行了几批（＝步骤循环用掉几跳；上限见 `core/tool-steps.ts:TOOL_STEP_LIMIT`）；
+ * - `receiptChars`＝回给模型的回执字数合计（单次回执上限见 `core/tools/recall-tools.ts:TOOL_RECEIPT_BUDGET_CHARS`）；
+ * - `exhaustedPending`＝步数用尽时**没执行**的条数（`null` ＝没用尽）——用尽不静默。
  */
-export interface ReplyRetrievalLoopInput {
-  /** 本轮回合号（轮档的 `turn`）。 */
-  readonly turn: number;
-  /** `'model'`（默认）＝她决定要不要查；`'forced-off'` ＝人为令 `need=false`（④ 的读法口／C 组）。 */
-  readonly decision?: 'model' | 'forced-off';
-  /** 记忆库切片（`core/retrieval-tools.ts:MemoryEntry`；空数组＝库里没有 ⇒ 检索一定未命中）。 */
-  readonly memories: readonly MemoryEntry[];
-  /** 检索选项（`now`／`mood`／`maxRank`／`table` 原样转给 `rankMemories`；不给 ⇒ 缺席路记 degraded，不拿 0 顶）。 */
-  readonly memoryOptions?: MemorySearchOptions;
-  /** 轮档（不给 ⇒ 本件建一个；本轮那一笔仍在 `ReplyComposition.retrieval` 里交出去）。 */
-  readonly archive?: RetrievalArchive;
-  /**
-   * 〔memory-v2·R9-part2〕**按块开窗**的取料口（可选）。
-   * 给了 ⇒ 她的某条查询长得像块键（`2026-11-29#睡前`）时，直接返回那一段的原句；
-   * 不给 ⇒ 与改前逐字相同（一律按关键词检索）。
-   */
-  readonly blockRecall?: (seg: string) => BlockRecallReading | null;
-  /**
-   * 〔memory-v2·R10〕**插队一句话（steer）**：每次模型调用前取一次排队中的用户原话。
-   * 语义照 DSH：不打断在飞的那次调用，插进**下一次**调用的上下文；不给 ⇒ 与改前逐字相同。
-   */
-  readonly steer?: (max?: number) => readonly string[];
+export interface ReplyToolReading {
+  readonly calls: number;
+  readonly ok: number;
+  readonly failed: number;
+  readonly batches: number;
+  readonly receiptChars: number;
+  readonly exhaustedPending: number | null;
+  readonly items: readonly { readonly tool: string; readonly ok: boolean; readonly chars: number }[];
 }
 
-/** 〔R94〕检索循环的**读数**（`/turn` 的 `readings.retrievalLoop` 就搬这一份，不另算）。 */
-export interface ReplyRetrievalReading {
-  readonly decision: 'model' | 'forced-off';
-  readonly need: boolean;
-  readonly why: string;
-  /** 这轮**真正执行**的检索词（按序；`need=false` ⇒ 空数组）。 */
-  readonly queries: readonly string[];
-  readonly hitIds: readonly string[];
-  readonly miss: boolean;
-  /** 未命中时给她的回执原文（命中 ⇒ `null`）。 */
-  readonly receipt: string | null;
-  /** 〔R96〕本轮**结果类别**：有命中 ⇒ `'hit'`；没要求检索 ⇒ `'not-requested'`；降级 ⇒ `'degraded'`；
-   *  没有内容 ⇒ 六种 code（`library-empty`／`query-empty`／`index-missing`／`retrieval-error`／`no-hits`／`empty-text`）。 */
-  readonly outcome: QueryOutcomeCode | 'not-requested' | 'degraded';
-  /** 〔R96〕逐条检索的类别（「查了什么、结果哪一类」；六种 code 都在这里留痕）。 */
-  readonly outcomes: readonly QueryOutcome[];
-  /** 本轮**模型调用次数**（`forced-off` ⇒ 1；两段 ⇒ 2；含失败那一次）。 */
-  readonly modelCalls: number;
-  readonly retrievalCalls: number;
-  readonly phases: readonly string[];
-  readonly violations: readonly { readonly kind: string; readonly raw: string; readonly reason: string }[];
-  /** 每段送模型的输入指纹：`systemSha256`／`systemChars`＝那一份 system（核「与改前逐字相同」用这两个）；
-   *  `sha256`／`chars` 覆盖**整份输入**（system ＋ 当时那条流）——〔R97〕起第二段带的是同一条流。 */
-  readonly prompts: readonly {
-    readonly phase: string; readonly chars: number; readonly sha256: string;
-    readonly messages: number; readonly systemChars: number; readonly systemSha256: string;
-  }[];
-  /** 这一轮送模型的**输入里**有没有检索段（帧／回执——〔R97〕起它进追加的那条消息，不进 system）。 */
-  readonly promptHasRetrievalSection: boolean;
-  /** 降级原因（`null` ＝没降级）；非空 ⇒ 某一段抛了，已按 need=false 那条路重出（不 500）。 */
-  readonly degraded: string | null;
-  /** 〔DECISIONS #81〕这一轮真的送出去几条「找人」请求（`0` ＝没找；通道没接上也是 0）。 */
-  readonly handoffSent: number;
-  /** 〔DECISIONS #81〕送失败／她那行解不出来／通道缺口的原因（`null` ＝没有问题）。 */
-  readonly handoffGap: string | null;
-}
 /** 〔H105〕表达层的周期相位（见 `ReplyOptions.cycle`）。 */
 export interface ReplyCycleInput {
   readonly phase: 'first' | 'after-retrieval';
@@ -404,17 +348,10 @@ export interface ReplyComposition {
   /** 本轮进提示词的两段原文（空串＝没进；自验与 `/turn` 读数用）。 */
   readonly expressionPrompt?: string;
   /**
-   * 〔R94〕**检索循环的读数**（只在 `options.retrievalLoop` 给了时才产这一格）。
-   * 不给 ⇒ 缺席（旧行为：一次模型调用、无检索段）。
+   * 〔T2 收口·B6〕**工具路的读数**（只在 `options.tools` 给了时才产这一格）。
+   * 不给 ⇒ 缺席（这一轮不带工具、不可能有检索）。
    */
-  readonly retrieval?: ReplyRetrievalReading;
-  /**
-   * 〔日志块〕**取证读数**：这一轮最终送模型的 `system` 里，对话日志块到底拼没拼进去。
-   * `chars`＝日志块字数（`options.log` 的 UTF-16 长度，与装配层 `[prompt-log] …／N 字` 的 N 同源）；
-   * `hasStartLine`＝最终 `system` 是否含首行 `对话开始于[`（直接证明它进没进 system，不是看 `options.log` 有没有）。
-   * 只读、只打字数与布尔，不把日志块内容打进日志。
-   */
-  readonly promptLog?: { readonly chars: number; readonly hasStartLine: boolean };
+  readonly tools?: ReplyToolReading;
 }
 
 /* ───────────── 〔H45〕觉醒度 ⇒ 「回不回」（只接回应能力，不接表达细则） ───────────── */
@@ -613,15 +550,44 @@ export function renderArchiveMaterials(view: ArchiveView): string {
   }
   return [view.persona, ...lines].join('\n');
 }
-/** 〔日志块〕取证读数：日志块字数 ＋ 最终 system 是否真的含首行「对话开始于[」（只读；不把日志内容打进日志）。 */
-function promptLogReadoutOf(log: string | undefined, system: string): { readonly chars: number; readonly hasStartLine: boolean } {
-  return { chars: (log ?? '').length, hasStartLine: system.includes('对话开始于[') };
-}
 /** 从 `readings` 组装**推理式**提示词并**调一次模型**；缺关键段如实抛（不补默认值、不按 0 顶）。 */
 export async function composeReplyFromReadings(readings: ReplyReadings, llmPort: Llm, turn: ReplyTurn, options: ReplyOptions = {}): Promise<ReplyComposition> {
-  /* 〔多步〕带工具时把端口包一层：每次调用都带 tools，模型要求调工具就执行、追加、再调。 */
-  const llm = options.tools === undefined ? llmPort : withToolSteps(llmPort, options.tools);
   const used: string[] = []; const gaps: string[] = [];
+  /* 〔T2 收口·B6〕工具路的计数（惰性：没给工具就一格都不产）。 */
+  const toolState = { items: [] as { tool: string; ok: boolean; chars: number }[], batches: 0, exhaustedPending: null as number | null };
+  const toolReadout = (): { readonly tools?: ReplyToolReading } => options.tools === undefined ? {} : {
+    tools: {
+      calls: toolState.items.length,
+      ok: toolState.items.filter((row) => row.ok).length,
+      failed: toolState.items.filter((row) => !row.ok).length,
+      batches: toolState.batches,
+      receiptChars: toolState.items.reduce((sum, row) => sum + row.chars, 0),
+      exhaustedPending: toolState.exhaustedPending,
+      items: toolState.items,
+    },
+  };
+  /* 〔多步〕带工具时把端口包一层：每次调用都带 tools，模型要求调工具就执行、追加、再调。
+   * 步数到顶还在要工具 ⇒ 那几条不执行，但记进 gaps／读数（不静默）。 */
+  const toolExecutor = options.tools;
+  const llm = toolExecutor === undefined ? llmPort : withToolSteps(llmPort, {
+    specs: toolExecutor.specs,
+    execute: (calls) => {
+      toolState.batches += 1;
+      const results = toolExecutor.execute(calls);
+      for (const result of results) toolState.items.push({ tool: result.name, ok: result.ok, chars: [...result.content].length });
+      return results;
+    },
+  }, TOOL_STEP_LIMIT, {
+    onExhausted: (pending) => {
+      toolState.exhaustedPending = pending;
+      gaps.push(`toolSteps:exhausted：步数上限 ${String(TOOL_STEP_LIMIT)} 跳已用尽，最后一跳还有 ${String(pending)} 条工具调用这次没执行`);
+      used.push('tool-steps:limit');
+    },
+  });
+  /* 〔memory-v2·R10〕插队一句话：开讲前取一次（DSH 语义：原话作为 user 消息进这一次调用的上下文）。 */
+  const steerLines = options.steer === undefined ? [] : options.steer(TOOL_STEP_LIMIT);
+  const steerMessages: readonly LlmMessage[] = steerLines.map((line) => ({ role: 'user' as const, content: line }));
+  if (steerMessages.length > 0) used.push('steer');
   /** 每条返回都过「沉默／拒绝互斥」守卫（不静默放行；见 `assertSilenceOrthogonal`）。 */
   const emit = (composition: ReplyComposition): ReplyComposition => { assertSilenceOrthogonal(composition); return composition; };
   // ── **〔H45〕觉醒度 ⇒ 回不回**：早退点放在**任何模型调用、任何提示词组装之前** ────────────────
@@ -782,64 +748,45 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llmPort:
     // 〔每轮时间快照〕新路也带上：接在渲染产物的**最后一行**（同一位置口径：第 ④ 块之下）；
     // 不给／空 ⇒ 原样用 `renderedBase`（`renderPrompt` 返回冻结对象 ⇒ 给的时候另造一份，不改它的任何既有字段）。
     const nowText = options.now?.trim() ?? '';
-    // 〔DECISIONS #81〕找人：**这条新路没有检索循环** ⇒ 「怎么写〔找人〕」这一段得由本件补进 system
-    // （循环开着时由循环自己加，这里再加就是两段重复 ⇒ 只在循环没开时加）。
-    const renderedWithHandoff = handoffSectionOf(options) === '' ? renderedBase : { ...renderedBase, system: `${renderedBase.system}${handoffSectionOf(options)}` };
-    const rendered = nowText === '' ? renderedWithHandoff : { ...renderedWithHandoff, system: `${renderedWithHandoff.system}\n${nowText}` };
-    // 〔R94／R97〕**检索循环接线**：固定部分＝改前送模型的那一份 `rendered.system`（逐字，本件不改写、不裁剪）；
-    // 说话那一支仍走 `callModel`（同一个 `validateSpeech` ＋ 同一个记录落点）；〔R97〕第二段带的是**同一条流**
-    // （`messages` 由循环给，含第一段的请求与检索回执），不再重拼提示词。
+    // 〔T2 收口·B3〕**判据段保留**（「推理 vs 编造」是说话规则，与检索怎么被触发无关）；
+    // 〔DECISIONS #81〕找人那一段：通道接上才加（没接 ⇒ 一个字都不加）。
+    // 检索旁路退役后这里不再有「要不要查记忆／查什么」那一段——查记忆只走 `memory.recall` 工具。
+    const systemSections = [
+      judgeRulesSection(),
+      ...(options.handoff === undefined ? [] : [handoffAskSection()]),
+    ].filter((part) => part.trim() !== '');
     const promptEnv = options.prompts;
-    const loopUserMessage = options.contextPrompt?.trim() ? `${options.contextPrompt}\n\n${turn.sentence}` : turn.sentence;
-    if (options.retrievalLoop !== undefined) {
-      // 〔提示词分层·可验证〕把**这一轮真正送进模型的 system** 交出去一次：循环的 system 是
-      // `roundSystemPrompt(fixedPrompt, handoff)`（固定部分＋判据段＋问句段），两段逐字同一份、不重拼。
-      options.onPrompt?.(roundSystemPrompt(rendered.system, options.handoff !== undefined));
-      /** 〔R97〕第一段直答那条路要补的记录（那次调用走裸 `complete` ⇒ 记录在这里落）。 */
-      let rawStartedAt = 0;
-      let rawText = '';
-      let rawMs = 0;
-      const wired = await runWiredRetrievalLoop({
-        loop: options.retrievalLoop,
-        fixedPrompt: rendered.system,
-        userMessage: loopUserMessage,
-        deadline,
-        speak: async (systemPrompt, messages) => (await callModel('speech', { ...rendered, system: systemPrompt }, {
-          llm, clock: promptEnv.clock, writer: promptEnv.writer, deadline, messages,
-        })).text,
-        raw: async (systemPrompt, messages) => {
-          rawStartedAt = promptEnv.clock.nowMilliseconds();
-          rawText = await llm.complete({ system: systemPrompt, messages, deadline });
-          rawMs = promptEnv.clock.nowMilliseconds() - rawStartedAt;
-          return rawText;
-        },
-        // 〔R97〕直答那一句就是台词 ⇒ 过同一道 `validateSpeech`（不过 ⇒ 抛 ⇒ 降级，不 500）。
-        validateLine: (line) => validateOutput('speech', line, { maxReplyChars: rendered.maxReplyChars }),
-        // 〔R97〕直答那次调用也落 `prompts` 片区（§3.6：每次调用留记录）。
-        recordLine: () => { recordCompletedCall('speech', rendered, rawText, rawMs, promptEnv.writer, rawStartedAt); },
-        ...(options.onPhase === undefined ? {} : { onPhase: options.onPhase }),
-        // 〔DECISIONS #81〕找人：循环那条路统一在循环里送（本函数不再重复送）。
-        ...(options.handoff === undefined ? {} : { handoff: options.handoff }),
-      });
-      // 帧块是从**循环自己的**提示词进模型的（不走 `cycle.retrieved` 那条材料口）⇒ 来路照实记 `retrieved`。
-      const enteredFrames = wired.reading.hitIds.length > 0;
-      return emit(facesOf({
-        text: wired.text, request: wired.request, refusal: false, silent: false, silenceReason: null,
-        used: enteredFrames ? [...used, 'retrieval-loop'] : used,
-        gaps: wired.reading.degraded === null ? gaps : [...gaps, `retrievalLoop:degraded：${wired.reading.degraded}`],
-        memorySource: enteredFrames ? 'retrieved' : memorySource, memoryChars: enteredFrames ? wired.frameChars : memoryChars,
-        retrieval: wired.reading, ...expressionReadout(expressionParts),
-      }));
+    const renderedWithSections = systemSections.length === 0
+      ? renderedBase
+      : { ...renderedBase, system: [renderedBase.system, ...systemSections].join('\n\n') };
+    const rendered = nowText === '' ? renderedWithSections : { ...renderedWithSections, system: `${renderedWithSections.system}\n${nowText}` };
+    const messagesWithSteer: readonly LlmMessage[] = steerMessages.length === 0 ? rendered.messages : [...rendered.messages, ...steerMessages];
+    const callOnce = (port: Llm) => callModel('speech', rendered, {
+      llm: port, clock: promptEnv.clock, writer: promptEnv.writer, deadline,
+      ...(steerMessages.length === 0 ? {} : { messages: messagesWithSteer }),
+    });
+    /* 〔T2 收口·B5〕步数到顶**且这一跳拿不出台词**（空串／台词校验不过）⇒ 不再带工具再要一次：
+     * 工具路不能把她变成「这一轮没说话」；用尽的事实已经记进 gaps／读数（不静默）。 */
+    const retryWithoutTools = async (): Promise<Awaited<ReturnType<typeof callOnce>>> => {
+      gaps.push('toolSteps:retry-without-tools：步数用尽且最后一跳没有台词 ⇒ 不带工具再要一次');
+      return await callOnce(llmPort);
+    };
+    let call: Awaited<ReturnType<typeof callOnce>>;
+    try {
+      call = await callOnce(llm);
+    } catch (error) {
+      if (toolState.exhaustedPending === null) throw error;
+      call = await retryWithoutTools();
     }
-    const call = await callModel('speech', rendered, { llm, clock: promptEnv.clock, writer: promptEnv.writer, deadline });
+    if (toolState.exhaustedPending !== null && call.text.trim() === '') call = await retryWithoutTools();
     // 〔留档〕最终 system 交给装配层做读数（只读、不写盘）。
     options.onPrompt?.(rendered.system);
-    // 〔DECISIONS #81〕**找人**：这条新路不走检索循环 ⇒ 在这里送（没端口 ⇒ 原样，一个字都不动）。
+    // 〔DECISIONS #81〕**找人**：所有出话路同一条口径——在这里送（没端口 ⇒ 原样，一个字都不动）。
     const delivered = await deliverHandoffOf(options.handoff, call.text);
     if (delivered.gap !== null) gaps.push(`handoff:${delivered.gap}`);
     const usedWithHandoff = delivered.sent > 0 ? [...used, 'handoff'] : used;
-    const request: LlmRequest = { system: rendered.system, messages: rendered.messages, deadline };
-    return emit(facesOf({ text: delivered.line, request, refusal: false, silent: false, silenceReason: null, used: usedWithHandoff, gaps, memorySource, memoryChars, ...expressionReadout(expressionParts) }));
+    const request: LlmRequest = { system: rendered.system, messages: messagesWithSteer, deadline };
+    return emit(facesOf({ text: delivered.line, request, refusal: false, silent: false, silenceReason: null, used: usedWithHandoff, gaps, memorySource, memoryChars, ...expressionReadout(expressionParts), ...toolReadout() }));
   }
   // 〔R64〕旧路（`options.prompts` 未注入：产品服务没设 `DSH_API_MODEL_NAME`／`DSH_LOCAL_MODEL_GGUF` ⇒ 走这里）：
   // `turn.constraint` 一直递进 `assembleInferencePrompt`，但那一层把第 ④ 块硬写成兜底句 ⇒ 禁令被静默丢掉。
@@ -866,42 +813,24 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llmPort:
       return { now: nowText };
     })(),
   });
-  // 〔DECISIONS #81〕找人：旧路同一条口径——循环没开时由本件把这（唯一）一段教法补在 system 末尾。
+  // 〔T2 收口·B3〕判据段（「推理 vs 编造」）保留：说话规则，与检索怎么被触发无关。
+  // 〔DECISIONS #81〕找人：旧路同一条口径——通道接上才把这一段教法补在 system 末尾（没接 ⇒ 一个字都不加）。
   // 〔提示词分层·实验〕旧路也认 `systemPrompt` 覆盖（默认不给 ⇒ 下面这一行与改前逐字相同）：
-  //   覆盖时 system 只由「分层 system ＋ now 行 ＋ 找人段」组成，原来那份八段 material 不再拼。
+  //   覆盖时 system 只由「分层 system ＋ now 行 ＋ 判据段 ＋ 找人段」组成，原来那份八段 material 不再拼。
   const overrideSystem = options.systemPrompt?.trim() ?? '';
   const overrideNow = options.now?.trim() ?? '';
-  const system = overrideSystem === ''
-    ? `${systemBase}${handoffSectionOf(options)}`
-    : `${overrideSystem}${overrideNow === '' ? '' : `\n${overrideNow}`}${handoffSectionOf(options)}`;
+  const systemSectionsOld = [
+    judgeRulesSection(),
+    ...(options.handoff === undefined ? [] : [handoffAskSection()]),
+  ].filter((part) => part.trim() !== '').join('\n\n');
+  const system = `${overrideSystem === '' ? systemBase : `${overrideSystem}${overrideNow === '' ? '' : `\n${overrideNow}`}`}${systemSectionsOld === '' ? '' : `\n\n${systemSectionsOld}`}`;
   const messages: readonly LlmMessage[] = [
     ...(options.contextPrompt === undefined || options.contextPrompt.trim() === ''
       ? []
       : [{ role: 'user' as const, content: options.contextPrompt }]),
     { role: 'user', content: turn.sentence },
+    ...steerMessages,
   ];
-  // 〔R94／R97〕同一条编排也挂旧路（`options.prompts` 未注入的产品进程走这里；编排只有一份，不按路分叉）。
-  // 旧路的说话那一支**本来就不过 `validateSpeech`**（改前就是这样）⇒ 照旧直接 `llm.complete`，不加校验、不落记录。
-  if (options.retrievalLoop !== undefined) {
-    // 〔提示词分层·可验证〕旧路循环同样把最终 system 交出去一次（与循环内部同一份）。
-    options.onPrompt?.(roundSystemPrompt(system, options.handoff !== undefined));
-    const wired = await runWiredRetrievalLoop({
-      loop: options.retrievalLoop, fixedPrompt: system, userMessage: (options.contextPrompt?.trim() ? `${options.contextPrompt}\n\n${turn.sentence}` : turn.sentence), deadline,
-      speak: async (systemPrompt, stream) => await llm.complete({ system: systemPrompt, messages: stream, deadline }),
-      raw: async (systemPrompt, stream) => await llm.complete({ system: systemPrompt, messages: stream, deadline }),
-      validateLine: (line) => line,
-      ...(options.onPhase === undefined ? {} : { onPhase: options.onPhase }),
-      ...(options.handoff === undefined ? {} : { handoff: options.handoff }),
-    });
-    const enteredFrames = wired.reading.hitIds.length > 0;
-    return emit(facesOf({
-      text: wired.text, request: wired.request, refusal: false, silent: false, silenceReason: null,
-      used: enteredFrames ? [...used, 'retrieval-loop'] : used,
-      gaps: wired.reading.degraded === null ? gaps : [...gaps, `retrievalLoop:degraded：${wired.reading.degraded}`],
-      memorySource: enteredFrames ? 'retrieved' : memorySource, memoryChars: enteredFrames ? wired.frameChars : memoryChars,
-      retrieval: wired.reading, ...expressionReadout(expressionParts),
-    }));
-  }
   // 〔⑤ 拒答标识〕把 finish_reason 收回来：命中拒答 ⇒ 用产品文案替换台词（不把风控原话当她说的话）。
   let finishReason: string | null = null;
   const request: LlmRequest = { system, messages, deadline, onFinishReason: (reason) => { finishReason = reason; } };
@@ -926,167 +855,8 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llmPort:
   return emit(facesOf({
     text, request, refusal: refusalReading.refused, silent: false, silenceReason: null, used, gaps, memorySource, memoryChars,
     ...(refusalReading.refused && refusalReading.copy !== null ? { refusalNotice: refusalReading.copy } : {}),
-    ...expressionReadout(expressionParts),
+    ...expressionReadout(expressionParts), ...toolReadout(),
   }));
-}
-
-/* ───────────── 〔DECISIONS #81〕「找人」那一段提示词（唯一出处是 `core/retrieval-loop.ts:handoffAskSection`） ───────────── */
-
-/**
- * 本件该补进 system 的「找人」教法。
- *
- * - 端口没给 ⇒ 空串（一个字都不加 ⇒ 提示词与改前逐字相同）；
- * - 检索循环开着 ⇒ 空串（循环自己在 `roundSystemPrompt` 里加，**两处都加就是两段重复**）；
- * - 其余（产品现状：循环没开、端口在）⇒ `\n\n` ＋ 那一段。
- */
-function handoffSectionOf(options: ReplyOptions): string {
-  if (options.handoff === undefined || options.retrievalLoop !== undefined) return '';
-  return `\n\n${handoffAskSection()}`;
-}
-
-/* ───────────── 〔R94〕检索循环的编排（接线层；编排本体的唯一出处是 `core/retrieval-loop.ts`） ───────────── */
-
-/** 接线的一次产出：台词 ＋ 最后那一支**说话**请求 ＋ 读数（＋帧块字数，供 `memoryChars` 照实记）。 */
-interface WiredLoopResult {
-  readonly text: string;
-  readonly request: LlmRequest;
-  readonly reading: ReplyRetrievalReading;
-  /** 帧块进提示词的字数（没检索／未命中 ⇒ 0）。 */
-  readonly frameChars: number;
-}
-
-/**
- * 〔R94／R97〕把循环接在出话路上：
- * ```
- * 一轮 system ＝ 固定部分（改前那一份）＋ 判据段 ＋ 问句段；messages 起手只有他这一句话
- * phase 'first'  ⇒ 结构化请求（裸调用：那不是台词，不过 validateSpeech）；第一段直接给台词 ⇒ 那句就是台词
- * need=true      ⇒ 检索 ⇒ 回执**追回到同一条流** ⇒ phase 'after-retrieval' ⇒ 台词（过 validateSpeech／落记录）
- * need=false     ⇒ 不追加，第二段在同一条流里说台词（改前那一份「重拼 fixedPrompt」的旧路已删除）
- * forced-off     ⇒ 只调一次模型，system 逐字＝固定Prompt（与改前那条路相同）
- * 任一段抛（超时／网络／坏输出／直答过不了校验）⇒ 降级：拿 fixedPrompt 再出一次话（不 500、不把失败藏起来）
- * ```
- * `fixedPrompt` 是**改前送模型的 system 正文**（调用方原样给）：本函数不改写它、不补默认值。
- */
-async function runWiredRetrievalLoop(opts: {
-  readonly loop: ReplyRetrievalLoopInput;
-  readonly fixedPrompt: string;
-  /** 〔R97〕他这句话（这轮唯一那条起手 user 消息；循环自己现造消息流 ⇒ 跨轮不携带）。 */
-  readonly userMessage: string;
-  /** 〔提示词分层〕动态上下文：插在用户原话前的首条 user 消息。 */
-  readonly contextMessage?: string;
-  readonly deadline: Timestamp;
-  /** 说话那一支（system ＋ 这时的整条流；新路＝`callModel`，旧路＝直接 `llm.complete`）。 */
-  readonly speak: (systemPrompt: string, messages: readonly LlmMessage[]) => Promise<string>;
-  /** 第一段的裸调用（结构化请求／直答；不作台词校验）。 */
-  readonly raw: (systemPrompt: string, messages: readonly LlmMessage[]) => Promise<string>;
-  /** 〔R97〕第一段直答那一句要过**台词校验**（新路＝`validateOutput('speech')`；旧路＝原样，改前也不校验）。 */
-  readonly validateLine: (line: string) => string;
-  /** 〔R97〕直答那一句的**调用记录**（新路落 `prompts` 片区；旧路没有记录口 ⇒ 不给）。 */
-  readonly recordLine?: () => void;
-  /** 〔动作反馈〕阶段回调（见 `ComposeReplyOptions.onPhase`；不给 ⇒ 不发）。 */
-  readonly onPhase?: (phase: 'recalling' | 'thinking') => void;
-  /** 〔DECISIONS #81〕找人端口：交给循环去认 `〔找人〕` 那几行（**只在这一条路上由循环送**，本函数不再重复送）。 */
-  readonly handoff?: HandoffPort;
-}): Promise<WiredLoopResult> {
-  const archive = opts.loop.archive ?? new RetrievalArchive();
-  const sent: { readonly phase: string; readonly system: string; readonly messages: readonly LlmMessage[] }[] = [];
-  /** 〔R97〕这一轮的起手消息（降级重出那一支也要用它；跨轮不携带）。 */
-  const opening: readonly LlmMessage[] = [
-    ...(opts.contextMessage === undefined || opts.contextMessage.trim() === ''
-      ? []
-      : [{ role: 'user' as const, content: opts.contextMessage }]),
-    ...(opts.userMessage.trim() === '' ? [] : [{ role: 'user' as const, content: opts.userMessage }]),
-  ];
-  let calls = 0;
-  let lastSpeechText: string | null = null;
-  let speechRequest: LlmRequest = { system: opts.fixedPrompt, messages: opening, deadline: opts.deadline };
-  const speak = async (systemPrompt: string, messages: readonly LlmMessage[]): Promise<string> => {
-    calls += 1;
-    speechRequest = { system: systemPrompt, messages, deadline: opts.deadline };
-    const text = await opts.speak(systemPrompt, messages);
-    lastSpeechText = text;
-    return text;
-  };
-  const complete = async (request: LoopModelRequest): Promise<string> => {
-    sent.push({ phase: request.phase, system: request.system, messages: request.messages });
-    // 说话支＝`after-retrieval` 那段，或 system **逐字**就是固定部分（forced-off 那一次）。
-    const isSpeech = request.phase === 'after-retrieval' || request.system === opts.fixedPrompt;
-    if (isSpeech) return await speak(request.system, request.messages);
-    calls += 1;
-    return await opts.raw(request.system, request.messages);
-  };
-  const sha = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex');
-  let result: RetrievalLoopResult | null = null;
-  let line = '';
-  let degraded: string | null = null;
-  try {
-    result = await runRetrievalLoop({
-      turn: opts.loop.turn,
-      fixedPrompt: opts.fixedPrompt,
-      userMessage: opts.userMessage,
-      complete,
-      memories: opts.loop.memories,
-      ...(opts.loop.memoryOptions === undefined ? {} : { memoryOptions: opts.loop.memoryOptions }),
-      ...(opts.loop.decision === undefined ? {} : { decision: opts.loop.decision }),
-      // 〔memory-v2·R9-part2〕按块开窗的取料口（装配层给就透传；不给 ⇒ 与改前逐字相同）。
-      ...(opts.loop.blockRecall === undefined ? {} : { blockRecall: opts.loop.blockRecall }),
-      // 〔memory-v2·R10〕插队一句话的取料口（DSH 语义：进下一次调用，不打断在飞的那次）。
-      ...(opts.loop.steer === undefined ? {} : { steer: opts.loop.steer }),
-      // 〔DECISIONS #81〕找人：**端口由装配层注入**（没注入 ⇒ 循环不认 `〔找人〕` 那几行，不静默丢内容）。
-      ...(opts.handoff === undefined ? {} : { handoff: opts.handoff }),
-      ...(opts.onPhase === undefined ? {} : { onPhase: opts.onPhase }),
-    }, archive);
-    if (result.decisionForm === 'line') {
-      // 〔R97〕第一段直答：那一句就是台词 ⇒ 过同一道台词校验（不过就当失败走降级，不 500）＋落记录。
-      line = opts.validateLine(result.line);
-      opts.recordLine?.();
-    } else {
-      line = result.line;
-    }
-  } catch (error) {
-    // 降级（纪律 ④）：任一段抛了 ⇒ 按「need=false」那条路重出一次——system 逐字＝改前，不 500。
-    degraded = error instanceof Error ? error.message : String(error);
-    // 降级那一支也**照实进读数**（`sent`）：否则读数里看不见「最后送出去的是改前那一份」。
-    sent.push({ phase: 'degrade-base', system: opts.fixedPrompt, messages: opening });
-    await speak(opts.fixedPrompt, opening);
-    line = lastSpeechText ?? '';
-  }
-  const items = result === null || result.block === null ? [] : result.block.items;
-  const miss = result !== null && result.block !== null && items.length === 0;
-  return {
-    text: line,
-    request: speechRequest,
-    frameChars: items.reduce((sum, item) => sum + [...item.text].length, 0),
-    reading: {
-      decision: opts.loop.decision === 'forced-off' ? 'forced-off' : 'model',
-      need: result?.need ?? false,
-      why: result?.why ?? '（降级：循环没跑完 ⇒ 按 need=false 出话）',
-      queries: result?.requests ?? [],
-      hitIds: items.map((item) => item.id),
-      miss,
-      receipt: miss ? (result?.archive.receipt ?? null) : null,
-      // 〔R96〕结果类别（六种「没有内容」都要在读数里看得见；降级 ⇒ `degraded`）。
-      outcome: degraded !== null ? 'degraded' : (result?.archive.outcome ?? 'not-requested'),
-      outcomes: result?.archive.outcomes ?? [],
-      modelCalls: calls,
-      retrievalCalls: result?.retrievalCalls ?? 0,
-      phases: sent.map((row) => row.phase),
-      violations: (result?.violations ?? []).map((row) => ({ kind: row.kind, raw: row.raw, reason: row.reason })),
-      // 〔R97〕每段指纹：`system*` 就是那一份 system，`sha256/chars` 覆盖整份输入（system ＋ 当时的流）。
-      prompts: sent.map((row) => {
-        const fingerprint = streamFingerprintOf(row.system, row.messages);
-        return {
-          phase: row.phase, chars: fingerprint.chars, sha256: fingerprint.hash,
-          messages: fingerprint.messages, systemChars: fingerprint.systemChars, systemSha256: sha(row.system),
-        };
-      }),
-      promptHasRetrievalSection: result?.archive.promptHasRetrievalSection ?? false,
-      degraded,
-      // 〔DECISIONS #81〕找人读数：真的送出去几条、有没有缺口（降级 ⇒ 循环没跑完 ⇒ 如实记 0，不按"应该送了"顶）。
-      handoffSent: result?.handoffSent ?? 0,
-      handoffGap: result?.handoffGap ?? null,
-    },
-  };
 }
 
 /* ───────────── 〔R18〕表达层两段：拼装＋缺口（**抛错不阻断回复**） ───────────── */

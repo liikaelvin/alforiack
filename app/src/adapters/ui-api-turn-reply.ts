@@ -13,7 +13,7 @@ import { composeReplyFromReadings } from '../core/reply.js';
 import { runTurn } from '../core/turn.js';
 import { stderr } from 'node:process';
 // 〔量速·可见〕这一轮她现在做到哪一步（进程内只读；页面轮询 GET /turn/state 显示）。
-import { emitTextDelta, markTurnPhase } from './turn-progress.js';
+import { emitTextDelta } from './turn-progress.js';
 import { clearHandoffPending, writeHandoffPending } from './handoff-pending.js';
 import { readTopicStore, TOPIC_STORE_FILE } from './topic-store-file.js';
 // 〔memory-v2·R9-part2〕按块开窗（纯函数；块键→该段原句，见 `core/memory/recall-window.ts`）。
@@ -28,6 +28,7 @@ import type { RecallWindowReading } from '../core/memory/recall-window.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { PRODUCT_TOOL_REGISTRY } from '../core/tools/product-registry.js';
+import type { BlockRecallReading } from '../core/tools/registry.js';
 import { toolStepExecutorOf } from '../core/tools/registry.js';
 import { createProductToolContext } from './tool-context.js';
 import { runToolAction } from './tool-action.js';
@@ -36,7 +37,7 @@ import type { TurnRoundState4 } from './ui-api-turn-layers.js';
 
 /** 阶段 5／8：出话：`composeReplyFromReadings`（或旧链回放）＋ 分层读数回填 ＋ 关窗／找人状态。 */
 export async function turnRoundReply(args: { readonly state: TurnRoundState4 }) {
-  let { config, sentence, roundAt, fromTeacher, sentenceForModel, turnReminder, markPhase, turnLlm, feed, promptEnv, expressionStateWithAddress, selfViewLine, selfViewGap, pipeline, legacy, memoryMaterial, awarenessReply, retrievalLibrary, retrievalArchive, onReasoning, logBlock, handoffPort, steerWindow, memoryRecallCharter, layeredSystem, layeredContext, promptLayersReading } = args.state;
+  let { config, sentence, roundAt, fromTeacher, sentenceForModel, turnReminder, markPhase, turnLlm, feed, promptEnv, expressionStateWithAddress, selfViewLine, selfViewGap, pipeline, legacy, memoryMaterial, awarenessReply, toolMemory, onReasoning, logBlock, handoffPort, steerWindow, memoryRecallCharter, layeredSystem, layeredContext, promptLayersReading } = args.state;
   /**
    * 〔多步·工具直通车〕她能用的工具交给**出话层**：说话那次调用就带 tools，
    * 模型可以在出话的同时调工具（core/tool-steps 收口：调用 → 结果 → 再调）。
@@ -47,11 +48,73 @@ export async function turnRoundReply(args: { readonly state: TurnRoundState4 }) 
    * 行动步骤带 tools、短提示词、**不说话**，执行完再走到出话。 */
   const toolAt0 = config.clock.now().epochSeconds;
   /* 〔注册表〕工具上下文一次装配：写口（便签／认知／日记）＋只读检索口（心云／认知／日记）。
-   * 记忆切片来自本轮已读的 `retrievalLibrary`；没接检索配置时它是空切片（工具如实返空）。 */
+   * 记忆切片来自本轮已读的 `toolMemory`（`memory.json`）；库不在就是空切片（工具如实返空）。 */
+  /* 〔T2 收口〕按块开窗的取料口（时段键 ⇒ 那一段原句）：旁路退役后由 `memory.recall` 工具用同一份实现。
+   * 读不到 ⇒ `null`（工具给诚实回执，不换算法、不补位）。 */
+  // 〔memory-v2·R9-part2〕**按块开窗**：她按块键翻（`2026-11-29#睡前`）时直接交出那一段的原句。
+  //   取料＝话题库（同一口径的 `recallWindowOf`，纯函数）；读不到 ⇒ `null`，由工具给诚实回执。
+  // 〔memory-v2 覆盖版·R9／R13〕**按块开窗走索引**：块给原文（`topic-store.json` 的 v8 块链），
+  //   挂桩／情绪／标记／被想起次数从 `memory-index.json` 读（可变数据只在索引，块里没有）。
+  //   命中**只记次数**：旧「被想起加分」（`bonus`／`hitCounts`）已按 R13 作废，传了也不影响任何分数。
+  const blockRecallOf = (seg: string): BlockRecallReading | null => {
+    try {
+      const store = readTopicStore(TOPIC_STORE_FILE).store;
+      const index = readMemoryIndex().index;
+      // 〔memory-v2 覆盖版·R9–R11〕**读之前先投影**：5/30 天、挂桩、Like、闭合期待链
+      //   决定这一条还剩什么；块一个字节不改（投影只产出新块）。
+      const chainParams = loadBeliefParams('app/data/belief-params.json');
+      const chains = readExpectationChainStore(chainParams, EXPECTATION_CHAIN_STORE_FILE).chains;
+      // 〔B3〕flag 开 ⇒ 读侧全走同步支持库（`read-support.ts:recallBlockOf`＝投影 ＋ 按块开窗，
+      //   同一份纯函数、只读）；默认／`legacy` ⇒ 下面那个 else 臂里 `projectChainForRead` ＋
+      //   `recallWindowOf` 两行逐字照跑。
+      let projected: ForgetProjectionReading;
+      let reading: RecallWindowReading;
+      if (memoryRecallCharter) {
+        const support = recallBlockOf({
+          chain: store.blocks ?? [],
+          index,
+          chains,
+          now: config.clock.now().epochSeconds,
+          seg,
+        });
+        projected = support.projection;
+        reading = support.recall;
+      } else {
+        projected = projectChainForRead({
+          chain: store.blocks ?? [],
+          index,
+          chains,
+          now: config.clock.now().epochSeconds,
+        });
+        reading = recallWindowOf({ chain: projected.chain, index, seg });
+      }
+      if (projected.forgotten > 0 || projected.tokensOnly > 0) {
+        stderr.write(`[memory-recall] 遗忘投影：kept=${String(projected.kept)} tokensOnly=${String(projected.tokensOnly)} forgotten=${String(projected.forgotten)}（${JSON.stringify(projected.bases)}）\n`);
+      }
+      if (reading.entries.length > 0) {
+        try {
+          const written = recordRecallHits(reading.entries.map((entry) => entry.ref), undefined, config.clock.now().epochSeconds * 1000);
+          stderr.write(`[memory-recall] 命中记账 ${String(written.refs.length)} 条（键数 ${String(written.before)}→${String(written.after)}）\n`);
+        } catch (error) {
+          stderr.write(`[memory-recall] 命中记账失败（不影响这次回忆）：${error instanceof Error ? error.message : String(error)}\n`);
+        }
+      }
+      return {
+        entries: reading.entries.map((entry) => ({ ref: entry.ref, text: entry.text })),
+        chars: reading.chars,
+        orderedBy: reading.orderedBy,
+        gaps: reading.gaps,
+      };
+    } catch (error) {
+      stderr.write(`[memory-recall] 按块开窗失败（${seg}）：${error instanceof Error ? error.message : String(error)}\n`);
+      return null;
+    }
+  };
   const toolContext = createProductToolContext({
     at: toolAt0,
-    memories: () => retrievalLibrary?.entries ?? [],
+    memories: () => toolMemory.entries,
     memoryOptions: () => ({ now: feed.readings.atEpochSeconds }),
+    blockRecall: blockRecallOf,
   });
   const toolAction = await runToolAction({
     at: toolAt0,
@@ -88,6 +151,8 @@ export async function turnRoundReply(args: { readonly state: TurnRoundState4 }) 
       ...(selfViewLine === null ? {} : { selfView: selfViewLine }),
       ...(promptEnv === null ? {} : { prompts: promptEnv }),
       now: turnReminder,
+      // 〔memory-v2·R10〕插队一句话：开讲前取一次（原话作为 user 消息进这一次调用的上下文）。
+      steer: (max?: number) => steerWindow.drain(max),
       // 〔流式〕增量直接进块通道（页面逐字显示）；没有 `stream` 实现时 reply 会自动退回整段。
       /* 〔多步〕工具随这一轮说话一起开放 */
       tools: toolExecutor,
@@ -98,82 +163,7 @@ export async function turnRoundReply(args: { readonly state: TurnRoundState4 }) 
       // ⚠️ 它**不挂在检索循环上**：产品现状没开循环，挂在里面等于永不生效（这一格就是被"没接上"钉住的那一处）。
       // 台词里 `〔找人〕…` 那几行 → 送出去 → 从台词里剔掉（三条出话路都生效）。
       ...(handoffPort === null ? {} : { handoff: handoffPort }),
-      ...(config.retrievalLoop === undefined || retrievalLibrary === null || retrievalArchive === null
-        ? {}
-        : {
-          retrievalLoop: {
-            turn: typeof pipeline.after.turn === 'number' ? pipeline.after.turn : 0,
-            ...(config.retrievalLoop.decision === undefined ? {} : { decision: config.retrievalLoop.decision }),
-            memories: retrievalLibrary.entries,
-            // 检索的「现在」＝本轮起点（与清晰／时间两路同一个钟；不另取钟、不造值）。
-            memoryOptions: { now: feed.readings.atEpochSeconds },
-            archive: retrievalArchive,
-            // 〔memory-v2·R9-part2〕**按块开窗**：她按块键翻（`2026-11-29#睡前`）时直接交出那一段的原句。
-            //   取料＝话题库（同一口径的 `recallWindowOf`，纯函数）；读不到 ⇒ `null`，由循环给诚实回执。
-            // 〔memory-v2 覆盖版·R9／R13〕**按块开窗走索引**：块给原文（`topic-store.json` 的 v8 块链），
-            //   挂桩／情绪／标记／被想起次数从 `memory-index.json` 读（可变数据只在索引，块里没有）。
-            //   命中**只记次数**：旧「被想起加分」（`bonus`／`hitCounts`）已按 R13 作废，传了也不影响任何分数。
-            blockRecall: (seg: string) => {
-              try {
-                const store = readTopicStore(TOPIC_STORE_FILE).store;
-                const index = readMemoryIndex().index;
-                // 〔memory-v2 覆盖版·R9–R11〕**读之前先投影**：5/30 天、挂桩、Like、闭合期待链
-                //   决定这一条还剩什么；块一个字节不改（投影只产出新块）。
-                const chainParams = loadBeliefParams('app/data/belief-params.json');
-                const chains = readExpectationChainStore(chainParams, EXPECTATION_CHAIN_STORE_FILE).chains;
-                // 〔B3〕flag 开 ⇒ 读侧全走同步支持库（`read-support.ts:recallBlockOf`＝投影 ＋ 按块开窗，
-                //   同一份纯函数、只读）；默认／`legacy` ⇒ 下面那个 else 臂里 `projectChainForRead` ＋
-                //   `recallWindowOf` 两行逐字照跑。
-                let projected: ForgetProjectionReading;
-                let reading: RecallWindowReading;
-                if (memoryRecallCharter) {
-                  const support = recallBlockOf({
-                    chain: store.blocks ?? [],
-                    index,
-                    chains,
-                    now: config.clock.now().epochSeconds,
-                    seg,
-                  });
-                  projected = support.projection;
-                  reading = support.recall;
-                } else {
-                  projected = projectChainForRead({
-                    chain: store.blocks ?? [],
-                    index,
-                    chains,
-                    now: config.clock.now().epochSeconds,
-                  });
-                  reading = recallWindowOf({ chain: projected.chain, index, seg });
-                }
-                if (projected.forgotten > 0 || projected.tokensOnly > 0) {
-                  stderr.write(`[memory-recall] 遗忘投影：kept=${String(projected.kept)} tokensOnly=${String(projected.tokensOnly)} forgotten=${String(projected.forgotten)}（${JSON.stringify(projected.bases)}）\n`);
-                }
-                if (reading.entries.length > 0) {
-                  try {
-                    const written = recordRecallHits(reading.entries.map((entry) => entry.ref), undefined, config.clock.now().epochSeconds * 1000);
-                    stderr.write(`[memory-recall] 命中记账 ${String(written.refs.length)} 条（键数 ${String(written.before)}→${String(written.after)}）\n`);
-                  } catch (error) {
-                    stderr.write(`[memory-recall] 命中记账失败（不影响这次回忆）：${error instanceof Error ? error.message : String(error)}\n`);
-                  }
-                }
-                return {
-                  entries: reading.entries.map((entry) => ({ ref: entry.ref, text: entry.text })),
-                  chars: reading.chars,
-                  orderedBy: reading.orderedBy,
-                  gaps: reading.gaps,
-                };
-              } catch (error) {
-                stderr.write(`[memory-recall] 按块开窗失败（${seg}）：${error instanceof Error ? error.message : String(error)}\n`);
-                return null;
-              }
-            },
-            // 〔memory-v2·R10〕**插队一句话**：每次模型调用前取一次（DSH 语义：不打断在飞的那次，
-            //   原话作为一条 user 消息进下一跳）。窗口没开／没插 ⇒ 空数组 ⇒ 与改前逐字相同。
-            steer: (max?: number) => steerWindow.drain(max),
-          },
-        }),
       // 〔动作反馈〕她真的去查记忆了才报 `recalling`（查完回 `thinking`）——事实级，不按时间猜。
-      onPhase: (phase) => { markTurnPhase(phase, config.clock.now().epochSeconds); },
       // 〔日志块〕对话日志：首行＋当前时段正文（摘要行/断裂行等整理产物可读时再接）。
       ...(logBlock === null ? {} : { log: logBlock }),
       // 〔留档〕最终 system 的字数与是否含日志块首行（只读读数；不打印内容、不写盘）。

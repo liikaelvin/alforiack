@@ -74,11 +74,6 @@
       "reason": "职责：〔H292〕话题线 ＝ 母题 ● 主体（母题定形状，主体定内容）；905 行／23 个函数，最大函数 155 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
     },
     {
-      "file": "core/retrieval-loop.ts",
-      "lines": 878,
-      "reason": "职责：检索循环：她决定查不查记忆 → 宿主调既有检索 → 带帧说话〔R93〕；878 行／10 个函数，最大函数 334 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
-    },
-    {
       "file": "adapters/memory-store.ts",
       "lines": 868,
       "reason": "职责：记忆库落盘：读 ＋ 合并写（不抹外来字段）；868 行／28 个函数，最大函数 54 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
@@ -414,12 +409,6 @@
       "reason": "既有超线（354 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
-      "file": "core/retrieval-loop.ts",
-      "name": "runRetrievalLoop",
-      "lines": 334,
-      "reason": "334 行；被其他文件引用 2 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
       "file": "core/reply.ts",
       "name": "composeReplyFromReadings",
       "lines": 311,
@@ -648,12 +637,6 @@
       "reason": "130 行；被其他文件引用 12 处；本轮不拆（拆它要同批改调用点）"
     },
     {
-      "file": "core/retrieval-loop.ts",
-      "name": "executeRequest",
-      "lines": 128,
-      "reason": "既有超线（128 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
-    },
-    {
       "file": "adapters/ui-api-init-write.ts",
       "name": "confirmHandler",
       "lines": 127,
@@ -692,12 +675,6 @@
     {
       "file": "adapters/window-readings.ts",
       "name": "windowReadingsOf",
-      "lines": 121,
-      "reason": "既有超线（121 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
-    },
-    {
-      "file": "core/reply.ts",
-      "name": "runWiredRetrievalLoop",
       "lines": 121,
       "reason": "既有超线（121 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },

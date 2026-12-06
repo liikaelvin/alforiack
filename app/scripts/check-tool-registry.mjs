@@ -12,7 +12,7 @@
  *  3. E2：去掉测试条目 ⇒ schema 与 promptLines 同步消失；
  *  4. 循环与提示词代码**零改动**：`git diff HEAD` 不含 `tool-steps.ts`／提示词文件；
  *  5. T 组读数：四件工具的正／负向（未命中／未授权／未注册）；
- *  6. `TOOL_RECEIPT_BUDGET_CHARS` 与 `retrieval-loop.ts:MAX_RECEIPT_CHARS` 相等（3000）。
+ *  6. `TOOL_RECEIPT_BUDGET_CHARS` ＝3000（〔T2 收口〕检索旁路删掉后这是**唯一一份**回执预算常量）。
  */
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -23,7 +23,6 @@ const dist = (file) => pathToFileURL(path.join(ROOT, 'app', 'dist', file)).href;
 const registryMod = await import(dist('core/tools/registry.js'));
 const product = await import(dist('core/tools/product-registry.js'));
 const recall = await import(dist('core/tools/recall-tools.js'));
-const loop = await import(dist('core/retrieval-loop.js'));
 const tokenIndex = await import(dist('core/memory/token-index.js'));
 const toolSteps = await import(dist('core/tool-steps.js'));
 
@@ -82,7 +81,7 @@ ok('四条都是固定成员（定义里没有 enabled／unload 字段）', prod
 ok('specs() 与条目一一对应（4 条，id 与 schema.name 一致）', product.PRODUCT_TOOL_REGISTRY.specs().length === 4 && product.PRODUCT_TOOL_REGISTRY.specs().every((spec, index) => spec.function.name === product.PRODUCT_TOOL_REGISTRY.ids()[index]));
 ok('promptLines() 四块（读／写／意思各三行）', product.PRODUCT_TOOL_REGISTRY.promptLines().length === 4 && product.PRODUCT_TOOL_REGISTRY.promptLines().every((line) => line.split('\n').length === 4));
 ok('注册表没有启用/停用开关（对象只有查询与执行方法）', ['specs', 'promptLines', 'has', 'ids', 'executeOne', 'executeMany'].every((key) => typeof product.PRODUCT_TOOL_REGISTRY[key] === 'function') && Object.keys(product.PRODUCT_TOOL_REGISTRY).length === 6);
-ok('回执预算与检索循环同一口径（3000）', recall.TOOL_RECEIPT_BUDGET_CHARS === loop.MAX_RECEIPT_CHARS && loop.MAX_RECEIPT_CHARS === 3000, `${String(recall.TOOL_RECEIPT_BUDGET_CHARS)} vs ${String(loop.MAX_RECEIPT_CHARS)}`);
+ok('回执预算仍是 3000（单一事实源：core/tools/recall-tools.ts）', recall.TOOL_RECEIPT_BUDGET_CHARS === 3000, String(recall.TOOL_RECEIPT_BUDGET_CHARS));
 
 /* ── 2. E1：加一个测试工具（只加注册表条目＋执行器） ── */
 console.log('[2] E1 加测试工具（循环与提示词 0 改动）');

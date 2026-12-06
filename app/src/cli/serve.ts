@@ -293,17 +293,6 @@ try {
     protocolVersion: 'v0.1',
     weatherRealityEnabled: true,
     weatherSync: true,
-    /**
-     * 〔memory-v2·②〕**开启检索**（所有者 2026-12-01 裁定逐字：「检索本就是设计的一部分。
-     * 况且多一次调用省掉的是上下文越来越长的成本和保证模型专注力，设计本身就要这个。」）
-     *
-     * 打开后：`/turn` 走两段式——她先决定要不要查（第一段），需要查就把原句／回执接进同一条流（第二段）。
-     * 代价＝多数轮次多一次模型调用；读数在 `readings.retrievalLoop.modelCalls`。
-     * 记忆切片＝`memory.json`（**已兼容 `event` 形**：真库 128 条全部进切片），
-     * 按块回忆＝`blockRecall`（块键 ⇒ 那一段的原句）。
-     * 这里给**空对象**＝用 `ui-api.ts` 的缺省（`memoryFile`＝产品记忆库、`decision:'model'`），不另造配置。
-     */
-    retrievalLoop: {},
     // 〔R78〕**`/turn` 开头的抓取**（写入侧 refresh-if-stale）：本入口显式给唯一一项配置——**在途超时**。
     //   - 数值来源＝`adapters/ui-api-wx.ts:PRODUCT_HTTP_TIMEOUT_MS`（H74 已登记为「团队暂定·待所有者裁定」），
     //     **此处不发明新数**；宿主可经 `PRODUCT_WX_TIMEOUT_MS` 覆盖（不必改码）。

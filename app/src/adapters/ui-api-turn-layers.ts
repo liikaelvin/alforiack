@@ -10,11 +10,10 @@ import { readSnapshotRaw } from '../core/snapshot.js';
 import { createHash } from 'node:crypto';
 import { DEFAULT_CONSTRAINT } from '../core/injection.js';
 import { runTurn } from '../core/turn.js';
-// 〔R94〕检索循环：记忆切片从产品记忆库映射（`tokens` 缺则按既有分词器现抽），轮档每轮一份。
+// 〔T2 收口〕工具路的记忆切片：从产品记忆库映射（`tokens` 缺则按既有分词器现抽）。
+//   只有 `memory.recall` 工具会用它（旁路已退役）——不再有「轮档／两段编排」那几格。
 import { PRODUCT_MEMORY_FILE } from './ui-api-wired.js';
 import { readMemoryEntriesForRetrieval } from './memory-store.js';
-import type { MemoryEntry as RetrievalMemoryEntry } from '../core/retrieval-tools.js';
-import { RetrievalArchive } from '../core/retrieval-loop.js';
 // 〔DECISIONS #81〕**找人**：装配门铃端口（读档案索引取会话 id；每轮现读、缺口只记读数不阻断）。
 import { handoffPortOf } from './handoff-wire.js';
 import { argv, cwd, env, stderr } from 'node:process';
@@ -64,20 +63,12 @@ export async function turnRoundPromptLayers(args: { readonly state: TurnRoundSta
   // 〔R64〕`constraint` 用**产品默认那一串**（`core/injection.ts:DEFAULT_CONSTRAINT`＝「只输出台词（她说了什么），
   // 不要解释、不要旁白。」＋推演原则），与本轮 `turnInput.constraint`（`:731`）同一个来源。改前这里写的是
   // 截断的 `'只输出台词'`（无「不要解释、不要旁白」）⇒ 即便第 ④ 块真用上调用方文本，禁令也不在。
-  // 〔R94〕**检索循环的接线**（`core/retrieval-loop.ts` 的两段编排挂进出话路；本单第一条纪律）：
-  // - 记忆切片：产品读口 `app/runtime/memory.json` → `memory-store.ts:readMemoryEntriesForRetrieval`
+  // 〔T2 收口〕**检索只剩工具一条路**（旁路已退役）⇒ 这里只备一份记忆切片给 `memory.recall` 用：
+  // - 读口：`app/runtime/memory.json` → `memory-store.ts:readMemoryEntriesForRetrieval`
   //   （`tokens` 缺则按既有分词器现抽，与 `retrieval-tool.ts` 同一支口径；**不造条目、不补位**）；
-  // - 轮档：每轮一份 `RetrievalArchive`（R93 的唯一出处），本轮那一笔随读数交出去；
-  // - 不给 `config.retrievalLoop` ⇒ 这一格都不建，`/turn` 与改前逐字相同（一次模型调用、不检索）。
-  const retrievalMemo = config.retrievalLoop === undefined
-    ? null
-    : { file: config.retrievalLoop.memoryFile ?? PRODUCT_MEMORY_FILE };
-  const retrievalLibrary = config.retrievalLoop === undefined
-    ? null
-    : config.retrievalLoop.memories === undefined
-      ? readMemoryEntriesForRetrieval(retrievalMemo?.file ?? PRODUCT_MEMORY_FILE)
-      : { entries: config.retrievalLoop.memories as readonly RetrievalMemoryEntry[], sourceNote: '调用方注入的检索切片（仪器／夹具；未读盘）', gaps: [] as readonly string[] };
-  const retrievalArchive = config.retrievalLoop === undefined ? null : new RetrievalArchive();
+  // - 读不到文件 ⇒ 空切片＋缺口（工具如实返「库是空的」，不编）；
+  // - 没有「轮档」也没有「两段编排」：只有 `memory.recall` 被真调了才会去查。
+  const toolMemory = readMemoryEntriesForRetrieval(PRODUCT_MEMORY_FILE);
   // 〔memory-v2·R6〕**思维链收料**：出话层每来一段 `reasoning` 就交到这里（不拼进台词、不进页面）。
   //   本轮末了写一行 `角色[分析]：…`；一点都没收到 ⇒ 写 `角色[分析]（缺）`（§9.3「收不到就写缺并记 gap，不编」）。
   let reasoningText = '';
@@ -245,7 +236,7 @@ export async function turnRoundPromptLayers(args: { readonly state: TurnRoundSta
       stderr.write(`[prompt-layers] 未生成：${message}\n`);
     }
   }
-  return { ...args.state, legacy, memoryMaterial, awarenessReply, retrievalMemo, retrievalLibrary, retrievalArchive, reasoningText, onReasoning, logBlock, handoffPort, steerWindow, memoryV2Emergence, memoryV2EmergenceGap, memoryRecallCharter, layeredSystem, layeredContext, promptLayersReading };
+  return { ...args.state, legacy, memoryMaterial, awarenessReply, toolMemory, reasoningText, onReasoning, logBlock, handoffPort, steerWindow, memoryV2Emergence, memoryV2EmergenceGap, memoryRecallCharter, layeredSystem, layeredContext, promptLayersReading };
 }
 
 export type TurnRoundState4 = Awaited<ReturnType<typeof turnRoundPromptLayers>>;

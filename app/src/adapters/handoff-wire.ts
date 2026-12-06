@@ -7,8 +7,8 @@
  * core/handoff.ts            形状（会话 id 怎么取、字/位置怎么校验）
  * adapters/handoff-doorbell  门铃 → HandoffSend（只送不等）
  * **本件**                    装配：读档案索引 ⇒ 取会话 id ⇒ 造 HandoffSend
- * core/reply.ts              转交（`ReplyRetrievalLoopInput.handoff`）
- * core/retrieval-loop.ts     执行：认她台词里 `〔找人〕…` 那几行，送出去并从台词里剔掉
+ * core/reply.ts              转交（`ReplyOptions.handoff`）
+ * core/handoff-line.ts       执行：认她台词里 `〔找人〕…` 那几行，送出去并从台词里剔掉
  * ```
  *
  * ## 三次「不给」都如实说（不猜、不编会话）

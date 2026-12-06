@@ -41,12 +41,30 @@ export interface DiaryReadSource {
 }
 
 /**
+ * 〔memory-v2·R9-part2〕块开窗的口径（块键 ⇒ 那一段的原句；由适配层注入）。
+ * 与 `core/memory/recall-window.ts:RecallWindowReading` 同形，只依赖这几格。
+ */
+export interface BlockRecallReading {
+  /** 交出来的原句（`ref`＝引用键，`text`＝原文）。 */
+  readonly entries: readonly { readonly ref: string; readonly text: string }[];
+  /** 这一段交出去的字数。 */
+  readonly chars: number;
+  /** 排序依据（`score`＝库里有分；`time`＝没有分、按时间新→旧）。 */
+  readonly orderedBy: 'score' | 'time';
+  /** 缺口（读不到的原因，只作读数）。 */
+  readonly gaps: readonly string[];
+}
+
+/**
  * 检索类工具的数据口（**惰性**：只有真的调了检索工具才取数）。
  * 不给 ⇒ 工具如实返「未注入」，不编内容。
  */
 export interface RetrievalToolContext {
   readonly memories: () => readonly MemoryEntry[];
   readonly memoryOptions?: () => MemorySearchOptions;
+  /** 〔memory-v2·R9-part2〕按块开窗：关键词长得像块键（`2026-11-29#睡前`）⇒ 交出那一段原句。
+   *  不给 ⇒ 块键也按关键词查（不静默、不换算法）。 */
+  readonly blockRecall?: (seg: string) => BlockRecallReading | null;
   readonly cognition: () => CognitionReadSource;
   readonly diary: () => DiaryReadSource;
 }

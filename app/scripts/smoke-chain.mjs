@@ -377,9 +377,6 @@ async function bootService(options = {}) {
     hosts: [],
     handshakePath: '/handshake',
     protocolVersion: 'v0.1',
-    // 〔memory-v2·②〕**冒烟与真入口同口径**：所有者 2026-12-01 裁定「检索本就是设计的一部分」⇒ 打开。
-    //   `cli/serve.ts`（真入口）同样给了这一格；两处同开，冒烟才验得到真机那条路。
-    retrievalLoop: {},
   };
   service = await startLocalService({ host: '127.0.0.1', port: 0, sessionToken: SESSION_TOKEN, pairingCode: PAIRING_CODE, routes: buildAllRoutes(config) });
   const base = `http://127.0.0.1:${String(service.address()?.port ?? 0)}`;
@@ -852,25 +849,28 @@ async function main() {
   const turned = turnRun.result;
   expect('/turn', turned, 200);
   const response = expectNonEmptyResponse('5步(S4 既有断面)', turned);
-  // 〔memory-v2·②／R9〕**真机那条路必须真的走检索**：所有者 2026-12-01 裁定「检索本就是设计的一部分」。
-  //   这一格是**门禁里的证据**：`/turn` 响应里必须有 `readings.retrievalLoop`（没有这一格＝开关没生效或循环没跑）。
+  // 〔T2 收口〕**检索只剩工具一条路**：真机那一轮必须有 `readings.toolPath`（工具执行器在这一轮跑过），
+  //   且 `readings.memorySlice` 指出给工具备的记忆库；没有这两格＝工具路没接上。
   {
     const readings = turned.body?.readings ?? turned.body?.result?.readings ?? null;
-    const loopReading = readings?.retrievalLoop ?? null;
-    /* 拒答轮（`reply.refusal === true`）不跑检索循环：模型那一侧先被拦下，循环根本不会开。
-     * 这时没有 `retrievalLoop` 是**正确行为**，不能判红（判据只对「正常出话轮」成立）。 */
+    const toolPath = readings?.toolPath ?? null;
+    const slice = readings?.memorySlice ?? null;
+    /* 睡着／拒答那两类轮次不出话、也不调模型 ⇒ 没有 toolPath 是**正确行为**，不判红。 */
     if (readings?.reply?.refusal === true) {
-      console.log('[5b] 本轮模型侧拒答（reply.refusal=true）⇒ 检索循环不跑，跳过读数断言');
-    } else if (loopReading === null) {
-      throw new Error(`第5步：/turn 响应里没有 readings.retrievalLoop（检索没开或循环没跑）｜readings 键=${Object.keys(readings ?? {}).join(',')}`);
+      console.log('[5b] 本轮模型侧拒答（reply.refusal=true）⇒ 不出话、工具路不跑，跳过读数断言');
+    } else if (toolPath === null) {
+      throw new Error(`第5步：/turn 响应里没有 readings.toolPath（工具路没接上）｜readings 键=${Object.keys(readings ?? {}).join(',')}`);
     }
-    if (readings?.reply?.refusal !== true && (typeof loopReading.modelCalls !== 'number' || loopReading.modelCalls < 1)) {
-      throw new Error(`第5步：readings.retrievalLoop.modelCalls 不是 ≥1 的数：${JSON.stringify(loopReading.modelCalls)}`);
+    if (readings?.reply?.refusal !== true && (typeof toolPath.calls !== 'number' || typeof toolPath.batches !== 'number')) {
+      throw new Error(`第5步：readings.toolPath 形状不对：${JSON.stringify(toolPath)}`);
     }
-    if (readings?.reply?.refusal !== true && loopReading !== null) {
-      console.log(`[5b] 检索循环读数：decision=${String(loopReading.decision)} need=${String(loopReading.need)}`
-        + ` queries=${JSON.stringify(loopReading.queries ?? [])} modelCalls=${String(loopReading.modelCalls)}`
-        + ` hitIds=${JSON.stringify(loopReading.hitIds ?? [])} outcome=${String(loopReading.outcome)}`);
+    if (slice === null || typeof slice.entries !== 'number') {
+      throw new Error(`第5步：/turn 响应里没有 readings.memorySlice（工具的记忆切片没备）`);
+    }
+    if (readings?.reply?.refusal !== true) {
+      console.log(`[5b] 工具路读数：calls=${String(toolPath.calls)} batches=${String(toolPath.batches)}`
+        + ` receiptChars=${String(toolPath.receiptChars)} exhausted=${String(toolPath.exhaustedPending)}`
+        + `｜记忆切片 entries=${String(slice.entries)}（${String(slice.file)}）`);
     }
   }
   console.log(`[5] POST /turn -> 200；result.response 非空（${String([...response].length)} 字）：${[...response].slice(0, 40).join('')}${turnRun.retries === 0 ? '' : `（模型输出不合规重试 ${String(turnRun.retries)} 次）`}`);

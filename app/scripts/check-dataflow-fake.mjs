@@ -12,6 +12,7 @@
  *  1. 建档链 archive/compile/confirm 全 200；
  *  2. `/turn` 200 且 `result.response` 非空（**她真的说话了**）；
  *  3. `readings.s15` 不是拒答（假模型给了合规答案）；
+ *  3b.〔T2 收口〕`readings.toolPath`／`readings.memorySlice` 在（检索只剩工具一条路；旧 `retrievalLoop` 不再出现）；
  *  4. 落盘齐全：snapshot.json／turns/<n>.json／chat-log.json／prompt-layers.json；
  *  5. memory.json 三键齐（schema/entries/atoms）；
  *  6. 各段状态逐条打印（missing 的如实列出，不吞）。
@@ -93,7 +94,6 @@ async function main() {
     hosts: [],
     handshakePath: '/handshake',
     protocolVersion: 'v0.1',
-    retrievalLoop: {},
   };
   const service = await startLocalService({ host: '127.0.0.1', port: 0, sessionToken: 'fake', pairingCode: 'fake', routes: buildAllRoutes(config) });
   const base = `http://127.0.0.1:${String(service.address()?.port ?? 0)}`;
@@ -128,6 +128,11 @@ async function main() {
   /* 语义判据（s15）这一格是**模型侧**的：副本里的提示词渲染与真实产品不同，
    * 它拒或过都不代表数据流；只如实记录，不当作本件的判据。 */
   console.log(`[语义判据] s15 refused=${String(readings?.s15?.refused ?? readings?.reply?.refusal ?? '?')}（模型侧，不作本件判据）`);
+  /* 〔T2 收口·B6〕检索只剩工具一条路：读数里必须是「工具路」两格，旧的检索循环读数必须不在。 */
+  ok('readings.toolPath 在（工具路读数）', readings?.toolPath !== undefined, '没有 toolPath 这一格');
+  ok('readings.memorySlice 在（工具的记忆切片）', typeof readings?.memorySlice?.entries === 'number', JSON.stringify(readings?.memorySlice ?? null).slice(0, 120));
+  ok('旧 readings.retrievalLoop 已删（不再引用死字段）', !Object.prototype.hasOwnProperty.call(readings ?? {}, 'retrievalLoop'));
+  console.log(`[工具路] calls=${String(readings?.toolPath?.calls)} batches=${String(readings?.toolPath?.batches)} receiptChars=${String(readings?.toolPath?.receiptChars)} exhausted=${String(readings?.toolPath?.exhaustedPending)}｜记忆切片 entries=${String(readings?.memorySlice?.entries)}`);
 
   /* ── 落盘 ── */
   const files = ['app/runtime/snapshot.json', 'app/runtime/chat-log.json', 'app/runtime/memory.json'];

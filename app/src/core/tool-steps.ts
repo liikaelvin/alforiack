@@ -39,6 +39,15 @@ export interface ToolStepExecutor {
 /** 默认步数上限（模型最多连着调几批工具；到顶就用最后一段文本收）。 */
 export const TOOL_STEP_LIMIT = 3;
 
+/**
+ * 〔T2 收口·B5〕**步数用尽的显式出口**（不静默）：最后一拍模型还在要工具 ⇒ 那几条这次不执行，
+ * 由调用方把「用尽」写进读数／gaps。默认不挂 ⇒ 行为与改前逐字相同（只是不再悄悄吞掉）。
+ */
+export interface ToolStepHooks {
+  /** 到顶那一拍**没执行**的调用条数（>0 才会被调）。 */
+  readonly onExhausted?: (pendingCalls: number) => void;
+}
+
 /** 把一次调用的结果变成 `role:'tool'` 的消息。 */
 function toolMessages(results: readonly ToolStepResult[]): readonly LlmMessage[] {
   return results.map((result) => ({ role: 'tool' as const, toolCallId: result.id, content: result.content }));
@@ -54,11 +63,12 @@ function assistantMessage(text: string, calls: readonly LlmToolCall[]): LlmMessa
  *
  * 每次调用：补上 `tools` → 收集 `tool_calls` → 有就执行、追加、再调；没有就直接返回文本。
  */
-export function withToolSteps(llm: Llm, executor: ToolStepExecutor, limit: number = TOOL_STEP_LIMIT): Llm {
+export function withToolSteps(llm: Llm, executor: ToolStepExecutor, limit: number = TOOL_STEP_LIMIT, hooks: ToolStepHooks = {}): Llm {
   const wrapped: Llm = {
     async complete(request: LlmRequest): Promise<string> {
       let messages: readonly LlmMessage[] = request.messages;
       let text = '';
+      let pending = 0;
       for (let step = 0; step < limit; step += 1) {
         const calls: LlmToolCall[] = [];
         text = await llm.complete({
@@ -67,10 +77,13 @@ export function withToolSteps(llm: Llm, executor: ToolStepExecutor, limit: numbe
           tools: request.tools ?? executor.specs,
           onToolCalls: (got) => { calls.push(...got); },
         });
+        pending = calls.length;
         if (calls.length === 0) return text;
         const results = executor.execute(calls.map((call) => ({ id: call.id, name: call.name, arguments: call.arguments })));
         messages = [...messages, assistantMessage(text, calls), ...toolMessages(results)];
       }
+      // 到顶还在要工具 ⇒ 那几条这次不执行，但**说出来**（不静默丢）。
+      if (pending > 0) hooks.onExhausted?.(pending);
       return text;
     },
   };
@@ -79,6 +92,7 @@ export function withToolSteps(llm: Llm, executor: ToolStepExecutor, limit: numbe
     wrapped.stream = async (request: LlmRequest, onDelta: (delta: string) => void, onReasoning?: (text: string) => void): Promise<string> => {
       let messages: readonly LlmMessage[] = request.messages;
       let text = '';
+      let pending = 0;
       for (let step = 0; step < limit; step += 1) {
         const calls: LlmToolCall[] = [];
         text = await inner(
@@ -86,10 +100,12 @@ export function withToolSteps(llm: Llm, executor: ToolStepExecutor, limit: numbe
           onDelta,
           onReasoning,
         );
+        pending = calls.length;
         if (calls.length === 0) return text;
         const results = executor.execute(calls.map((call) => ({ id: call.id, name: call.name, arguments: call.arguments })));
         messages = [...messages, assistantMessage(text, calls), ...toolMessages(results)];
       }
+      if (pending > 0) hooks.onExhausted?.(pending);
       return text;
     };
   }

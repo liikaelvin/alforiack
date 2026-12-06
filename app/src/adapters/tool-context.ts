@@ -8,7 +8,7 @@
  * 本件只做接线：记忆切片由调用方给（或给读盘闭包），认知／日记走既有两个读口。
  * **惰性**：只有真的调了检索工具才会读盘（没人调工具的那一轮不多读一次）。
  */
-import type { ToolContext } from '../core/tools/registry.js';
+import type { BlockRecallReading, ToolContext } from '../core/tools/registry.js';
 import type { MemoryEntry, MemorySearchOptions } from '../core/retrieval-tools.js';
 import { createNoteToolPort } from './note-tool-port.js';
 import { createCognitionSlotPort } from './cognition-slot-port.js';
@@ -24,6 +24,8 @@ export interface ProductToolContextInput {
   readonly memories: () => readonly MemoryEntry[];
   /** 检索选项（`now` 等；缺省由既有检索实现自己处理）。 */
   readonly memoryOptions?: () => MemorySearchOptions;
+  /** 〔memory-v2·R9-part2〕按块开窗（块键 ⇒ 那一段原句）；不给 ⇒ 块键按关键词查。 */
+  readonly blockRecall?: (seg: string) => BlockRecallReading | null;
   /** 认知层槽位文件（缺省＝产品既有落点）。 */
   readonly cognitionPath?: string;
   /** 认知层副状态文件（缺省＝`app/runtime/cognition-side.json`）。 */
@@ -45,6 +47,7 @@ export function createProductToolContext(input: ProductToolContextInput): ToolCo
     retrieval: {
       memories: input.memories,
       ...(input.memoryOptions === undefined ? {} : { memoryOptions: input.memoryOptions }),
+      ...(input.blockRecall === undefined ? {} : { blockRecall: input.blockRecall }),
       cognition: () => cognitionSourceOf({
         cognitionPath,
         ...(input.sidePath === undefined ? {} : { sidePath: input.sidePath }),

@@ -23,7 +23,6 @@ import { runTurn } from '../core/turn.js';
 import type { ExtractionRecord, ParameterSpec } from '../types/evidence.js';
 import type { ClockSource } from '../ports/clock.js';
 import type { Llm } from '../ports/llm.js';
-import type { MemoryEntry as RetrievalMemoryEntry } from '../core/retrieval-tools.js';
 import { stderr } from 'node:process';
 
 import { buildUiRoutes } from './ui-api-routes-read.js';
@@ -176,21 +175,6 @@ export interface UiWriteApiConfig extends UiApiConfig {
   /** 对话一轮所需的两个端口（**由调用方注入**；core 不碰真实定时器）。 */
   readonly llm: Llm;
   readonly clock: ClockSource;
-  /**
-   * 〔R94〕**检索循环接线**（`core/retrieval-loop.ts` 的两段编排挂进 `/turn` 的出话路）。
-   * - 不给 ⇒ `/turn` 与改前逐字相同（一次模型调用、不检索、不判「查不查」）。
-   * - 给了 ⇒ 出话＝`phase 'first'`（她给结构化请求 `{need,queries,why}`）→（`need=true`）检索 →
-   *   `phase 'after-retrieval'`（带帧说台词）；`need=false` ⇒ 第二段提示词逐字＝改前那一份；
-   *   任一段失败 ⇒ **降级为 need=false 那条路**（不 500）；读数落 `readings.retrievalLoop`。
-   */
-  readonly retrievalLoop?: {
-    /** `'model'`（缺省）＝她决定；`'forced-off'` ＝人为令 `need=false`（R93 的 ④ 读法口；C 组用它）。 */
-    readonly decision?: 'model' | 'forced-off';
-    /** 记忆库落点（缺省＝产品读口 `app/runtime/memory.json`）。 */
-    readonly memoryFile?: string;
-    /** 直接注入的检索切片（仪器／夹具用；给了就**不读盘**）。 */
-    readonly memories?: readonly RetrievalMemoryEntry[];
-  };
   /**
    * 〔DECISIONS #81〕**找人**的通道装配（门铃薄桥）。只在检索循环开着时才可能进链（`handoff` 挂在循环入参上）。
    * - **不给** ⇒ 缺省口径：`http://127.0.0.1:19390` ＋ `archives/index.json`（每轮现读）；

@@ -1,10 +1,9 @@
 /**
  * core/handoff-line.ts —— 「找人」那一行的**执行**（送出去 ＋ 从台词里剔掉），以及**流式时的过滤**
  *
- * ## 为什么单独一件（而不留在循环里）
- * `core/retrieval-loop.ts` 只管「检索循环那条路」；可她的台词还有两条**不走循环**的路
- * （新路 `callModel`／旧路 `llm.complete`）。「找人」不属于检索 ⇒ 它得在这两条路上也能用，
- * 否则产品一旦没开检索循环（现状就是没开），`〔找人〕` 这行永远只是台词里的一行字。
+ * ## 为什么单独一件
+ * 她的台词有两条出话路（新路 `callModel`／旧路 `llm.complete`），〔T2 收口〕之后**都没有检索相位**。
+ * 「找人」不属于检索 ⇒ 两条路上都要生效，否则 `〔找人〕` 这行永远只是台词里的一行字。
  *
  * ## 三条纪律
  * - **只送不等**：送出去就完事（回话由门铃推回产品入口，见 `adapters/handoff-wire.ts` 的文件头）；
@@ -14,7 +13,7 @@
 import { HANDOFF_REQUEST_MARK, parseHandoffLines, withoutHandoffLines } from './handoff-request.js';
 import type { HandoffContent } from './handoff.js';
 
-/** 送信端口（形状与 `core/retrieval-loop.ts` 那一格一致；本件不读盘、不联网）。 */
+/** 送信端口（由 `adapters/handoff-wire.ts` 造；本件不读盘、不联网）。 */
 export interface HandoffPort {
   readonly send: (sessionId: string, content: HandoffContent) => Promise<void>;
   readonly sessionId: string;

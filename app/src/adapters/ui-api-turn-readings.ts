@@ -6,7 +6,7 @@
 
 import { pipelineReading } from './entry-pipeline.js';
 import { readPartition } from '../core/cache/partition.js';
-import { MAIN_CACHE_ROOT, TURN_POST_PARTITION, creedPendingProgress, readCreedPending } from './ui-api-wired.js';
+import { MAIN_CACHE_ROOT, PRODUCT_MEMORY_FILE, TURN_POST_PARTITION, creedPendingProgress, readCreedPending } from './ui-api-wired.js';
 import type { TurnRoundState7 } from './ui-api-turn-finish.js';
 
 /** 回合产物里的 `readings` 块（按段拆在下面几个 `readings*Of`；键名与次序一字未改）。 */
@@ -305,23 +305,18 @@ function readingsMemoryOf(roundState: TurnRoundState7) {
 
 /** `readings` 的检索循环／称呼／1→16 段／回合末写入／断面。 */
 function readingsTailOf(roundState: TurnRoundState7) {
-  let { config, body, addressFrameNotes, pipeline, legacy, retrievalMemo, retrievalLibrary, retrievalArchive, reply, turnEndWrite } = roundState;
+  let { config, body, addressFrameNotes, pipeline, legacy, toolMemory, reply, turnEndWrite } = roundState;
   return {
-  // 〔R94〕**检索循环的读数**（两段编排的实况：她查了什么、命中／未命中、模型调用 1 或 2、降级原因、
-  // 每段提示词的 sha／字数）。不接循环（没给 `config.retrievalLoop`）⇒ `null`（不摆空对象）。
-  retrievalLoop: config.retrievalLoop === undefined || reply.retrieval === undefined
-    ? null
-    : {
-      ...reply.retrieval,
-      library: {
-        file: retrievalMemo?.file ?? null,
-        entries: retrievalLibrary === null ? 0 : retrievalLibrary.entries.length,
-        note: retrievalLibrary === null ? '未接检索循环' : retrievalLibrary.sourceNote,
-        gaps: retrievalLibrary === null ? [] : retrievalLibrary.gaps,
-      },
-      /** 轮档（R93 的唯一出处；本轮那一笔）。 */
-      record: retrievalArchive === null ? null : retrievalArchive.latest(),
-    },
+  // 〔T2 收口·B6〕**工具路读数**：检索只剩 `memory.recall` 一条路 ⇒ 「查没查、查几次、回执多少字、几跳」看这里
+  // （旧 `readings.retrievalLoop` 已删：它记的是旁路的相位，旁路没了，留着就是死字段）。
+  toolPath: reply.tools ?? null,
+  // 这一轮给工具备的记忆切片（只读读数：文件在哪、进切片几条、缺什么）。
+  memorySlice: {
+    file: PRODUCT_MEMORY_FILE,
+    entries: toolMemory.entries.length,
+    note: toolMemory.sourceNote,
+    gaps: toolMemory.gaps,
+  },
   // 〔R57〕称呼的取数读数（四样各从哪来、候选怎么标、「／」外的缺口）：只读，不改提示词。
   addressFrame: { notes: addressFrameNotes },
   // `U5` 段读数：有产几段／缺哪几段／每段缺什么（下游读得到＝同一份 `readings` 逐段回交）。

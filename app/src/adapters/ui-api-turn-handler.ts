@@ -62,7 +62,7 @@ function executeTextBlockCalls(
 ): readonly ToolResult[] {
   return PRODUCT_TOOL_REGISTRY.executeMany(calls, createProductToolContext({
     at,
-    memories: () => readMemoryEntriesForRetrieval(config.retrievalLoop?.memoryFile ?? PRODUCT_MEMORY_FILE).entries,
+    memories: () => readMemoryEntriesForRetrieval(PRODUCT_MEMORY_FILE).entries,
     memoryOptions: () => ({ now: at }),
   }));
 }

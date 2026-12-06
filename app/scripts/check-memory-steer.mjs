@@ -4,8 +4,9 @@
  * 判据（每条都能单独红）：
  * 1. `core/steer.ts` 的队列语义：空串拒收、相邻重复只算一次、`drain` 取走即清、单次上限、非整数上限抛；
  * 2. `adapters/steer-bus.ts` 的窗口语义：同一时刻一个窗口（开新的先关旧的）、关窗后 push 一律 `no-window`、reset 干净；
- * 3. `core/retrieval-loop.ts` 的注入点：给了 `steer` ⇒ 原话作为 **user 消息**进同一条流的**下一次**调用，
- *    且 `steerInjected` 如实记；**没给 ⇒ 流里一个字都不多**（与改前逐字相同）；
+ * 3. 〔T2 收口〕`core/reply.ts` 的注入点（旁路退役后**只剩这一处**）：给了 `steer` ⇒ 原话作为 **user 消息**
+ *    进这一次调用的消息流，且是**追加**（他原来那句还在），读数 `used` 里带 `steer`；
+ *    **没给 ⇒ 流里一个字都不多**（与改前逐字相同）；
  * 4. 负控制：把「插队」实现成「替换第一条用户消息」的假实现，必须与真实现在同一夹具上结论相反。
  *
  * 证据：`_tmp/memory-steer/readings.json`
@@ -22,7 +23,8 @@ const OUT = path.join(ROOT, '_tmp/memory-steer');
 
 const steer = await import(dist('core/steer.js'));
 const bus = await import(dist('adapters/steer-bus.js'));
-const loop = await import(dist('core/retrieval-loop.js'));
+const reply = await import(dist('core/reply.js'));
+const expr = await import(dist('core/expression-derivation.js'));
 
 const rows = [];
 let failed = 0;
@@ -68,70 +70,63 @@ function check(id, ok, detail) {
   check('T2 reset 之后状态干净', bus.steerWindowState().open === false && bus.steerWindowState().pending === 0);
 }
 
-/* ── 3. 循环注入点 ───────────────────────────────────────────────────────── */
-/** 一个两段的假模型：第一段要求检索，第二段给台词。 */
-function loopInput(extra) {
-  const prompts = [];
-  return {
-    prompts,
-    input: {
-      turn: 1,
-      fixedPrompt: '（固定部分）',
-      userMessage: '你还记得我们上次说的那件事吗',
-      complete: async ({ phase, messages }) => {
-        prompts.push({ phase, messages });
-        if (phase === 'first') return JSON.stringify({ need: true, queries: ['那件事'], why: '想确认一下' });
-        return '嗯，我记得。';
-      },
-      searchMemory: () => ({ hits: [{ id: 'm1', text: '上次说的那件事：周六一起去看展' }], note: null }),
-      ...(extra === undefined ? {} : extra),
-    },
-  };
-}
-{
-  const withSteer = loopInput({ steer: () => ['顺便问一句，你今晚有空吗'] });
-  const result = await loop.runRetrievalLoop(withSteer.input);
-  const after = withSteer.prompts.filter((row) => row.phase === 'after-retrieval');
-  const lastMessages = after.length === 0 ? [] : after[after.length - 1].messages;
-  check('T3 给了 steer ⇒ 原话作为 user 消息进了下一次调用',
-    lastMessages.some((message) => message.role === 'user' && message.content === '顺便问一句，你今晚有空吗'), lastMessages);
-  check('T3 读数里如实记 steerInjected', JSON.stringify(result.steerInjected) === JSON.stringify(['顺便问一句，你今晚有空吗']), result.steerInjected);
-  check('T3 原话是**追加**，不是替换：他原来那句还在流里',
-    lastMessages.some((message) => message.role === 'user' && message.content === '你还记得我们上次说的那件事吗'), lastMessages);
+/* ── 3. 出话层注入点（`core/reply.ts:options.steer`） ─────────────────────── */
+const SENTENCE = '你还记得我们上次说的那件事吗';
+const STEER_LINE = '顺便问一句，你今晚有空吗';
+const LEVELS = Object.fromEntries(['emo_joy', 'emo_sadness', 'emo_acceptance', 'emo_disgust', 'emo_fear', 'emo_anger', 'emo_surprise', 'emo_relief', 'emo_approach', 'emo_distance'].map((dim) => [dim, 0.5]));
+const READINGS = () => ({
+  s3: { status: 'produced', value: ['emo_valence', 'emo_ambivalence', 'emo_arousal'].map((id) => ({ id, status: 'computed', value: 0.1, reason: null })) },
+  s6: { status: 'produced', value: { values: { emo_joy: 0.5, emo_sadness: 0.1 } } },
+  s7: { status: 'produced', value: { step: { after: { aff_intimacy: 0.5, aff_commitment: 0.5, aff_trust: 0.5, aff_longing: 0.5, aff_attach_anx: 0.5, aff_attach_avo: 0.5 } } } },
+  s11: { status: 'produced', value: { profile: expr.NEUTRAL_EXPRESSION_BASELINE } },
+  s12: { status: 'produced', value: { section: '山里的清晨。' } },
+  s14: { status: 'produced', value: { deadline: { __kind: 'timestamp', epochSeconds: 1700000600 } } },
+});
+const TURN = {
+  archive: { blocks: { trait: '话不多。', identity: '蓝鲸娘。', address_terms: '主人', user: '程序员。', drive: '安静。', notice_whitelist: '尾鳍。' } },
+  sentence: SENTENCE, constraint: '只输出台词',
+};
+const EXPRESSION = { restingLevels: LEVELS, prevLevels: LEVELS };
+const PROMPT_ENV = { model: 'steer-fixture-model', clock: { nowMilliseconds: () => 1700000000000 }, writer: () => {} };
 
-  const withoutSteer = loopInput();
-  const plain = await loop.runRetrievalLoop(withoutSteer.input);
-  const plainAfter = withoutSteer.prompts.filter((row) => row.phase === 'after-retrieval');
-  const plainMessages = plainAfter.length === 0 ? [] : plainAfter[plainAfter.length - 1].messages;
+/** 出话一次，把真正送出去的 messages 记下来。 */
+async function speak(extra) {
+  const seen = [];
+  const llm = { async complete(request) { seen.push({ messages: request.messages, system: request.system }); return '嗯，我记得。'; } };
+  const out = await reply.composeReplyFromReadings(READINGS(), llm, TURN, {
+    prompts: PROMPT_ENV, expression: EXPRESSION, ...extra,
+  });
+  return { seen, out };
+}
+
+{
+  const withSteer = await speak({ steer: () => [STEER_LINE] });
+  const messages = withSteer.seen[0]?.messages ?? [];
+  check('T3 给了 steer ⇒ 原话作为 user 消息进了这次调用',
+    messages.some((message) => message.role === 'user' && message.content === STEER_LINE), messages);
+  check('T3 原话是**追加**，不是替换：他原来那句还在流里',
+    messages.some((message) => message.role === 'user' && message.content === SENTENCE), messages.map((message) => message.content));
+  check('T3 读数 used 里带 steer', withSteer.out.used.includes('steer'), withSteer.out.used);
+
+  const withoutSteer = await speak({});
+  const plain = withoutSteer.seen[0]?.messages ?? [];
   check('T3 **没给 steer ⇒ 流里一个字都不多**（与改前逐字相同）',
-    plain.steerInjected.length === 0 && !plainMessages.some((message) => String(message.content).includes('顺便问一句')), plainMessages);
+    !plain.some((message) => String(message.content).includes(STEER_LINE)) && !withoutSteer.out.used.includes('steer'), plain.map((message) => message.content));
 }
 
 /* ── 4. 负控制：把「追加」写成「替换」的假实现必须露馅 ──────────────────── */
 {
-  const fake = loopInput({ steer: () => ['顺便问一句，你今晚有空吗'] });
-  // 假实现：把「插队」当成「把第一条 user 消息替换掉」。
-  const original = fake.input.complete;
-  fake.input.complete = async (args) => {
-    if (args.phase === 'after-retrieval') {
-      const replaced = args.messages.map((message, index) => (index === 0 && message.role === 'user'
-        ? { role: 'user', content: '顺便问一句，你今晚有空吗' }
-        : message));
-      return await original({ ...args, messages: replaced });
-    }
-    return await original(args);
-  };
-  const result = await loop.runRetrievalLoop(fake.input);
-  const after = fake.prompts.filter((row) => row.phase === 'after-retrieval');
-  const lastMessages = after.length === 0 ? [] : after[after.length - 1].messages;
-  const replaced = !lastMessages.some((message) => message.content === '你还记得我们上次说的那件事吗');
+  /** 判据尺（与真实现在同一夹具上跑，证明它会红）：他原来那句必须还在。 */
+  const keepsOriginal = (messages) => messages.some((message) => message.content === SENTENCE);
+  const real = (await speak({ steer: () => [STEER_LINE] })).seen[0]?.messages ?? [];
+  const fake = real.map((message, index) => (index === 0 && message.role === 'user' ? { role: 'user', content: STEER_LINE } : message));
   check('T4 负控制：替换式假实现会把他原来那句弄丢（真实现里它一直在）',
-    replaced === true && result.steerInjected.length === 1, { replaced, messages: lastMessages.map((message) => message.content) });
+    keepsOriginal(real) === true && keepsOriginal(fake) === false, { real: keepsOriginal(real), fake: keepsOriginal(fake) });
 }
 
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, 'readings.json'), `${JSON.stringify({
-  what: 'memory-v2 R10 插队一句话（steer）自检读数',
+  what: 'memory-v2 R10 插队一句话（steer）自检读数〔T2 收口〕注入点改到 core/reply.ts',
   at: new Date().toISOString(),
   rows,
 }, null, 2)}\n`, 'utf8');
