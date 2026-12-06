@@ -4,7 +4,7 @@
  */
 import { existsSync } from 'node:fs';
 import { utcDayKey } from './sharded-log.js';
-import { sealTimeTrace } from './world/time-trace.js';
+import { sealTimeTrace } from './shared/time-trace.js';
 import { checkRoundReceipts, assertConsumers } from './support-consumers.js';
 import { settlementStepRows, type StepRow } from './trace/step-trace.js';
 import { handlerCacheOf, type CachePort, type EmitRequest } from './main-contract.js';

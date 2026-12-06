@@ -11,9 +11,9 @@
  * ③ 空种子＝「留空」⇒ `seedSource:'random'`（原样回显 `''`；core **不产生**真随机），非空 ⇒ `'user'`（资产 L3「种子随机或者由用户填」）。
  */
 import { WORLD_CIV_TYPES, WORLD_NATURE_TYPES } from '../compile/world.js';
-import { createPrngForStep } from '../world/prng.js';
-import { WEATHER_NAMES } from '../world/weather.js';
-import type { WeatherWeight } from '../world/weather.js';
+import { createPrngForStep } from '../shared/prng.js';
+import { WEATHER_NAMES } from '../shared/weather.js';
+import type { WeatherWeight } from '../shared/weather.js';
 /** 一条世界的产出（`seed` 原样回显；`weatherWeights` 序＝`WEATHER_NAMES`）。 */
 export interface WorldInit {
   readonly nature: string;

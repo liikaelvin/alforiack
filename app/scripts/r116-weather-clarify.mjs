@@ -60,8 +60,8 @@ const worldLine = await import(dist('core/perception/world-line.js'));
 const l0 = await import(dist('core/prompt/l0.js'));
 const promptIdx = await import(dist('core/prompt/index.js'));
 const inference = await import(dist('core/inference-prompt.js'));
-const weatherMod = await import(dist('core/world/weather.js'));
-const daypartMod = await import(dist('core/world/daypart.js'));
+const weatherMod = await import(dist('core/shared/weather.js'));
+const daypartMod = await import(dist('core/shared/daypart.js'));
 const snapshotMod = await import(dist('core/snapshot.js'));
 
 /* ───────────────────────── 1. 删设计：weather-baseline 不存在、天气不碰基线 ───────────────────────── */
@@ -193,7 +193,7 @@ check('④', '提示词语料（L0×2＋世界行×2＋说话提示词×2）grep
 const promptSources = [
   'app/src/core/perception/world-line.ts', 'app/src/core/prompt/l0.ts', 'app/src/core/prompt/render.ts',
   'app/src/core/prompt/kinds.ts', 'app/src/core/inference-prompt.ts', 'app/src/core/retrieval-round.ts',
-  'app/src/core/world/context-brief.ts',
+  'app/src/core/shared/context-brief.ts',
 ];
 const sourceHits = promptSources.filter((file) => readFileSync(join(ROOT, file), 'utf8').includes(OLD_WORD));
 check('④', `提示词源码（${String(promptSources.length)} 个文件）grep 改前那个词＝0`, sourceHits.length === 0, sourceHits.length === 0 ? '0 命中' : sourceHits.join('；'));

@@ -168,6 +168,6 @@ export const perceiveWindow = (observations: readonly WorldObservation[]): reado
 
 // 管道 12 的那道门（原 `./world-brief.js` 薄壳，2026-10-18 删件后并入本桶）：
 // 角色侧要世界状态时只认本桶，不直连 `../world/**`（INV-034／035）。
-export { worldBriefOf } from '../world/context-brief.js';
-export type { WorldBrief, WorldBriefInput } from '../world/context-brief.js';
+export { worldBriefOf } from '../shared/context-brief.js';
+export type { WorldBrief, WorldBriefInput } from '../shared/context-brief.js';
 

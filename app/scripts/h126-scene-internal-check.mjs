@@ -39,7 +39,7 @@ const dist = (file) => pathToFileURL(path.join(ROOT, 'app', 'dist', file)).href;
 
 for (const file of ['core/subconscious/ingest.js', 'core/subconscious/scene-scope.js',
   'core/subconscious/model.js', 'core/subconscious/state-file.js', 'core/subconscious/turn-write.js',
-  'core/memory/growth.js', 'core/world/daypart.js']) {
+  'core/memory/growth.js', 'core/shared/daypart.js']) {
   if (!fs.existsSync(path.join(ROOT, 'app', 'dist', file))) {
     console.error(`缺产物 app/dist/${file}\n先跑：<node> app/node_modules/typescript/lib/tsc.js -p app/tsconfig.build.json`);
     process.exit(1);
@@ -52,7 +52,7 @@ const model = await import(dist('core/subconscious/model.js'));
 const stateFile = await import(dist('core/subconscious/state-file.js'));
 const turnWrite = await import(dist('core/subconscious/turn-write.js'));
 const growth = await import(dist('core/memory/growth.js'));
-const daypart = await import(dist('core/world/daypart.js'));
+const daypart = await import(dist('core/shared/daypart.js'));
 
 const problems = [];
 let checks = 0;

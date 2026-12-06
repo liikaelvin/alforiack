@@ -18,7 +18,7 @@ import type { MoonState, TideState } from './tide.js';
 import { eventsAt } from './world-events.js';
 import type { WorldEvent } from './world-events.js';
 import type { WorldShape } from './world-shape.js';
-import type { DaypartName } from '../world/daypart.js';
+import type { DaypartName } from '../shared/daypart.js';
 
 /** 某一时刻的世界状态（中性事实；无任何角色字段）。 */
 export interface WorldState {

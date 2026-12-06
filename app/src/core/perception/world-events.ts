@@ -22,7 +22,7 @@
  *    （`../world/world-seq.js`）；本件回 `hour`（生成格）与 `atEpochSeconds`（真实抽取时刻）两格，判新用后者。
  */
 
-import { createPrngForStep } from '../world/prng.js';
+import { createPrngForStep } from '../shared/prng.js';
 import { assertNoSkyInSides, mergeEventPool } from '../world/event-pool.js';
 
 /** 事件侧的域（`世界系统.md` L446 逐字 `"evt"`，不含引号）。 */

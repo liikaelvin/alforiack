@@ -23,8 +23,8 @@ import { AFFECTION_DIM_PREFIX } from '../memory/creed-growth.js';
 import { initialEmotion } from '../init/initial-emotion.js';
 import { presetOf, type Pole, type PresetValue } from '../init/preset-gen.js';
 import { shapeOf } from '../perception/world-shape.js';
-import { worldBriefOf } from '../world/context-brief.js';
-import type { WeatherWeight } from '../world/weather.js';
+import { worldBriefOf } from '../shared/context-brief.js';
+import type { WeatherWeight } from '../shared/weather.js';
 import { expressionBaselineFrom, type ExpressionBaselineDeps } from './expression-baseline.js';
 // `R2`：`character.derived`（VAD 三量）也是派生 ⇒ 读侧由**情绪当前值**现算。算式／值域／权重／负载全部调现成件，
 // 本件不写一行数值：权重＝`compile/derived-current.ts:CONSTRUCTED_PN_WEIGHTS`（团队构造·可调，与 s3 同一份），

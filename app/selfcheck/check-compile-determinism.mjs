@@ -36,7 +36,7 @@ let dispositionFor;
 try {
   const compile = await import(new URL('core/compile/index.js', DIST).href);
   ({ compareCompilations, fingerprintItems, renderComparison } = compile);
-  ({ canonicalize } = await import(new URL('core/compile/fingerprint.js', DIST).href));
+  ({ canonicalize } = await import(new URL('core/shared/fingerprint.js', DIST).href));
   ({ adjudicateStability } = compile);
   ({ countsAreConsistent, PRODUCTION_COUNT, DERIVED_FROM_ARCHIVE_COUNT, FRAMEWORK_CONSTANT_COUNT } = compile);
   ({ PROTOTYPE_LIBRARY_GAP, UNIMPLEMENTED_THIS_ROUND, dispositionFor } = compile);

@@ -30,8 +30,8 @@
  * 「未知码 ⇒ 晴」＝猜；本件不猜，也让下游无法把猜出来的天气当成观测值。
  */
 
-import { WEATHER_NAMES } from '../core/world/weather.js';
-import type { WeatherName } from '../core/world/weather.js';
+import { WEATHER_NAMES } from '../core/shared/weather.js';
+import type { WeatherName } from '../core/shared/weather.js';
 
 /** WMO 4677 里**有定义**的 `weather_code`（本表覆盖的域；升序、逐字，28 个）。 */
 export const WMO_DEFINED_CODES: readonly number[] = [

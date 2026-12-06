@@ -3,7 +3,7 @@
  * 出处（逐字）：表头「| 天气 | 调制 | **落点** | 实现方式 |」及其后七行（L177–L185 仅注释）。
  * 「集合不许增删」（`世界标签库.md` L13）⇒ 天气名一律取自 `WEATHER_NAMES`；表内**没有任何幅度** ⇒ 本件零数值。
  */
-import { WEATHER_NAMES } from './weather.js';
+import { WEATHER_NAMES } from '../shared/weather.js';
 
 /** 表头四列（资产原样）。 */
 export const WEATHER_MODULATION_COLUMNS = ['天气', '调制', '落点', '实现方式'] as const;

@@ -16,7 +16,7 @@
  * ⚠️ 本件**不产出**任何提示文案（文案各有其件：拒绝提示在 `refusal-visibility.ts`），也不写盘。
  */
 
-import { SAFETY_LAYER_SILENT_UNLESS_FACED_RULE } from '../world/miss-world18.js';
+import { SAFETY_LAYER_SILENT_UNLESS_FACED_RULE } from '../shared/miss-world18.js';
 
 /** **平时不出声**（L906）。⚠️ 权威登记位＝`core/world/miss-world18.ts`（`SAFETY_LAYER_SILENT_UNLESS_FACED_RULE`）；
  *  本件**只引用、不另写值**（一数据一登记）。 */

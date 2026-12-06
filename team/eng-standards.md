@@ -77,6 +77,21 @@
 - **怎么减债**：把某文件/函数拆到线内（≤400／≤80）⇒ 从登记表删掉该条 ⇒ 检查仍绿（此时它不再是"越线"）。
   只允许「拆完删条」，**不允许**「把 `lines` 值改大来迁就增长」——那会被"变长⇒FAIL"当场抓住。
 
+## 1.3 · `core/shared/**` 纯共享层（2026-12-06，`TASK-INV034-SHARED`）
+
+**为什么有这一层**：世界（`core/world/**`，只有感知层能读）与角色侧（`core/**` 其余）都需要一批
+**纯函数/纯常量**（`daypart`／`time-trace`／`prng`／`context-brief`／`weather` 选择器／`combo-table`／
+`miss-world18`／`fingerprint`）。放在任何一边都会制造反向依赖；`types/**` 只放形状，不许塞运行代码。
+
+| 规则 | 判据 |
+|---|---|
+| 只许纯件 | 无 I/O（`node:fs|http|net`、`fetch`）、无钟（`Date.now`／`new Date`／`performance.now`／定时器）、无 `Math.random`、无 `process.`／`__dirname` |
+| 只许相对导入 | 目标只能是 `core/shared/**` 或 `types/**`；不许裸包、不许 import 世界/感知/角色/adapters/cli |
+| 机检 | `app/selfcheck/check-shared-purity.mjs`（在 `gate-fast` 里；三条负控真红，干净样本不许误报） |
+| 与判据的关系 | INV-034／035 把 `shared` 与 `types` 同类：**世界可以依赖 shared；shared 不算角色侧**；「世界状态只由感知层读」不变 |
+
+**已有成员**（2026-12-06）：`core/shared/{daypart,time-trace,prng,context-brief,weather,combo-table,miss-world18,fingerprint}.ts`。
+
 ## 2 · BUG 怎么修（红-绿-回看，四步，不许跳）
 
 1. **先复现成检查（红）**：写一个**能复现该 bug 的最小检查/仪器**，先让它 **FAIL**（失败＝它真的抓住了这个 bug）。**看不到红，不许动手修。**

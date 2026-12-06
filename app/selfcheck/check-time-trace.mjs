@@ -22,7 +22,7 @@
  * - NC5 账条数不变而链头对不上（局部篡改）⇒ 必报 **`chain-head-mismatch`**（与 NC3 处置不同，§2-②）。
  *
  * ## 只读（`check-all` 总闸只跑只读脚本）
- * 本文件**不写盘**、**不落任何文件**；被测对象＝`app/src/core/world/time-trace.ts`（**源码直接跑**：
+ * 本文件**不写盘**、**不落任何文件**；被测对象＝`app/src/core/shared/time-trace.ts`（**源码直接跑**：
  * Node ≥ 22 的类型剥离；`app/dist/**` 由 `rebuild-gate` 统一重建，本单不重建）。
  *
  * 用法：`node app/selfcheck/check-time-trace.mjs [--root <app 目录>]`
@@ -47,7 +47,7 @@ const check = (name, ok, detail) => {
 };
 
 /** 被测源码（判据 D 直读它；**不用被测文件自己的导出自证**）。 */
-const SRC = join(APP, 'src', 'core', 'world', 'time-trace.ts');
+const SRC = join(APP, 'src', 'core', 'shared', 'time-trace.ts');
 let source = '';
 try {
   source = readFileSync(SRC, 'utf8');
@@ -62,7 +62,7 @@ try {
  * 把 `./x.js` 映射回 `./x.ts`——纯解析期补丁，不改任何落盘文件）。两者都载入不了 ⇒ 判无效。
  */
 async function loadLibrary() {
-  const dist = join(APP, 'dist', 'core', 'world', 'time-trace.js');
+  const dist = join(APP, 'dist', 'core', 'shared', 'time-trace.js');
   if (existsSync(dist)) return { lib: await import(pathToFileURL(dist).href), from: 'dist' };
   const hook = fileURLToPath(new URL('../../_tmp/impl-time-trace/ts-resolve-hook.mjs', import.meta.url));
   const { registerTsSpecifierFallback } = await import(pathToFileURL(hook).href);
@@ -109,10 +109,10 @@ if (source !== '') {
     // ─────────── 基准序列（**时刻全部由本脚本给**，被测模块不读钟） ───────────
     // HASH：口径逐字取自 `core/compile/fingerprint.ts`（本模块**零 import**，故由调用方注入，
     // 见 `time-trace.ts` 文件头「为什么链指纹函数是注入的」——INV-034／035 不许 world 反向 import 角色侧）。
-    const { canonicalize, fnv1a64 } = await import(pathToFileURL(join(APP, 'src', 'core', 'compile', 'fingerprint.ts')).href);
+    const { canonicalize, fnv1a64 } = await import(pathToFileURL(join(APP, 'src', 'core', 'shared', 'fingerprint.ts')).href);
     const HASH = { canonicalize, hashBody: fnv1a64 };
     check(
-      '前置 · 注入的指纹函数对在场（口径与 compile/fingerprint.ts 同源）',
+      '前置 · 注入的指纹函数对在场（口径与 shared/fingerprint.ts 同源）',
       typeof canonicalize === 'function' && typeof fnv1a64 === 'function' && fnv1a64('abc') !== fnv1a64('abd'),
       `canonicalize=${typeof canonicalize};fnv1a64=${typeof fnv1a64};敏感=${String(fnv1a64('abc') !== fnv1a64('abd'))}`,
     );

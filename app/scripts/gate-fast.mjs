@@ -4,7 +4,7 @@
  *
  * 不是替代 `gate.mjs`：全量 27 步仍留给发版/大改。本件只跑「改代码后几十秒内能给出红绿」的那一组：
  *   tsc --noEmit → 依赖 → 分层 → 模型路由配置 → 九个 charter/期待自检 → 结构闸（代码体检＋dist 同步）
- *   → 支持库扩展点 ＋ 两个 scheduler 的边界 ＋ 装配断言（共 **27 步**；步数以 `steps.length` 现算，本行只作导读）
+ *   → 支持库扩展点 ＋ 两个 scheduler 的边界 ＋ 装配断言 ＋ shared 纯度（共 **28 步**；步数以 `steps.length` 现算，本行只作导读）
  *
  * 纪律：
  * - 任一步红 ⇒ 立即停、`GATE-FAST FAIL`、exit 1；
@@ -56,6 +56,8 @@ const steps = [
   { name: 'check-scheduler-boundary', args: [path.join(ROOT, 'app', 'selfcheck', 'check-scheduler-boundary.mjs')], timeout: 60000 },
   // 〔TASK-REMEASURE-P0〕`createWiredMain` 轻量装配断言：lifecycle 在 turn.open 上恰 1 次＋双登记真拒。
   { name: 'check-wired-assembly', args: [path.join(ROOT, 'app', 'selfcheck', 'check-wired-assembly.mjs')], timeout: 60000 },
+  // 〔TASK-INV034-SHARED〕`core/shared/**` 纯度闸（无 I/O／钟／随机／越界导入）。
+  { name: 'check-shared-purity', args: [path.join(ROOT, 'app', 'selfcheck', 'check-shared-purity.mjs')], timeout: 60000 },
 ];
 
 const tail = (text, lines = 12) => text.trimEnd().split('\n').slice(-lines).join('\n');

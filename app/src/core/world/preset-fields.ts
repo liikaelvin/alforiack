@@ -20,8 +20,8 @@
  */
 
 import { assertSeasonHint } from './season-hints.js';
-import { WEATHER_NAMES, WEATHER_SET_SIZE } from './weather.js';
-import type { WeatherWeight } from './weather.js';
+import { WEATHER_NAMES, WEATHER_SET_SIZE } from '../shared/weather.js';
+import type { WeatherWeight } from '../shared/weather.js';
 
 /** 自然标签字段行数（WP L53–L60 七行：一…七）。 */
 export const NATURE_FIELD_COUNT = 7;

@@ -25,9 +25,9 @@
  *   时刻与 `Δt` 都由**事件入口**算好后**传进来**(纯函数:同输入 ⇒ 同产出)。
  */
 
-import { createPrngForStep } from './prng.js';
-import { assertWeatherVocabulary, selectWeather } from './weather.js';
-import type { WeatherWeight } from './weather.js';
+import { createPrngForStep } from '../shared/prng.js';
+import { assertWeatherVocabulary, selectWeather } from '../shared/weather.js';
+import type { WeatherWeight } from '../shared/weather.js';
 import type { WorldAnchor, WorldEventInput, WorldObservation, WorldRunRecord } from '../../types/world.js';
 
 /** **桩标注**(Lead 裁定 3):凡形状未转述处一律带这枚标签。 */
@@ -161,8 +161,8 @@ export function runWorld(inputs: WorldRunInputs): WorldRunRecord {
  */
 // 原桶中 `from './world.js'` 的 6 名（SHAPE_STUB、SHAPE_STUB_REGISTERED_AS、ZERO_TOKEN_SCOPE、runWorld、windowDeclaration、WorldRunInputs）由本件自身声明并 export，故不再转发。
 // 下列语句自原桶**原行搬运**，未改一个导出名、未改一行顺序。
-export { createPrng, createPrngForStep, seedToState } from './prng.js';
-export type { Prng } from './prng.js';
+export { createPrng, createPrngForStep, seedToState } from '../shared/prng.js';
+export type { Prng } from '../shared/prng.js';
 export {
   W0_STEP,
   WEATHER_NAMES,
@@ -174,8 +174,8 @@ export {
   initialWeather,
   selectWeather,
   weatherStaticWeights,
-} from './weather.js';
-export type { WeatherName, WeatherWeight } from './weather.js';
+} from '../shared/weather.js';
+export type { WeatherName, WeatherWeight } from '../shared/weather.js';
 export {
   ATMOSPHERE_COMBO_COUNT,
   DUR_DOMAIN,
@@ -196,8 +196,8 @@ export {
   DEFAULT_UTC_OFFSET_HOURS,
   daypartOf,
   hourOfDay,
-} from './daypart.js';
-export type { DaypartName } from './daypart.js';
+} from '../shared/daypart.js';
+export type { DaypartName } from '../shared/daypart.js';
 export { assertSegmentAnchor, rebuildSegments } from './anchor.js';
 export type { RebuildInput, RebuiltSegment, SegmentAnchor } from './anchor.js';
 export { ENV_DESCRIPTION_RULE, assertWeatherDescriptions, describeWeather } from './env-description.js';
@@ -468,7 +468,7 @@ export {
   assertSafetyLayerSilentUnlessFaced,
   assertSpeechIsAWriteAttempt,
   assertSystemShouldNotStepIn,
-} from './miss-world18.js';
+} from '../shared/miss-world18.js';
 // **未见 211 · 世界（第十九组）**（`世界系统.md` §9.6）:
 export {
   SHE_DOES_NOT_BECOME_ANOTHER_RULE,
@@ -532,6 +532,6 @@ export {
   COMBO_TABLE,
   assertComboTableFull,
   comboOf,
-} from './combo-table.js';
-export type { ComboCell } from './combo-table.js';
+} from '../shared/combo-table.js';
+export type { ComboCell } from '../shared/combo-table.js';
 

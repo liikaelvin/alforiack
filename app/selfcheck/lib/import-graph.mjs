@@ -12,7 +12,8 @@
  *
  * ## 分类
  * - `world`:`core/world/**`;**`perception`:`core/perception/**`;
- * - `role`:`core/**`(除 world/perception)＋ `types/**`(角色侧形状);
+ * - `shared`:`core/shared/**`(纯共享件)＋ `types/**`(角色侧形状);
+ * - `role`:`core/**`(除 world/perception/shared);
  * - `host`:`adapters/**` ＋ `cli/**`(宿主侧;不参与"角色侧"判定,但单独报模型引用)。
  */
 
@@ -60,6 +61,9 @@ export function classify(relPath) {
   if (posix.startsWith('core/world/')) return 'world';
   if (posix.startsWith('core/perception/')) return 'perception';
   if (posix.startsWith('adapters/') || posix.startsWith('cli/')) return 'host';
+  // `core/shared/**` = **纯共享件**（无 I/O、无状态、无角色/世界 import 的纯函数/常量）：
+  // 世界与角色都可依赖，故与 `types/**` 同类（`TASK-INV034-SHARED`，所有者已批）。
+  if (posix.startsWith('core/shared/')) return 'shared';
   // `types/**` 是**共用形状**(不是角色逻辑,也不是世界内部实现)⇒ 单列一类,
   // 否则「世界 → types/world.ts」会被误判成「世界 → 角色」。
   if (posix.startsWith('types/')) return 'shared';

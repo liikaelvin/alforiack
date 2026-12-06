@@ -9,7 +9,7 @@
  * - **D 差异呈现**:不一致时逐项给出 项名 / 两次取值 / 归属 / 处置。
  */
 
-import { canonicalize, fingerprintOf } from './fingerprint.js';
+import { canonicalize, fingerprintOf } from '../shared/fingerprint.js';
 import type { CheckId, ComparisonResult, CompileItem, CompileOutput, DiffEntry, Disposition, ItemValue } from '../../types/compile.js';
 
 /**

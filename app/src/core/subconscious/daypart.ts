@@ -24,7 +24,7 @@
  * 纯函数：不读时钟／环境／随机／文件；同一时刻逐字同一结果。空串／非有限数一律抛（不兜底）。
  */
 
-import { DEFAULT_UTC_OFFSET_HOURS } from '../world/daypart.js';
+import { DEFAULT_UTC_OFFSET_HOURS } from '../shared/daypart.js';
 
 /** 时段名（逐字、按表序；数据件 `app/data/dayparts.json` 的 `dayparts[].name`）。 */
 export const DAYPART_NAMES = ['凌晨', '清晨', '上午', '中午', '下午', '傍晚', '夜晚', '深夜'] as const;

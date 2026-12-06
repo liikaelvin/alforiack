@@ -36,13 +36,13 @@ const check = (id, name, ok, detail) => {
 
 const {
   WEATHER_NAMES, weatherStaticWeights,
-} = await import(dist('core/world/weather.js'));
+} = await import(dist('core/shared/weather.js'));
 const {
   loadWeatherMarkov, stationaryDistribution, weatherAtStep, weatherSequenceAt, daypartStepOf, WEATHER_MARKOV_FILE, MARKOV_STATUS,
 } = await import(dist('core/world/weather-markov.js'));
-const { daypartOf, DAYPART_NAMES } = await import(dist('core/world/daypart.js'));
+const { daypartOf, DAYPART_NAMES } = await import(dist('core/shared/daypart.js'));
 const { worldLineOf } = await import(dist('core/perception/world-line.js'));
-const { worldBriefOf } = await import(dist('core/world/context-brief.js'));
+const { worldBriefOf } = await import(dist('core/shared/context-brief.js'));
 const { renderL0 } = await import(dist('core/prompt/l0.js'));
 const { worldSectionHtml } = await import(dist('adapters/ui-api-mobile-form.js'));
 const { turnWorldLineOf } = await import(dist('adapters/world-line-of-turn.js'));

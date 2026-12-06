@@ -12,7 +12,7 @@
  * 洞（本件只补形状）：「**每种天气一条**」＝**七名逐个不缺、不增、逐字同序**，
  * 缺一条／多一条／空文本都**真抛**（R9：不真空通过、不静默填占位串）。
  */
-import { WEATHER_NAMES, WEATHER_SET_SIZE } from './weather.js';
+import { WEATHER_NAMES, WEATHER_SET_SIZE } from '../shared/weather.js';
 
 /** 理论只要求的**那一条**（L476 逐字；留作出处锚）。 */
 export const ENV_DESCRIPTION_RULE = '理论只要求一件事:每种天气有一条可读的环境描述。';

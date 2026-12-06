@@ -21,9 +21,9 @@
  * - **不缓存成事实源**：缓存只按 `(seed, weights)` 复用前 k 段；删缓存重算逐字相同（L415）。
  */
 
-import { createPrngForStep } from '../world/prng.js';
-import { WEATHER_NAMES, assertWeatherVocabulary, initialWeather, selectWeather } from '../world/weather.js';
-import type { WeatherName, WeatherWeight } from '../world/weather.js';
+import { createPrngForStep } from '../shared/prng.js';
+import { WEATHER_NAMES, assertWeatherVocabulary, initialWeather, selectWeather } from '../shared/weather.js';
+import type { WeatherName, WeatherWeight } from '../shared/weather.js';
 import { WX_STEP_DOMAIN } from '../world/segment.js';
 
 /** 相邻关系表的状态（**无资产出处**；数值待所有者裁）。 */

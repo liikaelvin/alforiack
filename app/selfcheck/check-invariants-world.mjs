@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { buildImportGraph, classify, specifierTarget } from './lib/import-graph.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const FILES = { prng: 'app/src/core/world/prng.ts', weather: 'app/src/core/world/weather.ts', world: 'app/src/core/world/world.ts', time: 'app/src/core/time.ts', tshape: 'app/src/types/time.ts' };
+const FILES = { prng: 'app/src/core/shared/prng.ts', weather: 'app/src/core/shared/weather.ts', world: 'app/src/core/world/world.ts', time: 'app/src/core/time.ts', tshape: 'app/src/types/time.ts' };
 const NO_RANDOM = `${'Math'}\\.random\\s*\\(`;
 const NO_CLOCK = `setTimeout|setInterval|${'Date'}\\.now|performance\\.now`;
 const NO_TICK = 'TICK_SECONDS|每小时一格|按步|stepIndex';
@@ -42,7 +42,7 @@ function evaluate(mark, palette, impl, fixture) {
   p('INV-032', '不许直调运行时随机：world／weather／prng 源件无 `Math.random(`', grep(palette, [FILES.prng, FILES.weather, FILES.world], NO_RANDOM).length === 0, JSON.stringify(grep(palette, [FILES.prng, FILES.weather, FILES.world], NO_RANDOM)));
   p('INV-033', '天气生成零 token／不调模型：世界层只回显模型计数＋静态图上世界侧无模型边', world !== null && world.modelCallCount === fixture.modelCallCount && graph.worldToModel.length === 0, `回显=${String(world?.modelCallCount)}（输入 ${String(fixture.modelCallCount)}）;世界→模型边=${JSON.stringify(graph.worldToModel)}`);
   p('INV-040', '顺序确定性：产出按到达次序逐位记下（index＝序、条数＝输入条数）', world !== null && world.observations.length === fixture.events.length && world.observations.every((o, i) => o.index === i), `产出条数=${String(world?.observations?.length)}／输入 ${String(fixture.events.length)}`);
-  p('INV-034／035', '读取边只有一条：只有感知层读世界（除托管侧 cli／adapters 外无人 import `core/world`）', stran.length === 0 && consumers.some((e) => e.startsWith('core/perception/')) && graph.worldToRole.length === 0, `世界被消费于=${JSON.stringify(consumers)};非感知层／非托管侧=${JSON.stringify(stran)};世界→角色=${JSON.stringify(graph.worldToRole)}`);
+  p('INV-034／035', '读取边只有一条：只有感知层读世界（除托管侧 cli／adapters 外无人 import `core/world`；世界可读 `core/shared/**` 纯件，shared 不算角色侧）', stran.length === 0 && consumers.some((e) => e.startsWith('core/perception/')) && graph.worldToRole.length === 0, `世界被消费于=${JSON.stringify(consumers)};非感知层／非托管侧=${JSON.stringify(stran)};世界→角色=${JSON.stringify(graph.worldToRole)}`);
   const tick = grep(palette, [FILES.prng, FILES.weather, FILES.world], NO_TICK);
   p('INV-018', '状态更新不锚在「步」上：world／weather／prng 无 tick／每小时一格／按步常数', tick.length === 0, tick.length === 0 ? '（无命中）' : JSON.stringify(tick));
   const clock = [...grep(palette, [FILES.time, FILES.tshape, FILES.prng, FILES.weather, FILES.world], NO_CLOCK), ...grep(palette, [FILES.time], NO_RANDOM)];

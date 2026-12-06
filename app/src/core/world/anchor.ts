@@ -13,7 +13,7 @@
  * - 「**最多几十次迭代**」不是可落常数（资产只给措辞）⇒ 上限由**调用方传** `maxIterations`，
  *   超限**真抛**（本件**不发明**任何迭代上限）。
  */
-import { WEATHER_NAMES, W0_STEP } from './weather.js';
+import { WEATHER_NAMES, W0_STEP } from '../shared/weather.js';
 import { segmentDurationHours, segmentWeather } from './segment.js';
 import type { WeatherTransitionWeights } from './segment.js';
 

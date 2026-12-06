@@ -34,8 +34,8 @@
  * - 与装配开关 `weatherRealityEnabled`（`./ui-api-all.ts`，缺省**不挂** ⇒ 读数块整块不出现）是**两级门**，互不替代。
  */
 
-import { initialWeather, weatherStaticWeights } from '../core/world/weather.js';
-import type { WeatherName } from '../core/world/weather.js';
+import { initialWeather, weatherStaticWeights } from '../core/shared/weather.js';
+import type { WeatherName } from '../core/shared/weather.js';
 import type { ClockSource } from '../ports/clock.js';
 import { readWorldShape } from './world-store.js';
 import {

@@ -50,7 +50,7 @@
  *   本件不自写时区、不自造整点边界。
  */
 
-import { DEFAULT_UTC_OFFSET_HOURS, daypartOf, type DaypartName } from '../world/daypart.js';
+import { DEFAULT_UTC_OFFSET_HOURS, daypartOf, type DaypartName } from '../shared/daypart.js';
 import type { SceneDecisionRule, SceneOpenKind } from './ingest.js';
 
 /** 统一抛法（同仓风格：前缀标模块，不兜底、不猜默认值）。 */

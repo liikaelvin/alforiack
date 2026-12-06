@@ -31,8 +31,8 @@
  * `app/data/parameters.json` 里 `env_nature`／`env_civ` 的 `status:'废止'`）。
  */
 
-import { DAYPART_NAMES, type DaypartName } from '../world/daypart.js';
-import { WEATHER_NAMES, type WeatherName } from '../world/weather.js';
+import { DAYPART_NAMES, type DaypartName } from '../shared/daypart.js';
+import { WEATHER_NAMES, type WeatherName } from '../shared/weather.js';
 
 /** 世界行的两种模式（`sync`＝与现实同步；`offline`＝不同步，走种子＋马尔可夫链）。 */
 export const WORLD_LINE_MODES = ['sync', 'offline'] as const;

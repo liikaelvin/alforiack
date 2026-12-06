@@ -21,8 +21,8 @@
 
 import { readFileSync } from 'node:fs';
 import type { ClockSource } from '../ports/clock.js';
-import { daypartOf, type DaypartName } from '../core/world/daypart.js';
-import { initialWeather, weatherStaticWeights, type WeatherName } from '../core/world/weather.js';
+import { daypartOf, type DaypartName } from '../core/shared/daypart.js';
+import { initialWeather, weatherStaticWeights, type WeatherName } from '../core/shared/weather.js';
 import { loadWeatherMarkov, markovWeatherAt, WEATHER_MARKOV_FILE, type MarkovTable } from '../core/world/weather-markov.js';
 import { worldLineOf, type WorldLine, type WorldLineMode } from '../core/perception/world-line.js';
 import { readWxRecord } from './weather-reality-store.js';

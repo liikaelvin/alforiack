@@ -9,7 +9,7 @@
  *      「管理员层」读作**飞升这一状态/后果**,不是一层权限。 -->
  */
 
-import { canonicalize } from '../compile/fingerprint.js';
+import { canonicalize } from '../shared/fingerprint.js';
 
 /** fail-closed 的口径(逐字用于拒绝原因)。 */
 export const FAIL_CLOSED_RULE = 'fail-closed:任何无法明确通过的情形一律拒(空值／超长／无条文／条文异常)';

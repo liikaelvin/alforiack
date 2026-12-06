@@ -21,11 +21,11 @@
  * 权重属世界预设内容 ⇒ **一律由调用方传入**（16 条世界的 `climate`；`app/data/world-library.json`），
  * 本件不内置、不兜底。
  */
-import { createPrngForStep } from '../world/prng.js';
-import { assertWeatherVocabulary, selectWeather } from '../world/weather.js';
-import type { WeatherWeight } from '../world/weather.js';
-import { daypartOf } from '../world/daypart.js';
-import type { DaypartName } from '../world/daypart.js';
+import { createPrngForStep } from '../shared/prng.js';
+import { assertWeatherVocabulary, selectWeather } from '../shared/weather.js';
+import type { WeatherWeight } from '../shared/weather.js';
+import { daypartOf } from '../shared/daypart.js';
+import type { DaypartName } from '../shared/daypart.js';
 // 天气侧的域：唯一份在 `../world/segment.ts`（`世界系统.md` L412 逐字 `"wx"`），本件不另立常数。
 import { WX_STEP_DOMAIN } from '../world/segment.js';
 

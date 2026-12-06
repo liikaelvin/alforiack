@@ -16,7 +16,7 @@
  * 3. **[代码] 但内部公式未逐式转述**:第 3 步,以及第 2 步的**其余三加项** —— 由调用方注入实现,未注入 ⇒ `undetermined`
  *    (**不自造公式**);第 2 步的**惯性通道**已逐式实现(`s·k·g(d_emo) − d·r`,见 `./inertia-layer.js`,L586–L597 全层通用)。
  */
-import { fingerprintOf } from '../compile/fingerprint.js';
+import { fingerprintOf } from '../shared/fingerprint.js';
 import { composeDimension } from './compose.js';
 import { capImpactMagnitude, capImpactSteps, affectionContinuousStep } from './dynamics.js';
 import { composeVad } from './vad.js'; import { layerContinuousBatch, type LayerStepInputs } from './inertia-layer.js'; import { layerContinuousStepDetail, type InertiaLayer } from './inertia-layer.js';

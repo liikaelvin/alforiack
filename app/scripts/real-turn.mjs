@@ -30,7 +30,7 @@ const { runSnapshotTurn } = await import(dist('adapters/snapshot-entry.js'));
 const { composeReplyFromReadings } = await import(dist('core/reply.js'));
 const { createLocalEndpointModel } = await import(dist('adapters/model-local-endpoint.js'));
 const { createHostHttpPost } = await import(dist('adapters/http-post.js'));
-const { weatherStaticWeights } = await import(dist('core/world/weather.js'));
+const { weatherStaticWeights } = await import(dist('core/shared/weather.js'));
 const flag = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i === -1 ? fallback : process.argv[i + 1]; };
 const seconds = () => Math.floor(Date.now() / 1000); // 宿主侧唯一读钟处（§二 规则 3 真实钟）
 const llm = createLocalEndpointModel({ url: flag('url', 'http://127.0.0.1:8091/v1/chat/completions'), model: flag('model', 'local'),

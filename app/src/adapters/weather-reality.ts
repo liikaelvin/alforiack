@@ -23,7 +23,7 @@
  */
 
 import type { ClockSource } from '../ports/clock.js';
-import type { WeatherName } from '../core/world/weather.js';
+import type { WeatherName } from '../core/shared/weather.js';
 import { weatherOfCode } from './wmo-weather-map.js';
 
 /** 记录的版本号（写盘件自描述；读侧认不得就如实说"没有"）。 */

@@ -193,7 +193,7 @@ check('②', '静态语料（L0×2＋世界行×5＋说话提示词×2）grep �
 const promptSources = [
   'app/src/core/perception/world-line.ts', 'app/src/core/prompt/l0.ts', 'app/src/core/prompt/render.ts',
   'app/src/core/prompt/kinds.ts', 'app/src/core/inference-prompt.ts', 'app/src/core/retrieval-round.ts',
-  'app/src/core/world/context-brief.ts', 'app/src/core/prompt/index.ts',
+  'app/src/core/shared/context-brief.ts', 'app/src/core/prompt/index.ts',
 ];
 /* 〔B-04〕源码面同样**只摘 head 行字面**：`render.ts` 里的黑名单那一行本来就写着「我这边」，
  * 不摘就会把「黑名单在这」误判成「源码泄漏」。摘掉 head 行字面之后剩的，才是真正的泄漏。 */

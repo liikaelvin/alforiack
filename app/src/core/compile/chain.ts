@@ -15,7 +15,7 @@
  */
 
 import { fingerprintItems } from './compare.js';
-import { canonicalize } from './fingerprint.js';
+import { canonicalize } from '../shared/fingerprint.js';
 import { RULE_PARAM_IDS } from './scope.js';
 import { isWorldParamId } from './world.js';
 import { INTEGER_SEMANTICS, INTEGER_SEMANTICS_NOTE } from '../numeric/rounding.js';

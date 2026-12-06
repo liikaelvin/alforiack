@@ -25,7 +25,7 @@
  * 导入禁令(A1/R2):本目录只导入相对路径(含 `../` 与 `../../`),**0 裸包、0 适配层引用**。
  */
 
-export { canonicalize, canonicalNumber, fingerprintOf, fnv1a64 } from './fingerprint.js';
+export { canonicalize, canonicalNumber, fingerprintOf, fnv1a64 } from '../shared/fingerprint.js';
 export {
   compareCompilations,
   dispositionFor,

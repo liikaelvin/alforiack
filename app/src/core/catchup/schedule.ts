@@ -17,7 +17,7 @@
  * 不读钟、不读盘、不设定时器；输入只有 `(t1, t2]` 与作息／时区，输出只是**时刻清单**。
  */
 
-import { DAYPART_NAMES, DAYPART_START_HOURS, daypartOf } from '../world/daypart.js';
+import { DAYPART_NAMES, DAYPART_START_HOURS, daypartOf } from '../shared/daypart.js';
 import { presenceDistributionOf } from '../numeric/presence-distribution.js';
 import type { CatchUpMoment, WakeWindow } from './types.js';
 

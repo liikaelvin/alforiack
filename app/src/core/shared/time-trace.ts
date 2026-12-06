@@ -36,7 +36,7 @@
  *   （「接到 `main.writeText` 追加语义或独立只增件」）落地，落点若被所有者另裁，**只改装配侧的这一个路径**。
  *
  * ## ⚠️ 为什么链指纹函数是**注入**的（不是 import 的）—— 一条实跑抓出来的不变量
- * 本模块**零 import**（纯独立件）。原实现曾 `import { canonicalize, fnv1a64 } from '../compile/fingerprint.js'`，
+ * 本模块**零 import**（纯独立件）。原实现曾 `import { canonicalize, fnv1a64 } from './fingerprint.js'`，
  * 被 `app/selfcheck/check-invariants-world.mjs` **判据 INV-034／035** 当场报红：
  * 「世界→角色＝["core\world\time-trace.ts -> ../compile/fingerprint.js"]」（该判据要求 `worldToRole` 为空）。
  * ⇒ 哈希函数改为**调用方注入**（`TraceHasher`），口径**没收窄**：`compile/fingerprint.ts` 的

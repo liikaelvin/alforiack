@@ -22,9 +22,9 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { createPrngForStep } from './prng.js';
-import { DAYPART_NAMES, DAYPART_START_HOURS, DEFAULT_UTC_OFFSET_HOURS, daypartOf } from './daypart.js';
-import { WEATHER_NAMES, WEATHER_PERCENT_SUM, WEATHER_SET_SIZE, type WeatherName } from './weather.js';
+import { createPrngForStep } from '../shared/prng.js';
+import { DAYPART_NAMES, DAYPART_START_HOURS, DEFAULT_UTC_OFFSET_HOURS, daypartOf } from '../shared/daypart.js';
+import { WEATHER_NAMES, WEATHER_PERCENT_SUM, WEATHER_SET_SIZE, type WeatherName } from '../shared/weather.js';
 
 /** 数据件路径（相对仓根；与 `core/prompt/budget.ts:MODEL_LIMITS_FILE` 同一写法）。 */
 export const WEATHER_MARKOV_FILE = 'app/data/weather-markov.json';

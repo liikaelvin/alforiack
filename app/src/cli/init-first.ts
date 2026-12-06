@@ -35,7 +35,7 @@ import { AFFECTION_BASE_FIELD, EMOTION_RESTING_FIELD, affectionBaseSeedOf, asser
 import { assertBirthTurnFree, assertInitFresh } from '../core/init/idempotency.js';
 import { resolveWorldSeed, type SeedSource } from '../core/init/world-seed.js';
 import { shapeOf } from '../core/perception/world-shape.js';
-import { worldBriefOf } from '../core/world/context-brief.js';
+import { worldBriefOf } from '../core/shared/context-brief.js';
 import { emotionStrengthOf, expressionBaselineOf, type ExpressionBaselineResult } from '../core/expression-derivation.js';
 import { MEMORY_ATOMS_KEY, MEMORY_LIBRARY_SCHEMA, appendAtoms, readMemoryLibrary } from '../adapters/memory-store.js';
 import { readVadLoads } from '../adapters/vad-loads.js';

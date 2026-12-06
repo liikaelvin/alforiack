@@ -11,7 +11,7 @@
  * 口径：① 世界与角色完全分开（`世界系统.md` §1.1）⇒ 本件零角色字段；② 缺世界形状 ⇒ 返回缺项（由调用方记 missing／抛），
  * **不用 0／0.5 冒充**；③ 时段／潮汐／月相／事件本就不吃段序号（`world-state.ts` 同一分工）⇒ 仍由 `now`＋种子推。
  */
-import { worldBriefOf } from '../world/context-brief.js';
+import { worldBriefOf } from '../shared/context-brief.js';
 import { daypartAt } from './world-time.js'; import { moonAt, tideAt } from './tide.js'; import { eventsAt } from './world-events.js';
 import type { WorldShape } from './world-shape.js'; import type { WorldState } from './world-state.js';
 

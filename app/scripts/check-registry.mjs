@@ -251,7 +251,7 @@ if (process.argv.includes('--neg-control')) {
   const cases = [
     { rule: 'R1', name: '造违规①：derived 条目删掉 producer.fn（无主）', mutate: (r) => { delete r.entries.find((e) => e.class === 'derived').producer.fn; } },
     { rule: 'R2', name: '造违规②：derived 的输入写成表外量', mutate: (r) => { r.entries.find((e) => e.class === 'derived').producer.inputs.push('nope.not.registered'); } },
-    { rule: 'R3', name: '造违规③：把一个 range=null 的参数当阈值位点', mutate: (r) => { r.thresholdSites.push({ param: 'world.weather', site: { file: 'app/src/core/world/weather.ts', anchor: 'export function initialWeather(' }, role: '负控制' }); } },
+    { rule: 'R3', name: '造违规③：把一个 range=null 的参数当阈值位点', mutate: (r) => { r.thresholdSites.push({ param: 'world.weather', site: { file: 'app/src/core/shared/weather.ts', anchor: 'export function initialWeather(' }, role: '负控制' }); } },
     { rule: 'R4', name: '造违规④：删掉断面里出现的一个字段的登记', mutate: (r) => { r.entries = r.entries.filter((e) => e.id !== 'character.memory.count'); } },
     { rule: 'S1', name: '造违规⑤：code-constant 的 producer.ref 再套一层 {external, ref}', mutate: (r) => { const e = r.entries.find((x) => x.class === 'framework' && x.producer.external === 'code-constant'); e.producer.ref = { external: 'code-constant', ref: e.producer.ref }; } },
     { rule: 'S1', name: '造违规⑥：source.ref 指向不存在的文件', mutate: (r) => { r.entries.find((x) => x.id === 'schema').source.ref = 'app/reports/spec-snapshot.md §一／§二（负控制：故意写坏）'; } },

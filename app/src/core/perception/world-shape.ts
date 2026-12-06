@@ -8,8 +8,8 @@
  * 数据来源：`description`／`weatherWeights` 逐字取自 `app/data/world-library.json` 16 条；
  * `events_nature`／`events_civ`／`water` 逐字取自 `世界标签库.md` §1.1–§1.4／§2.1–§2.4（世界侧，与角色无关）；逐条对账见 `_tmp/w1/check-shape.mjs`。
  */
-import { WEATHER_NAMES } from '../world/weather.js';
-import type { WeatherWeight } from '../world/weather.js';
+import { WEATHER_NAMES } from '../shared/weather.js';
+import type { WeatherWeight } from '../shared/weather.js';
 
 /** 水面「有／无」（`世界标签库.md` L32／L60／L89／L117 四种原样）。 */
 export type WaterPresence = '有' | '无';

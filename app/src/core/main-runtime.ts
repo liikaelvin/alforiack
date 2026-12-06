@@ -7,7 +7,7 @@ import type { createDiskCachePort } from './cache/disk-port.js';
 import type { SignalId, SignalQueue } from './events.js';
 import type { RequestQueue } from './request-queue.js';
 import type { StepTrace } from './trace/step-trace.js';
-import type { TimeTraceSink, TraceHasher } from './world/time-trace.js';
+import type { TimeTraceSink, TraceHasher } from './shared/time-trace.js';
 import type { CachePort, Handler, RegisteredModule } from './main-contract.js';
 import type { WriteQueue } from './main-write-queue.js';
 import type { Cursor, CursorAtRollback } from './main-cursor.js';

@@ -20,7 +20,7 @@
  * ① 相位顺序确定性(同输入重跑逐位相同);② **相位不是时基** —— 本文件**不接收任何时间输入**。
  */
 
-import { fingerprintOf } from './compile/fingerprint.js';
+import { fingerprintOf } from './shared/fingerprint.js';
 import type { PhaseId, PhaseRunResult, PhaseSpec, PhaseTraceEntry } from '../types/numeric.js';
 
 /** D 的内部顺序(**文档载明**,固定)。 */

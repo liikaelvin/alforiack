@@ -38,8 +38,8 @@
  */
 
 import { readJsonFile, writeJsonAtomic } from '../core/cache/atomic.js';
-import { createPrngForStep } from '../core/world/prng.js';
-import { WEATHER_NAMES, WEATHER_PERCENT_SUM, type WeatherName } from '../core/world/weather.js';
+import { createPrngForStep } from '../core/shared/prng.js';
+import { WEATHER_NAMES, WEATHER_PERCENT_SUM, type WeatherName } from '../core/shared/weather.js';
 
 /** 惯性状态件的版本号（写盘件自描述；读侧认不得就如实说"没有"）。〔H76〕`/1`→`/2`：`pending.count`→`pending.remaining`。 */
 export const INERTIA_STATE_VERSION = 'wx-inertia/2' as const;

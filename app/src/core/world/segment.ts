@@ -18,10 +18,10 @@
  * - **本文件不设任何权重默认值、不发明任何系数**。
  */
 
-import { createPrngForStep } from './prng.js';
-import { WEATHER_NAMES, assertWeatherVocabulary, selectWeather } from './weather.js';
-import type { WeatherWeight } from './weather.js';
-import { DAYPART_NAMES } from './daypart.js';
+import { createPrngForStep } from '../shared/prng.js';
+import { WEATHER_NAMES, assertWeatherVocabulary, selectWeather } from '../shared/weather.js';
+import type { WeatherWeight } from '../shared/weather.js';
+import { DAYPART_NAMES } from '../shared/daypart.js';
 
 /** 段时长的**下限/上限小时数**（`世界系统.md` L411 逐字的 `1` 与 `6`；L419「1–6 小时」）。 */
 export const SEGMENT_HOURS_MIN = 1;

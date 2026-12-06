@@ -50,7 +50,7 @@
  */
 
 import type { ClockSource } from '../ports/clock.js';
-import type { WeatherName } from '../core/world/weather.js';
+import type { WeatherName } from '../core/shared/weather.js';
 import {
   GEO_ENDPOINT,
   WX_ENDPOINT_BASE,
