@@ -5,7 +5,7 @@
 | 任务号 | `TASK-STRUCTURE-SUPPORT-20261206`（**第一批 S1–S5**；第二批 9 项拆件不在本批） |
 | 执行者 | **support-ext** |
 | 日期 | 2026-12-06 |
-| 结论 | **S1–S5 全部完成**；`main.ts` 0 行改动；54 条目录零行为变化；`gate-fast` 24 步全绿 |
+| 结论 | **S1–S5 全部完成**；`main.ts` 0 行改动；54 条目录零行为变化；`gate-fast` 24 步全绿（当时口径；〔TASK-SUPPORT-GAPS〕后为 **26 步**） |
 
 ---
 
@@ -141,7 +141,7 @@ SCHEDULER-BOUNDARY PASS
 
 ## 五、S5 门禁与行为不变
 
-`$ node app/scripts/gate-fast.mjs`（24 步）：
+`$ node app/scripts/gate-fast.mjs`（当时 24 步，现 26 步）：
 
 ```
 GATE-FAST PASS（77.4s；24 步）
@@ -182,5 +182,5 @@ PASS  ② 单函数 ≤ 80 行 ＋ 棘轮（新超线⇒FAIL／变长⇒FAIL／�
 - 新件 `support-dispatch.ts` 111 行、函数均 ≤80；新脚本 `check-support-extension.mjs` 133 行、
   `check-scheduler-boundary.mjs` 191 行（脚本不在 `app/src` 结构红线扫描面，仍按团队口径写短）。
 - 已知限制：`check-support-extension.mjs` 读 `app/dist`，须先 `tsc -p app/tsconfig.build.json`
-  （与 `check-dist-sync` 同口径；本批已构建并全绿）。该脚本**未**加进 `gate-fast` 的 24 步
+  （与 `check-dist-sync` 同口径；本批已构建并全绿）。该脚本**当时未**加进 `gate-fast` 的 24 步（〔TASK-SUPPORT-GAPS〕已补进，现 **26 步**）
   （派单只要求独立可跑、末行 `SUPPORT-EXTENSION PASS/FAIL`），是否常设由 Lead 决定。
