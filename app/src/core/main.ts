@@ -129,7 +129,7 @@ import {
 // 这四条 import 都**不含业务**：本件只把「谁听什么、谁产出什么」接进分派表与作业口，
 // 判定仍各自留在他单（`lifecycle.ts`／`hibernate.ts`／`self-act.ts`／`scheduler.ts`）。
 // 四个件对 main 的依赖都是 `import type`（已核）⇒ 运行时无环。
-import { LIFECYCLE_MODULE_ID, createLifecycleModule, readLifecycleState } from './lifecycle.js';
+import { LIFECYCLE_MODULE_ID, readLifecycleState } from './lifecycle.js';
 import {
   hibernateModule,
   WORLD_REPLY_SIGNAL,
@@ -185,7 +185,8 @@ import {
 } from './support-consumers.js';
 // 〔H110〕**支持库目录**（`core/support-catalog.ts`）：本层只从它取两张**值恒等**的字面表
 // （`TRIGGER_SIGNAL_IDS`／`TRIGGER_WIRING_KEYS`）。目录是数据表＋类型，零调用；调用点一处未动。
-import { SUPPORT_TRIGGER_SIGNAL_IDS, SUPPORT_TRIGGER_WIRING_KEYS } from './support-catalog.js';
+import { SUPPORT_ACTIONS, SUPPORT_TRIGGER_SIGNAL_IDS, SUPPORT_TRIGGER_WIRING_KEYS } from './support-catalog.js';
+import { SUPPORT_BINDINGS, registerSupportEntries } from './support-dispatch.js';
 import {
   JOB_IDS,
   timer as schedulerTimer,
@@ -2955,11 +2956,9 @@ export function createWiredMain(deps: MainDeps & {
   const unlistedTriggerKeys = unlistedTriggerWiringKeys(options);
   const specs: TriggerModuleSpec[] = [];
   const notes = new Map<string, string>();
-  if (options.lifecycle !== false) {
-    const module = createLifecycleModule();
-    specs.push({ id: module.id, on: [...module.on], requires: [...module.requires], provides: [...module.provides], handle: module.handle });
-    notes.set(module.id, 'T2：声明按清单 id 监听（turn.open／turn.close），事件名从 payload.event／trace.trigger 认；只写自己片区、永不 emits。');
-  }
+  // 〔TASK-SUPPORT-GAPS·H1〕登记走支持库扩展点（目录 S07＋SUPPORT_BINDINGS）；报告面仍由 specs 现算，不另造第二张表。
+  const support = registerSupportEntries(main, SUPPORT_BINDINGS, SUPPORT_ACTIONS, options);
+  specs.push(...support.active.map((b) => { notes.set(b.id, b.note ?? ''); return { id: b.module.id, on: [...b.module.on], requires: [...b.module.requires], provides: [...b.module.provides], handle: b.module.handle }; }));
   if (options.hibernate !== false) {
     const config = options.hibernate === undefined ? {} : options.hibernate;
     const module = hibernateModule(config);
@@ -3020,7 +3019,7 @@ export function createWiredMain(deps: MainDeps & {
   const registered: TriggerModuleReport[] = [];
   for (const spec of specs) {
     const wired = wireTriggerModule(spec);
-    main.register(wired);
+    if (!support.active.some((b) => b.module.id === spec.id)) main.register(wired);
     registered.push({ id: spec.id, listens: [...spec.on], carriers: [...wired.on], note: notes.get(spec.id) ?? '' });
   }
   const jobRunners = options.jobRunners ?? {};

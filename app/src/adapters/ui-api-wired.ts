@@ -51,7 +51,6 @@ import {
   type TriggerWiringOptions,
   type WiredMain,
 } from '../core/main.js';
-import { registerSupportEntries, SUPPORT_BINDINGS } from '../core/support-dispatch.js';
 // `S2`（`h27`）：**到期结算**——五个 runner 与「每个信号处理之前先结账」的挂载点。
 // 本文件只负责**装配**（落点／驱动入参／`jobRunners` 注入）；判定与文案全在
 // `core/modules/due-settlement.ts` 与其引用的既有件里（本层不写任何阈值）。
@@ -1983,7 +1982,6 @@ export function createSignalBridge(config: SignalBridgeConfig): SignalBridge {
     // 不给 ⇒ 仍是 `time-step` 的 `unimplemented` 回执（`/tick` 那条桥）。**不是** `TRIGGER_WIRING_KEYS` 的键。
     ...(heartbeatPorts === undefined ? {} : { timeStep: heartbeatPorts }),
   });
-  registerSupportEntries(main, SUPPORT_BINDINGS);
   // 〔H35·F3〕**轮档落盘口装在这一处**（`/turn` 与三条生命周期路由都经本函数建桥 ⇒ 四入口同一套装配）：
   // `core/trace-store.ts` 不再自己写 `app/runtime/turns/*`，只把这一轮排进 `main.io.writeTurn`；
   // 真写（`.tmp`→`rename`→回读校验）发生在 `pump()` 每条信号的**最后一步** `drainIo()`（铁律 1：落盘只在 main 收口）。

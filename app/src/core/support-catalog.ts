@@ -144,6 +144,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [
     check: '有：重复 id 抛（先校验后入表）',
     anchor: { file: MAIN, text: 'const register = (module: RegisteredModule): void => {', line: 1152 },
     gaps: ['A2', 'C4'],
+    extensible: true,
   }),
   entry({
     id: 'S08', class: 'dispatch',

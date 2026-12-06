@@ -8,9 +8,10 @@
  * 于是分派表、`handlers`、`buildDispatch` 全由 main 自己算——本件不另造第二张分派表。
  *
  * ## 白名单（为什么不是 54 条都登记）
- * 54 条历史动作**已经**由 `main.ts` 内联执行；把它们也登记一遍＝同一件活跑两次。
- * 所以目录条目只加一个**可选**字段 `extensible?: true`，只给「扩展点执行」的新条目用。
- * 生产绑定 `SUPPORT_BINDINGS` 默认**空数组**：本单不改任何既有行为。
+ * 54 条历史动作里，绝大多数**已经**由 `main.ts` 内联执行；把它们也登记一遍＝同一件活跑两次。
+ * 所以目录条目只加一个**可选**字段 `extensible?: true`，只给「扩展点执行」的条目用。
+ * 目前只有一条真走扩展点：**T2 生命周期模块**（目录 `S07`「main.register(module)」）——
+ * `TASK-SUPPORT-GAPS` 把它从 `main.ts` 的内联登记搬到 `SUPPORT_BINDINGS`，其余 53 条仍内联。
  *
  * ## 启动即拒（S2，不静默跳过）
  * 逐条核下面的形状，任何一条不满足就 `throw`，消息里**带条目 id**：
@@ -26,18 +27,36 @@
  * - 只 `import type` main（`check-layers` L-R5：值 import `main.ts` 成环即红）；
  * - 不写盘、不读钟、不碰 `app/data/**`；本件只登记，不执行。
  */
-import type { Main, RegisteredModule } from './main.js';
+import type { Main, RegisteredModule, TriggerWiringOptions } from './main.js';
 import { isSignalId } from './events.js';
+import { createLifecycleModule } from './lifecycle.js';
 import { SUPPORT_ACTIONS, type SupportEntry, type SupportId } from './support-catalog.js';
 
 /** 一条「目录条目 ↔ 处理者」绑定。`extensible: true` 的条目必须恰好有一条。 */
 export interface SupportHandlerBinding {
   readonly id: SupportId;
   readonly module: RegisteredModule;
+  /** `wiring()` 报告里的那行说明（缺省空串）。原写法在 `main.ts` 的 `notes.set(...)`。 */
+  readonly note?: string;
+  /** 这份装配要不要这条（缺省＝要）。`false` ⇒ 不登记、也不进报告面（例：`triggers.lifecycle === false`）。 */
+  readonly enabled?: (options: TriggerWiringOptions) => boolean;
 }
 
-/** 生产绑定的唯一清单（默认空：54 条历史动作仍是 main 内联执行，不走这里）。 */
-export const SUPPORT_BINDINGS: readonly SupportHandlerBinding[] = [];
+/**
+ * 生产绑定的唯一清单。
+ *
+ * 〔TASK-SUPPORT-GAPS·H1〕**T2 生命周期模块**是本清单的第一条（也是目前唯一一条）：
+ * 它原来在 `main.ts` 里内联 `register`，现在改由扩展点登记；`enabled` 保留 `triggers.lifecycle === false`
+ * 的旧语义（关掉就既不登记、也不进 `wiring()`）。
+ */
+export const SUPPORT_BINDINGS: readonly SupportHandlerBinding[] = [
+  {
+    id: 'S07',
+    module: createLifecycleModule(),
+    note: 'T2：声明按清单 id 监听（turn.open／turn.close），事件名从 payload.event／trace.trigger 认；只写自己片区、永不 emits。',
+    enabled: (options) => options.lifecycle !== false,
+  },
+];
 
 /** 抛（统一前缀，消息里带条目 id）。 */
 function fail(message: string): never {
@@ -85,10 +104,13 @@ export function registerSupportEntries(
   main: Pick<Main, 'register'>,
   bindings: readonly SupportHandlerBinding[],
   entries: readonly SupportEntry[] = SUPPORT_ACTIONS,
-): { readonly registered: readonly string[] } {
+  options: TriggerWiringOptions = {},
+): { readonly registered: readonly string[]; readonly active: readonly SupportHandlerBinding[] } {
   const catalog = catalogOf(entries);
   const bound = bindingsOf(bindings, catalog);
+  const isOn = (binding: SupportHandlerBinding): boolean => binding.enabled === undefined || binding.enabled(options);
   const registered: string[] = [];
+  const active: SupportHandlerBinding[] = [];
   for (const entry of entries) {
     const binding = bound.get(entry.id);
     if (entry.extensible !== true) {
@@ -98,6 +120,7 @@ export function registerSupportEntries(
       continue;
     }
     if (binding === undefined) fail(`条目「${entry.id}」缺处理者：extensible: true 的条目必须有一条 SupportHandlerBinding`);
+    if (!isOn(binding)) continue;
     assertModuleOf(entry.id, binding.module);
     try {
       main.register(binding.module);
@@ -106,6 +129,7 @@ export function registerSupportEntries(
       fail(`条目「${entry.id}」的处理者登记失败：${reason}`);
     }
     registered.push(entry.id);
+    active.push(binding);
   }
-  return { registered };
+  return { registered, active };
 }
