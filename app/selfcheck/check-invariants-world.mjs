@@ -69,6 +69,24 @@ const palette = (patches) => (rel) => {
 const brokenImpl = { ...impl, graph: { ...impl.graph, roleToWorld: [], worldFiles: [], worldToRole: [], worldToModel: [], edges: [...impl.graph.edges, 'core/safety/probe.ts -> ../../world/index.js'] }, runWorld: impl.runWorld ? (input) => ({ ...impl.runWorld(input), observations: [...impl.runWorld(input).observations].slice().reverse() }) : undefined };
 const real = evaluate('', palette({}), impl, fixture);
 const fake = evaluate('负控制', palette(broken), brokenImpl, fixture);
+
+/* ── INV-034／035 专项负控（`TASK-CHECKER-HYGIENE` H1）：三条「按图注入」的假边，走**同一判据**。
+ *  为什么另做：通用负控只改静态件与实跑件，改不到依赖图，于是 INV-034 一直是「没报红 ⇒ 不得当已证」。
+ *  三条分别打：角色→世界、世界→角色、世界没有感知层消费者。 */
+const invRowOf = (rows) => rows.find((row) => row.inv === 'INV-034／035');
+const graphOf = (mutate) => {
+  const graph = { ...impl.graph, edges: [...impl.graph.edges] };
+  mutate(graph);
+  return graph;
+};
+const invNegative = [
+  ['角色→世界（core/memory/inject.ts → ../world/world.js）', evaluate('负控', palette({}), { ...impl, graph: graphOf((g) => { g.edges.push('core/memory/inject.ts -> ../world/world.js'); }) }, fixture)],
+  ['世界→角色（core/world/world.ts → ../memory/inject.js）', evaluate('负控', palette({}), { ...impl, graph: graphOf((g) => { g.worldToRole = ['core/world/world.ts -> ../memory/inject.js']; }) }, fixture)],
+  ['世界没有任何感知层消费者', evaluate('负控', palette({}), { ...impl, graph: graphOf((g) => { g.edges = g.edges.filter((edge) => !edge.replace(/\\/gu, '/').startsWith('core/perception/')); }) }, fixture)],
+].map(([label, rows]) => ({ label, red: invRowOf(rows)?.ok === false, detail: String(invRowOf(rows)?.detail ?? '') }));
+for (const row of invNegative) {
+  console.log(`[check-invariants-world] INV-034 负控「${row.label}」⇒ ${row.red ? '红（有效）' : '**没报红 ⇒ 无效**'}`);
+}
 const injected = { 'prng 掷真随机': broken[FILES.prng] !== src.prng && new RegExp(NO_RANDOM, 'u').test(broken[FILES.prng]), 'weather 取到 uniform 就报错': broken[FILES.weather] !== src.weather, 'world 按事件序＋按步常数': broken[FILES.world] !== src.world && new RegExp(NO_TICK, 'u').test(broken[FILES.world]), '真文件一字未改': Object.entries(FILES).every(([key, rel]) => readFileSync(join(ROOT, rel), 'utf8') === src[key]) };
 for (const e of real) console.log(`${e.ok ? 'PASS' : 'FAIL'}  [${e.inv}] ${e.name}  —  ${e.detail}`);
 const failed = real.filter((e) => !e.ok);
@@ -79,4 +97,6 @@ console.log(`[check-invariants-world] 判据：${String(real.length - failed.len
 console.log(`[check-invariants-world] 负控制注入：${JSON.stringify(injected)}`);
 console.log(`[check-invariants-world] 负控制报红 ${String(red.length)}/${String(fake.length)}：${JSON.stringify(red.map((e) => e.name))}`);
 console.log(`[check-invariants-world] 负控制**没报红**（这些判据对本类违反无效 ⇒ 不得当已证）：${JSON.stringify(silent.map((e) => e.name))}`);
-process.exitCode = failed.length === 0 && impl.runWorld ? 0 : 1;
+const invNegativeOk = invNegative.every((row) => row.red);
+console.log(`[check-invariants-world] INV-034 负控汇总：${String(invNegative.filter((row) => row.red).length)}/3 真红`);
+process.exitCode = failed.length === 0 && impl.runWorld && invNegativeOk ? 0 : 1;
