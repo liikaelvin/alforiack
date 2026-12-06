@@ -107,7 +107,9 @@ const negDir = join(OUT, 'neg');
 mkdirSync(negDir, { recursive: true });
 const distFile = join(ROOT, 'app', 'dist', 'core', 'numeric', 'modulation.js');
 const distText = readFileSync(distFile, 'utf8');
-const sabotaged = distText.replace('雪: { exprActionDensity: -1', '雪: { baselineArousal: -1, exprActionDensity: -1');
+/* 〔TASK-CHECKER-HYGIENE〕旧注入点（`雪: { exprActionDensity: -1`）在 12-01 的 #54 整表废止后已不存在；
+   判据对象改成**现行**的废止留档：往 雪 那一行塞数值通路（baselineArousal）⇒ `assertWeatherAbolished` 必抛。 */
+const sabotaged = distText.replace("{ weather: '雪', was:", "{ weather: '雪', baselineArousal: -1, was:");
 const sabotageApplied = sabotaged !== distText;
 writeFileSync(join(negDir, 'modulation-neg.mjs'), sabotaged, 'utf8');
 let negError = null;
@@ -115,7 +117,7 @@ try {
   const neg = await import(pathToFileURL(join(negDir, 'modulation-neg.mjs')).href);
   neg.modulationOf({ weather: '雪', daypart: '下午', noticed: true }, SECTION);
 } catch (error) { negError = error; }
-check('①', '负控制：把 baselineArousal 加回天气表 ⇒ modulationOf 当场抛并点名 #54', sabotageApplied && negError !== null && String(negError.message).includes('#54'),
+check('①', '负控制：把数值通路（baselineArousal）塞回天气废止留档 ⇒ modulationOf 当场抛并点名 #54', sabotageApplied && negError !== null && String(negError.message).includes('#54'),
   sabotageApplied ? (negError === null ? '**没有抛**（守卫失效）' : String(negError.message).slice(0, 160)) : '注入失败（dist 里没找到雪那一行）');
 
 /* ───────────────────────── 2. 世界行措辞（③）＋ 提示词语料（④） ───────────────────────── */

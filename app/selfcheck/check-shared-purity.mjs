@@ -12,7 +12,7 @@
  * | 纯函数 | 只许 **相对导入** 且目标在 `core/shared/**` 或 `types/**`；不许裸包（含 `node:*`） |
  * | 无 I/O | 不许 `node:fs`／`node:http`／`node:net`／`fetch(`／`XMLHttpRequest`／`process.` |
  * | 无钟／随机 | 不许 `Date.now`／`new Date`／`performance.now`／`setTimeout`／`setInterval`／`Math.random` |
- * | 无状态 | 不许 `node:fs` 读写、不许 `readFileSync`／`writeFileSync`／`appendFileSync` 等（被上一条覆盖，另列便于读数） |
+ * | 无状态 | 不许 `node:fs` 读写、不许 `readFileSync`／`writeFileSync`／`appendFileSync` 等；**不许模块级 `let`／`var`、不许可变导出**（`export let`／`export var`） |
  *
  * ## 负控制（必须真红，不许真空通过）
  * 1. shared 里 import `node:fs`；2. shared 里出现 `Date.now`；3. shared 里 import `core/world`。
@@ -57,6 +57,9 @@ const FORBIDDEN = [
   { name: '钟：墙钟', re: /(?:\bDate\.now\b|\bnew\s+Date\s*\(|performance\.now|\bsetTimeout\s*\(|\bsetInterval\s*\()/u },
   { name: '随机源', re: /Math\.random\s*\(/u },
   { name: '进程/环境', re: /(?:\bprocess\.(?:env|argv|cwd|exit|platform)\b|\b__dirname\b|\b__filename\b)/u },
+  // 〔TASK-CHECKER-HYGIENE P1〕模块级可变状态：shared 只许"常量表＋纯函数"，不许可变的模块级变量。
+  // 判据：**顶格**（无缩进）的 `let`／`var`，或 `export let|var`。函数内的 `let`（有缩进）不算。
+  { name: '模块级可变状态（顶格 let／var）', re: /^(?:export\s+)?(?:declare\s+)?(?:let|var)\s+/mu },
 ];
 
 /** 单文件的纯度判据（对**任意相对路径＋文本**求值 ⇒ 负控制复用）。 */
@@ -99,12 +102,14 @@ try {
     ['import fs', `${SHARED}/nc-fs.ts`, "import { readFileSync } from 'node:fs';\nexport const read = readFileSync;\n"],
     ['Date.now', `${SHARED}/nc-clock.ts`, 'export const now = (): number => Date.now();\n'],
     ['import core/world', `${SHARED}/nc-world.ts`, "import { runWorld } from '../world/world.js';\nexport const run = runWorld;\n"],
+    ['模块级可变状态', `${SHARED}/nc-mutable.ts`, 'export let counter = 0;\nexport const bump = (): number => (counter += 1);\n'],
   ];
   for (const [label, rel, text] of samples) {
     const hits = purityViolations(rel, text);
     check(`负控制「${label}」⇒ 必须真红`, hits.length > 0, hits.join('；') || '未报出（判据无效）');
   }
   check('负控制「干净样本」⇒ 不许误报', purityViolations(`${SHARED}/clean.ts`, "import { daypartOf } from './daypart.js';\nexport const d = daypartOf;\n").length === 0);
+  check('负控制「函数内 let」⇒ 不算模块级可变状态', purityViolations(`${SHARED}/clean-local.ts`, "export function f(): number {\n  let n = 0;\n  n += 1;\n  return n;\n}\n").length === 0);
 } catch (error) {
   check('执行', false, error instanceof Error ? error.message : String(error));
 }

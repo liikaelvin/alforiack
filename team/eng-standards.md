@@ -85,7 +85,7 @@
 
 | 规则 | 判据 |
 |---|---|
-| 只许纯件 | 无 I/O（`node:fs|http|net`、`fetch`）、无钟（`Date.now`／`new Date`／`performance.now`／定时器）、无 `Math.random`、无 `process.`／`__dirname` |
+| 只许纯件 | 无 I/O（`node:fs|http|net`、`fetch`）、无钟（`Date.now`／`new Date`／`performance.now`／定时器）、无 `Math.random`、无 `process.`／`__dirname`、**无模块级 `let`／`var`／可变导出**（函数内 `let` 可以） |
 | 只许相对导入 | 目标只能是 `core/shared/**` 或 `types/**`；不许裸包、不许 import 世界/感知/角色/adapters/cli |
 | 机检 | `app/selfcheck/check-shared-purity.mjs`（在 `gate-fast` 里；三条负控真红，干净样本不许误报） |
 | 与判据的关系 | INV-034／035 把 `shared` 与 `types` 同类：**世界可以依赖 shared；shared 不算角色侧**；「世界状态只由感知层读」不变 |

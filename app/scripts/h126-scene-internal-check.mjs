@@ -296,9 +296,14 @@ const productError = thrown(() => { productState = stateFile.readSubconsciousSta
 check('J3 产品态旧库读回不抛（原件只读）', productError === null, `抛了：${productError}`);
 fs.copyFileSync(PRODUCT, FIXTURE);
 const fixture = stateFile.readSubconsciousState(FIXTURE);
-check('J3 旧库形状（details=4／senseGroups=14／scenes=1）', fixture.store.details.length === 4
-  && fixture.store.senseGroups.length === 14 && fixture.store.scenes.length === 1,
-  `details=${fixture.store.details.length} groups=${fixture.store.senseGroups.length} scenes=${fixture.store.scenes.length}`);
+/* 〔TASK-CHECKER-HYGIENE〕**稳定期望**：不再钉死 `details=4／senseGroups=14`（那是某一份运行态的快照，
+   运行态一长大就恒红）。改成"以夹具自身为基准"：条数、首云 id 都记录现值，再断言 ingest 不改旧条目、只追加。 */
+const detailsBefore = fixture.store.details.length;
+const groupsBefore = fixture.store.senseGroups.length;
+const scenesBefore = fixture.store.scenes.length;
+const scene0IdBefore = fixture.store.scenes[0] === undefined ? null : fixture.store.scenes[0].id;
+check('J3 夹具是可用的旧库（details≥1／senseGroups≥1／scenes≥1）', detailsBefore >= 1 && groupsBefore >= 1 && scenesBefore >= 1,
+  `details=${String(detailsBefore)} groups=${String(groupsBefore)} scenes=${String(scenesBefore)}`);
 const before = {
   details: fp(fixture.store.details),
   groups: fp(fixture.store.senseGroups),
@@ -318,25 +323,25 @@ const probeError = thrown(() => {
   });
 });
 check('J3 对旧库末条再入库（不传 scopes）不抛', probeError === null, `抛了：${probeError}`);
-check('J3 旧 4 条 details 逐字不变（sha256 对账）', probe !== null
-  && fp(probe.store.details.slice(0, 4)) === before.details,
-  `before=${before.details} after=${probe === null ? 'n/a' : fp(probe.store.details.slice(0, 4))}`);
-check('J3 旧 14 条 senseGroups 逐字不变', probe !== null
-  && fp(probe.store.senseGroups.slice(0, 14)) === before.groups, `before=${before.groups}`);
-check('J3 旧云（scene:open:用户@1793440932）id／marks／detailIds 逐字不变', probe !== null
-  && fp(probe.store.scenes[0]) === before.scene0 && probe.store.scenes[0].id === 'scene:open:用户@1793440932',
+check('J3 旧 details 逐字不变（sha256 对账）', probe !== null
+  && fp(probe.store.details.slice(0, detailsBefore)) === before.details,
+  `before=${before.details} after=${probe === null ? 'n/a' : fp(probe.store.details.slice(0, detailsBefore))}`);
+check('J3 旧 senseGroups 逐字不变', probe !== null
+  && fp(probe.store.senseGroups.slice(0, groupsBefore)) === before.groups, `before=${before.groups}`);
+check('J3 旧云 id／marks／detailIds 逐字不变', probe !== null
+  && fp(probe.store.scenes[0]) === before.scene0 && probe.store.scenes[0].id === scene0IdBefore,
   `scene0=${probe === null ? 'n/a' : JSON.stringify(probe.store.scenes[0])}`);
 check('J3 points 未动', probe !== null && fp(probe.store.points) === before.points, 'points 变了');
 check('J3 新条正常挂接（新云含探测条，rule=跨日〔内部现算〕）', probe !== null
-  && probe.store.scenes.length === 2 && probe.decision.rule === 'new-scene:cross-day'
+  && probe.store.scenes.length === scenesBefore + 1 && probe.decision.rule === 'new-scene:cross-day'
   && probe.decision.sceneScope.crossDay === true && probe.sceneId === 'scene:cross-day:h126-old-probe'
   && probe.scene.detailIds.includes('h126-old-probe')
   && same(probe.scene.marks, ['活动=工作', '天光=下午']),
   `rule=${probe === null ? 'n/a' : probe.decision.rule} marks=${probe === null ? 'n/a' : JSON.stringify(probe.scene.marks)}`);
-check('J3 details 4→5、senseGroups 14→14+N', probe !== null
-  && probe.store.details.length === 5
-  && probe.store.senseGroups.length === 14 + probe.senseGroups.length,
-  `details=${probe === null ? 'n/a' : probe.store.details.length} groups=${probe === null ? 'n/a' : probe.store.senseGroups.length}`);
+check('J3 details N→N+1、senseGroups M→M+K', probe !== null
+  && probe.store.details.length === detailsBefore + 1
+  && probe.store.senseGroups.length === groupsBefore + probe.senseGroups.length,
+  `details=${probe === null ? 'n/a' : probe.store.details.length}（原 ${String(detailsBefore)}）groups=${probe === null ? 'n/a' : probe.store.senseGroups.length}（原 ${String(groupsBefore)} ＋ ${probe === null ? 'n/a' : String(probe.senseGroups.length)}）`);
 check('J3 产品态文件 sha256 前后相同（app/runtime 只读）', sha256(PRODUCT) === productShaBefore, '产品态被改动了');
 console.log(`READ J3 旧库 detailsSha=${before.details} groupsSha=${before.groups} scene0Sha=${before.scene0}`);
 console.log(`READ J3 探测 rule=${probe === null ? 'n/a' : probe.decision.rule} 末条t=${String(OLD_LAST_T)}→探测t=${String(PROBE_T)} 新云marks=${probe === null ? 'n/a' : JSON.stringify(probe.scene.marks)}`);
