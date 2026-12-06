@@ -382,7 +382,7 @@ if (logFile !== null) {
   const patterns = [
     [/\[charter-runtime\]/u, 'app/src/adapters/charter-runtime.ts'],
     [/\[memory-v2\]/u, 'app/src/adapters/ui-api.ts'],
-    [/\[turn\.post\]/u, 'app/src/adapters/ui-api-wired.ts'],
+    [/\[turn\.post\]/u, 'app/src/adapters/ui-api-wired-background.ts'],
     [/\[main\]/u, 'app/src/core/main.ts'],
     [/\[creed\.post\]/u, 'app/src/adapters/ui-api.ts'],
     [/memory-expectation/u, 'app/src/core/charter/memory-expectation.ts'],

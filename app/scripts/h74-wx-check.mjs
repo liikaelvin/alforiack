@@ -162,7 +162,7 @@ const routes = wired.buildSignalRoutes({
   weatherReality: () => ({ source: '现实', observedAt: 1, weather: '晴' }),
 });
 const routeKeys = routes.map((route) => `${route.method} ${route.path}`).join(',');
-const wiredJs = readFileSync(new URL('../dist/adapters/ui-api-wired.js', import.meta.url), 'utf8');
+const wiredJs = readFileSync(new URL('../dist/adapters/ui-api-wired-routes.js', import.meta.url), 'utf8');
 const shellJs = readFileSync(new URL('../dist/cli/ui-shell.js', import.meta.url), 'utf8');
 const wiredOk = wiredJs.includes('weatherRealityBlockOf') && wiredJs.includes('config.weatherReality')
   && shellJs.includes('weatherRealityEnabled: true');

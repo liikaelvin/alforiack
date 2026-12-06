@@ -21,6 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readWiredSource } from '../scripts/ui-api-wired-source.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MAIN_SCHEDULER = 'app/src/core/scheduler.ts';
@@ -137,7 +138,7 @@ try {
 }
 const overlap = overlapOf(mainIds, stepIds);
 if (overlap.length > 0) issues.push(`同名作业在两边各有一份：${overlap.join('、')}（同一件活会被跑两遍）`);
-branchIssues = branchIssuesOf(read(SERVE), SERVE, read(WIRED), WIRED);
+branchIssues = branchIssuesOf(read(SERVE), SERVE, readWiredSource(path.join(ROOT, 'app', 'src')), WIRED);
 issues.push(...branchIssues);
 
 // ── 负控制：仪器内部复用同一判据，必须真红 ──

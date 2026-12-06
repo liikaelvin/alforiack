@@ -14,11 +14,6 @@
       "reason": "职责：main 骨架：只做神经，不做业务（A3）；3137 行／46 个函数，最大函数 746 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
     },
     {
-      "file": "adapters/ui-api-wired.ts",
-      "lines": 2240,
-      "reason": "职责：真入口的唯一装配（`C1`：真入口统一到 `createWiredMain`）；2240 行／29 个函数，最大函数 480 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
-    },
-    {
       "file": "core/pipeline.ts",
       "lines": 2009,
       "reason": "职责：公共编排 runPipeline（U1；2009 行／16 个函数，最大函数 989 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
@@ -448,12 +443,6 @@
       "reason": "746 行；被其他文件引用 33 处；本轮不拆（拆它要同批改调用点）"
     },
     {
-      "file": "adapters/ui-api-wired.ts",
-      "name": "createSignalBridge",
-      "lines": 479,
-      "reason": "479 行；被其他文件引用 37 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
       "file": "adapters/creed-induction-wire.ts",
       "name": "runCreedInduction",
       "lines": 422,
@@ -650,12 +639,6 @@
       "name": "growSceneEvents",
       "lines": 130,
       "reason": "130 行；被其他文件引用 12 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
-      "file": "adapters/ui-api-wired.ts",
-      "name": "turnChainWiringOf",
-      "lines": 127,
-      "reason": "127 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
     },
     {
       "file": "adapters/wx-refresh.ts",
@@ -884,12 +867,6 @@
       "name": "sweepExpiredEntries",
       "lines": 89,
       "reason": "89 行；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
-      "file": "adapters/ui-api-wired.ts",
-      "name": "buildSignalRoutes",
-      "lines": 88,
-      "reason": "88 行；被其他文件引用 7 处；本轮不拆（拆它要同批改调用点）"
     },
     {
       "file": "cli/init-first.ts",
