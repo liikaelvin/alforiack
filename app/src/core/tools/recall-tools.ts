@@ -214,12 +214,14 @@ function executeDiaryRead(call: { readonly args: Readonly<Record<string, unknown
     return { ok: true, tool, reason: null, result: { hits: [], entries: [], empty: true, emptyReason: 'from／to／keyword 一个都没给 ⇒ 不知道翻哪一段', code: 'query-empty' }, content: missReceipt([], 'from／to／keyword 一个都没给 ⇒ 不知道翻哪一段') };
   }
   const entries = result.hits.map((hit) => ({ date: hit.id, text: hit.text }));
+  /* 〔T4〕无命中 ⇒ 回执里**明确一句「没找到」**（不是只有「没有相关内容」这种书面话；模型要能照实说）。 */
+  const content = result.empty ? `没找到。${receiptOf('日记', result)}` : receiptOf('日记', result);
   return {
     ok: true,
     tool,
     reason: null,
     result: { hits: result.hits, entries, empty: result.empty, emptyReason: result.emptyReason, code: result.code },
-    content: receiptOf('日记', result),
+    content,
   };
 }
 
