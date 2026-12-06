@@ -12,6 +12,7 @@
  *  5. 便签四动作 + self 写改删 + diary 写（真 port 落盘）
  */
 const { parseToolCalls, stripToolBlocks, executeTool, MODEL_TOOL_NAMES, EDIT_COGNITION_TYPES } = await import('../dist/core/tools/model-tools.js');
+const { PRODUCT_TOOL_REGISTRY } = await import('../dist/core/tools/product-registry.js');
 
 const fails = [];
 const ok = (label, cond, detail = '') => {
@@ -28,7 +29,8 @@ const bad = parseToolCalls('[[tool]]not json[[/tool]][[tool]]{"x":1}[[/tool]][[t
 ok('坏块逐条进 rejected', bad.calls.length === 0 && bad.rejected.length === 3, JSON.stringify(bad.rejected));
 
 /* 2. 工具表 */
-ok('工具表只有一个 edit_cognition', MODEL_TOOL_NAMES.length === 1 && MODEL_TOOL_NAMES[0] === 'edit_cognition', MODEL_TOOL_NAMES.join(','));
+ok('产品注册表恰四件（固定成员）', PRODUCT_TOOL_REGISTRY.ids().join(',') === 'edit_cognition,memory.recall,cognition.read,diary.read', PRODUCT_TOOL_REGISTRY.ids().join(','));
+ok('edit 执行器只认 edit_cognition（按 id 分派在产品注册表）', MODEL_TOOL_NAMES.length === 1 && MODEL_TOOL_NAMES[0] === 'edit_cognition', MODEL_TOOL_NAMES.join(','));
 ok('可改十类：便签/日记/认知四类/行为习惯四类/可改外貌（记忆不在）', EDIT_COGNITION_TYPES.join(',') === 'note,diary,self,user,relation,self_preference,self_habit,user_preference,user_habit,appearance', EDIT_COGNITION_TYPES.join(','));
 
 /* 假 port */

@@ -31,10 +31,11 @@ import { appendFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { appendRecordLines } from './memory-record-file.js';
 // 〔工具直通车〕她这一轮可以带工具块（先读后写）；执行器与便签 port 都在这里接。
-import { executeTools, parseToolCalls, stripToolBlocks } from '../core/tools/model-tools.js';
-import { createNoteToolPort } from './note-tool-port.js';
-import { createCognitionSlotPort } from './cognition-slot-port.js';
-import { createDiaryPort } from './diary-port.js';
+import { parseToolCalls, stripToolBlocks, type ToolResult } from '../core/tools/model-tools.js';
+import { PRODUCT_TOOL_REGISTRY } from '../core/tools/product-registry.js';
+import { createProductToolContext } from './tool-context.js';
+import { readMemoryEntriesForRetrieval } from './memory-store.js';
+import { PRODUCT_MEMORY_FILE } from './ui-api-wired-constants.js';
 // 〔B1〕章程式记忆写链（`charter.memory-write`：记录 → 块 → 索引链引用）。默认 legacy：
 //   `MEMORY_RUNTIME` 不设／`legacy` ⇒ 下面那条 `appendRecordLines` 原路照跑，一个字不变。
 import { memoryWriteCharterEnabled, runMemoryWriteCharter } from './charter-memory-write-wire.js';
@@ -49,6 +50,22 @@ import { emitToolBlockAndRecord, replayMessagesOf } from './ui-api-turn-shared.j
 import type { TurnBodyInput, TurnBundleData } from './ui-api-turn-types.js';
 import { runTurnRound } from './ui-api-turn-round.js';
 import { turnResponseOf } from './ui-api-turn-report.js';
+
+/**
+ * 执行一轮台词里的 `[[tool]]` 文本块（**与 function calling 共用注册表执行器**）。
+ * 抽成函数只为把 `turnHandler` 的函数长度留在棘轮线内；行为与内联时逐字相同。
+ */
+function executeTextBlockCalls(
+  config: UiWriteApiConfig,
+  at: number,
+  calls: readonly { readonly tool: string; readonly args: Readonly<Record<string, unknown>> }[],
+): readonly ToolResult[] {
+  return PRODUCT_TOOL_REGISTRY.executeMany(calls, createProductToolContext({
+    at,
+    memories: () => readMemoryEntriesForRetrieval(config.retrievalLoop?.memoryFile ?? PRODUCT_MEMORY_FILE).entries,
+    memoryOptions: () => ({ now: at }),
+  }));
+}
 
 /**
  * **`POST /turn`**（既定动作：**对话一轮**；状态从既有 `readStateFile(config.statePath)` 来）。
@@ -277,7 +294,7 @@ export async function turnHandler(config: UiWriteApiConfig, request: { readonly 
         calls.push(...parsed.calls);
         rejected.push(...parsed.rejected);
       }
-      const results = calls.length === 0 ? [] : executeTools(calls, { at, note: createNoteToolPort(at), cognition: createCognitionSlotPort(at, 'app/runtime/cognition.json'), diary: createDiaryPort(at) });
+      const results = calls.length === 0 ? [] : executeTextBlockCalls(config, at, calls);
       const messages = bundle.messages.map((text) => stripToolBlocks(text)).filter((text) => text !== '');
       const response = stripToolBlocks(bundle.reply.text);
       if (calls.length > 0) {

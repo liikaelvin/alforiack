@@ -27,11 +27,9 @@ import { recallBlockOf } from '../core/memory/read-support.js';
 import type { RecallWindowReading } from '../core/memory/recall-window.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { executeTools } from '../core/tools/model-tools.js';
-import { createNoteToolPort } from './note-tool-port.js';
-import { createCognitionSlotPort } from './cognition-slot-port.js';
-import { createDiaryPort } from './diary-port.js';
-import { NOTE_TOOL_SPECS } from './tool-turn.js';
+import { PRODUCT_TOOL_REGISTRY } from '../core/tools/product-registry.js';
+import { toolStepExecutorOf } from '../core/tools/registry.js';
+import { createProductToolContext } from './tool-context.js';
 import { runToolAction } from './tool-action.js';
 import { turnRoundPromptLayers } from './ui-api-turn-layers.js';
 import type { TurnRoundState4 } from './ui-api-turn-layers.js';
@@ -48,44 +46,25 @@ export async function turnRoundReply(args: { readonly state: TurnRoundState4 }) 
    * 她的说话提示词是「只输出台词」，模型因此不敢在台词里写工具块 ⇒ 嘴上说记了、系统里没有。
    * 行动步骤带 tools、短提示词、**不说话**，执行完再走到出话。 */
   const toolAt0 = config.clock.now().epochSeconds;
+  /* 〔注册表〕工具上下文一次装配：写口（便签／认知／日记）＋只读检索口（心云／认知／日记）。
+   * 记忆切片来自本轮已读的 `retrievalLibrary`；没接检索配置时它是空切片（工具如实返空）。 */
+  const toolContext = createProductToolContext({
+    at: toolAt0,
+    memories: () => retrievalLibrary?.entries ?? [],
+    memoryOptions: () => ({ now: feed.readings.atEpochSeconds }),
+  });
   const toolAction = await runToolAction({
     at: toolAt0,
     sentence,
     llm: config.llm,
-    note: createNoteToolPort(toolAt0),
-    cognition: createCognitionSlotPort(toolAt0, 'app/runtime/cognition.json'),
-    diary: createDiaryPort(toolAt0),
+    context: toolContext,
   });
   if (toolAction.calls > 0 || toolAction.gap !== null) {
     stderr.write(`[tool-action] 调用 ${String(toolAction.calls)} 条；成功 ${String(toolAction.results.filter((row) => row.ok).length)} 条${toolAction.gap === null ? '' : `；缺口：${toolAction.gap}`}\n`);
   }
 
-  const toolExecutor = (() => {
-    const toolAt = config.clock.now().epochSeconds;
-    const note = createNoteToolPort(toolAt);
-    const self = createCognitionSlotPort(toolAt, 'app/runtime/cognition.json');
-    return {
-      specs: NOTE_TOOL_SPECS,
-      execute: (calls: readonly { readonly id: string; readonly name: string; readonly arguments: string }[]) =>
-        calls.map((call) => {
-          let args: Readonly<Record<string, unknown>> = {};
-          try {
-            const parsed: unknown = JSON.parse(call.arguments === '' ? '{}' : call.arguments);
-            if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) args = parsed as Record<string, unknown>;
-          } catch {
-            return { id: call.id, name: call.name, ok: false, content: '参数不是合法 JSON，没有执行。' };
-          }
-          const [one] = executeTools([{ tool: call.name, args }], { at: toolAt, note, cognition: self, diary: createDiaryPort(toolAt) });
-          if (one === undefined) return { id: call.id, name: call.name, ok: false, content: '执行器没给结果。' };
-          return {
-            id: call.id,
-            name: call.name,
-            ok: one.ok,
-            content: one.ok ? `已执行 ${call.name}：${JSON.stringify(one.result)}` : `没做成：${one.reason ?? '未知原因'}`,
-          };
-        }),
-    };
-  })();
+  /* 〔注册表〕说话那次调用也带同一份 `specs`；执行器由注册表产生（循环不认识工具名）。 */
+  const toolExecutor = toolStepExecutorOf(PRODUCT_TOOL_REGISTRY, toolContext);
 
   const replyBase = legacy === undefined
     ? await composeReplyFromReadings(pipeline.result.readings, turnLlm, { archive: config.session.archive as never, sentence: sentenceForModel, constraint: DEFAULT_CONSTRAINT }, {      memoryMaterial, awareness: awarenessReply, expression: expressionStateWithAddress,

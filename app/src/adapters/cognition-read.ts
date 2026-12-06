@@ -69,3 +69,23 @@ export function cognitionPartOfView(input: CognitionViewInput & { readonly part:
   const side = readSideFile(input.sidePath ?? cognitionSideFile());
   return readCognitionPart({ side, now: input.now, self: self.self, aboutHim }, input.part);
 }
+
+/** 工具口的**原始料**（`cognition.read` 用：core 纯函数现组视图，不在这里造形状）。 */
+export interface CognitionSource {
+  readonly side: ReturnType<typeof readSideFile>;
+  readonly self: string | null;
+  readonly aboutHim: string | null;
+}
+
+/**
+ * 读两份盘上状态，交出 `cognition.read` 要的原始料（惰性调用：工具真被调了才读）。
+ * 缺文件 ⇒ 空态；坏文件 ⇒ 两个 store 的既有口径照抛（不静默当空库）。
+ */
+export function cognitionSourceOf(input: { readonly cognitionPath?: string; readonly sidePath?: string } = {}): CognitionSource {
+  const self = selfViewOfFile(input.cognitionPath ?? COGNITION_STORE_FILE);
+  return {
+    side: readSideFile(input.sidePath ?? cognitionSideFile()),
+    self: self.self,
+    aboutHim: aboutHimOfFile(input.cognitionPath ?? COGNITION_STORE_FILE),
+  };
+}
