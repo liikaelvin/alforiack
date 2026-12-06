@@ -246,7 +246,7 @@ function modelView() {
       <div class="field"><span class="field-label">模型</span><select class="select" id="model-select">${options}</select></div>
       <div class="field"><span class="field-label">思考等级</span><select class="select" id="reasoning-select">
         ${['默认', '低', '中', '高'].map((x) => `<option ${state.model.reasoning === x ? 'selected' : ''}>${x}</option>`).join('')}
-      </select></div>
+      </select><span class="hint">默认＝不指定（与改前相同）。低/中/高会随请求发「reasoning_effort」；<b>本地端点可能不支持该参数</b>——不支持时这一轮会报错并点名，不会假装生效。</span></div>
     </div>
     <div class="row between" style="margin-top:6px">
       <span class="model-status ${status === 'error' ? 'error' : status === 'ok' ? 'ok' : ''}" id="model-status">${status === 'loading' ? '<span class="spinner"></span> 获取中…' : status === 'testing' ? '<span class="spinner"></span> 测试中…' : status === 'ok' ? '连接成功' : status === 'error' ? esc(state.model.error || '获取失败，请检查 Key') : '未测试'}</span>
@@ -1185,13 +1185,8 @@ function bindModal(root) {
   });
   const confirmDelete = $('#confirm-delete');
   if (confirmDelete) confirmDelete.addEventListener('click', () => deleteArchive());
-  const charModel = $('#char-model');
-  const charReasoning = $('#char-reasoning');
-  const saveChar = $('#save-character-model');
-  if (saveChar) saveChar.addEventListener('click', () => {
-    closeModal();
-    toast('单角色模型切换还没接（当前整台机器共用一个模型）');
-  });
+  /* 〔TASK-MODEL-REASONING·A6〕单角色模型的死控件已移除：模板里不再有 `#char-model`／`#char-reasoning`／
+   * `#save-character-model`（整台机器共用一个模型，模型屏与设置页都已写明），这里不再挂"点了才说没接"的监听。 */
 }
 
 function closeModal() {

@@ -596,8 +596,8 @@
     {
       "file": "adapters/model-local-endpoint.ts",
       "name": "createLocalEndpointModel",
-      "lines": 145,
-      "reason": "既有超线（145 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+      "lines": 153,
+      "reason": "既有超线（153 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）；〔TASK-MODEL-REASONING〕思考等级序列化（两处 payload＋错误点名）＋8 行，行为不变"
     },
     {
       "file": "adapters/ui-api-creed-post.ts",

@@ -85,6 +85,8 @@ export function createLocalEndpointModel(
       };
       if (config.maxTokens !== undefined) payload['max_tokens'] = config.maxTokens;
       if (config.temperature !== undefined) payload['temperature'] = config.temperature;
+      /* 〔思考等级〕给了才发 `reasoning_effort`（不给 ⇒ 请求体与改前逐字相同）。 */
+      if (request.reasoningEffort !== undefined) payload['reasoning_effort'] = request.reasoningEffort;
       /* 〔工具直通车〕开了工具才发 tools（不给 ⇒ 请求体与改前逐字相同） */
       if (request.tools !== undefined && request.tools.length > 0) payload['tools'] = request.tools;
 
@@ -108,7 +110,11 @@ export function createLocalEndpointModel(
       });
       if (response.status < 200 || response.status >= 300) {
         /* 〔诊断〕带一段响应体：400/401 的原因（字段不合法／鉴权）在 body 里，只报状态码看不出问题。 */
-        throw new Error(`http-${response.status}：${String(response.body ?? '').slice(0, 300)}`);
+        /* 〔思考等级〕端点若因为 `reasoning_effort` 拒收（400/422），错误里点名——不静默当"等级没生效"。 */
+        const hint = request.reasoningEffort !== undefined && (response.status === 400 || response.status === 422)
+          ? `（本请求带了 reasoning_effort=${request.reasoningEffort}：该端点可能不支持思考等级）`
+          : '';
+        throw new Error(`http-${response.status}${hint}：${String(response.body ?? '').slice(0, 300)}`);
       }
       const parsed: unknown = JSON.parse(response.body);
       lastUsage = extractUsage(parsed);
@@ -156,6 +162,8 @@ export function createLocalEndpointModel(
       };
       if (config.maxTokens !== undefined) payload['max_tokens'] = config.maxTokens;
       if (config.temperature !== undefined) payload['temperature'] = config.temperature;
+      /* 〔思考等级〕与 `complete` 同一口径：给了才发（流式那条说话路也吃它）。 */
+      if (request.reasoningEffort !== undefined) payload['reasoning_effort'] = request.reasoningEffort;
       /* 〔调试〕同 `complete`：`PRODUCT_MODEL_DUMP` 指了就落一份本次真实请求（含流式那条说话路）。 */
       const dumpPathS = env['PRODUCT_MODEL_DUMP'];
       if (typeof dumpPathS === 'string' && dumpPathS !== '') {

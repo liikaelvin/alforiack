@@ -96,4 +96,14 @@ export interface LlmRequest {
    * 依据:`施工决策.md` §十四 裁决三。**它是 core 的策略,不是适配器的偏好。**
    */
   readonly deadline: Timestamp;
+  /**
+   * 〔思考等级〕**可选**：这一轮要模型想多深。
+   *
+   * 来源＝模型配置页的「思考等级」（`state/preferences.json` 的 `model.reasoning`），由装配层
+   * （`cli/product-model.ts`）映射成 `low`／`medium`／`high` 后填进来；适配器把它序列化成
+   * OpenAI 兼容的 `reasoning_effort`。
+   *
+   * **不给 ⇒ 请求体不带该字段**，与改前逐字相同（不偷偷补默认值）。
+   */
+  readonly reasoningEffort?: 'low' | 'medium' | 'high';
 }

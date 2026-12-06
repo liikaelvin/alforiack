@@ -129,7 +129,7 @@ async function build(options: ProductModelOptions): Promise<Llm> {
     name = name ?? config.model;
     headers = sharedHeaders;
   }
-  return createLocalEndpointModel({
+  const inner = createLocalEndpointModel({
     url: endpoint as string,
     model: name as string,
     // 〔R38〕http／https 都能走（云端是 https；`adapters/http-post.ts` 只处理 http://）。
@@ -138,6 +138,33 @@ async function build(options: ProductModelOptions): Promise<Llm> {
     ssePost: createHostSsePost(),
     ...(headers === undefined ? {} : { headers }),
   });
+  /* 〔TASK-MODEL-REASONING〕模型配置页的「思考等级」接到每一轮请求上：
+   * 低/中/高 ⇒ low/medium/high；「默认」（或没存过／认不出的值）⇒ **不带字段**（与改前逐字相同）。 */
+  const effort = reasoningEffortOf(prefs.model?.reasoning);
+  if (effort === undefined) return inner;
+  stderr.write(`[model] 思考等级=${effort}（reasoning_effort 随请求发送；端点不支持时会在报错里点名，不静默）\n`);
+  return withReasoningEffort(inner, effort);
+}
+
+/** 把思考等级套到一只 `Llm` 上：**只补缺省**（请求自己带了 `reasoningEffort` 就不覆盖）。 */
+export function withReasoningEffort(model: Llm, effort: 'low' | 'medium' | 'high'): Llm {
+  const withEffort = (request: LlmRequest): LlmRequest => ({ ...request, reasoningEffort: request.reasoningEffort ?? effort });
+  return {
+    ...model,
+    complete: (request: LlmRequest): Promise<string> => model.complete(withEffort(request)),
+    ...(model.stream === undefined ? {} : {
+      stream: (request: LlmRequest, onDelta: (delta: string) => void, onReasoning?: (text: string) => void): Promise<string> =>
+        model.stream!(withEffort(request), onDelta, onReasoning),
+    }),
+  };
+}
+
+/** 配置页的「思考等级」→ 请求里的 `reasoning_effort`；认不出／「默认」⇒ `undefined`（不带字段）。 */
+export function reasoningEffortOf(raw: string | undefined): 'low' | 'medium' | 'high' | undefined {
+  if (raw === '低') return 'low';
+  if (raw === '中') return 'medium';
+  if (raw === '高') return 'high';
+  return undefined;
 }
 
 /** 从端点的 `GET /v1/models` 取首项 `id`（**真名**；取不到即抛，不发明模型名）。 */
