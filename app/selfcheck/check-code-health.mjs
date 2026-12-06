@@ -31,25 +31,46 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const TAKE_DATE = '2026-10-13'; // 取数日（与本轮实测同日）
+const TAKE_DATE = '2026-12-06'; // 取数日（重新基线日期；历史取数日见 eng-standards §0）
 const srcIndex = process.argv.indexOf('--src');
 const srcRoot = srcIndex === -1 ? join(root, 'app', 'src') : process.argv[srcIndex + 1];
 const jsonIndex = process.argv.indexOf('--json');
 const jsonOut = jsonIndex === -1 ? join(root, 'app', 'data', 'code-health.json') : process.argv[jsonIndex + 1];
 
-/** 白名单例外（**必须能从 `eng-standards.md` 读到**，否则例外表判为不可读）。 */
-const FILE_LENGTH_EXCEPTIONS = ['core/compile/chain.ts'];
 /**
- * **函数级债表**（`eng-standards.md` §1.1「棘轮」；`task-121` 实现）。
- * 规则：**新超线（不在本表）⇒ FAIL**；**表内条目已不超线 ⇒ FAIL（陈旧例外）**；**打印债额、只许减**。
- * **R-031（`task-121`）**：**改前**＝5 条（`readExtractionFile` 110／`buildApprovedConfig` 98 也在表里）
- * → **改后**＝**3 条**——那两条**已拆到 ≤80**（31／76）⇒ 从表里**移除**，**债额 5→3**。
+ * **结构债登记表（棘轮）**＝`app/selfcheck/code-health-baseline.json`（`TASK-STRUCTURE-DEBT-20261206`）。
+ *
+ * 阈值**不放宽**（单文件 400／单函数 80）。① 原先只有一张「白名单」（仅 `core/compile/chain.ts`），
+ * 与 ② 的棘轮不是一套；现在两条共用同一套规则，登记表逐条带可复算的 reason：
+ *  - **新出现的越线**（不在表里）⇒ FAIL；
+ *  - **表内条目继续变长**（当前行数 > 登记行数）⇒ FAIL；
+ *  - **表内条目已回到线内、或文件已删**（陈旧登记）⇒ FAIL；
+ *  - 打印债额（当前条数）；**只许减、不许增**。
+ *
+ * `--baseline <path>` 可换表（负控制与单件复跑用它造「空表／假表」）；缺表 ⇒ 前置不满足（exit 2），
+ * 不许悄悄退化成「没有例外」或「全是例外」。
+ * 「登记表可读」的判据＝表在、`why` 非空、且 `team/eng-standards.md` 提到这个文件名。
  */
-const FUNCTION_LENGTH_EXCEPTIONS = [
-  { file: 'core/compile/chain.ts', name: 'compileChain', lines: 227, reason: '在被独立复核过的链路上 ⇒ 拆分须与其复核同批排（R-020）' },
-  { file: 'cli/stage5.ts', name: 'main', lines: 195, reason: '阶段脚本＝历史件，建议冻结；冻结后仍留债表、不新增' },
-  { file: 'cli/main.ts', name: 'main', lines: 87, reason: '入口函数；本轮未拆（拆它会动入口编排，风险高于收益）' },
-];
+const baselineIndex = process.argv.indexOf('--baseline');
+const baselinePath = baselineIndex === -1 ? join(root, 'app', 'selfcheck', 'code-health-baseline.json') : process.argv[baselineIndex + 1];
+const readBaseline = (file) => {
+  try {
+    const raw = JSON.parse(readFileSync(file, 'utf8'));
+    return {
+      files: Array.isArray(raw.files) ? raw.files : [],
+      functions: Array.isArray(raw.functions) ? raw.functions : [],
+      why: typeof raw.why === 'string' ? raw.why : '',
+      ok: true,
+    };
+  } catch (error) {
+    return { files: [], functions: [], why: '', ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+};
+const BASELINE = readBaseline(baselinePath);
+if (BASELINE.ok !== true) {
+  console.error(`[check-code-health] 前置不满足：读不到结构债登记表 ${baselinePath}（${String(BASELINE.error ?? '')}）⇒ 本轮判定无效（DF-013）`);
+  process.exit(2);
+}
 const WRITE_ACTIONS_EXPECTED = 5;
 const MAX_FILE_LINES = 400;
 const MAX_FUNCTION_LINES = 80;
@@ -112,21 +133,27 @@ function evaluate(srcDir, options = {}) {
   quietGlobal = options.quiet === true;
   const files = collectTs(srcDir);
   const fileCount = files.length;
-  const exceptions = options.exceptions ?? FILE_LENGTH_EXCEPTIONS;
   const writesExpected = options.writesExpected ?? WRITE_ACTIONS_EXPECTED;
 
-  // ① 单文件行数
-  const tooLong = [];
+  // ① 单文件行数（棘轮：新超线／变长／陈旧登记 ⇒ FAIL）
+  const fileTable = options.baseline?.files ?? BASELINE.files;
+  const overFiles = [];
   for (const file of files) {
     const lines = readFileSync(file, 'utf8').split(/\r?\n/u).length;
     const key = file.replace(/\\/gu, '/').split('/app/src/').slice(-1)[0] ?? file;
-    if (lines > MAX_FILE_LINES && !exceptions.some((exception) => key.endsWith(exception))) tooLong.push(`${key}:${String(lines)}`);
+    if (lines > MAX_FILE_LINES) overFiles.push({ file: key, lines });
   }
-  const exceptionsReadable = options.skipExceptionTableCheck === true ? true : readFileSync(join(root, 'team', 'eng-standards.md'), 'utf8').includes('core/compile/chain.ts');
-  record('① 单文件 ≤ 400 行（例外表可读）', fileCount > 0 && tooLong.length === 0 && exceptionsReadable, `文件=${String(fileCount)};越线=${JSON.stringify(tooLong)};例外表可读=${String(exceptionsReadable)}`, fileCount);
+  const fileEntry = new Map(fileTable.map((entry) => [entry.file, entry]));
+  const newFileOverflow = overFiles.filter((item) => !fileEntry.has(item.file));
+  const grewFiles = overFiles.filter((item) => fileEntry.has(item.file) && item.lines > (Number(fileEntry.get(item.file).lines) || 0));
+  const staleFiles = fileTable.filter((entry) => !overFiles.some((item) => item.file === entry.file));
+  const exceptionsReadable = options.skipExceptionTableCheck === true
+    ? true
+    : (BASELINE.why !== '' && readFileSync(join(root, 'team', 'eng-standards.md'), 'utf8').includes('code-health-baseline.json'));
+  const filesOk = fileCount > 0 && newFileOverflow.length === 0 && grewFiles.length === 0 && staleFiles.length === 0 && exceptionsReadable;
+  record('① 单文件 ≤ 400 行（棘轮：新超线／变长／陈旧登记 ⇒ FAIL；登记表可读）', filesOk, `文件=${String(fileCount)};越线=${String(overFiles.length)};新超线=${JSON.stringify(newFileOverflow.map((item) => `${item.file}:${String(item.lines)}`))};变长=${JSON.stringify(grewFiles.map((item) => `${item.file}:${String(item.lines)}>${String(fileEntry.get(item.file).lines)}`))};陈旧登记=${JSON.stringify(staleFiles.map((entry) => entry.file))};登记表可读=${String(exceptionsReadable)}`, fileCount);
 
-  // ② 单函数行数
-  // ② 单函数 ≤ 80 行 ＋ **棘轮**（§1.1：新超线⇒FAIL／表内已合规⇒FAIL／打印债额）
+  // ② 单函数 ≤ 80 行 ＋ 棘轮（新超线⇒FAIL／变长⇒FAIL／陈旧登记⇒FAIL；债额只许减）
   const longFns = [];
   let fnCount = 0;
   for (const file of files) {
@@ -134,14 +161,16 @@ function evaluate(srcDir, options = {}) {
     fnCount += fns.length;
     for (const fn of fns) if (fn.lines > MAX_FUNCTION_LINES) longFns.push({ file: rel(file), name: fn.name, lines: fn.lines });
   }
-  const debtTable = options.functionExceptions ?? FUNCTION_LENGTH_EXCEPTIONS;
+  const debtTable = options.functionExceptions ?? BASELINE.functions;
   const key = (item) => `${item.file}::${item.name}`;
-  const newOverflow = longFns.filter((item) => !debtTable.some((entry) => key(entry) === key(item)));
+  const debtEntry = new Map(debtTable.map((entry) => [key(entry), entry]));
+  const newOverflow = longFns.filter((item) => !debtEntry.has(key(item)));
   const staleExceptions = debtTable.filter((entry) => !longFns.some((item) => key(entry) === key(item)));
+  const grewFunctions = longFns.filter((item) => debtEntry.has(key(item)) && item.lines > (Number(debtEntry.get(key(item)).lines) || 0));
   record(
-    '② 单函数 ≤ 80 行 ＋ 棘轮（新超线⇒FAIL／陈旧例外⇒FAIL；债额只许减）',
-    fnCount > 0 && newOverflow.length === 0 && staleExceptions.length === 0,
-    `函数=${String(fnCount)};**债额=${String(longFns.length)}**;新超线=${JSON.stringify(newOverflow.map((item) => `${item.file}:${item.name}:${String(item.lines)}`))};陈旧例外=${JSON.stringify(staleExceptions.map((entry) => `${entry.file}:${entry.name}`))};债表=${JSON.stringify(debtTable.map((entry) => `${entry.file}:${entry.name}`))}`,
+    '② 单函数 ≤ 80 行 ＋ 棘轮（新超线⇒FAIL／变长⇒FAIL／陈旧登记⇒FAIL；债额只许减）',
+    fnCount > 0 && newOverflow.length === 0 && staleExceptions.length === 0 && grewFunctions.length === 0,
+    `函数=${String(fnCount)};**债额=${String(longFns.length)}**;新超线=${JSON.stringify(newOverflow.map((item) => `${item.file}:${item.name}:${String(item.lines)}`))};变长=${JSON.stringify(grewFunctions.map((item) => `${item.file}:${item.name}:${String(item.lines)}>${String(debtEntry.get(key(item)).lines)}`))};陈旧登记=${JSON.stringify(staleExceptions.map((entry) => `${entry.file}:${entry.name}`))};登记表条数=${String(debtTable.length)}`,
     fnCount,
   );
 
@@ -210,8 +239,10 @@ try {
   writeFileSync(join(ncDir, 'core', 'bad-deps.ts'), "import { x } from '../cli/main.js';\nexport const z = x;\n", 'utf8');
 
   // 负控制是否"真报错"：逐条用**同一判据**在样本上求值
-  const ncBigOk = fileOk(ncDir); // 期望 false（样本里确有 500 行文件）
+  const ncFileNew = fileRatchetVerdict(ncDir, []); // 500 行假文件 ＋ 空表 ⇒ 「新超线」⇒ 期望 FAIL
+  const ncFileGrew = fileRatchetVerdict(ncDir, [{ file: 'big.ts', lines: 400, reason: '假登记' }]); // 500 > 400 ⇒ 「变长」
   const ncRatchet = ratchetVerdict(ncDir, []); // 空债表 ⇒ 100 行函数属"新超线" ⇒ 期望 FAIL
+  const ncGrewFn = ratchetVerdict(ncDir, [{ file: 'longfn.ts', name: 'longOne', lines: 90, reason: '假债' }]); // 100 > 90 ⇒ 「变长」
   const ncAnyCount = anyCount(ncDir); // 期望 > 0
   const ncTodoCount = todoCount(ncDir); // 期望 > 0
   // **新判据的负控制**：造一个"已合规"的假例外 ⇒ **陈旧例外** ⇒ 必须 FAIL
@@ -219,6 +250,7 @@ try {
   mkdirSync(staleDir, { recursive: true });
   writeFileSync(join(staleDir, 'stale.ts'), 'export function shortOne() {\n  return 1;\n}\n', 'utf8');
   const ncStale = ratchetVerdict(staleDir, [{ file: 'stale.ts', name: 'shortOne', lines: 99, reason: '假例外' }]);
+  const ncFileStale = fileRatchetVerdict(staleDir, [{ file: 'stale.ts', lines: 401, reason: '假登记' }]); // 已回线内 ⇒ 「陈旧登记」
   const ncBadDeps = (() => {
     const bad = [];
     for (const file of collectTs(ncDir).filter((item) => /[\\/]core[\\/]/u.test(item))) {
@@ -237,7 +269,10 @@ try {
   const ncTestkit = testkitHits(ncClock);
   const ncClockSetters = clockSetterHits(ncClock);
   negativeControl = {
-    bigFile: { failed: !ncBigOk, note: '临时 500 行文件 ⇒ ① 必须 FAIL' },
+    bigFile: { failed: ncFileNew.newOverflow.length > 0, note: '临时 500 行文件（空登记表）⇒ ① 新超线必须 FAIL' },
+    fileGrew: { failed: ncFileGrew.grew.length > 0, note: '登记 400 行、当前 500 行 ⇒ ① 变长必须 FAIL' },
+    fileStale: { failed: ncFileStale.stale.length > 0, note: '登记项已回到线内 ⇒ ① 陈旧登记必须 FAIL' },
+    fnGrew: { failed: ncGrewFn.grew.length > 0, note: '登记 90 行、当前 100 行 ⇒ ② 变长必须 FAIL' },
     longFunction: { failed: ncRatchet.newOverflow.length > 0, note: '临时 100 行函数（空债表）⇒ ② 新超线必须 FAIL' },
     staleException: { failed: ncStale.stale.length > 0, note: '把表里某条改成"已合规"的假条目 ⇒ ② 陈旧例外必须 FAIL' },
     anyToken: { failed: ncAnyCount > 0, note: ': any ⇒ ③ 必须命中' },
@@ -249,6 +284,9 @@ try {
   };
   negativeControl.allFailed =
     negativeControl.bigFile.failed &&
+    negativeControl.fileGrew.failed &&
+    negativeControl.fileStale.failed &&
+    negativeControl.fnGrew.failed &&
     negativeControl.longFunction.failed &&
     negativeControl.staleException.failed &&
     negativeControl.anyToken.failed &&
@@ -282,6 +320,26 @@ function ratchetVerdict(dir, table) {
     debt: over.length,
     newOverflow: over.filter((item) => !table.some((entry) => key(entry) === key(item))),
     stale: table.filter((entry) => !over.some((item) => key(entry) === key(item))),
+    grew: over.filter((item) => {
+      const entry = table.find((one) => key(one) === key(item));
+      return entry !== undefined && item.lines > (Number(entry.lines) || 0);
+    }),
+  };
+}
+
+/** **文件级棘轮**（与 ① 同一套判据）：对任意根与任意登记表求 `{newOverflow, grew, stale}`。 */
+function fileRatchetVerdict(dir, table) {
+  const over = collectTs(dir)
+    .map((file) => ({ file: file.replace(/\\/gu, '/').split('/').slice(-1)[0] ?? file, lines: readFileSync(file, 'utf8').split(/\r?\n/u).length }))
+    .filter((item) => item.lines > MAX_FILE_LINES);
+  return {
+    debt: over.length,
+    newOverflow: over.filter((item) => !table.some((entry) => entry.file === item.file)),
+    grew: over.filter((item) => {
+      const entry = table.find((one) => one.file === item.file);
+      return entry !== undefined && item.lines > (Number(entry.lines) || 0);
+    }),
+    stale: table.filter((entry) => !over.some((item) => item.file === entry.file)),
   };
 }
 
@@ -315,7 +373,7 @@ function clockSetterHits(dir) {
 
 for (const result of results) console.log(`${result.ok ? 'PASS' : 'FAIL'}  ${result.name}  —  ${result.detail}`);
 console.log(`[check-code-health] 口径＝app/src/**/*.ts（不含 .d.ts）；取数日＝${TAKE_DATE}；文件=${String(real.fileCount)}；函数=${String(real.fnCount)}；写入口=${String(real.writes)}`);
-console.log(`[check-code-health] 负控制：500 行假文件 ⇒ ${negativeControl?.bigFile?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；100 行假函数（空债表）⇒ ${negativeControl?.longFunction?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；**陈旧例外（假条目）** ⇒ ${negativeControl?.staleException?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；:any ⇒ ${negativeControl?.anyToken?.failed === true ? '命中（有效）' : '**未报出 ⇒ 无效**'}；TODO ⇒ ${negativeControl?.todoToken?.failed === true ? '命中（有效）' : '**未报出 ⇒ 无效**'}；core 里 import cli ⇒ ${negativeControl?.badDeps?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；写入口 6 条 ⇒ ${negativeControl?.writes6?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；src 里 import testkit ⇒ ${negativeControl?.testkitImport?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；src 里出现 setClock ⇒ ${negativeControl?.clockSetter?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}`);
+console.log(`[check-code-health] 负控制：500 行假文件（空表） ⇒ ${negativeControl?.bigFile?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；登记 400 行/当前 500 行 ⇒ ${negativeControl?.fileGrew?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；登记项已回线内 ⇒ ${negativeControl?.fileStale?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；函数登记 90 行/当前 100 行 ⇒ ${negativeControl?.fnGrew?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；100 行假函数（空债表）⇒ ${negativeControl?.longFunction?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；**陈旧例外（假条目）** ⇒ ${negativeControl?.staleException?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；:any ⇒ ${negativeControl?.anyToken?.failed === true ? '命中（有效）' : '**未报出 ⇒ 无效**'}；TODO ⇒ ${negativeControl?.todoToken?.failed === true ? '命中（有效）' : '**未报出 ⇒ 无效**'}；core 里 import cli ⇒ ${negativeControl?.badDeps?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；写入口 6 条 ⇒ ${negativeControl?.writes6?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；src 里 import testkit ⇒ ${negativeControl?.testkitImport?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；src 里出现 setClock ⇒ ${negativeControl?.clockSetter?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}`);
 
 writeFileSync(jsonOut, JSON.stringify({ takeDate: TAKE_DATE, scope: 'app/src/**/*.ts (excl .d.ts)', readings, negativeControl }, null, 2), 'utf8');
 

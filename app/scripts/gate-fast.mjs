@@ -3,7 +3,7 @@
  * app/scripts/gate-fast.mjs —— **提交前的快速门禁**（不启服务、不调模型）
  *
  * 不是替代 `gate.mjs`：全量 27 步仍留给发版/大改。本件只跑「改代码后几十秒内能给出红绿」的那一组：
- *   tsc --noEmit → 依赖 → 分层 → 模型路由配置 → 九个 charter/期待自检
+ *   tsc --noEmit → 依赖 → 分层 → 模型路由配置 → 九个 charter/期待自检 → 结构闸（代码体检＋dist 同步）
  *
  * 纪律：
  * - 任一步红 ⇒ 立即停、`GATE-FAST FAIL`、exit 1；
@@ -45,6 +45,11 @@ const steps = [
   { name: 'check-model-tools', args: [script('check-model-tools.mjs')], timeout: 60000 },
   { name: 'check-llm-tools', args: [script('check-llm-tools.mjs')], timeout: 60000 },
   { name: 'check-persist-staging', args: [script('check-persist-staging.mjs')], timeout: 60000 },
+  // 〔TASK-STRUCTURE-DEBT-20261206〕结构闸：代码体检（① 文件/② 函数棘轮＋③④⑤⑥⑦⑧）与 dist 一一对应。
+  //   code-health 默认会把读数写回 `app/data/code-health.json`（入库件）⇒ 门禁里显式落到 `_tmp/`，
+  //   免得每次跑门禁都把工作区弄脏。
+  { name: 'check-code-health', args: [path.join(ROOT, 'app', 'selfcheck', 'check-code-health.mjs'), '--json', path.join(ROOT, '_tmp', 'code-health-gate.json')], timeout: 180000 },
+  { name: 'check-dist-sync', args: [path.join(ROOT, 'app', 'selfcheck', 'check-dist-sync.mjs')], timeout: 60000 },
 ];
 
 const tail = (text, lines = 12) => text.trimEnd().split('\n').slice(-lines).join('\n');
