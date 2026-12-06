@@ -63,7 +63,12 @@ interface WiredMainApi {
   readonly unlistedTriggerWiringKeys: (provided: Record<string, unknown> | undefined) => readonly string[];
   readonly assertTriggerWiringKeys: (provided: Record<string, unknown> | undefined, where?: string) => void;
   readonly TRIGGER_WIRING_KEYS: readonly string[];
+  /** 〔TASK-REMEASURE-P0〕`createMain` 的装配自检要求 `jobRunners` 齐键；夹具按这张表补空执行体。 */
+  readonly JOB_RUNNER_KEYS: readonly string[];
 }
+
+/** 夹具用空执行体（只让装配自检看见键；不跑作业）。 */
+let RUNNER_STUBS: Record<string, () => void> = {};
 
 interface Readings {
   mode: string;
@@ -106,7 +111,7 @@ function completeTriggers(): Record<string, unknown> {
     selfAct: false,
     diary: false,
     extra: [],
-    jobRunners: {},
+    jobRunners: { ...RUNNER_STUBS },
   };
 }
 
@@ -120,6 +125,9 @@ function depsFor(clone: (value: unknown) => unknown): Record<string, unknown> {
       write: (owner: string, data: unknown) => { store.set(owner, clone(data)); },
     },
     cursorFile: join(ROOT, '_tmp', 'x2w', 'run', 'cursor-memory.json'),
+    /* 〔TASK-REMEASURE-P0〕补夹具：`createMain` 要求显式注入 `cacheRoot`（main 不自己找依赖）。
+       只补夹具，不动任何断言。 */
+    cacheRoot: join(ROOT, '_tmp', 'x2w', 'cache'),
   };
 }
 
@@ -364,6 +372,7 @@ async function runProduct(api: WiredMainApi, product: ProductApi): Promise<void>
 
 async function main(): Promise<number> {
   const api = (await import(dist('core/main.js'))) as unknown as WiredMainApi;
+  RUNNER_STUBS = Object.fromEntries(api.JOB_RUNNER_KEYS.map((key) => [key, () => undefined]));
   if (hasFlag('negative')) {
     await runNegative(api);
   } else if (hasFlag('product')) {
