@@ -18,7 +18,7 @@
 
 | 灯 | 项 | 读数 | 依据 |
 |---|---|---|---|
-| 🔴 红 1 | `check-invariants-world`（INV-034／035 **单读边**仍在盘；违例边 `core/protection/safety-layer-speaks.ts -> core/world/miss-world18.js`） | `判据 9/10、failed=1、EXIT=1`；负控制报红 4/10、未报红 6 项 | `run-log.md` AH 行（查到）；`debt-ledger.md` §28–§29（查到） |
+| ✅ 已收 | `check-invariants-world` **10/10 PASS**（`TASK-INV034-SHARED`，2026-12-06）：纯共享件搬进 `core/shared/**`，分类器补 `shared` 类（与 `types/**` 同类）；「世界状态只由感知层读」不变，新增 `check-shared-purity` 纯度闸（gate-fast 第 28 步） | 原红：`判据 9/10`、9 条非感知边（daypart／time-trace／prng／context-brief／weather／combo-table／miss-world18） | `team/REPORT-inv034-shared-20261206.md`；`team/eng-standards.md` §1.3 |
 | 🟡 总闸 | `{"total":184,"passed":158,"failed":1,"skipped":25,"exit":1}` | **闸级判不通过 ⇒ 不记完成**；**跳过 25 项 ≠ 通过**（自身 1／含 `child_process`·`spawn` 7／含写操作 17） | 同上（查到） |
 | 🟢 单件 | `tsc` 0／0 行；dist `.js` 389 ＝ 源 `.ts` 389；单跑十件 **10×0**＋附跑 1×0（`partial-11` 31/31、`partial-12` 46/46） | 构建与单件无红 | 同上（查到） |
 | 🟢 写入口 | `code-health` 389／899／3／5（**写入口仍恰 5**） | 与 `SPEC.md` SP-05 一致 | 同上（查到） |
