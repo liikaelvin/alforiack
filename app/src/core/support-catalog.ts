@@ -56,6 +56,8 @@ export interface SupportEntry {
   readonly anchor: SupportAnchor;
   /** 指向 `h47-support-draft.md` §2 的 A／B／C 编号（可选；不新增条目的理由）。 */
   readonly gaps?: readonly string[];
+  /** **扩展点白名单**（可选）：只有处理者由 `core/support-dispatch.ts` 按 binding 登记的条目才加；54 条历史动作一律不加。 */
+  readonly extensible?: true;
 }
 
 const MAIN = 'app/src/core/main.ts';
@@ -152,7 +154,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [
     consumedBy: ['PumpReport.processed（缺这一条）'],
     lifetime: '—',
     check: '有：seq <= cursor.seq 即跳过',
-    anchor: { file: MAIN, text: 'if (signal.trace.seq <= cursor.seq) continue;', line: 1227 },
+    anchor: { file: MAIN, text: 'if (!background && signal.trace.seq <= cursor.seq) continue;', line: 1595 },
   }),
   entry({
     id: 'S09', class: 'dispatch',
@@ -208,7 +210,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [
     consumedBy: ['下一轮 pump'],
     lifetime: '本条处理完、游标 drain 之后才追加到队尾',
     check: '有：清单外 emit 抛（V05）',
-    anchor: { file: MAIN, text: 'enqueue({ id: emit.id, trigger: emit.trigger ?? `emit:${moduleId}`, roundAt: now, ...(emit.payload === undefined ? {} : { payload: emit.payload }) });', line: 1524 },
+    anchor: { file: MAIN, text: 'const emitRequest: EnqueueRequest = { id: emit.id, trigger: emit.trigger ?? `emit:${moduleId}`, roundAt: now, ...(emit.payload === undefined ? {} : { payload: emit.payload }) };', line: 1752 },
   }),
   entry({
     id: 'S14', class: 'dispatch',
@@ -346,7 +348,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [
     consumedBy: ['判据', '报告'],
     lifetime: '追加，无保留期',
     check: '—',
-    anchor: { file: MAIN, text: "enqueueIo(() => ({ kind: 'step', path: file, chars: appendLineAtomic(file, JSON.stringify(row)), seq: ioSeq }));", line: 1016 },
+    anchor: { file: MAIN, text: 'const written = appendShardedLine(file, JSON.stringify(row), { day: shardDayOf() });', line: 1314 },
     gaps: ['C5'],
   }),
   entry({

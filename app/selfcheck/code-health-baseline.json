@@ -20,8 +20,8 @@
     },
     {
       "file": "adapters/ui-api-wired.ts",
-      "lines": 2240,
-      "reason": "职责：真入口的唯一装配（`C1`：真入口统一到 `createWiredMain`）；2240 行／29 个函数，最大函数 479 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+      "lines": 2242,
+      "reason": "职责：真入口的唯一装配（`C1`：真入口统一到 `createWiredMain`）；2242 行／29 个函数，最大函数 480 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
     },
     {
       "file": "core/pipeline.ts",
@@ -170,8 +170,8 @@
     },
     {
       "file": "core/support-catalog.ts",
-      "lines": 731,
-      "reason": "职责：main 的支持库目录（H110：把「main 现在实际在做的动作」显式化）；731 行／10 个函数，最大函数 7 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+      "lines": 733,
+      "reason": "职责：main 的支持库目录（H110：把「main 现在实际在做的动作」显式化）；733 行／10 个函数，最大函数 7 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
     },
     {
       "file": "core/memory/expectation-continuation.ts",
@@ -455,8 +455,8 @@
     {
       "file": "adapters/ui-api-wired.ts",
       "name": "createSignalBridge",
-      "lines": 479,
-      "reason": "479 行；被其他文件引用 37 处；本轮不拆（拆它要同批改调用点）"
+      "lines": 480,
+      "reason": "480 行；被其他文件引用 37 处；本轮不拆（拆它要同批改调用点）"
     },
     {
       "file": "adapters/creed-induction-wire.ts",
