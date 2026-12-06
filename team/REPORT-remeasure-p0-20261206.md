@@ -66,7 +66,7 @@ PASS ② 函数=6225;债额=115;新超线=[];变长=[];陈旧登记=[];登记表
 ## 三 · B：边界
 
 - **B1**：`app/data/**` 0 diff（`git diff --stat -- app/data` 空）；9 个已拆文件未回滚；写入口仍 5 条；`product/archives/index.json` 未变。
-- **B2**：`gate-fast` 28 步全绿；`build-product` 冒烟三步 200。
+- **B2**：`gate-fast` 29 步全绿；`build-product` 冒烟三步 200。
 - **B3**：没有为变绿删检查；尺子改动是**收紧**（多量出 37 个），基线订正单独一个提交、diff 全在 `code-health-baseline.json`。
 
 ---
