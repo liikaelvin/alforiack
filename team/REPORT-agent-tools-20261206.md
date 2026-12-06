@@ -341,3 +341,51 @@ bf99de0 test(tools): 注册表探针（E1 加测试工具／E2 删测试工具�
 
 四件固定工具已在注册表里；加/删工具只动注册表条目，循环与提示词代码 0 改动；
 旧 `edit_cognition` 行为逐字未动，`app/data` 0 diff；旁路退役按要求停手并登记影响面。
+
+
+---
+
+## 10. Lead 独立验收（2026-12-06）
+
+**探针（我自写，不复用 `check-tool-registry`）：12/12 PASS**
+
+```
+PASS 四条固定成员（顺序无关）｜["edit_cognition","memory.recall","cognition.read","diary.read"]
+PASS specs 与 ids 一一对应
+PASS promptLines 四条且提到四件｜["查心云","查认知层","查日记","贴便签"]
+PASS 未注册工具被拒且点名已注册｜hand.dispatch
+PASS edit_cognition list 便签
+PASS edit_cognition 拒绝 type=memory（记忆不在可改范围）
+PASS memory.recall 未注入 ⇒ 空（不编）
+PASS memory.recall 无命中 ⇒ 空 + 原因
+PASS cognition.read self 空 ⇒ 如实空
+PASS cognition.read part=work 不返回（#81）
+PASS diary.read 无命中 ⇒ 空 + 没找到
+PASS 执行器抛异常 ⇒ 收成失败结果（不关本轮）
+LEAD-TOOLS PASS
+```
+
+**我自己发现并修的一处**：`diary.read` 无命中时回执只有「没有相关内容（…）」，不合 T4「空＋一句**没找到**」
+⇒ 已改（空命中统一前缀「没找到。」），提交 `0788067`。
+
+**全量验证（Lead 实跑）**：
+
+```
+check-code-health ① 文件=1032;越线=78;新超线=[];变长=[];陈旧登记=[]  → PASS
+check-code-health ② 函数=6262;债额=115;新超线=[];变长=[];陈旧登记=[] → PASS
+check-tool-registry  → TOOL-REGISTRY PASS
+gate-fast            → GATE-FAST PASS（100.0s；29 步）
+check-model-reasoning→ MODEL-REASONING PASS
+build-product        → 冒烟通过（/health 200 → /v1/models 200 → /app/open 200）
+check-ui             → RESULT: UI CHECK PASS
+app/data             → 0 diff
+```
+
+**第 6 步（旁路退役）的结论：接受停手，不硬改。** 报告 §8 的影响面我逐条核过（`roundSystemPrompt` 整段消失、调用次数与
+`readings.retrievalLoop.modelCalls` 失真、「找人」挂在循环入参上、3000 字／6 跳预算换成 3 步、超出 T1–T4）。
+现在 `memory.recall` 工具与检索旁路**并存**：同一轮可能既请求检索又调工具——这必须由单独一单先定"先退旁路还是先加去重闸"。
+
+**另外两条要点**：
+
+- §8.5 的「文本块路径也支持四件」是**行为扩展**（旧模型在 `[[tool]]` 里写 `memory.recall` 会真的检索），已如实登记；不是本单 T1–T4 要求，属于注册表接线的自然结果。
+- `diary.read` 的封存日目前没有产品落点（`sealedDates: []`）；接封存日要另单。
