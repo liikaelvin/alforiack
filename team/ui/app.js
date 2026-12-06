@@ -64,6 +64,11 @@ const state = {
   syncTimer: null,
   snapshot: false,
   saving: false,
+  /* 建档风险提示（同一次建档内有效）：确认过就不再弹；resetForm／拖轴时复位。 */
+  riskAcknowledged: false,
+  riskConfirmOpen: false,
+  riskCountdown: 0,
+  riskTimer: null,
   booted: false
 };
 
@@ -106,6 +111,21 @@ const currentArchive = () => state.archives.find((a) => a.id === state.currentId
 /* 显示名只从库里镜像（后端 namesOf：draft → dead-archive → 断面）；空就是「未命名」占位，不另存一份 */
 const displayName = (archive) => (archive && archive.herName ? archive.herName : '未命名');
 const tone = (value) => (value > 0.4 ? '偏右' : value < -0.4 ? '偏左' : '中間');
+
+/* ── 建档风险提示（所有者 2026-12-06） ─────────────────────────────
+ * 判据：P1（易感度）与 P2（恢复速度）都拖到最右端（本地滑条 +3）。
+ * 只读滑条值：不做冲击模拟、不引第二套公式、不加阈值数据件。
+ * 日后若要放宽到 +2 起，改这一行即可（本单不做）。
+ */
+const riskActive = () => state.axes.P1 === 3 && state.axes.P2 === 3;
+/* 5 秒＝团队构造的 UX 常量（只用于确认倒计时，不参与风险判定，也不进数据件）。
+ * 倒计时是「让人真的读到」的最小停顿，不是风险闸：等完仍可继续建档。 */
+const RISK_CONFIRM_SECONDS = 5;
+/* 滑条 −3…+3 → 后端 −100…+100（`personaPositionsOf` 按 t=(v+100)/200 归一）。
+ * 只改提交载荷：S1–S8 的极性位（classBits）、人话（poleTexts）、风险判定仍读本地 ±3。
+ * 取整：+1→33、+2→67、+3→100；负向对称（Math.round 对 −33.3→−33、−66.6→−67，实测过）。 */
+const backendAxisValue = (axisValue) => Math.round((axisValue * 100) / 3);
+const backendAxes = () => Object.fromEntries(Object.entries(state.axes).map(([id, value]) => [id, backendAxisValue(value)]));
 
 function toast(text) {
   const node = $('#toast');
@@ -152,6 +172,7 @@ function render() {
   }
   state.renderedScreen = state.screen;
   bindView();
+  syncRiskHints();
   renderCoach();
 }
 
@@ -166,6 +187,7 @@ function renderOnboardContent() {
     body.innerHTML = stepBody();
     body.style.animation = 'none';
   }
+  syncRiskHints();
   bindOnboard();
 }
 
@@ -338,8 +360,32 @@ function stepDots() {
 function onboardView() {
   return `<div class="view onboard">
     <div class="onboard-top"><span class="onboard-title">建档</span>${state.archives.some((a) => a.hasSnapshot) ? '<button class="btn sm cancel-btn" id="cancel-archive">← 取消</button>' : ''}${stepDots()}<span class="muted" style="margin-left:12px;font-size:11px">第 ${state.step}/6</span></div>
+    ${state.step >= 4 && riskActive() ? riskBannerView() : ''}
     <div class="onboard-main"><div class="step-body">${stepBody()}</div></div>
   </div>`;
+}
+
+const riskBannerView = () => `<div class="risk-banner" id="risk-banner" role="alert">
+  <p class="risk-banner-main">当前角色性格风险值较高，请谨慎设置。</p>
+  <p class="risk-banner-sub">「易感度」和「恢复速度」都在最极端的一端：她会被推得最猛、回落最慢。</p>
+</div>`;
+
+/* 横幅与 P1／P2 高亮靠这里同步：renderOnboardContent() 只重绘 steps-row 与 step-body，
+ * 不会重建横幅 ⇒ 每次进出第 4–6 步、拖轴之后都要调一次（插／删 #risk-banner，同步 .axis.risk）。 */
+function syncRiskHints() {
+  if (state.screen !== 'onboard') return;
+  const show = state.step >= 4 && riskActive();
+  const main = $('.onboard-main');
+  let banner = $('#risk-banner');
+  if (show && !banner && main) {
+    const node = document.createElement('div');
+    node.innerHTML = riskBannerView();
+    banner = node.firstElementChild;
+    main.parentNode.insertBefore(banner, main);
+  } else if (!show && banner) {
+    banner.remove();
+  }
+  $$('.axis[data-axis="P1"], .axis[data-axis="P2"]').forEach((row) => row.classList.toggle('risk', show));
 }
 
 function stepBody() {
@@ -397,7 +443,7 @@ function stepBody() {
       ${commonFoot()}</div>`;
   }
   if (state.step === 4) {
-    const axisBlock = (group) => `<div class="axis-group"><div class="axis-group-title">${AXIS_GROUPS[group]}</div>${AXES.filter((a) => a.group === group).map((a) => `<div class="axis ${state.axesTouched[a.id] ? 'touched' : ''}" data-axis="${a.id}"><span class="axis-label"><b>${esc(a.q)}</b><span class="faint">${esc(a.left)} / ${esc(a.right)}</span></span><input type="range" min="-3" max="3" step="1" value="${state.axes[a.id]}" data-range="${a.id}"><span class="axis-val">${state.axesTouched[a.id] ? (state.axes[a.id] > 0 ? '+' : '') + state.axes[a.id] : '未拖'}</span></div>`).join('')}</div>`;
+    const axisBlock = (group) => `<div class="axis-group"><div class="axis-group-title">${AXIS_GROUPS[group]}</div>${AXES.filter((a) => a.group === group).map((a) => `<div class="axis ${state.axesTouched[a.id] ? 'touched' : ''} ${riskActive() && (a.id === 'P1' || a.id === 'P2') ? 'risk' : ''}" data-axis="${a.id}"><span class="axis-label"><b>${esc(a.q)}</b><span class="faint">${esc(a.left)} / ${esc(a.right)}</span></span><input type="range" min="-3" max="3" step="1" value="${state.axes[a.id]}" data-range="${a.id}"><span class="axis-val">${state.axesTouched[a.id] ? (state.axes[a.id] > 0 ? '+' : '') + state.axes[a.id] : '未拖'}</span></div>`).join('')}</div>`;
     return `<div class="step-card"><h2>关系位置、底色、性格</h2><p class="step-sub">13 根轴都要拖一下；雷达只展示，不额外必填。</p>
       <div class="axes-list">${['rel', 'base', 'per'].map(axisBlock).join('')}</div>
       ${commonFoot()}</div>`;
@@ -447,6 +493,8 @@ function bindOnboard() {
   if (next) next.addEventListener('click', () => {
     if (state.step < 6) { state.step += 1; renderOnboardContent(); return; }
     if (!allStepsEligible()) { toast('还有条件没满足'); return; }
+    /* 风险判据只在最后一档成立：先弹确认（同一次建档确认过就不再弹），否则直接建档。 */
+    if (riskActive() && !state.riskAcknowledged) { openRiskConfirm(); return; }
     createArchive();
   });
   $$('[data-field]').forEach((input) => input.addEventListener('input', () => {
@@ -498,12 +546,15 @@ function bindOnboard() {
     const id = range.dataset.range;
     state.axes[id] = Number(range.value);
     state.axesTouched[id] = true;
+    /* 改了任一轴 ⇒ 之前那次「我已知晓」作废：回到确认页要重新计时（派单 §4.2 重入）。 */
+    state.riskAcknowledged = false;
     const axis = range.closest('.axis');
     if (axis) {
       axis.classList.add('touched');
       const val = axis.querySelector('.axis-val');
       if (val) val.textContent = (Number(range.value) > 0 ? '+' : '') + range.value;
     }
+    syncRiskHints();
     refreshDots();
   }));
   const appearance = $('#appearance');
@@ -675,7 +726,8 @@ async function createArchive() {
       ageAtBirth: age,
       bornAt,
       race: raceValue(),
-      axes: { ...state.axes },
+      /* 提交前把 −3…+3 投到后端 −100…100（只改这一处载荷，见 backendAxisValue 注释）。 */
+      axes: backendAxes(),
       identityTags: [],
       callTags: state.form.callTas,
       user: {
@@ -849,6 +901,9 @@ function resetForm() {
   state.memos = [];
   state.step = 1;
   state.coach = state.coachSeen ? 0 : 1;
+  /* 新的一次建档：风险确认重新算（重置表单时若弹窗还开着，一并收掉）。 */
+  state.riskAcknowledged = false;
+  closeRiskModal();
   clearDraft();
 }
 
@@ -904,6 +959,104 @@ function scheduleDraftSave() {
 document.addEventListener('input', scheduleDraftSave, true);
 document.addEventListener('change', scheduleDraftSave, true);
 document.addEventListener('click', scheduleDraftSave, true);
+
+/* ── 建档风险确认弹窗（自带一层 .modal-root，与设置弹窗的状态机无关） ──
+ * 判据见 riskActive()；只拦「点确认开始」这一下，不拦建档本身。
+ * 倒计时结束前主按钮 disabled，Enter 也不触发；Esc／返回修改＝不建档。
+ */
+let riskReturnFocus = null;
+
+function riskModalView() {
+  const ready = state.riskCountdown <= 0;
+  return `<div class="modal risk-modal" id="risk-confirm" role="dialog" aria-modal="true" aria-labelledby="risk-confirm-title" aria-describedby="risk-confirm-body">
+    <div class="modal-head"><h3 id="risk-confirm-title">确认建档？</h3></div>
+    <div id="risk-confirm-body">
+      <p class="risk-modal-main">当前角色性格风险值较高，请谨慎设置。</p>
+      <p class="risk-modal-sub">「易感度」和「恢复速度」都在最极端的一端：她会被推得最猛、回落最慢。</p>
+      <p class="risk-modal-irreversible">建档后不可逆：第七步是唯一的关卡。</p>
+    </div>
+    <p class="risk-count" id="risk-count" aria-live="polite">${ready ? '现在可以继续建档' : `还可以继续：${state.riskCountdown} 秒后可以确认`}</p>
+    <div class="modal-actions">
+      <button class="btn" id="risk-confirm-back">返回修改</button>
+      <button class="btn primary" id="risk-confirm-ok" ${ready ? '' : 'disabled'}>${ready ? '我已知晓，继续建档' : `我已知晓（${state.riskCountdown}）`}</button>
+    </div>
+  </div>`;
+}
+
+function renderRiskModal() {
+  $('#risk-confirm-root')?.remove();
+  if (!state.riskConfirmOpen) return;
+  riskReturnFocus = document.activeElement;
+  const root = document.createElement('div');
+  root.className = 'modal-root';
+  root.id = 'risk-confirm-root';
+  root.innerHTML = riskModalView();
+  document.body.appendChild(root);
+  bindRiskModal(root);
+  const modal = $('#risk-confirm');
+  if (modal) { modal.tabIndex = -1; modal.focus(); }
+}
+
+function bindRiskModal(root) {
+  /* 点弹窗外不关闭（避免误触）：只在 root 背景上吞掉点击，事件不落到页面。 */
+  root.addEventListener('click', (e) => { if (e.target === root) e.stopPropagation(); });
+  const back = $('#risk-confirm-back');
+  if (back) back.addEventListener('click', closeRiskModal);
+  const ok = $('#risk-confirm-ok');
+  if (ok) ok.addEventListener('click', () => {
+    if (state.riskCountdown > 0) return;
+    state.riskAcknowledged = true;
+    closeRiskModal();
+    void createArchive();
+  });
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); closeRiskModal(); return; }
+    /* Enter 不触发（倒计时期间与结束后都不走 Enter，避免误建）；Tab 锁在弹窗内循环。 */
+    if (e.key === 'Enter') { e.preventDefault(); return; }
+    if (e.key !== 'Tab') return;
+    const focusables = $$('button:not(:disabled)', root);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (!focusables.includes(active)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
+    if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+  });
+}
+
+function openRiskConfirm() {
+  if (state.riskConfirmOpen) return;
+  state.riskConfirmOpen = true;
+  state.riskCountdown = RISK_CONFIRM_SECONDS;
+  renderRiskModal();
+  if (state.riskTimer !== null) clearInterval(state.riskTimer);
+  state.riskTimer = setInterval(() => {
+    state.riskCountdown = Math.max(0, state.riskCountdown - 1);
+    if (state.riskCountdown <= 0) { clearInterval(state.riskTimer); state.riskTimer = null; }
+    syncRiskCountdown();
+  }, 1000);
+}
+
+function syncRiskCountdown() {
+  const ready = state.riskCountdown <= 0;
+  const ok = $('#risk-confirm-ok');
+  if (ok) {
+    ok.disabled = !ready;
+    ok.textContent = ready ? '我已知晓，继续建档' : `我已知晓（${state.riskCountdown}）`;
+  }
+  const live = $('#risk-count');
+  if (live) live.textContent = ready ? '现在可以继续建档' : `还可以继续：${state.riskCountdown} 秒后可以确认`;
+}
+
+function closeRiskModal() {
+  if (state.riskTimer !== null) { clearInterval(state.riskTimer); state.riskTimer = null; }
+  state.riskConfirmOpen = false;
+  $('#risk-confirm-root')?.remove();
+  const back = riskReturnFocus;
+  riskReturnFocus = null;
+  if (back && typeof back.focus === 'function' && document.contains(back)) back.focus();
+}
 
 function renderModal() {
   $('.modal-root')?.remove();
