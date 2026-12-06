@@ -147,7 +147,7 @@ function stepEligible(index) {
   if (index === 1) return Boolean(state.form.sex && state.form.age);
   if (index === 2) return true;
   if (index === 3) return state.world.sync ? state.world.syncState === 'synced' : Boolean(state.world.nature && state.world.culture);
-  if (index === 4) return AXES.every((a) => state.axesTouched[a.id]);
+  if (index === 4) return AXES.every((a) => state.axesTouched[a.id] && state.axes[a.id] !== 0);
   if (index === 5) return true;
   if (index === 6) return allStepsEligible();
   return false;
@@ -544,7 +544,15 @@ function bindOnboard() {
   $$('[data-sync]').forEach((btn) => btn.addEventListener('click', () => setSync(btn.dataset.sync === 'on')));
   $$('[data-range]').forEach((range) => range.addEventListener('input', () => {
     const id = range.dataset.range;
-    state.axes[id] = Number(range.value);
+    /* 后端 `readAxes` 拒 0（页面硬规矩①「中线不可选」）⇒ 滑条不许停在 0：
+     * 落在 0 时按「刚才在哪一侧」就近顶到 ±1（没有来向就 +1），并把滑条本身也拨过去。
+     * 否则「拖到 0」会被当成已拖、提交后后端 400，用户卡在确认页。 */
+    let value = Number(range.value);
+    if (value === 0) {
+      value = state.axes[id] > 0 ? 1 : state.axes[id] < 0 ? -1 : 1;
+      range.value = String(value);
+    }
+    state.axes[id] = value;
     state.axesTouched[id] = true;
     /* 改了任一轴 ⇒ 之前那次「我已知晓」作废：回到确认页要重新计时（派单 §4.2 重入）。 */
     state.riskAcknowledged = false;
@@ -552,7 +560,7 @@ function bindOnboard() {
     if (axis) {
       axis.classList.add('touched');
       const val = axis.querySelector('.axis-val');
-      if (val) val.textContent = (Number(range.value) > 0 ? '+' : '') + range.value;
+      if (val) val.textContent = (value > 0 ? '+' : '') + value;
     }
     syncRiskHints();
     refreshDots();
@@ -711,6 +719,10 @@ async function createArchive() {
   if (!state.world.sync && (!state.world.nature || !state.world.culture)) { toast('还缺世界两维'); return; }
   const bits = classBits();
   if (bits === null) { toast('13 根轴还有没拖的'); return; }
+  /* 后端 `readAxes` 拒 0（中线不可选）。滑条已被顶到 ±1，但旧草稿／旧 localStorage 仍可能带着 0
+   * ⇒ 提交前再拦一道，别让它变成 400 卡在确认页。 */
+  const zeroed = AXES.filter((a) => !Number.isFinite(state.axes[a.id]) || state.axes[a.id] === 0).map((a) => a.id);
+  if (zeroed.length > 0) { toast('这些轴还停在中线：' + zeroed.join('、') + '（移到任意一侧再建档）'); return; }
   /* 同步开：世界由现实决定（后端只收 {sync:true}，两维取废止占位）；关：收自然／人文 */
   const worldPayload = state.world.sync
     ? { sync: true }
@@ -1011,8 +1023,9 @@ function bindRiskModal(root) {
   });
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); closeRiskModal(); return; }
-    /* Enter 不触发（倒计时期间与结束后都不走 Enter，避免误建）；Tab 锁在弹窗内循环。 */
-    if (e.key === 'Enter') { e.preventDefault(); return; }
+    /* 倒计时期间 Enter 不触发（避免误建）；倒计时结束后放行——焦点在「我已知晓，继续建档」上时
+     * Enter＝点它，与常见键盘习惯一致。 */
+    if (e.key === 'Enter' && state.riskCountdown > 0) { e.preventDefault(); return; }
     if (e.key !== 'Tab') return;
     const focusables = $$('button:not(:disabled)', root);
     if (focusables.length === 0) return;
