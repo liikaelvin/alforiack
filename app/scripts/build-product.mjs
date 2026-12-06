@@ -27,7 +27,7 @@
  * 7. 写/更新 `product/package.json`（**只** name／version／type／dependencies(flexsearch)）与
  *    `product/README.md`（**含一行用法**：由脚本生成 ⇒ 干净重建后也在，不靠手工留）。
  * 8. **冒烟**：在产品目录里真起 `node app/dist/cli/serve.js`（随机端口、随机 token）⇒
- *    `GET /health` 就绪 ⇒ `GET /v1/models` ⇒ `GET /app/open` ⇒ 杀进程。任一步失败 ⇒ 红并打原文，
+ *    `GET /health` 就绪（退避轮询，总预算 60s）⇒ `GET /v1/models` ⇒ `GET /app/open` ⇒ 杀进程。任一步失败 ⇒ 红并打原文，
  *    冒烟日志留在 `_tmp/b10/smoke-<时间戳>.log`。**冒烟通过后再次清空 runtime**（成品交出去时是空的）。
  * 9. **对账**：各目录文件数／体积；与上次清单（`_tmp/b10/manifest.json`）比新增／删除／改动件数；写本次清单。
  *    对账里**点名 `source-lines.json`**（B-42：行号清单随 data 进成品，看不见就没打进去）。
@@ -496,16 +496,21 @@ async function smoke() {
     return 1;
   };
 
-  // 就绪：轮询 /health（15s 内不出 ⇒ 红，带服务原文）。
+  /* 就绪：**退避轮询** /health（`TASK-MODEL-REASONING·T1`）。
+   * 旧写法是"每 100ms 一次、150 次＝15s 死线"——机器一忙/首次预热稍慢就随机红。
+   * 现在：起点 100ms、×1.5 退避、封顶 1s，总预算 60s；服务进程退出则立刻停。 */
+  const READY_BUDGET_MS = 60_000;
+  const readyDeadline = Date.now() + READY_BUDGET_MS;
   let healthy = false;
-  for (let i = 0; i < 150; i += 1) {
-    if (exited) break;
+  let wait = 100;
+  while (!exited && Date.now() < readyDeadline) {
     const health = await httpGet(port, '/health');
     if (health.status === 200) { healthy = true; break; }
-    await sleep(100);
+    await sleep(wait);
+    wait = Math.min(1000, Math.round(wait * 1.5));
   }
   if (!healthy) {
-    return await reportFailure(exited ? '服务进程已退出（起不来）' : '15s 内 /health 没就绪');
+    return await reportFailure(exited ? '服务进程已退出（起不来）' : '60s 内 /health 没就绪（退避轮询）');
   }
 
   const steps = [

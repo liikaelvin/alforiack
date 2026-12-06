@@ -107,10 +107,16 @@ const negDir = join(OUT, 'neg');
 mkdirSync(negDir, { recursive: true });
 const distFile = join(ROOT, 'app', 'dist', 'core', 'numeric', 'modulation.js');
 const distText = readFileSync(distFile, 'utf8');
-/* 〔TASK-CHECKER-HYGIENE〕旧注入点（`雪: { exprActionDensity: -1`）在 12-01 的 #54 整表废止后已不存在；
-   判据对象改成**现行**的废止留档：往 雪 那一行塞数值通路（baselineArousal）⇒ `assertWeatherAbolished` 必抛。 */
-const sabotaged = distText.replace("{ weather: '雪', was:", "{ weather: '雪', baselineArousal: -1, was:");
-const sabotageApplied = sabotaged !== distText;
+/* 〔TASK-MODEL-REASONING·T3〕注入点**从现行结构派生**（不再硬编码整行文本）：
+   在 dist 里定位 `{ weather: '雪', was:` 这个形状，往它后面插数值通路（baselineArousal）。
+   形状变了 ⇒ 明确报「夹具形状已变」，不许静默红/静默过。 */
+const SNOW_ROW_SHAPE = /\{ weather: '雪', was:/u;
+const snowIndex = SNOW_ROW_SHAPE.exec(distText)?.index ?? -1;
+const sabotageApplied = snowIndex >= 0;
+const sabotaged = sabotageApplied
+  ? `${distText.slice(0, snowIndex)}{ weather: '雪', baselineArousal: -1, was:${distText.slice(snowIndex + SNOW_ROW_SHAPE.exec(distText)[0].length)}`
+  : distText;
+if (!sabotageApplied) console.error('[r116] 夹具形状已变：dist 里找不到废止留档行 `{ weather: \'雪\', was:`（注入未发生）');
 writeFileSync(join(negDir, 'modulation-neg.mjs'), sabotaged, 'utf8');
 let negError = null;
 try {
@@ -118,7 +124,7 @@ try {
   neg.modulationOf({ weather: '雪', daypart: '下午', noticed: true }, SECTION);
 } catch (error) { negError = error; }
 check('①', '负控制：把数值通路（baselineArousal）塞回天气废止留档 ⇒ modulationOf 当场抛并点名 #54', sabotageApplied && negError !== null && String(negError.message).includes('#54'),
-  sabotageApplied ? (negError === null ? '**没有抛**（守卫失效）' : String(negError.message).slice(0, 160)) : '注入失败（dist 里没找到雪那一行）');
+  sabotageApplied ? (negError === null ? '**没有抛**（守卫失效）' : String(negError.message).slice(0, 160)) : '夹具形状已变：找不到 `{ weather: \'雪\', was:`（请更新注入推导）');
 
 /* ───────────────────────── 2. 世界行措辞（③）＋ 提示词语料（④） ───────────────────────── */
 const lineSync = worldLine.worldLineOf({ sync: true, city: '杭州', weather: '雨', daypart: '傍晚' });

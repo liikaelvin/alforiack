@@ -286,16 +286,30 @@ check('R2 梦句走旧路径（scopes=[] 已给 ⇒ sceneScope=null，活动词�
 console.log(`READ R2 dream scenesBefore=${String(dreamBefore)} scenesAfter=${String(dreamStore.scenes.length)} sceneId=${dreamResults[0].sceneId} gap恒=0（同刻）`);
 
 /* ───────── J3 判据③：旧库（含 scopes）读取不变 ───────── */
-const PRODUCT = path.join(ROOT, 'app', 'runtime', 'subconscious', 'state.json');
+/* 〔TASK-MODEL-REASONING·T2〕**受控临时夹具**：不再读 `app/runtime`（那是运行态，会随她聊天长大）。
+   每次从零构造：空库 → 用同一 `ingest` 造两句"旧库"（时刻固定）→ 写成 JSON → 再读回当夹具。
+   干净环境也 PASS；「旧条目 sha 不变＋只追加」断言照旧。 */
 const TMPDIR = path.join(ROOT, '_tmp', 'h126');
+fs.rmSync(TMPDIR, { recursive: true, force: true });
 fs.mkdirSync(TMPDIR, { recursive: true });
 const FIXTURE = path.join(TMPDIR, 'state.json');
-const productShaBefore = sha256(PRODUCT);
-let productState = null;
-const productError = thrown(() => { productState = stateFile.readSubconsciousState(PRODUCT); });
-check('J3 产品态旧库读回不抛（原件只读）', productError === null, `抛了：${productError}`);
-fs.copyFileSync(PRODUCT, FIXTURE);
-const fixture = stateFile.readSubconsciousState(FIXTURE);
+const SEED_ROWS = [
+  ['h126-old-1', '上午我们把昨天的活收尾了。', OLD_LAST_T - 3600],
+  ['h126-old-2', '下午再对一遍就把表交了。', OLD_LAST_T],
+];
+const seedError = thrown(() => {
+  let seedState = stateFile.emptyState();
+  for (const [sentenceId, text, t] of SEED_ROWS) {
+    const out = ingest.ingestSentence(seedState.store, { sentenceId, text, t, speaker: '用户', onlineResumed: false, dayBoundariesCrossed: 0 });
+    seedState = stateFile.makeSubconsciousState({ ...seedState, store: out.store });
+  }
+  fs.writeFileSync(FIXTURE, stateFile.subconsciousStateText(seedState), 'utf8');
+});
+check('J3 受控夹具从零构造成功（不读 app/runtime）', seedError === null, `抛了：${seedError}`);
+const fixtureShaBefore = sha256(FIXTURE);
+let fixture = null;
+const fixtureError = thrown(() => { fixture = stateFile.readSubconsciousState(FIXTURE); });
+check('J3 受控夹具读回不抛', fixtureError === null && fixture !== null, `抛了：${fixtureError}`);
 /* 〔TASK-CHECKER-HYGIENE〕**稳定期望**：不再钉死 `details=4／senseGroups=14`（那是某一份运行态的快照，
    运行态一长大就恒红）。改成"以夹具自身为基准"：条数、首云 id 都记录现值，再断言 ingest 不改旧条目、只追加。 */
 const detailsBefore = fixture.store.details.length;
@@ -342,7 +356,7 @@ check('J3 details N→N+1、senseGroups M→M+K', probe !== null
   && probe.store.details.length === detailsBefore + 1
   && probe.store.senseGroups.length === groupsBefore + probe.senseGroups.length,
   `details=${probe === null ? 'n/a' : probe.store.details.length}（原 ${String(detailsBefore)}）groups=${probe === null ? 'n/a' : probe.store.senseGroups.length}（原 ${String(groupsBefore)} ＋ ${probe === null ? 'n/a' : String(probe.senseGroups.length)}）`);
-check('J3 产品态文件 sha256 前后相同（app/runtime 只读）', sha256(PRODUCT) === productShaBefore, '产品态被改动了');
+check('J3 夹具文件 sha256 前后相同（只读）', sha256(FIXTURE) === fixtureShaBefore, '夹具被改动了');
 console.log(`READ J3 旧库 detailsSha=${before.details} groupsSha=${before.groups} scene0Sha=${before.scene0}`);
 console.log(`READ J3 探测 rule=${probe === null ? 'n/a' : probe.decision.rule} 末条t=${String(OLD_LAST_T)}→探测t=${String(PROBE_T)} 新云marks=${probe === null ? 'n/a' : JSON.stringify(probe.scene.marks)}`);
 
