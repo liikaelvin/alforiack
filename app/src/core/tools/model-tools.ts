@@ -25,7 +25,12 @@
  * 不猜、不降级、不把原文当调用。
  */
 
-/** 模型能用的工具名（**只有这四个**；加记忆工具＝扩权限，必须走裁定）。 */
+/**
+ * `edit_cognition` 执行器**自己认的名字**（不是产品工具清单）。
+ *
+ * 产品工具清单＝`core/tools/product-registry.ts:PRODUCT_TOOL_REGISTRY`（四条固定成员）；
+ * 注册表按 id 分派，只有 `edit_cognition` 会走到本件，所以这里仍只收这一个名字。
+ */
 export const MODEL_TOOL_NAMES = ['edit_cognition'] as const;
 export type ModelToolName = (typeof MODEL_TOOL_NAMES)[number];
 
@@ -135,6 +140,11 @@ export interface ToolResult {
   readonly tool: string;
   readonly reason: string | null;
   readonly result: Readonly<Record<string, unknown>> | null;
+  /**
+   * 〔注册表〕模型可读的回执原文（检索类工具给；不给 ⇒ 调用方按 `result` 序列化）。
+   * 为空值的旧工具（`edit_cognition`）一个字不改。
+   */
+  readonly content?: string;
 }
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
