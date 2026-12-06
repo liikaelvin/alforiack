@@ -24,7 +24,9 @@ import { MEMORY_SCHEMA_FILE, blockFieldNames, loadMemorySchema, validateBlockRec
 import { extractTokens, loadSynonymTable, type SynonymTable } from '../core/memory/token-index.js';
 import { maxTurnNumber } from '../core/trace-store.js';
 
-export const MEMORY_LIBRARY_SCHEMA = 'memory-library/v1';
+/** 〔deps-fix〕`schema` 是纯常量，搬到 `core/persist/paths.ts`（唯一事实源），本件转发既有导出名。 */
+import { MEMORY_LIBRARY_SCHEMA } from '../core/persist/paths.js';
+export { MEMORY_LIBRARY_SCHEMA };
 export const MEMORY_ATOMS_KEY = 'atoms'; // 小抄（原子）表：与 entries 同级，追加式
 
 /** 原子（小抄）记录：形状归写入方（`core/memory/atom.ts`），本件只认 `id` 与两个可改格。 */

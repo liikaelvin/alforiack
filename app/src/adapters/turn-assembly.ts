@@ -16,9 +16,10 @@ import type { PipelineResult } from '../core/pipeline.js';
 import type { Snapshot } from '../core/snapshot.js';
 import { appendAtoms, type AtomRecord } from './memory-store.js';
 
-/** 真实运行目录（简报口径：`app/runtime/memory.json` 与 `app/runtime/turns/`）。 */
-export const RUNTIME_MEMORY_FILE = 'app/runtime/memory.json';
-export const RUNTIME_TURNS_DIR = 'app/runtime/turns';
+/** 真实运行目录（简报口径：`app/runtime/memory.json` 与 `app/runtime/turns/`）。
+ *  〔deps-fix〕纯常量搬到 `core/persist/paths.ts`（唯一事实源），本件转发既有导出名。 */
+import { RUNTIME_MEMORY_FILE, RUNTIME_TURNS_DIR } from '../core/persist/paths.js';
+export { RUNTIME_MEMORY_FILE, RUNTIME_TURNS_DIR };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const producedOf = (result: PipelineResult, segment: string): unknown => { const r = result.readings[segment]; return r !== undefined && r.status === 'produced' ? r.value : undefined; };

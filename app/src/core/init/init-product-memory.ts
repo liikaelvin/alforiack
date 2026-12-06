@@ -19,9 +19,8 @@
  */
 import { existsSync } from 'node:fs';
 
-import { readMemoryLibrary, writeMemoryEntries } from '../../adapters/memory-store.js';
-import { DEAD_ARCHIVE_NAME, MEMORY_LIBRARY_NAME, siblingPath } from '../../adapters/draft-store.js';
-import { RUNTIME_MEMORY_FILE } from '../../adapters/turn-assembly.js';
+import { DEAD_ARCHIVE_NAME, MEMORY_LIBRARY_NAME, RUNTIME_MEMORY_FILE, siblingPath } from '../persist/paths.js';
+import type { MemoryLibraryIo } from './memory-library-io.js';
 
 /** 一次落产品记忆库的读数（给报告与入口当证据）。 */
 export interface InitProductMemory {
@@ -41,22 +40,26 @@ export interface InitProductMemory {
 /**
  * 把初始化那份记忆库搬进产品读口（**已存在 ⇒ 不写**）。
  * 来源库不存在 ⇒ 抛（`character.memory.count` 与 `memory.json` 都失去依据，不空档）。
+ *
+ * 〔deps-fix〕读／写盘改为**显式注入**（`io.readMemoryLibrary`／`io.writeMemoryEntries`，产品实现＝
+ * `adapters/memory-store.ts` 的同名出口，由装配点 `adapters/ui-api.ts` 传）；本件不再 import 适配层。
+ * 调用时序不变：`read` 一次 → `existsSync` 判在不在 → 不在才 `write` 一次。
  */
 export function ensureInitProductMemory(input: {
   readonly snapshotPath: string;
   readonly productMemoryFile?: string;
   /** 这一拍的时刻（入口那只钟给；本件不读钟）。 */
   readonly atSeconds: number;
-}): InitProductMemory {
+}, io: MemoryLibraryIo): InitProductMemory {
   const libraryPath = siblingPath(input.snapshotPath, MEMORY_LIBRARY_NAME);
   const productPath = input.productMemoryFile ?? RUNTIME_MEMORY_FILE;
-  const source = readMemoryLibrary(libraryPath);
+  const source = io.readMemoryLibrary(libraryPath);
   if (source === null) {
     throw new Error(`[init-memory] 初始化那份记忆库不存在（${libraryPath}）：产品读口 ${productPath} 无从落起（不空档、不造条目）；死档案同目录：${siblingPath(input.snapshotPath, DEAD_ARCHIVE_NAME)}`);
   }
   if (existsSync(productPath)) {
     return { path: productPath, libraryPath, existed: true, sourceEntries: source.entries.length, added: null, merged: null };
   }
-  const write = writeMemoryEntries(productPath, source.entries, input.atSeconds);
+  const write = io.writeMemoryEntries(productPath, source.entries, input.atSeconds);
   return { path: productPath, libraryPath, existed: false, sourceEntries: source.entries.length, added: Math.max(0, write.added), merged: Math.max(0, write.merged) };
 }

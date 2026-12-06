@@ -28,10 +28,10 @@ import type { WeatherWeight } from '../world/weather.js';
 import { expressionBaselineFrom, type ExpressionBaselineDeps } from './expression-baseline.js';
 // `R2`：`character.derived`（VAD 三量）也是派生 ⇒ 读侧由**情绪当前值**现算。算式／值域／权重／负载全部调现成件，
 // 本件不写一行数值：权重＝`compile/derived-current.ts:CONSTRUCTED_PN_WEIGHTS`（团队构造·可调，与 s3 同一份），
-// 负载＋唤醒基线＝`app/data/vad-loads.json`（经 `adapters/vad-loads.ts:readVadLoads`，与 s3 同一份）。
+// 负载＋唤醒基线＝`app/data/vad-loads.json`（经 `core/numeric/vad-loads.ts:readVadLoads`，与 s3 同一份）。
 import { ambivalenceOf, arousalWithBaseline, mass, NEGATIVE_DIMENSIONS, POSITIVE_DIMENSIONS, valenceOf } from '../numeric/vad.js';
 import { CONSTRUCTED_PN_WEIGHTS } from '../compile/derived-current.js';
-import { readVadLoads, type VadLoads } from '../../adapters/vad-loads.js';
+import { readVadLoads, type VadLoads } from '../numeric/vad-loads.js';
 
 /** 现算的**全部**输入与状态（B1 瘦身后的断面只剩这些＋两处常量 `schema`／`preset.version`）。 */
 export interface SnapshotViewInputs {

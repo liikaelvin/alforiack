@@ -37,8 +37,8 @@ import { toDeadArchive } from './archive-form.js';
 import { emotionInitOfBits, affectionBaseSeedOf, copyOnce, assertTwoValues } from './snapshot-emotion.js';
 import { resolveWorldSeedFromText, SEED_SOURCES, type ResolvedWorldSeed } from './world-seed.js';
 import { shapeOf } from '../perception/world-shape.js';
-import { readMemoryLibrary } from '../../adapters/memory-store.js';
-import { DEAD_ARCHIVE_NAME, MEMORY_LIBRARY_NAME, siblingPath } from '../../adapters/draft-store.js';
+import { DEAD_ARCHIVE_NAME, MEMORY_LIBRARY_NAME, siblingPath } from '../persist/paths.js';
+import type { MemoryLibraryReadIo } from './memory-library-io.js';
 import type { Pole } from './preset-gen.js';
 
 /** 初始化链交给本件的东西：**全部是它手里已有的值**（本件不自取时钟、不抽随机、不造数）。 */
@@ -159,7 +159,7 @@ function archiveFieldsOf(path: string): { readonly keys: readonly string[]; read
  * 失败即抛（缺 `classId`／缺 `at`／缺世界两维／缺死档案／缺记忆库／派生算不出），**不写半截**：
  * 自检在 `mergeSnapshot` **之前**完成。
  */
-export function completeInitSnapshot(input: InitSnapshotCompletionInput): InitSnapshotCompletion {
+export function completeInitSnapshot(input: InitSnapshotCompletionInput, io: MemoryLibraryReadIo): InitSnapshotCompletion {
   const raw = readSnapshotRaw(input.snapshotPath);
   if (raw === null) throw new Error(`[init-snapshot] 断面不存在（${input.snapshotPath}）：初始化必须先落骨架断面（POST /init/confirm 的提升），本件只补输入与状态`);
   // ① 身份：`classId` 是派生视图的入参之一（10 轴极性逐字拼接），缺 ⇒ 抛（不默认某一类）。
@@ -186,7 +186,7 @@ export function completeInitSnapshot(input: InitSnapshotCompletionInput): InitSn
   const archivePath = input.archivePath ?? siblingPath(input.snapshotPath, DEAD_ARCHIVE_NAME);
   const memoryPath = input.memoryPath ?? siblingPath(input.snapshotPath, MEMORY_LIBRARY_NAME);
   const archive = archiveFieldsOf(archivePath);
-  const library = readMemoryLibrary(memoryPath);
+  const library = io.readMemoryLibrary(memoryPath);
   if (library === null) throw new Error(`[init-snapshot] 记忆库不存在（${memoryPath}）：character.memory.count 是**输入**（散文不在断面里，不可重算），缺即报错`);
   // ⑤ 情绪十维／感情六维的**当前值**（状态）：静息值／感情基线各拷贝一次（唯一出口，本件不另算）。
   const bits = [...classId] as Pole[];

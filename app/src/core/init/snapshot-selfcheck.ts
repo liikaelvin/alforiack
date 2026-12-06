@@ -8,10 +8,9 @@
  * 【H70 作废】原第 6 条「表达数值维」已作废（所有者裁定：不存在「表达维度」，六维非独立维度）；沿革见该处注释与 `app/reports/h70-retire-expression-dims.md`。
  */
 import { applySnapshotView, readSnapshotRaw, SNAPSHOT_SCHEMA } from '../snapshot.js';
-import { readMemoryLibrary, MEMORY_LIBRARY_SCHEMA } from '../../adapters/memory-store.js';
-import { PRESET_GEN_VERSION } from './preset-gen.js';
-import { PRESET_PENDING_COUNT, PRESET_VALUE_COUNT } from '../../adapters/draft-store.js';
-import { AXIS_IDS } from '../../adapters/init-preset.js';
+import { MEMORY_LIBRARY_SCHEMA } from '../persist/paths.js';
+import type { MemoryLibraryReadIo } from './memory-library-io.js';
+import { PRESET_AXIS_IDS, PRESET_GEN_VERSION, PRESET_PENDING_COUNT, PRESET_VALUE_COUNT } from './preset-gen.js';
 import { initialEmotionIds } from './initial-emotion.js';
 import { CIV_NAMES, NATURE_NAMES, shapeOf } from '../perception/world-shape.js';
 import { SEED_SOURCES, type SeedSource } from './world-seed.js';
@@ -27,8 +26,10 @@ const filled = (v: unknown): boolean => typeof v === 'string' && v.trim() !== ''
 /** `名：理由` 两段都非空（pending／gaps 的同一条写法）。 */
 const explained = (item: string): boolean => { const [name, reason] = item.split('：'); return filled(name) && filled(reason); };
 
-/** 逐字段自检：全过 ⇒ 返回逐条读数；任一不过 ⇒ 抛（报错点名不过的字段与其实际内容）。 */
-export function snapshotSelfcheck(input: SnapshotSelfcheckInput): readonly SelfcheckRow[] {
+/** 逐字段自检：全过 ⇒ 返回逐条读数；任一不过 ⇒ 抛（报错点名不过的字段与其实际内容）。
+ *  〔deps-fix〕记忆库读口改为**显式注入**（`io.readMemoryLibrary`，产品实现＝`adapters/memory-store.ts`），
+ *  本件不再 import 适配层；`memoryPath` 原文与读取时机不变（仍在同一行、同一顺序读一次）。 */
+export function snapshotSelfcheck(input: SnapshotSelfcheckInput, io: MemoryLibraryReadIo): readonly SelfcheckRow[] {
   const stored = readSnapshotRaw(input.snapshotPath);
   if (stored === null) throw new Error(`[snapshot-selfcheck] 断面不存在（${input.snapshotPath}）：初始化必须先落断面，不许自检通过`);
   const raw = applySnapshotView(stored);
@@ -37,13 +38,13 @@ export function snapshotSelfcheck(input: SnapshotSelfcheckInput): readonly Selfc
   const presetPending = strings(preset['pending']), pending = strings(raw['pending']), classId = raw['classId'];
   const emoIds = initialEmotionIds(), emoPending = emoIds.filter((id) => presetPending.includes(id));
   const emoReal = emoIds.filter((id) => !presetPending.includes(id));
-  const library = readMemoryLibrary(input.memoryPath), entries = library === null ? null : library.entries;
+  const library = io.readMemoryLibrary(input.memoryPath), entries = library === null ? null : library.entries;
   const labelsKnown = NATURE_NAMES.includes(String(world['nature'])) && CIV_NAMES.includes(String(world['civ']));
   const shape = labelsKnown ? shapeOf(String(world['nature']), String(world['civ'])) : null;
   const weights = Array.isArray(world['weatherWeights']) ? (world['weatherWeights'] as unknown[]) : [];
   const rows: readonly (readonly [string, boolean, string])[] = [
     ['schema／at／turn', raw['schema'] === SNAPSHOT_SCHEMA && num(raw['at']) && num(raw['turn']), `${String(raw['schema'])}／at ${String(raw['at'])}／turn ${String(raw['turn'])}`],
-    ['classId', typeof classId === 'string' && classId.length === AXIS_IDS.length && /^[LR]+$/u.test(classId), `${String(classId)}（轴 ${String(AXIS_IDS.length)} 位：${AXIS_IDS.join('／')}）`],
+    ['classId', typeof classId === 'string' && classId.length === PRESET_AXIS_IDS.length && /^[LR]+$/u.test(classId), `${String(classId)}（轴 ${String(PRESET_AXIS_IDS.length)} 位：${PRESET_AXIS_IDS.join('／')}）`],
     ['预设版本', preset['version'] === PRESET_GEN_VERSION && Object.keys(values).length === PRESET_VALUE_COUNT && presetPending.length === PRESET_PENDING_COUNT,
       `${String(preset['version'])}（期望 ${PRESET_GEN_VERSION}）／值 ${String(Object.keys(values).length)}／待定 ${String(presetPending.length)}`],
     ['预设值形状', Object.keys(values).length > 0 && Object.values(values).every((v) => num(v) || filled(v)) && presetPending.every((id) => !Object.prototype.hasOwnProperty.call(values, id)),

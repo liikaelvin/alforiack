@@ -41,7 +41,9 @@
 // `adapters/diary-write-fs.ts`）：判据①「模块侧（modules／subconscious／memory）无 fs 写调用」按字面执行。
 import { existsSync, readFileSync } from 'node:fs';
 // 〔H37〕fs 实现体只在**兼容路**用（`createDiaryWritePort` 没拿到注入口时）；本件只转调，不自己写盘。
-import { createFsDiaryWrites as createFsDiaryWritesWithPath } from '../../adapters/diary-write-fs.js';
+// 〔deps-fix〕实现体已整体搬到 `core/persist/diary-write-fs.ts`（core 持久层，非 `memory/**`），
+//   本件转调 core 同层实现；`adapters/diary-write-fs.ts` 保留为转发。
+import { createFsDiaryWrites as createFsDiaryWritesWithPath } from '../persist/diary-write-fs.js';
 import type { DiaryBackup, DiaryBackupRecord } from '../../ports/diary-backup.js';
 import { consolidateOnDiary, type RecallEntry } from './evolution.js';
 // 〔B-24〕写日记要同时落一条**动作留痕** `写了日记。`（`DECISIONS #66` ②）：形状与那句话的唯一来源。
@@ -125,7 +127,7 @@ function requireWrites(writes: DiaryWrites | undefined): DiaryWrites {
 /**
  * **兼容实现体**（转调，本件**不含 fs 调用**）：把 `DiaryWrites` 两口落成真盘。**不是缺省值兜底**——
  * 是给不接 main 编排的调用方（门禁脚本／自测）显式选用的实现体；产品装配必须注入 `main.io` 的实现。
- * 〔H37〕实现体在 `adapters/diary-write-fs.ts`（判据①：`memory/**` 里 0 处 fs 写 API 调用）。
+ * 〔H37〕实现体在 `core/persist/diary-write-fs.ts`（〔deps-fix〕自 adapters 搬入；判据①：`memory/**` 里 0 处 fs 写 API 调用）。
  * 日键判据 `diaryPath` 由本件**注入**进去（判据只留一份，实现体不复制那条正则）。
  */
 export function createFsDiaryWrites(options: { readonly diaryDir: string; readonly memoryFile: string }): DiaryWrites {

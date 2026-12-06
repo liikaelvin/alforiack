@@ -13,7 +13,7 @@
  * ⇒ 只能同口径搬写到 `core/derive/**`。两份若漂移，`_tmp/b1/compare.mjs` 的逐字对账会立刻红。
  * 纯函数（除缺省读 VAD 数据件外无 I/O；`vadRestingArousal` 可注入 ⇒ 自测与被 main 调用时无需读盘）。
  */
-import { readVadLoads } from '../../adapters/vad-loads.js';
+import { readVadLoads } from '../numeric/vad-loads.js';
 import { CONSTRUCTED_PN_WEIGHTS } from '../compile/derived-current.js';
 import { emotionStrengthOf, expressionBaselineOf, type ExpressionBaselineResult } from '../expression-derivation.js';
 import { mass, NEGATIVE_DIMENSIONS, POSITIVE_DIMENSIONS } from '../numeric/vad.js';

@@ -11,7 +11,7 @@
  *   （`numeric/vad.ts` 的 `mass`／`valenceOf`／`ambivalenceOf`／`arousalWithBaseline`，与
  *   `compile/derived-current.ts:vadRows`／`derivedThreeOfRound` 同一算式、同一登记 id、同一行形）；
  *   驱动＝本轮十维当前值，P/N 权重缺省＝`CONSTRUCTED_PN_WEIGHTS`（与 `vadRows` 同一把尺子），
- *   唤醒的负载／静息基线来自单一事实源 `app/data/vad-loads.json`（`adapters/vad-loads.ts:readVadLoads`）。
+ *   唤醒的负载／静息基线来自单一事实源 `app/data/vad-loads.json`（`core/numeric/vad-loads.ts:readVadLoads`）。
  *   逐量算的理由与 `numeric/emotion-round.ts` 同：「待定维只挡依赖它的量，其余照算」——算不出的那一行
  *   原样 `undetermined` ＋ `reason` 点名「由哪个输入算不出」＋ 登记 id（`vad.pn_weights`／`vad.arousal_loads`），
  *   **不按 0 顶、不拿旧式静息 0 顶、不静默跳过**。
@@ -30,7 +30,7 @@
  *   不再按登记表分「放行／抛」两支）。
  * - 负载／静息基线**数据件缺或坏** ⇒ `readVadLoads` 原样抛（缺文件不补默认值）。
  */
-import { readVadLoads, type VadLoads } from '../../adapters/vad-loads.js';
+import { readVadLoads, type VadLoads } from '../numeric/vad-loads.js';
 import {
   CONSTRUCTED_PN_WEIGHTS,
   deriveCurrentValues,

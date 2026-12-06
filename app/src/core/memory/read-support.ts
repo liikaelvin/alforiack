@@ -26,19 +26,17 @@
  * 4. **不吞缺口**：三路各自的 `gaps` 原样汇总；判不了就说判不了（不猜重合、不编原文）。
  *
  * ## 分层说明（写在这里，免得把反向 import 当成"顺手加的一层"）
- * `projectChainForRead` 落在 `adapters/forget-wire.ts`（历史落点：遗忘投影最初是接线口）。
- * 本件按派单原文「复用 `forget-wire`」**直接调它**：core → adapters 的反向 import **仅此一处**，
- * 且目标是纯函数、零 I/O。要正过来得把 `forget-wire` 搬进 core——那不在 B3 的写域，故不做。
- * `app/scripts/check-layers.mjs` 的扫描面是 `core/modules/**`／`core/subconscious/**`／`core/*.ts`，
- * 不含 `core/memory/**`；本条如实记在这里，不假装「已经没人管」。
+ * `projectChainForRead` 原落在 `adapters/forget-wire.ts`（历史落点：遗忘投影最初是接线口）。
+ * 〔deps-fix〕投影是纯函数（零 I/O），已**整体搬进** `core/memory/forget-projection.ts`；本件直接调它，
+ * `adapters/forget-wire.ts` 保留为转发（既有调用方不受影响）。core→adapters 的反向 import 已清零。
  *
  * ## 本件不做什么
  * 不接 serve、不注册能力、不判断「该不该回忆」、不记次数、不追加再记忆块（那是调用方与写口的活）；
  * 不改 `docs/memory-v2.md` 的任何口径。
  */
 
-import { projectChainForRead } from '../../adapters/forget-wire.js';
-import type { ForgetProjectionInput, ForgetProjectionReading } from '../../adapters/forget-wire.js';
+import { projectChainForRead } from './forget-projection.js';
+import type { ForgetProjectionInput, ForgetProjectionReading } from './forget-projection.js';
 import type { Belief } from './belief.js';
 import type { MemoryBlock } from './blockchain.js';
 import type { ExpectationChain } from './expectation-chain.js';

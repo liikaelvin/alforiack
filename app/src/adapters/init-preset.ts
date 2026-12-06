@@ -4,14 +4,14 @@
  * 硬口径：① 正式值只经 `draft-store.confirmDraft` 落 `snapshot.json`（本件不自己写断面）；② 预览＝**26 实值＋3 待定名**，待定项**不出现在 values**、不以 0／0.5 冒充；
  * ③ 条数不手写（取 `draft-store` 常量，与 spec §2 同源，不符即抛）；④ **不新增写入口**（草稿写／丢、提升寄在既有 `POST /init/archive`／`/init/restart`／`/init/confirm`）；⑤ 轴数与轴名从 `app/data/preset-axis.json` 读（不写死 10、不写死 S1…S10）。⚠️ 本件**不重算**数值：值全来自 `core/init/preset-gen.ts`。
  */
-import { readFileSync } from 'node:fs';
-import { applyGain, presetOf, type Pole, type PresetValue } from '../core/init/preset-gen.js';
+import { applyGain, presetOf, PRESET_AXIS_IDS, type Pole, type PresetValue } from '../core/init/preset-gen.js';
 import { PRESET_PENDING_COUNT, PRESET_VALUE_COUNT, confirmDraft, discardDraft, readDraft, writeDraft, type Draft, type DraftDiscard, type DraftPromotion, type DraftWrite } from './draft-store.js';
 import { SNAPSHOT_FILE } from '../core/snapshot.js';
 import type { ServiceRoute } from './local-service.js';
 
-const AXES = (JSON.parse(readFileSync('app/data/preset-axis.json', 'utf8')) as { readonly axes: readonly { readonly id: string }[] }).axes;
-export const AXIS_IDS: readonly string[] = AXES.map((axis) => axis.id);
+/** 轴表（`app/data/preset-axis.json:axes[].id`；〔deps-fix〕取 `core/init/preset-gen.ts` 已装载的同一份数据，
+ *  本件不再自己 `readFileSync` 一次 ⇒ 轴 id 与顺序逐字相同，且只有一处解析）。 */
+export const AXIS_IDS: readonly string[] = PRESET_AXIS_IDS;
 export const PENDING_NOTE = '这 3 项**待裁**：只给参数名、**不给值**（不出现在 values 里，不以 0／0.5 冒充；spec §2 末）';
 export interface PresetPreview { // 预览的形状（七屏 4）：26 实值 ＋ 3 待定**名字**（`pendingNote` 明说"不给值"）
   readonly classId: string; readonly version: string; readonly values: Readonly<Record<string, PresetValue>>; readonly valueCount: number;

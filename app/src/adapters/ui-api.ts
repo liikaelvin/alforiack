@@ -262,7 +262,7 @@ import type { ClockSource } from '../ports/clock.js';
 import type { Llm } from '../ports/llm.js';
 // 〔R94〕检索循环：记忆切片从产品记忆库映射（`tokens` 缺则按既有分词器现抽），轮档每轮一份。
 import { PRODUCT_MEMORY_FILE } from './ui-api-wired.js';
-import { readMemoryEntriesForRetrieval } from './memory-store.js';
+import { readMemoryEntriesForRetrieval, readMemoryLibrary, writeMemoryEntries } from './memory-store.js';
 import type { MemoryEntry as RetrievalMemoryEntry } from '../core/retrieval-tools.js';
 import { RetrievalArchive } from '../core/retrieval-loop.js';
 // 〔DECISIONS #81〕**找人**：装配门铃端口（读档案索引取会话 id；每轮现读、缺口只记读数不阻断）。
@@ -974,7 +974,7 @@ function confirmHandler(config: UiWriteApiConfig, request: { readonly body?: unk
         // 断面抽到随机值而状态文件落空串 ⇒ `/turn` 的日记保险库判「缺种子」500。
         world: { nature: config.session.world.nature ?? '', civ: config.session.world.civ ?? '', seed: coldSeed?.value ?? worldPersisted?.seed.value ?? '' },
         ...(coldSeed !== null ? { resolvedSeed: coldSeed } : worldPersisted === null ? {} : { resolvedSeed: worldPersisted.seed }),
-      }),
+      }, { readMemoryLibrary }),
     };
   // 〔H53〕**冷启那一路**：断面补全之后（`character.emotion`／`classId` 已在盘上），按既有派生出口造出状态文件，
   //   再用**上面同一个种子**走同一条世界落盘路径（`persistWorldToStateFile`，`validateWorld` 照旧）。
@@ -1003,7 +1003,7 @@ function confirmHandler(config: UiWriteApiConfig, request: { readonly body?: unk
   //   `adapters/memory-store.ts:writeMemoryEntries`，**不新增写入口**、不造条目。
   //   ⚠️ 只在**真补全发生过**（`completed:true`，即这一步确实提升了断面＋记忆库）时才落：`promoted:false`
   //   （草稿不在／老数据）与「没有世界两维」两条现状**保持改前行为**（`/init/confirm` 仍 200，不因本件返 500）。
-  const productMemory = initSnapshot.completed ? ensureInitProductMemory({ snapshotPath: paths.snapshotPath, atSeconds: config.clock.now().epochSeconds }) : null;
+  const productMemory = initSnapshot.completed ? ensureInitProductMemory({ snapshotPath: paths.snapshotPath, atSeconds: config.clock.now().epochSeconds }, { readMemoryLibrary, writeMemoryEntries }) : null;
   // 〔R50·①〕**初始化参数落盘**（断面顶层 `initParams`，与既有 `classId`／`preset` 并排）：
   //   写进去的就是 `POST/GET /init/profile` **当次**算出的那一份（`session.initProfile`，由 `ui-api-r37.ts` 存），
   //   本处**一个数都不现算**（不拿 `classId` 现算一份顶替：那会是另一份参数）。落盘走 `mergeSnapshot` 并逐位回读。

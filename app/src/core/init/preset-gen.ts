@@ -36,6 +36,10 @@ const DATA = JSON.parse(readFileSync('app/data/preset-axis.json', 'utf8')) as Ax
  *  计数自动跟上，闸门不会拿旧条数拒真值（D1 A-1：`pending` 早由 3 项删为 2 项，代码还按 3 判）。 */
 export const PRESET_VALUE_COUNT = DATA.axes.reduce((count, axis) => count + axis.paramIds.length, 0) + DATA.formulas.length;
 export const PRESET_PENDING_COUNT = DATA.pending.length;
+/** 轴 id 表（顺序＝`app/data/preset-axis.json:axes[]` 的原序；`classId` 的逐位轴名）。
+ *  〔deps-fix〕原在 `adapters/init-preset.ts` 自己再解析一次同一份数据件；搬到这里 ⇒ 单一事实源，
+ *  `adapters/init-preset.ts`（`AXIS_IDS`）与 `core/init/snapshot-selfcheck.ts` 都引用本常量。 */
+export const PRESET_AXIS_IDS: readonly string[] = DATA.axes.map((axis) => axis.id);
 const RANGES: ReadonlyMap<string, AxisRange> = new Map(PARAM_RANGE_BANDS.map((b) => [b.id, { low: b.low, high: b.high }]));
 const HANDWRITTEN_KEYS = ['a', 'b', 'from', 'to'] as const; // v1 手写端点字段：式子只认 v4 七键，出现即违约
 const FORMS = ['linear', 'mean', 'band'] as const, ORIENTS = ['minToMax', 'maxToMin'] as const; // v3 契约枚举

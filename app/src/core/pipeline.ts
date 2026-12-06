@@ -804,8 +804,10 @@ const numberText = (values: Readonly<Record<string, number>> | undefined): strin
   const rows = Object.entries(values).map(([id, value]) => `${id}=${String(value)}`);
   return rows.length === 0 ? undefined : rows.join('｜');
 };
-/** 读侧材料的两条**产品路径**（与 `adapters/turn-assembly.ts:RUNTIME_MEMORY_FILE` 同一个文件；只给自跑换路径才覆盖）。 */
-export const READ_SIDE_MEMORY_FILE = 'app/runtime/memory.json';
+/** 读侧材料的两条**产品路径**（`RUNTIME_MEMORY_FILE` 的唯一事实源是 `core/persist/paths.ts`，与
+ *  `adapters/turn-assembly.ts` 转发的是同一个值；只给自跑换路径才覆盖）。 */
+import { RUNTIME_MEMORY_FILE } from './persist/paths.js';
+export const READ_SIDE_MEMORY_FILE = RUNTIME_MEMORY_FILE;
 export const BACKGROUND_TRIGGERS_FILE = 'app/data/background-triggers.json';
 /** 读一个 JSON 文件：缺 ⇒ `undefined`（不是错误）；坏 ⇒ 点名抛（不静默当空库）。 */
 const jsonFileIfExists = (file: string): unknown => {

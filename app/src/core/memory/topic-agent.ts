@@ -110,9 +110,9 @@ import {
 // 这里保留它的类型与渲染函数，只为「显式注入句群」的旧调用路径（`buildTidyPrompt.clauseGroups`，缺省不传）。
 import { clauseRangeLabel, parseClauseSplitParams, type ClauseGroup, type ClauseSplitParams } from './segment-clauses.js';
 // 〔取料口统一〕提示词路径解析与信念链共用一个实现（先 cwd/相对路径，再逐级上溯 ≤4 层）。
-// 本件是 core 的取料口、不在 `check-layers.mjs` 的扫描面（`core/*.ts`／`core/modules/**`／
-// `core/subconscious/**`）；这里借用适配层的纯 fs 解析函数，只为消除「两套口径」。
-import { resolvePromptFile } from '../../adapters/prompt-files.js';
+// 本件是 core 的取料口（`check-layers.mjs` 的扫描面是 `core/*.ts`／`core/modules/**`／`core/subconscious/**`）；
+// 〔deps-fix〕取料口已整体搬到 `core/prompt/prompt-files.ts`，core 不再反向 import 适配层。
+import { resolvePromptFile } from '../prompt/prompt-files.js';
 
 function fail(message: string): never {
   throw new Error(`[memory] ${message}`);

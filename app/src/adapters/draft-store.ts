@@ -89,16 +89,12 @@ export interface DimensionAdmissionReadout {
 export const DIMENSIONS_NOT_DECLARED = '本次建档未声明候选维度（草稿无 `dimensions[]`）⇒ 判据一／二无对象可查（不是「已通过」）';
 export interface DraftArchiveWrite { readonly path: string; readonly fields: number; readonly personaChars: number }
 export interface DraftMemoryWrite { readonly path: string; readonly events: number; readonly leftovers: readonly string[]; readonly added: number; readonly merged: number }
-/** `T4`：死档案与初始记忆的落点＝**与断面同目录的兄弟文件**（**团队构造**；调用方可显式覆盖，不猜目录）。 */
-export const DEAD_ARCHIVE_NAME = 'dead-archive.json';
-export const MEMORY_LIBRARY_NAME = 'memory-library.json';
+/** `T4`：死档案与初始记忆的落点＝**与断面同目录的兄弟文件**（**团队构造**；调用方可显式覆盖，不猜目录）。
+ *  〔deps-fix〕名字常量与 `siblingPath` 是纯字符串／纯函数，搬到 `core/persist/paths.ts`（唯一事实源），
+ *  本件转发既有导出名（`cli/main.ts`／`adapters/{address-frame-wire,init-state}.ts` 的 import 路径不变）。 */
+import { DEAD_ARCHIVE_NAME, MEMORY_LIBRARY_NAME, siblingPath } from '../core/persist/paths.js';
+export { DEAD_ARCHIVE_NAME, MEMORY_LIBRARY_NAME, siblingPath };
 export interface ConfirmPaths { readonly archivePath?: string; readonly memoryPath?: string }
-/** 兄弟路径：`<断面目录>/<name>`；断面路径无目录 ⇒ 抛（不猜「当前目录」）。 */
-export function siblingPath(snapshotPath: string, name: string): string {
-  const cut = Math.max(snapshotPath.lastIndexOf('/'), snapshotPath.lastIndexOf('\\'));
-  if (cut <= 0) throw new Error(`断面路径无目录（${snapshotPath}）：${name} 的落点无从推导，请显式给路径`);
-  return `${snapshotPath.slice(0, cut)}/${name}`;
-}
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const describe = (e: unknown): string => (e instanceof Error ? e.message : String(e));
