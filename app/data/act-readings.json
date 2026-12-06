@@ -27,12 +27,12 @@
    "zero": {
     "name": "他在向我露出他自己",
     "push": {
-     "d_joy": 0.0055,
-     "d_sadness": 0.0307,
-     "d_disgust": 0.001,
-     "d_fear": 0.0299,
-     "d_anger": 0.0061,
-     "d_relief": -0.0006,
+     "d_joy": 0.0388,
+     "d_sadness": 0.2165,
+     "d_disgust": 0.007,
+     "d_fear": 0.2108,
+     "d_anger": 0.043,
+     "d_relief": -0.0042,
      "surprise": 0.0101
     }
    },
@@ -43,12 +43,12 @@
    "zero": {
     "name": "他在给我东西",
     "push": {
-     "d_joy": 0.0123,
-     "d_sadness": -0.0058,
-     "d_disgust": -0.0051,
-     "d_fear": 0.0022,
-     "d_anger": -0.0012,
-     "d_relief": 0.0011,
+     "d_joy": 0.2506,
+     "d_sadness": -0.1181,
+     "d_disgust": -0.1037,
+     "d_fear": 0.0448,
+     "d_anger": -0.0244,
+     "d_relief": 0.0226,
      "surprise": -0.0143
     }
    },
@@ -59,12 +59,12 @@
    "zero": {
     "name": "他在向我要东西",
     "push": {
-     "d_joy": -0.0063,
-     "d_sadness": -0.0045,
-     "d_disgust": 0.0043,
-     "d_fear": 0.0098,
-     "d_anger": 0.0382,
-     "d_relief": -0.0073,
+     "d_joy": -0.0211,
+     "d_sadness": -0.015,
+     "d_disgust": 0.0145,
+     "d_fear": 0.0329,
+     "d_anger": 0.1282,
+     "d_relief": -0.0245,
      "surprise": 0.0178
     }
    },
@@ -75,12 +75,12 @@
    "zero": {
     "name": "他在挡回来",
     "push": {
-     "d_joy": -0.0067,
-     "d_sadness": -0.0022,
-     "d_disgust": 0.0339,
-     "d_fear": -0.0012,
-     "d_anger": 0.0648,
-     "d_relief": -0.0064,
+     "d_joy": -0.0272,
+     "d_sadness": -0.009,
+     "d_disgust": 0.1376,
+     "d_fear": -0.0049,
+     "d_anger": 0.2632,
+     "d_relief": -0.026,
      "surprise": -0.0001
     }
    },
@@ -91,12 +91,12 @@
    "zero": {
     "name": "他在指责我",
     "push": {
-     "d_joy": -0.0046,
-     "d_sadness": 0.0069,
-     "d_disgust": 0.141,
-     "d_fear": 0.0008,
-     "d_anger": 0.2288,
-     "d_relief": -0.006,
+     "d_joy": -0.0039,
+     "d_sadness": 0.0058,
+     "d_disgust": 0.119,
+     "d_fear": 0.0007,
+     "d_anger": 0.1931,
+     "d_relief": -0.0051,
      "surprise": 0.0456
     }
    },
@@ -107,12 +107,12 @@
    "zero": {
     "name": "他在道歉",
     "push": {
-     "d_joy": -0.0054,
-     "d_sadness": 0.0159,
-     "d_disgust": -0.0353,
-     "d_fear": 0.0129,
-     "d_anger": -0.2288,
-     "d_relief": -0.0073,
+     "d_joy": -0.0047,
+     "d_sadness": 0.0136,
+     "d_disgust": -0.0302,
+     "d_fear": 0.011,
+     "d_anger": -0.1957,
+     "d_relief": -0.0062,
      "surprise": -0.0109
     }
    },
