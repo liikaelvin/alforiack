@@ -5,33 +5,56 @@
  * 背景（所有者 2026-11-29）：「前端后端好像是割裂的，感觉都是单独写的」；而 gate S1–S6 全查后端，
  * **没有一条真的跑页面** ⇒ 页面白屏、按钮点不动、气泡不出来，只能靠人双击发现。
  *
+ * 〔2026-12-06 重写：判据改打新壳〕12-05 UI 壳重写后 `product/ui/` 只剩 `index.html`＋`app.js`
+ * （**没有 `app.html`／`chat.html`**；入口只有 `index.html`，它只挂 `api.js`＋`app.js`）。
+ * 旧脚本还在打 `/chat.html`、`/app.html` ⇒ 恒 `FAIL(10)`，红项与 UI 本身无关。
+ * 本版只换“打哪儿”：**CDP 机制原样保留**（Windows 上验证过），探针按新壳重写。
+ *
  * ## 它做什么（不碰真产品、不写真实运行态）
  * ```
- * ① 起一个**静态页服务**（读 product/ui，只读）
- * ② 起一个**桩 API**（只回页面首屏需要的几条：/chat/log、/init/state、/absence/traces；外加 __state/__archives）
- * ③ 用系统 Edge/Chrome 的 **headless --dump-dom** 打开页面（给虚拟时间让 JS 跑完）
- * ④ 断四个探针：
- *    P1 chat 页首屏：他说的那句＋她说的那句都在（说明 /chat/log → 气泡这条路通）
- *    P2 DSH 折叠条：出现 `DSH 智能体已回复`，且**不出现**裸的 `[[msg]]`
- *    P3 外壳页：档案栏出现 `⋯`（“选择接入的 DSH 会话”入口），不再出现旧的「找人」字样
- *    P4 桩 API 真被调用过（页面没有连错端口／路径）
+ * ① 起**一个** HTTP 服务：静态页（读 product/ui，只读）＋桩 API（同源；不再有第二个端口／CORS／?api=）
+ * ② 静态服务在 index.html 的 <script src="api.js"> 之前注入 window.__XINYUN__：
+ *    · 默认页          {control:'', base:'', token:'ui-check'} ⇒ hasControl=false ⇒ hydrate 走 /init/state 分支
+ *    · ?control=1      {control:'<同源>', base:'', token:'ui-check'} ⇒ hasControl=true ⇒ 走 /__state＋/__archives
+ *      （档案侧栏只有 control 非空这条分支才画得出来）
+ *    **注入只在桩服务里做，team/ui/index.html 一字不改。**
+ * ③ 用系统 Edge/Chrome 的 **headless ＋ CDP** 打开页面取 DOM（见下方“为什么不用 --dump-dom”）
+ * ④ 断：
+ *    P1 首屏气泡：/chat/log 的用户「你好」＋她「在。」都在 #messages 的 .msg 里
+ *    P2 原始记号语义：含 `[[msg]]` 的原始行**不被吞**、页面不画旧折叠条（语义变化见下一条注释）
+ *    P3 档案栏：?control=1 下 aside.sidebar／.archive-list／#new-archive 都在
+ *    P4 桩 API 真被调用（/chat/log、/ui/prefs、/init/state 命中非空）
+ *    P5 发一句之后：她的回复出现、#composer 还在且已清空、没有折叠
+ *    P6 发送按钮在输入框右边、同一行（getBoundingClientRect 坐标，不看类名）
+ *    P7 点 #gear 打开设置弹窗（.modal-root .modal 且含「设置」）
+ *    NC 负控制：把桩口改错（base=/__no_api）再跑同一探针 ⇒ 页面拿不到对话，P1 必须红
  * ```
+ *
+ * ## P2 的语义变化（重要，别按旧判据读）
+ * 旧壳把 `[[msg]]` 收进「DSH 智能体已回复」折叠条，所以旧判据断「页面上不出现裸 `[[msg]]`」。
+ * 新壳（12-05 重写）**没有折叠逻辑**：/chat/log 的行原样上屏（`esc()` 后按文本画）。
+ * 因此这一条不再断“页面里没有 `[[msg]]`”（那会恒红，而且现在不是页面职责），改断**同一语义的另一半**：
+ *   ① 原始行**不吞消息**（记号前后的字都要在）—— 防“又长出折叠逻辑、把内容藏起来”；
+ *   ② 页面**不生成折叠条**（旧 `.teacher-fold` 结构不存在）。
+ * 「记号不外泄」的防线已上移到后端 `splitMessages`（`app/src/core/multi-message.ts`：拆条后正文不留记号）。
+ * 裸记号读数仍会打印（`裸记号=N`），只作读数、不判红。
  *
  * ## 跑法
  * ```
- * <node> app/scripts/check-ui.mjs            # 末行 UI CHECK PASS / FAIL
+ * <node> app/scripts/check-ui.mjs            # 末行 UI CHECK PASS / FAIL(n)
  * <node> app/scripts/check-ui.mjs --keep     # 保留临时目录（排查用）
  * ```
  * 找不到浏览器 ⇒ **判红并点名**（不是静默 SKIP：UI 判据不能靠“没测”冒充通过）。
  */
 import { createServer } from 'node:http';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer as createNetServer } from 'node:net';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 
 const ROOT = process.cwd();
 const UI_DIR = path.join(ROOT, 'product', 'ui');
+const TMP_DIR = path.join(ROOT, '_tmp');
 const KEEP = process.argv.includes('--keep');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -49,6 +72,10 @@ const check = (name, ok, detail = '') => {
   console.log(`  ${ok ? 'OK ' : 'RED'} ${name}${detail === '' ? '' : `｜${detail}`}`);
   if (!ok) bad += 1;
 };
+/** 负控制的“预期红”：只打印、不计入 bad（它证明的是“同一探针在坏桩口下确实会红”）。 */
+const expectRed = (name, isRed, detail = '') => {
+  console.log(`  ${isRed ? 'RED(预期)' : 'OK(意外)'} ${name}${detail === '' ? '' : `｜${detail}`}`);
+};
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -57,96 +84,118 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
 };
 
-/** 桩 API：只回页面首屏要的那几条（形状照 `core/ui-contract.ts`）。 */
-function startStubApi() {
+/* ── 桩数据（形状照新壳 app.js 的调用：prefs／initState／state／archives／chatLog／turn） ── */
+
+/** `[[msg]]` 原始行：旧壳会折叠；新壳无折叠 ⇒ 这一行用来断“不吞消息”。 */
+const RAW_MARKER_LINE = '我先想想。[[msg]]四份日志按日期排好了。';
+
+const CHAT_LINES = [
+  { at: Math.floor(Date.now() / 1000) - 60, who: 'user', text: '你好' },
+  { at: Math.floor(Date.now() / 1000) - 50, who: 'her', text: '在。' },
+  { at: Math.floor(Date.now() / 1000) - 40, who: 'her', text: RAW_MARKER_LINE },
+];
+
+/**
+ * **一个** HTTP 服务：同源静态页 ＋ 桩 API。
+ *
+ * 为什么合成一个：新壳 `api.js` 读 `__XINYUN__.base`，不传就同源；同源就不需要 CORS，
+ * 也不再需要旧脚本的 `?api=` 参数——判据少一个“桩自己配错跨域”的假红。
+ *
+ * `index.html` 的注入只发生在这里：
+ *   - 默认 `control:''` ⇒ `api.hasControl=false` ⇒ 走 `/init/state`（P4 要它被命中，就不能全程开 control）；
+ *   - `?control=1`   ⇒ `control:<同源>` ⇒ 走 `/__state＋/__archives`（P3 的档案侧栏）。
+ *
+ * `?broken=1` ⇒ `base:'/__no_api'`（桩口改错）——负控制专用：页面还在，但一条数据都拿不到。
+ */
+function startServer() {
   const hits = [];
   const server = createServer((req, res) => {
-    // 页面在另一个端口（静态页服务）⇒ 必须给 CORS，否则页面的 fetch 会被浏览器拦成 “Failed to fetch”。
-    // 真实产品（`local-service`）本来就带这几个头；桩要照抄，不然判据测的是桩的缺陷。
-    res.setHeader('access-control-allow-origin', '*');
-    res.setHeader('access-control-allow-headers', 'authorization,content-type');
-    res.setHeader('access-control-allow-methods', 'GET,POST,PUT,OPTIONS');
-    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
-    hits.push(url.pathname);
-    if (process.env.UI_CHECK_VERBOSE) console.log(`[stub] ${req.method} ${url.pathname}`);
-    const send = (value) => {
-      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+    const pathname = decodeURIComponent(url.pathname);
+    hits.push(pathname);
+    if (process.env.UI_CHECK_VERBOSE) console.log(`[stub] ${req.method} ${pathname}`);
+    const sendJson = (value, status = 200) => {
+      res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
       res.end(JSON.stringify(value));
     };
-    if (url.pathname === '/chat/log') {
-      send({ code: 'ok', result: {
-        lines: [
-          { at: Math.floor(Date.now() / 1000) - 60, who: 'user', text: '你好' },
-          { at: Math.floor(Date.now() / 1000) - 50, who: 'her', text: '在。' },
-          { at: Math.floor(Date.now() / 1000) - 40, who: 'teacher', text: '四份日志按日期排好了。' },
-        ],
-        gaps: [],
-        source: 'stub',
-        handoffPending: null,
+    const origin = `http://127.0.0.1:${String(server.address().port)}`;
+
+    /* ── 桩 API（同源，不用 CORS） ── */
+    if (pathname === '/chat/log') {
+      sendJson({ code: 'ok', result: { lines: CHAT_LINES, gaps: [], source: 'stub', handoffPending: null } });
+      return;
+    }
+    if (pathname === '/ui/prefs') {
+      // legal＋model 都给：不然新壳停在「声明」或「模型配置」屏，根本到不了 chat 页。
+      sendJson({ code: 'ok', result: {
+        legal: true,
+        coachSeen: true,
+        experienceProgram: false,
+        model: { model: 'stub-model', baseUrl: 'http://127.0.0.1/stub', reasoning: '默认', hasKey: true },
       } });
       return;
     }
-    if (url.pathname === '/init/state') { send({ code: 'ok', result: { confirmed: true } }); return; }
-    if (url.pathname === '/absence/traces') { send({ code: 'ok', result: { traces: [] } }); return; }
-    // 〔所有者报的症状〕「发完消息：我的输入框没了」⇒ 桩返回一条正常回复，
-    // 让探针能验证“发完一句之后输入框还在不在”。
-    if (url.pathname === '/turn') {
-      send({ code: 'ok', result: { response: '好，我在。', messages: ['好，我在。'] } });
+    if (pathname === '/init/state') { sendJson({ code: 'ok', result: { confirmed: true } }); return; }
+    if (pathname === '/absence/traces') { sendJson({ code: 'ok', result: { traces: [] } }); return; }
+    // 发一句之后：新壳 submit() 一次 POST /turn，回她的台词（result.response）。
+    if (pathname === '/turn') {
+      sendJson({ code: 'ok', result: { response: '好，我在。', messages: ['好，我在。'] } });
       return;
     }
-    if (url.pathname === '/turn/events') {
-      // 真产品连上 SSE 后会推阶段帧；桩什么都不推会让页面一直等“第一帧”，
-      // 测出来的就不是真问题——而“把发送挂在第一帧上”本身也是这次要修的坏味道。
-      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
-      res.write(`data: ${JSON.stringify({ type: 'block', block: { kind: 'phase', phase: 'thinking' } })}\n\n`);
-      res.end();
-      return;
-    }
-    send({ code: 'ok', result: {} });
-  });
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port, hits }));
-  });
-}
+    if (pathname === '/ui/model-status') { sendJson({ code: 'ok', result: { configured: true, model: 'stub-model' } }); return; }
+    if (pathname === '/ui/world-now') { sendJson({ code: 'ok', result: { city: '杭州', weather: '晴', daypart: '' } }); return; }
 
-/** 静态页服务（只读 product/ui；`__state`／`__archives` 由它回最小桩）。 */
-function startStaticUi() {
-  const hits = [];
-  const server = createServer((req, res) => {
-    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
-    hits.push(url.pathname);
-    const clean = decodeURIComponent(url.pathname).replace(/^\/+/, '');
-    if (clean === '__state') {
-      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ snapshot: true, herName: '蓝安安', userName: '你' }));
+    /* ── 启动器控制口（api.control 不过 code 信封） ── */
+    if (pathname === '/__state') { sendJson({ snapshot: true, daypart: '', current: 'a-1' }); return; }
+    if (pathname === '/__archives') {
+      sendJson({ current: 'a-1', list: [
+        { id: 'a-1', name: '她', herName: '蓝安安', userName: '你', hasSnapshot: true, handoffSessionId: 'session-stub', handoffSessionTitle: 'teacher' },
+      ] });
       return;
     }
-    if (clean === '__archives') {
-      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ current: 'a-1', list: [{ id: 'a-1', name: '她', herName: '蓝安安', active: true, hasSnapshot: true, handoffSessionId: 'session-stub', handoffSessionTitle: 'teacher' }] }));
-      return;
-    }
-    const file = path.join(UI_DIR, clean === '' ? 'app.html' : clean);
-    if (!file.startsWith(UI_DIR)) { res.writeHead(403).end(); return; }
+    if (pathname === '/__sessions') { sendJson({ list: [] }); return; }
+
+    /* ── 静态页（只读 product/ui；index.html 现场注入 __XINYUN__） ── */
+    const clean = pathname.replace(/^\/+/u, '') === '' ? 'index.html' : pathname.replace(/^\/+/u, '');
+    const file = path.normalize(path.join(UI_DIR, clean));
+    if (file !== UI_DIR && !file.startsWith(UI_DIR + path.sep)) { res.writeHead(403).end('forbidden'); return; }
     try {
       if (!statSync(file).isFile()) throw new Error('不是文件');
-      const body = readFileSync(file);
-      res.writeHead(200, { 'content-type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+      let body = readFileSync(file);
+      if (clean === 'index.html') {
+        const broken = url.searchParams.get('broken') === '1';
+        const withControl = url.searchParams.get('control') === '1';
+        const cfg = {
+          control: withControl ? origin : '',
+          base: broken ? '/__no_api' : '',
+          token: 'ui-check',
+        };
+        body = injectBoot(body.toString('utf8'), cfg);
+      }
+      res.writeHead(200, {
+        'content-type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream',
+        'cache-control': 'no-store',
+      });
       res.end(body);
     } catch {
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('not found');
     }
   });
   return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port, hits }));
+    server.listen(0, '127.0.0.1', () => resolve({ server, hits }));
   });
 }
 
-/** 只看“渲染出来的”文本：把 `<script>` 整段去掉（脚本里的模板字面量不算页面内容）。 */
-const visibleTextOf = (dom) => dom.replace(/<script[\s\S]*?<\/script>/gu, '');
+/** 在 `<script src="api.js">` 之前插启动配置；找不到锚就退到 `</head>`（不静默丢）。 */
+function injectBoot(html, cfg) {
+  const tag = `<script>window.__XINYUN__=${JSON.stringify(cfg)}</script>`;
+  const anchor = '<script src="api.js"></script>';
+  if (html.includes(anchor)) return html.replace(anchor, `${tag}${anchor}`);
+  return html.replace('</head>', `${tag}</head>`);
+}
 
 /** 找浏览器（本机必有 Edge；Chrome 兜底）。找不到 ⇒ `null`（调用方判红）。 */
 function findBrowser() {
@@ -159,6 +208,34 @@ function findBrowser() {
   return candidates.find((one) => existsSync(one)) ?? null;
 }
 
+/** 页面内读数：只读 DOM／布局，不改状态（动作由调用方另给）。 */
+const PAGE_PROBE = `(() => {
+  const msgs = Array.from(document.querySelectorAll('#messages .msg'));
+  const box = (sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right) };
+  };
+  const modal = document.querySelector('.modal-root .modal');
+  const screen = document.querySelector('#app > *');
+  return JSON.stringify({
+    msgCount: msgs.length,
+    msgs: msgs.map((el) => (el.textContent || '').trim()).slice(0, 10),
+    composer: document.getElementById('composer') !== null,
+    composerValue: document.getElementById('composer') ? document.getElementById('composer').value : null,
+    send: box('#send'),
+    input: box('#composer'),
+    sidebar: document.querySelector('aside.sidebar') !== null,
+    archiveList: document.querySelector('.archive-list') !== null,
+    newArchive: document.getElementById('new-archive') !== null,
+    modalRoot: document.querySelector('.modal-root') !== null,
+    modalText: modal ? (modal.textContent || '').slice(0, 160) : '',
+    screen: screen ? (screen.className || '') : '',
+    body: (document.body.innerText || '').slice(0, 200),
+  });
+})()`;
+
 /**
  * 用 **CDP** 打开页面并取回渲染后的 DOM（不靠 stdout 管道、不靠 PowerShell 引号）。
  *
@@ -166,7 +243,7 @@ function findBrowser() {
  * `spawn`／`spawnSync` 一个字节都收不到，`cmd > file` 也不稳（实测 status=1、文件空）。
  * CDP 走 WebSocket，DOM 由 `Runtime.evaluate` 直接回给我们，稳。
  */
-async function dumpDom(browser, url, profileDir, tag = 'page', action = null) {
+async function dumpDom(browser, url, profileDir, tag = 'page', action = null, actionWait = 2500) {
   const port = await freePort();
   // 每次一个独立 profile（同一 profile 连续开两次会互相锁）；再给一组无沙箱/无 GPU 的开关（headless 在部分机器上默认崩）。
   const uniqueProfile = `${profileDir}-${String(Date.now()).slice(-6)}-${String(Math.random()).slice(2, 6)}`;
@@ -193,7 +270,7 @@ async function dumpDom(browser, url, profileDir, tag = 'page', action = null) {
     } catch { /* 还没起来 */ }
     await sleep(250);
   }
-  if (version === null) { try { child.kill(); } catch { /* 已退 */ } return { dom: '', reason: 'CDP 没起来（30 秒）' }; }
+  if (version === null) { try { child.kill(); } catch { /* 已退 */ } return { dom: '', reason: 'CDP 没起来（30 秒）', state: null }; }
 
   const targetRes = await fetch(`${base}/json/new?${encodeURIComponent('about:blank')}`, { method: 'PUT' });
   const target = await targetRes.json();
@@ -253,13 +330,13 @@ async function dumpDom(browser, url, profileDir, tag = 'page', action = null) {
     await call('Network.enable');
     // 先挂监听、再导航：页面加载期的异常才抓得到（先开 URL 再连会把早期错误全丢掉）。
     await call('Page.navigate', { url });
-    // 页面自己的首屏取数是异步的（/chat/log＋轮询）⇒ 给它一段时间，再取 DOM。
+    // 页面自己的首屏取数是异步的（prefs → init/state → chat/log，外加一轮 world-now）⇒ 给它一段时间，再取 DOM。
     await sleep(4000);
-    // 可选动作（例如“发一句话”）：执行完再等一会儿，让异步回复落地。
+    // 可选动作（例如“发一句话”“点设置”）：执行完再等一会儿，让异步回复／弹窗落地。
     if (action !== null) {
       const acted = await call('Runtime.evaluate', { expression: action, returnByValue: true, awaitPromise: true });
       if (acted?.exceptionDetails !== undefined) reason = `action 抛错：${String(acted.exceptionDetails.text ?? '')}`;
-      await sleep(3000);
+      await sleep(actionWait);
     }
     const evaluated = await call('Runtime.evaluate', {
       expression: 'document.documentElement.outerHTML',
@@ -267,36 +344,23 @@ async function dumpDom(browser, url, profileDir, tag = 'page', action = null) {
       awaitPromise: false,
     });
     dom = typeof evaluated?.result?.value === 'string' ? evaluated.result.value : '';
-    // 首屏怎么没出来：把页面的“现场”问一遍（气泡数、提示语、可见文本前 120 字、外加一次页面内 fetch）
     const probe = await call('Runtime.evaluate', {
-      expression: `(async () => {
-        const api = new URLSearchParams(location.search).get('api');
-        let fetched = 'n/a';
-        try {
-          const res = await fetch(api + '/chat/log');
-          const json = await res.json();
-          fetched = JSON.stringify({ status: res.status, code: json.code, lines: (json.result && json.result.lines || []).length });
-        } catch (error) { fetched = 'ERR ' + (error && error.message ? error.message : String(error)); }
-        return JSON.stringify({
-          rows: (document.getElementById('stream') || { children: [] }).children.length,
-          hint: (document.getElementById('hint') || {}).textContent || '',
-          folded: Boolean(document.getElementById('composer') && document.getElementById('composer').classList.contains('folded')),
-          sendBox: (() => { const r = document.getElementById('send')?.getBoundingClientRect(); return r ? { x: Math.round(r.x), y: Math.round(r.y) } : null; })(),
-          sayBox: (() => { const r = document.getElementById('say')?.getBoundingClientRect(); return r ? { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width) } : null; })(),
-          text: (document.body.innerText || '').slice(0, 120),
-          fetched,
-        });
-      })()`,
+      expression: PAGE_PROBE,
       returnByValue: true,
       awaitPromise: true,
     });
-    reason = [errors.join('｜'), String(probe?.result?.value ?? ''), reason].filter((one) => one !== '').join('｜');
-    try { state = JSON.parse(String(probe?.result?.value ?? '')); } catch { state = null; }
+    const rawProbe = String(probe?.result?.value ?? '');
+    try { state = JSON.parse(rawProbe); } catch { state = null; }
+    reason = [errors.join('｜'), rawProbe.slice(0, 600)].filter((one) => one !== '').join('｜');
   } catch (error) {
     reason = error instanceof Error ? error.message : String(error);
   } finally {
     // 留一份 DOM 供排查（每次覆盖；不影响判据）
-    try { writeFileSync(path.join(ROOT, '_tmp', `ui-dom-${tag}.html`), dom, 'utf8'); } catch { /* 写不了算了 */ }    // 关浏览器：**不等回执**（ws 一关，未决的 call 永远等不到）——只发一声 Browser.close，再兜底杀进程。
+    try {
+      mkdirSync(TMP_DIR, { recursive: true });
+      writeFileSync(path.join(TMP_DIR, `ui-dom-${tag}.html`), dom, 'utf8');
+    } catch { /* 写不了算了 */ }
+    // 关浏览器：**不等回执**（ws 一关，未决的 call 永远等不到）——只发一声 Browser.close，再兜底杀进程。
     try { ws.send(JSON.stringify({ id: nextId, method: 'Browser.close', params: {} })); } catch { /* 已关 */ }
     try { ws.close(); } catch { /* 已关 */ }
     try { child.kill(); } catch { /* 已退 */ }
@@ -315,63 +379,105 @@ async function dumpDom(browser, url, profileDir, tag = 'page', action = null) {
   return { dom, reason, state };
 }
 
-const api = await startStubApi();
-const ui = await startStaticUi();
-const profile = path.join(ROOT, '_tmp', `check-ui-profile-${String(process.pid)}`);
+const countOf = (text, needle) => String(text).split(needle).length - 1;
+
+/* ── 主流程 ── */
+
+const server = await startServer();
+const origin = `http://127.0.0.1:${String(server.server.address().port)}`;
+const profile = path.join(TMP_DIR, `check-ui-profile-${String(process.pid)}`);
 const browser = findBrowser();
-const apiBase = `http://127.0.0.1:${String(api.port)}`;
-const uiBase = `http://127.0.0.1:${String(ui.port)}`;
 
 try {
   console.log('\n① 浏览器');
   check('找到本机浏览器（Edge／Chrome）', browser !== null, browser ?? '都没找到 ⇒ UI 判据不能假装通过');
 
   if (browser !== null) {
-    console.log('\n② chat 页首屏（/chat/log → 气泡）');
-    const chat = await dumpDom(browser, `${uiBase}/chat.html?api=${encodeURIComponent(apiBase)}&token=ui-check`, profile, 'chat');
-    check('页面渲染出来了（DOM 非空）', chat.dom.length > 500, `len=${String(chat.dom.length)}${chat.reason === undefined ? '' : ` reason=${chat.reason}`}`);
-    const chatVisible = visibleTextOf(chat.dom);
-    check('P1 他那句在', chatVisible.includes('你好'), `staticHits=${ui.hits.slice(0, 8).join(',')}`);
-    check('P1 她那句在', chatVisible.includes('在。'));
-    // P2 不能只看文本：`DSH 智能体已回复` 也出现在 CSS 注释里（上一轮就是这么误判成绿的）。
-    check('P2 DSH 折叠条是**真的画出来**的（DOM 元素）', chat.dom.includes('class="teacher-fold"'), (chat.reason ?? '').slice(0, 200));
-    check('P2 没有裸的 [[msg]] 记号', !chatVisible.includes('[[msg]]'));
-    check('P4 页面真的调了桩 API 的 /chat/log', api.hits.includes('/chat/log'), api.hits.slice(0, 8).join(','));
+    console.log('\n② 首屏（无启动器分支：prefs → init/state → chat/log）');
+    const base_ = await dumpDom(browser, `${origin}/index.html`, profile, 'chat');
+    const bs = base_.state ?? {};
+    const msgText = (bs.msgs ?? []).join('｜');
+    check('页面渲染出来了（DOM 非空）', base_.dom.length > 500, `len=${String(base_.dom.length)}`);
+    check('P1 首屏出气泡（#messages 里 .msg ≥ 2）', (bs.msgCount ?? 0) >= 2, `msgCount=${String(bs.msgCount)}`);
+    check('P1 他那句「你好」在气泡里', msgText.includes('你好'), `msgs=${msgText.slice(0, 120)}`);
+    check('P1 她那句「在。」在气泡里', msgText.includes('在。'));
 
-    console.log('\n②b 发一句之后（所有者报的症状：**输入框没了**）');
-    const after = await dumpDom(browser, `${uiBase}/chat.html?api=${encodeURIComponent(apiBase)}&token=ui-check`, profile, 'after-send', `(async () => {
-      const say = document.getElementById('say');
-      say.value = '在吗';
-      document.getElementById('composer').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    // 〔语义变化〕旧壳折叠 `[[msg]]`；新壳无折叠逻辑 ⇒ 见文件头 P2 注释：改断“不吞消息＋无折叠条”。
+    check('P2 新壳不做折叠：含 [[msg]] 的原始行不吞消息（裸记号按纯文本上屏；语义变化见注释）',
+      msgText.includes('我先想想') && msgText.includes('四份日志按日期排好了'),
+      `裸记号=${String(countOf(msgText, '[[msg]]'))}｜msgs=${msgText.slice(0, 100)}`);
+    check('P2 页面不画旧折叠条（无 teacher-fold／folded 结构）',
+      !/teacher-fold/u.test(base_.dom) && !/class="[^"]*\bfolded\b/u.test(base_.dom),
+      `msgCount=${String(bs.msgCount)}`);
+
+    check('P4 桩 API 真被调用（/chat/log、/ui/prefs、/init/state 命中非空）',
+      server.hits.includes('/chat/log') && server.hits.includes('/ui/prefs') && server.hits.includes('/init/state'),
+      server.hits.slice(0, 10).join(','));
+
+    const sendBox = bs.send ?? null;
+    const inputBox = bs.input ?? null;
+    const sameRow = sendBox !== null && inputBox !== null && Math.abs(sendBox.y - inputBox.y) < 40;
+    const onRight = sendBox !== null && inputBox !== null && sendBox.x > inputBox.x + inputBox.w - 10;
+    check('P6 发送按钮在输入框右边、同一行（坐标）', sameRow && onRight, JSON.stringify({ send: sendBox, input: inputBox }));
+
+    console.log('\n③ 发一句之后（所有者报的症状：**输入框没了**）');
+    const after = await dumpDom(browser, `${origin}/index.html`, profile, 'after-send', `(() => {
+      const composer = document.getElementById('composer');
+      if (!composer) return 'no-composer';
+      composer.value = '在吗';
+      const send = document.getElementById('send');
+      if (!send) return 'no-send';
+      send.click();
       return 'sent';
-    })()`);
-    const afterVisible = visibleTextOf(after.dom);
-    check('P5 她的回复出来了', afterVisible.includes('好，我在。'), `hits=${api.hits.slice(0, 10).join(',')}｜${(after.reason ?? '').slice(0, 120)}`);
-    check('P5 **输入框还在**（发完之后没被折起来）', !String(after.reason ?? '').includes('"folded":true'), (after.reason ?? '').slice(0, 160));
-    check('P5 提示语**只在异常时才有**（正常发完是空的）', after.state !== null && String(after.state.hint ?? '') === '', JSON.stringify(after.state));
-    // 〔所有者 2026-11-29〕发送按钮挪到右边（照 DSH 对话框）：按钮要在输入框同一行、且在它右侧。
-    // 用真实布局坐标断，不看类名（类名对、位置错也算坏）。
-    const sendBox = after.state === null ? null : after.state.sendBox;
-    const sayBox = after.state === null ? null : after.state.sayBox;
-    const sameRow = sendBox !== null && sayBox !== null && Math.abs(sendBox.y - sayBox.y) < 60;
-    const onRight = sendBox !== null && sayBox !== null && sendBox.x > sayBox.x + sayBox.w - 10;
-    check('P6 发送按钮在输入框右边、同一行', sameRow && onRight, JSON.stringify({ sendBox, sayBox }));
+    })()`, 3000);
+    const as = after.state ?? {};
+    const afterText = (as.msgs ?? []).join('｜');
+    check('P5 她的回复「好，我在。」出现', afterText.includes('好，我在。'), `msgs=${afterText.slice(0, 120)}`);
+    check('P5 发完之后 #composer 还在、且已清空', as.composer === true && as.composerValue === '',
+      JSON.stringify({ composer: as.composer, value: as.composerValue }));
+    check('P5 没有折叠（输入框仍在布局里）',
+      !/class="[^"]*\bfolded\b/u.test(after.dom) && (as.input === null || as.input.h > 0),
+      JSON.stringify({ folded: /class="[^"]*\bfolded\b/u.test(after.dom), input: as.input }));
 
-    console.log('\n③ 外壳页（档案栏入口）');
-    const shell = await dumpDom(browser, `${uiBase}/app.html?api=${encodeURIComponent(apiBase)}&token=ui-check`, profile, 'shell');
-    check('外壳页渲染出来了', shell.dom.length > 500, `len=${String(shell.dom.length)}${shell.reason === undefined ? '' : ` reason=${shell.reason}`}`);
-    check('P3 档案栏有「⋯」入口', shell.dom.includes('⋯'));
-    check('P3 不再出现旧的「找人」字样', !shell.dom.includes('>找人<'));
-    // 〔所有者 2026-11-29〕日志与删除都收进「⋯」面板
-    check('P7 「⋯」面板里有「看日志」', shell.dom.includes('看日志'));
-    check('P7 「⋯」面板里有「删除这个档案」', shell.dom.includes('删除这个档案'));
-    check('P7 聊天页右下角不再有 ⓘ 日志按钮', !chat.dom.includes('id="open-logs"'));
+    console.log('\n④ 档案模式（注入 __XINYUN__.control ⇒ /__state＋/__archives ⇒ 侧栏）');
+    const archive = await dumpDom(browser, `${origin}/index.html?control=1`, profile, 'archive');
+    const ars = archive.state ?? {};
+    check('P3 档案栏 aside.sidebar 出现', ars.sidebar === true && /<aside[^>]*class="[^"]*\bsidebar\b/u.test(archive.dom),
+      `sidebar=${String(ars.sidebar)}`);
+    check('P3 档案列表 .archive-list 出现', ars.archiveList === true && /class="[^"]*\barchive-list\b/u.test(archive.dom),
+      `archiveList=${String(ars.archiveList)}`);
+    check('P3 新建档案入口 #new-archive 出现', ars.newArchive === true, `newArchive=${String(ars.newArchive)}`);
+    // 负控制（正向对照）：默认页没注入 control ⇒ 侧栏本来就不该有；否则上面三条是“白给的绿”。
+    check('P3 对照：默认页（无 __XINYUN__.control）没有侧栏', bs.sidebar === false && bs.archiveList === false,
+      `sidebar=${String(bs.sidebar)}｜archiveList=${String(bs.archiveList)}`);
+
+    console.log('\n⑤ 设置入口（#gear → .modal-root .modal）');
+    const gear = await dumpDom(browser, `${origin}/index.html`, profile, 'settings', `(() => {
+      const gear = document.getElementById('gear');
+      if (!gear) return 'no-gear';
+      gear.click();
+      return 'clicked';
+    })()`, 1200);
+    const gs = gear.state ?? {};
+    check('P7 点 #gear 打开设置弹窗（.modal-root .modal 且含「设置」）',
+      gs.modalRoot === true && String(gs.modalText).includes('设置'),
+      `modalRoot=${String(gs.modalRoot)}｜${String(gs.modalText).replace(/\s+/gu, ' ').slice(0, 60)}`);
+
+    console.log('\n⑥ 负控制（桩口改错：base=/__no_api ⇒ 同一探针必须红）');
+    const broken = await dumpDom(browser, `${origin}/index.html?broken=1`, profile, 'negative-control');
+    const brs = broken.state ?? {};
+    const brokenChatSeen = (brs.msgCount ?? 0) > 0 || broken.dom.includes('你好') || broken.dom.includes('在。');
+    expectRed('负控制·P1（错误桩口下，页面拿不到对话 ⇒ 判据应红）', !brokenChatSeen,
+      `msgCount=${String(brs.msgCount)}｜screen=${String(brs.screen)}｜len=${String(broken.dom.length)}`);
+    check('NC 负控制成立：错桩口下 P1 确实为红（不是绿）', !brokenChatSeen && broken.dom.length > 200,
+      `chatSeen=${String(brokenChatSeen)}｜hits=${server.hits.filter((one) => one.startsWith('/__no_api')).slice(0, 4).join(',')}`);
   }
 } finally {
-  api.server.close();
-  ui.server.close();
+  server.server.close();
   if (!KEEP) {
-    try { spawnSync('powershell', ['-NoProfile', '-Command', `Remove-Item -Recurse -Force '${profile.replace(/'/g, "''")}' -ErrorAction SilentlyContinue`], { windowsHide: true }); } catch { /* 清不掉也没关系 */ }
+    try {
+      spawnSync('powershell', ['-NoProfile', '-Command', `Remove-Item -Recurse -Force '${profile.replace(/'/g, "''")}*' -ErrorAction SilentlyContinue`], { windowsHide: true });
+    } catch { /* 清不掉也没关系 */ }
   }
 }
 
