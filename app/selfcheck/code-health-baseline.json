@@ -4,11 +4,6 @@
   "why": "〔TASK-STRUCTURE-DEBT-20261206〕把 ①「单文件 ≤400」改成与 ② 同一套棘轮：400／80 阈值不动，现存越线者逐条登记（这是\"已登记债\"，不是新例外）；规则＝新出现的越线⇒FAIL、已登记的继续变长⇒FAIL、登记项已回到线内或文件已删⇒FAIL（陈旧登记）。每条 reason 只写可复算的事实＋本轮处置。",
   "files": [
     {
-      "file": "adapters/ui-api.ts",
-      "lines": 4644,
-      "reason": "职责：UI 接口面（只转发）（`task-107`）；4644 行／30 个函数，最大函数 231 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
-    },
-    {
       "file": "core/memory/topic-agent.ts",
       "lines": 3346,
       "reason": "职责：〔H278·ta〕话题归并交云端（取料 → 调用 → 校验 → 重试 → 落库）；3346 行／64 个函数，最大函数 312 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
@@ -525,12 +520,6 @@
       "reason": "232 行；被其他文件引用 10 处；本轮不拆（拆它要同批改调用点）"
     },
     {
-      "file": "adapters/ui-api.ts",
-      "name": "buildWriteRoutes",
-      "lines": 231,
-      "reason": "231 行；被其他文件引用 3 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
       "file": "core/expression/state-matrix.ts",
       "name": "renderMatrix",
       "lines": 222,
@@ -661,12 +650,6 @@
       "name": "growSceneEvents",
       "lines": 130,
       "reason": "130 行；被其他文件引用 12 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
-      "file": "adapters/ui-api.ts",
-      "name": "memoryV2TidyWireOf",
-      "lines": 128,
-      "reason": "128 行；被其他文件引用 1 处；本轮不拆（拆它要同批改调用点）"
     },
     {
       "file": "adapters/ui-api-wired.ts",
@@ -843,12 +826,6 @@
       "reason": "97 行；被其他文件引用 16 处；本轮不拆（拆它要同批改调用点）"
     },
     {
-      "file": "adapters/ui-api.ts",
-      "name": "memoryV2EmergenceWireOf",
-      "lines": 96,
-      "reason": "96 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
       "file": "core/expression/prompt-sections.ts",
       "name": "expressionSectionsOf",
       "lines": 96,
@@ -895,12 +872,6 @@
       "name": "buildInitStateRoute",
       "lines": 91,
       "reason": "91 行；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
-      "file": "adapters/ui-api.ts",
-      "name": "v2LogBlockOf",
-      "lines": 90,
-      "reason": "90 行；被其他文件引用 1 处；本轮不拆（拆它要同批改调用点）"
     },
     {
       "file": "core/numeric/emotion-round.ts",

@@ -31,6 +31,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readUiApiSource } from './ui-api-source.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -628,7 +629,7 @@ const chains1 = diskOf(fix.chainFile).chains ?? [];
 /* ── T10 legacy 不变（默认路 ＋ ui-api 调用点）────────────────────────────── */
 
 {
-  const uiApi = readText(path.join(SRC, 'adapters', 'ui-api.ts'));
+  const uiApi = readUiApiSource(SRC);
   const flagAt = uiApi.indexOf('const memoryCharter = memoryWriteCharterEnabled()');
   const charterAt = uiApi.indexOf('const run = await runMemoryTidyThreeChains(');
   const legacyTidyAt = uiApi.indexOf('memoryV2Tidy = await memoryV2TidyWireOf({');

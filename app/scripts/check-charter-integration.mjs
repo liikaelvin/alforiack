@@ -35,6 +35,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
+import { readUiApiSource } from './ui-api-source.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -444,7 +445,7 @@ let swapOutcome = null;
 
 /* ── I7 入口只做信号翻译（静态扫描 ＋ 运行核）───────────────────────────── */
 
-const uiApiSource = readText(path.join(SRC, 'adapters', 'ui-api.ts'));
+const uiApiSource = readUiApiSource(SRC);
 let uiApiScan = null;
 {
   const importAt = uiApiSource.indexOf("from './charter-runtime.js'");

@@ -39,6 +39,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readUiApiSource } from './ui-api-source.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -643,7 +644,7 @@ const beliefRound = envelopeOf(path.join(fix.runsDir, `${roundId1}-bel`, 'output
   const other = runtimeModule.uniqueCharterRunIdOf({ prefix: 'mt', atEpochSeconds: T1, runsDir: idFix.runsDir });
   check('E6e 前缀分开算（维护章程 mt 与三链 tr 互不影响）', other === `mt-${String(T1)}-1`, other);
 
-  const uiApiText = readText(path.join(SRC, 'adapters', 'ui-api.ts'));
+  const uiApiText = readUiApiSource(SRC);
   const counterUses = uiApiText.match(/memoryTidyRoundIdOf\s*\(/gu) ?? [];
   const uniqueUses = uiApiText.match(/uniqueCharterRunIdOf\s*\(/gu) ?? [];
   check('E6f ui-api 里不再调进程内计数器的 memoryTidyRoundIdOf（三处 runId 都改用台账最大号）',
@@ -699,7 +700,7 @@ const beliefRound = envelopeOf(path.join(fix.runsDir, `${roundId1}-bel`, 'output
 /* ── E8 legacy 默认逐字不变 ───────────────────────────────────────────── */
 
 {
-  const uiApiText = readText(path.join(SRC, 'adapters', 'ui-api.ts'));
+  const uiApiText = readUiApiSource(SRC);
   const serveText = readText(path.join(SRC, 'cli', 'serve.ts'));
   const flagAt = uiApiText.indexOf('const memoryCharter = memoryWriteCharterEnabled()');
   const charterQueueAt = uiApiText.indexOf('runtime.enqueueTidyRound({');

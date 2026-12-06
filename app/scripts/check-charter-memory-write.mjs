@@ -519,7 +519,9 @@ const flagOff = ['legacy', '', '1', 'on', 'true', 'V2', ' v2', 'charter '];
 
 let uiApiWiring = null;
 {
-  const uiApi = readText(path.join(SRC, 'adapters', 'ui-api.ts'));
+  // 〔拆分跟进〕产品侧章程写链的调用点已随 `ui-api.ts` 的职责拆分搬到 `ui-api-turn-report.ts`
+  // （同一条断言：flag 闸＋章程入口＋legacy 原路都在产品调用点上；只改读哪个文件，判据未放宽）。
+  const uiApi = readText(path.join(SRC, 'adapters', 'ui-api-turn-report.ts'));
   const importAt = uiApi.indexOf("from './charter-memory-write-wire.js'");
   const flagAt = uiApi.indexOf('const memoryRecord = memoryWriteCharterEnabled()');
   const charterAt = uiApi.indexOf('await runMemoryWriteCharter({');

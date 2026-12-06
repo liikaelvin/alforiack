@@ -38,6 +38,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
+import { readUiApiSource } from './ui-api-source.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -744,7 +745,7 @@ const flagOff = ['legacy', '', '1', 'on', 'true', 'V2', ' v2', 'charter '];
 
 let uiApiWiring = null;
 {
-  const uiApi = readText(path.join(SRC, 'adapters', 'ui-api.ts'));
+  const uiApi = readUiApiSource(SRC);
   const importAt = uiApi.indexOf("from './charter-memory-tidy-wire.js'");
   const flagAt = uiApi.indexOf('const memoryCharter = memoryWriteCharterEnabled()');
   const roundCharterAt = uiApi.indexOf('await runMemoryTidyThreeChains({');

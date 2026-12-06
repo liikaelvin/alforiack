@@ -35,6 +35,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
+import { readUiApiSource } from './ui-api-source.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -345,7 +346,7 @@ function lastElseBefore(source, index) {
 
 let uiApiScan = null;
 {
-  const source = readText(path.join(SRC, 'adapters', 'ui-api.ts'));
+  const source = readUiApiSource(SRC);
   // 三处 legacy 调用点（B2 的 T17 也逐字钉着前两条，这里只加「必须落在 else 臂里」）。
   // 〔B5b〕tidy 的章程臂现在走**一条三条链**（常驻 runtime 时入队 `enqueueTidyRound`／直跑
   // `runMemoryTidyThreeChains`），不再是 `runMemoryTidyCharter`；legacy 臂仍是 `memoryV2TidyWireOf`。
