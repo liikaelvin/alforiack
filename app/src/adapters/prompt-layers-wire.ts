@@ -8,6 +8,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PromptBlock } from '../core/prompt/layers.js';
 import { intimacyBandNameOf } from '../core/expression/address-frame.js';
+// 〔P1/P2〕工具清单与示例的唯一来源（不再手写第二份）。
+import { PRODUCT_TOOL_REGISTRY, TOOL_BLOCK_EXAMPLE } from '../core/tools/product-registry.js';
 
 export interface PromptLayersWireInput {
   /** 运行目录；缺省 app/runtime。 */
@@ -48,17 +50,15 @@ const RULES_TEXT = [
   '对方的身体感受，你以自己的状态作出回应，而不声称感同身受。',
 ].join('\n');
 
+/** 〔P1/P2〕**可用工具**：名字与读／写／意思只从产品工具注册表取；检索说明不再另写一份清单。 */
 const TOOLS_TEXT = [
-  '你能改自己的认知，记忆不归你改：',
-  '- note 便签（记一句／改／删／置顶）、diary 日记（只写）；',
-  '- self 你对自己的看法、self_preference 你的喜好、self_habit 你的习惯；',
-  '- user 你对他的看法、user_preference 他的喜好、user_habit 他的习惯；',
-  '- relation 你们的关系、appearance 可改的外貌。',
-  '用法：在回复末尾放一个工具块——',
-  '[[tool]]{"tool":"edit_cognition","args":{"type":"self","action":"write","text":"…"}}[[/tool]]',
-  'note 支持 list／write／edit／delete／pin；其余先用 list 取得 id，再 edit／delete；diary 只 write。',
+  '你能用的东西（固定四件；每件写清读哪里、写哪里、什么意思）：',
+  '',
+  PRODUCT_TOOL_REGISTRY.promptLines().join('\n\n'),
+  '',
+  `用法：在回复末尾放一个工具块——${TOOL_BLOCK_EXAMPLE}`,
   '只有确实附上了工具块，修改才会发生；未附而声称已记录，与事实不符。',
-  '记忆与期待不在眼前：要看就用本轮末尾的检索请求，给出关键词或时间窗口。',
+  '记忆与期待不在眼前：要看就调 memory.recall／cognition.read／diary.read，给出关键词或日期窗口。',
 ].join('\n');
 
 /**

@@ -20,6 +20,8 @@
  * 4. `appraisal` 的六个 id 与逐维区间**读** `app/data/appraisal-schema.json`（唯一事实源），本件不写死。
  */
 import { stripToolBlocks } from '../tools/model-tools.js';
+// 〔P2〕工具块示例只从注册表取（不在提示词里手写第二份形状）。
+import { TOOL_BLOCK_EXAMPLE } from '../tools/product-registry.js';
 import { readFileSync } from 'node:fs';
 import { DIARY_SELF, DIARY_SENTENCE_MAX, DIARY_SENTENCE_MIN } from '../memory/diary-write.js';
 
@@ -83,7 +85,7 @@ const SPEECH_RULES: readonly string[] = [
 ];
 const speechOutput = (maxReplyChars: number): readonly string[] => [
   '只输出角色说出的内容，不写旁白、不写引号、不写她的名字、不解释。',
-  '需要改你自己的东西（便签／名字）时，在台词末尾附一个工具块：[[tool]]{"tool":"edit_cognition","args":{…}}[[/tool]]；系统会执行它，并从你说的话里去掉。',
+  `需要改你自己的东西（便签／名字）时，在台词末尾附一个工具块：${TOOL_BLOCK_EXAMPLE}；系统会执行它，并从你说的话里去掉。`,
   '字数落在「说话方式」给出的句长区间内。',
   '不出现任何数值、任何括号注释、任何自我说明。',
   `本轮字数硬上限：不超过 ${String(maxReplyChars)} 字（超过即判不合规）。`,

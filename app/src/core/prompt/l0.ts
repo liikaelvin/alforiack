@@ -3,7 +3,7 @@
  *
  * ## 出处（口径不在本件，逐字照抄，不许"优化"句子）
  * - `team/spec-prompt-l0.md` §二 正文模板 ＋ §三 槽位来源表 ＋ 硬规矩四条
- * - `team/spec-her-tools.md` 六件工具的读／写／意思
+ * - `team/spec-her-tools.md` 四件工具的读／写／意思（＋「找人」交接文本）
  *
  * ## 本件做三件事
  * 1. `nowAgeOf(bornAt, ageAtBirth, now)`：**现在岁数 ＝ 创生时年龄 ＋ 自创生至今的整年数**。
@@ -33,6 +33,8 @@
 
 // 〔R77〕世界行两种模式（位置／天气／时段的唯一文本来源＝感知层；本件不另写一份）。
 import { worldLineOf } from '../perception/world-line.js';
+// 〔P1〕「你能用的东西」的唯一来源：产品工具注册表（不手写第二份清单）。
+import { PRODUCT_TOOL_REGISTRY } from '../tools/product-registry.js';
 
 /** 档案缺字段时的占位（不拿默认值顶，不编）。 */
 export const MISSING = '（未填）';
@@ -156,45 +158,40 @@ export function nowAgeOf(bornAt: string, ageAtBirth: number, now: Date): number 
 }
 
 /**
- * 四件工具（`team/spec-her-tools.md` 读／写／意思）＋「你要做的」四条。
+ * 「你要做的」四条 ＋ **「你能用的东西」由产品工具注册表现生成**。
  *
  * 逐字来源：`spec-prompt-l0.md` §二 正文模板第 31 行以下（含"== 你能用的东西 =="引言句）。
  * 〔DECISIONS #81〕工作块整体摘出后，她的工具从六件缩到**四件**：派活／看进度随 worker 一并删除
  * （要办的事走「三方交接」——她先留一句话，平台把话转给她在 DSH 里指定的那个会话）。
  * 每件仍恰好三行（读／写／意思），硬规矩⑤照旧可数。
+ *
+ * 〔TASK-AGENT-TOOLS-20261206 P1〕四件工具的**正文只从注册表 `promptLines()` 取**：
+ * 本件不再手写第二份清单；「找人」是**交接文本、不是工具**，仍原样保留在最后。
  */
-const RULES_AND_TOOLS = `== 你要做的 ==
+const TASK_BLOCK = `== 你要做的 ==
 贴合你此刻的状态，给出你接下来的动作。
 表达不求简洁 —— 你想怎么说，就怎么说。
-你自己选择是否服从用户。
+你自己选择是否服从用户。`;
 
-== 你能用的东西 ==
-每件都写清：读哪里、写哪里、什么意思。查不到就说查不到，不用替自己编。
-
-查心云
-  读    你经历过的事：说过的、发生过的
-  写    —
-  意思  过去的细节在它那里。按关键词找，找不到就是没有
-
-查认知层
-  读    你怎么看自己 · 你怎么看他 · 你贴的便签
-  写    —
-  意思  这里放的是你自己的判断与私人的话，不是发生过的事
-
-查日记
-  读    你自己写下的过去，一条条带日期
-  写    —
-  意思  你写过的记述；过去的不改
-
-贴便签
-  读    —
-  写    认知层里的便签（一句话）
-  意思  你特别想留着的话。不会自己消失，清不清由你
-
-找人
+/** 「找人」不是工具（不在注册表里）：它是交接能力的一段说明，随 L0 常驻。 */
+const HANDOFF_BLOCK = `找人
   读    —
   写    一句话，或者一个位置（文件、图片的绝对路径）
   意思  有些事你不自己做，交给另一个人去办。写在这行后面就行，他办完会自己回你`;
+
+/** 「你要做的」＋注册表工具清单＋找人（段序与 `spec-prompt-l0.md` §二 逐字一致）。 */
+function rulesAndTools(): string {
+  return [
+    TASK_BLOCK,
+    '',
+    '== 你能用的东西 ==',
+    '每件都写清：读哪里、写哪里、什么意思。查不到就说查不到，不用替自己编。',
+    '',
+    PRODUCT_TOOL_REGISTRY.promptLines().join('\n\n'),
+    '',
+    HANDOFF_BLOCK,
+  ].join('\n');
+}
 
 /** 用户那一行（`user === null` ⇒ 如实写"还没说自己是谁"，不编）。 */
 function userLineOf(user: L0User | null): string {
@@ -310,10 +307,9 @@ export function renderL0(input: L0Input): string {
   return [
     '你要完成的任务：依据下面的信息，推演这个角色此刻会怎么回应。',
     '',
-    RULES_AND_TOOLS,
+    rulesAndTools(),
     '',
-    ...materials,
-    '',
+    ...materials,    '',
   ].join('\n');
 }
 
