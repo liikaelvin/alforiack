@@ -195,7 +195,12 @@ export interface ReplyToolReading {
   readonly batches: number;
   readonly receiptChars: number;
   readonly exhaustedPending: number | null;
-  readonly items: readonly { readonly tool: string; readonly ok: boolean; readonly chars: number }[];
+  /** 〔单轮累计闸〕这一轮结束时本轮回执预算还剩多少字（没有预算口 ⇒ `null`）。 */
+  readonly budgetRemainingChars: number | null;
+  /** 〔单轮累计闸〕这一轮有几次调用撞上「预算用完、这段没查」（0 ＝ 没撞）。 */
+  readonly budgetExhaustedCalls: number;
+  /** 逐条：`exhausted=true` ＝ 那一条只是「本轮预算用完、这段没查」的短句（不算内容） */
+  readonly items: readonly { readonly tool: string; readonly ok: boolean; readonly chars: number; readonly exhausted?: boolean }[];
 }
 
 /** 〔H105〕表达层的周期相位（见 `ReplyOptions.cycle`）。 */
@@ -550,40 +555,68 @@ export function renderArchiveMaterials(view: ArchiveView): string {
   }
   return [view.persona, ...lines].join('\n');
 }
-/** 从 `readings` 组装**推理式**提示词并**调一次模型**；缺关键段如实抛（不补默认值、不按 0 顶）。 */
-export async function composeReplyFromReadings(readings: ReplyReadings, llmPort: Llm, turn: ReplyTurn, options: ReplyOptions = {}): Promise<ReplyComposition> {
-  const used: string[] = []; const gaps: string[] = [];
-  /* 〔T2 收口·B6〕工具路的计数（惰性：没给工具就一格都不产）。 */
-  const toolState = { items: [] as { tool: string; ok: boolean; chars: number }[], batches: 0, exhaustedPending: null as number | null };
-  const toolReadout = (): { readonly tools?: ReplyToolReading } => options.tools === undefined ? {} : {
+/** 〔T2 收口·B6〕工具路的计数（只在给了 tools 时产读数；惰性：没给就一格都不产）。 */
+interface ReplyToolState {
+  items: { tool: string; ok: boolean; chars: number; exhausted?: boolean }[];
+  batches: number;
+  exhaustedPending: number | null;
+  budgetExhaustedCalls: number;
+}
+const emptyToolState = (): ReplyToolState => ({ items: [], batches: 0, exhaustedPending: null, budgetExhaustedCalls: 0 });
+
+/** 工具路读数（`/turn` 的 `readings.toolPath` 搬这一份）。 */
+function toolReadingOf(state: ReplyToolState, executor: ToolStepExecutor | undefined): { readonly tools?: ReplyToolReading } {
+  if (executor === undefined) return {};
+  return {
     tools: {
-      calls: toolState.items.length,
-      ok: toolState.items.filter((row) => row.ok).length,
-      failed: toolState.items.filter((row) => !row.ok).length,
-      batches: toolState.batches,
-      receiptChars: toolState.items.reduce((sum, row) => sum + row.chars, 0),
-      exhaustedPending: toolState.exhaustedPending,
-      items: toolState.items,
+      calls: state.items.length,
+      ok: state.items.filter((row) => row.ok).length,
+      failed: state.items.filter((row) => !row.ok).length,
+      batches: state.batches,
+      receiptChars: state.items.reduce((sum, row) => sum + row.chars, 0),
+      exhaustedPending: state.exhaustedPending,
+      budgetRemainingChars: executor.budget === undefined ? null : executor.budget().remainingChars,
+      budgetExhaustedCalls: state.budgetExhaustedCalls,
+      items: state.items,
     },
   };
-  /* 〔多步〕带工具时把端口包一层：每次调用都带 tools，模型要求调工具就执行、追加、再调。
-   * 步数到顶还在要工具 ⇒ 那几条不执行，但记进 gaps／读数（不静默）。 */
-  const toolExecutor = options.tools;
-  const llm = toolExecutor === undefined ? llmPort : withToolSteps(llmPort, {
-    specs: toolExecutor.specs,
+}
+
+/** 把端口包一层：每次调用都带 tools，模型要求调工具就执行、追加、再调；用尽／撞闸都如实记进 used／gaps。 */
+function toolStepsLlmOf(llmPort: Llm, executor: ToolStepExecutor | undefined, state: ReplyToolState, used: string[], gaps: string[]): Llm {
+  if (executor === undefined) return llmPort;
+  return withToolSteps(llmPort, {
+    specs: executor.specs,
     execute: (calls) => {
-      toolState.batches += 1;
-      const results = toolExecutor.execute(calls);
-      for (const result of results) toolState.items.push({ tool: result.name, ok: result.ok, chars: [...result.content].length });
+      state.batches += 1;
+      const results = executor.execute(calls);
+      for (const result of results) {
+        state.items.push({ tool: result.name, ok: result.ok, chars: [...result.content].length, ...(result.budgetExhausted === true ? { exhausted: true as const } : {}) });
+        /* 〔单轮累计闸〕撞上「本轮预算用完」⇒ 记一条 gap（明说，不静默）。 */
+        if (result.budgetExhausted === true) {
+          state.budgetExhaustedCalls += 1;
+          gaps.push(`toolBudget:exhausted：本轮回执累计已到 3000 字上限，「${result.name}」这一段这次没查（不静默）`);
+          if (!used.includes('tool-budget:exhausted')) used.push('tool-budget:exhausted');
+        }
+      }
       return results;
     },
   }, TOOL_STEP_LIMIT, {
     onExhausted: (pending) => {
-      toolState.exhaustedPending = pending;
+      state.exhaustedPending = pending;
       gaps.push(`toolSteps:exhausted：步数上限 ${String(TOOL_STEP_LIMIT)} 跳已用尽，最后一跳还有 ${String(pending)} 条工具调用这次没执行`);
       used.push('tool-steps:limit');
     },
   });
+}
+
+/** 从 `readings` 组装**推理式**提示词并**调一次模型**；缺关键段如实抛（不补默认值、不按 0 顶）。 */
+export async function composeReplyFromReadings(readings: ReplyReadings, llmPort: Llm, turn: ReplyTurn, options: ReplyOptions = {}): Promise<ReplyComposition> {
+  const used: string[] = []; const gaps: string[] = [];
+  const toolState = emptyToolState();
+  const llm = toolStepsLlmOf(llmPort, options.tools, toolState, used, gaps);
+  /* 〔单轮累计闸〕本轮回执预算（不给预算口 ⇒ 读数 `budgetRemainingChars` 记 null）。 */
+  const toolReadout = (): { readonly tools?: ReplyToolReading } => toolReadingOf(toolState, options.tools);
   /* 〔memory-v2·R10〕插队一句话：开讲前取一次（DSH 语义：原话作为 user 消息进这一次调用的上下文）。 */
   const steerLines = options.steer === undefined ? [] : options.steer(TOOL_STEP_LIMIT);
   const steerMessages: readonly LlmMessage[] = steerLines.map((line) => ({ role: 'user' as const, content: line }));

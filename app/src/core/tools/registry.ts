@@ -56,12 +56,29 @@ export interface BlockRecallReading {
 }
 
 /**
+ * 〔单轮累计闸〕**本轮回执预算**（跨 `memory.recall` 调用共享；由装配层**每轮新建** ⇒ 天然按轮重置）。
+ *
+ * 单次上限仍是 `TOOL_RECEIPT_BUDGET_CHARS = 3000`；这里管的是「一轮内所有检索回执加起来 ≤ 3000」。
+ * 不给 ⇒ 只有单次上限（老口径，仪器／夹具可以不给）。
+ */
+export interface ReceiptBudget {
+  /** 这一轮还能给多少字（0 ＝ 已用完）。 */
+  readonly remaining: () => number;
+  /** 记一笔**实际**回执字数（调用方传的就是发出去的那段原文长度）。 */
+  readonly spend: (chars: number) => void;
+  /** 这一轮是否已用尽（读数用）。 */
+  readonly exhausted: () => boolean;
+}
+
+/**
  * 检索类工具的数据口（**惰性**：只有真的调了检索工具才取数）。
  * 不给 ⇒ 工具如实返「未注入」，不编内容。
  */
 export interface RetrievalToolContext {
   readonly memories: () => readonly MemoryEntry[];
   readonly memoryOptions?: () => MemorySearchOptions;
+  /** 〔单轮累计闸〕本轮回执预算（不给 ⇒ 只有单次上限）。 */
+  readonly receiptBudget?: ReceiptBudget;
   /** 〔memory-v2·R9-part2〕按块开窗：关键词长得像块键（`2026-11-29#睡前`）⇒ 交出那一段原句。
    *  不给 ⇒ 块键也按关键词查（不静默、不换算法）。 */
   readonly blockRecall?: (seg: string) => BlockRecallReading | null;
@@ -144,8 +161,10 @@ export function createToolRegistry(defs: readonly ToolDefinition[]): ToolRegistr
  * `tool_calls` 翻成工具执行的地方——循环（`withToolSteps`）不认识任何工具名。
  */
 export function toolStepExecutorOf(registry: ToolRegistry, context: ToolContext): ToolStepExecutor {
+  const receiptBudget = context.retrieval?.receiptBudget;
   return {
     specs: registry.specs(),
+    ...(receiptBudget === undefined ? {} : { budget: () => ({ remainingChars: receiptBudget.remaining(), exhausted: receiptBudget.exhausted() }) }),
     execute: (calls): readonly ToolStepResult[] => calls.map((call) => {
       let args: Readonly<Record<string, unknown>> = {};
       try {
@@ -155,12 +174,14 @@ export function toolStepExecutorOf(registry: ToolRegistry, context: ToolContext)
         return { id: call.id, name: call.name, ok: false, content: '参数不是合法 JSON，没有执行。' };
       }
       const result = registry.executeOne({ tool: call.name, args }, context);
-      if (result.content !== undefined) return { id: call.id, name: call.name, ok: result.ok, content: result.content };
+      const exhausted = result.result?.['budgetExhausted'] === true;
+      if (result.content !== undefined) return { id: call.id, name: call.name, ok: result.ok, content: result.content, ...(exhausted ? { budgetExhausted: true } : {}) };
       return {
         id: call.id,
         name: call.name,
         ok: result.ok,
         content: result.ok ? `已执行 ${call.name}：${JSON.stringify(result.result)}` : `没做成：${result.reason ?? '未知原因'}`,
+        ...(exhausted ? { budgetExhausted: true } : {}),
       };
     }),
   };

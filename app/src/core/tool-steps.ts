@@ -26,6 +26,8 @@ export interface ToolStepResult {
   readonly ok: boolean;
   /** 回给模型的内容（成功：做了什么；失败：为什么没做成）。 */
   readonly content: string;
+  /** 〔单轮累计闸〕这一条是不是「回执预算用完、这段没查」（调用方据此记 gap，不静默）。 */
+  readonly budgetExhausted?: boolean;
 }
 
 /** 执行器（由适配层注入：真执行工具、写落盘、回读数）。 */
@@ -34,6 +36,8 @@ export interface ToolStepExecutor {
   readonly specs: readonly LlmToolSpec[];
   /** 执行一批调用（解析参数、走权限表、落盘），**每条都给结果**。 */
   execute: (calls: readonly { readonly id: string; readonly name: string; readonly arguments: string }[]) => readonly ToolStepResult[];
+  /** 〔单轮累计闸〕本轮回执预算的剩余（只读；没接预算口 ⇒ 这一格不出现）。 */
+  readonly budget?: () => { readonly remainingChars: number; readonly exhausted: boolean };
 }
 
 /** 默认步数上限（模型最多连着调几批工具；到顶就用最后一段文本收）。 */

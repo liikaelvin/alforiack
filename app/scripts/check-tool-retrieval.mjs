@@ -30,6 +30,9 @@ const registryMod = await import(dist('core/tools/registry.js'));
 const productRegistry = await import(dist('core/tools/product-registry.js'));
 const toolSteps = await import(dist('core/tool-steps.js'));
 const recallTools = await import(dist('core/tools/recall-tools.js'));
+const tokenIndex = await import(dist('core/memory/token-index.js'));
+/** 真分词器（查询词要能被它抽出来；否则检索口会判「空词元」而不是命中）。 */
+const TK = (text) => tokenIndex.extractTokens(text);
 
 let bad = 0;
 let checks = 0;
@@ -46,7 +49,7 @@ const MEMORIES = [
   { id: 'm-y', text: '院子里的石榴树今年结果了', at: 1699900000, lastAt: 1699900000, weight: 0.4, arousal: 0.2, activation: 0.8, recallCount: 0 },
 ];
 /** 词元：检索要 `tokens`；这里按空白切（仪器值，不改被测分词器）。 */
-const withTokens = (rows) => rows.map((row) => ({ ...row, tokens: row.text.split('') }));
+const withTokens = (rows) => rows.map((row) => ({ ...row, tokens: TK(row.text) }));
 
 const SECTIONS = {
   persona: '身份：蓝鲸娘。', emotion: '心里安静。', affection: '亲密。', derived: '净值。', expression: '句长 中。',
@@ -70,8 +73,15 @@ const EXPRESSION = { restingLevels: LEVELS, prevLevels: LEVELS };
 const SELF_VIEW = '你觉得自己是：一只不太会主动靠近的蓝鲸娘。';
 
 /** 计数的工具上下文：库被取几次＝检索执行了几次（`memory.recall` 每执行一次取一次）。 */
-function countingContext({ memories = MEMORIES, blockRecall } = {}) {
+function countingContext({ memories = MEMORIES, blockRecall, budgetChars } = {}) {
   const state = { libraryReads: 0, blockReads: 0 };
+  /* 〔单轮累计闸〕与 `adapters/tool-context.ts:createReceiptBudget` 同口径：每建一次上下文＝新的一轮。 */
+  let left = budgetChars ?? 0;
+  const receiptBudget = budgetChars === undefined ? undefined : {
+    remaining: () => left,
+    spend: (used) => { left = Math.max(0, left - Math.max(0, used)); },
+    exhausted: () => left <= 0,
+  };
   const context = registryMod.toolStepExecutorOf === undefined ? null : {
     deps: {
       at: 1700000000,
@@ -85,6 +95,7 @@ function countingContext({ memories = MEMORIES, blockRecall } = {}) {
       cognition: () => ({ side: null, self: null, aboutHim: null }),
       diary: () => ({ entries: [], sealedDates: [] }),
       ...(blockRecall === undefined ? {} : { blockRecall: (seg) => { state.blockReads += 1; return blockRecall(seg); } }),
+      ...(receiptBudget === undefined ? {} : { receiptBudget }),
     },
   };
   return { context, state };
@@ -188,11 +199,11 @@ console.log('\nT5 时段键 ⇒ 按块开窗（给那一段原句）');
 console.log('\nT6 回执预算 3000 字（用尽明说）');
 {
   const long = Array.from({ length: 40 }, (_, index) => ({
-    id: `m-${String(index)}`, text: '很长的往事。'.repeat(30), at: 1700000000, lastAt: 1700000000, weight: 0.5, arousal: 0.5, activation: 1, recallCount: 1,
+    id: `m-${String(index)}`, text: '他答应周日来，她一直等。'.repeat(30), at: 1700000000, lastAt: 1700000000, weight: 0.5, arousal: 0.5, activation: 1, recallCount: 1,
   }));
   const { context } = countingContext({ memories: long });
   const executor = registryMod.toolStepExecutorOf(productRegistry.PRODUCT_TOOL_REGISTRY, context);
-  const { llm } = scriptedLlm([{ tool: 'memory.recall', args: { keyword: '往事' } }, { text: '嗯。' }]);
+  const { llm } = scriptedLlm([{ tool: 'memory.recall', args: { keyword: '来' } }, { text: '嗯。' }]);
   const out = await compose(llm, { tools: executor });
   const receipts = (out.tools?.items ?? []).map((row) => row.chars);
   check('回执不超过 3000 字', receipts.every((chars) => chars <= recallTools.TOOL_RECEIPT_BUDGET_CHARS + 200), `items=${JSON.stringify(out.tools?.items)}`);
@@ -215,6 +226,67 @@ console.log('\nT7 步数上限（TOOL_STEP_LIMIT=3）');
   check('执行批次数＝3', out.tools?.batches === 3, `batches=${String(out.tools?.batches)}`);
   check('兜底：不带工具再要一次 ⇒ 这一轮仍有一句台词', out.text === '我查过了，没别的。', out.text);
   check('兜底也记进 gaps', out.gaps.some((line) => line.startsWith('toolSteps:retry-without-tools')), JSON.stringify(out.gaps));
+}
+
+/* ───────────────────────── T8：单轮累计 3000（跨跳共享） ───────────────────────── */
+console.log('\nT8 单轮累计闸（3 跳共享 3000）');
+{
+  /* 120 条短条目：第一跳就能把 3000 字装到接近上限（测「累计」而不是「单条太长」）。 */
+  const long = Array.from({ length: 120 }, (_, index) => ({
+    id: `m-${String(index)}`, text: '他答应周日来，她一直等。', at: 1700000000, lastAt: 1700000000, weight: 0.5, arousal: 0.5, activation: 1, recallCount: 1,
+  }));
+  const { context } = countingContext({ memories: long, budgetChars: recallTools.TOOL_RECEIPT_BUDGET_CHARS });
+  const executor = registryMod.toolStepExecutorOf(productRegistry.PRODUCT_TOOL_REGISTRY, context);
+  const { llm } = scriptedLlm([
+    { tool: 'memory.recall', args: { keyword: '来' } },
+    { tool: 'memory.recall', args: { keyword: '来' } },
+    { tool: 'memory.recall', args: { keyword: '来' } },
+    { text: '嗯。' },
+  ]);
+  const out = await compose(llm, { tools: executor });
+  const items = out.tools?.items ?? [];
+  const chars = items.map((row) => row.chars);
+  /* 内容回执＝非「预算用完」那几句；「用尽」状态句很短且另计（报告里单列）。 */
+  const contentChars = items.filter((row) => row.exhausted !== true).reduce((sum, row) => sum + row.chars, 0);
+  const noticeChars = items.filter((row) => row.exhausted === true).reduce((sum, row) => sum + row.chars, 0);
+  check('三次调用都在（读数 items 三条）', chars.length === 3, JSON.stringify(chars));
+  check('③ 累计内容回执 ≤3000', contentChars <= recallTools.TOOL_RECEIPT_BUDGET_CHARS, `content=${String(contentChars)} notice=${String(noticeChars)}`);
+  check('③b 用尽状态句不超过 3×24 字（很短，不反过来撑爆预算）', noticeChars <= 72, `notice=${String(noticeChars)}`);
+  check('① 第一次可用满（>2500 字）', (chars[0] ?? 0) > 2500, `first=${String(chars[0])}`);
+  check('② 用尽后那一跳是短回执（≤80 字）', (chars[1] ?? 0) <= 80 && (chars[2] ?? 0) <= 80, JSON.stringify(chars.slice(1)));
+  check('用尽时明说"这一段没查"（走的是用尽路）', out.tools?.budgetExhaustedCalls === 1, `exhaustedCalls=${String(out.tools?.budgetExhaustedCalls)}`);
+  check('用尽回执就是那一句（短句，不占内容预算）', (out.tools?.items ?? [])[2]?.chars === [...recallTools.RECEIPT_TURN_BUDGET_EXHAUSTED].length, JSON.stringify((out.tools?.items ?? [])[2] ?? null));
+  check('读数 budgetRemainingChars 已低于「值得再查」的线', (out.tools?.budgetRemainingChars ?? -1) < recallTools.MIN_USEFUL_RECEIPT_CHARS, String(out.tools?.budgetRemainingChars));
+  check('用尽记进 gaps（不静默）', out.gaps.filter((line) => line.startsWith('toolBudget:exhausted')).length === 1, JSON.stringify(out.gaps.filter((line) => line.startsWith('toolBudget')).slice(0, 2)));
+  check('台词照常（用量尽那几跳之后仍说完）', out.text === '嗯。', out.text);
+}
+
+/* ───────────────────────── T9：预算已用光 ⇒ 不查、只回那一句 ───────────────────────── */
+console.log('\nT9 预算已用光（工具层直测）');
+{
+  /* 直接把这一轮的预算花光（模拟前面几跳已经用完）。 */
+  const { context, state } = countingContext({ memories: MEMORIES, budgetChars: recallTools.TOOL_RECEIPT_BUDGET_CHARS });
+  context.retrieval.receiptBudget.spend(recallTools.TOOL_RECEIPT_BUDGET_CHARS);
+  const executor = registryMod.toolStepExecutorOf(productRegistry.PRODUCT_TOOL_REGISTRY, context);
+  const { llm } = scriptedLlm([{ tool: 'memory.recall', args: { keyword: '周日' } }, { text: '好。' }]);
+  const out = await compose(llm, { tools: executor });
+  const item = (out.tools?.items ?? [])[0];
+  check('预算用光 ⇒ 回执就是那一句', item?.chars === [...recallTools.RECEIPT_TURN_BUDGET_EXHAUSTED].length && item?.exhausted === true, JSON.stringify(item ?? null));
+  check('预算用光 ⇒ 不再检索（库一次都没再取）', state.libraryReads === 0, `libraryReads=${String(state.libraryReads)}`);
+  check('预算用光 ⇒ 记一条 gap', out.gaps.filter((line) => line.startsWith('toolBudget:exhausted')).length === 1, JSON.stringify(out.gaps.filter((line) => line.startsWith('toolBudget'))));
+  check('预算用光 ⇒ 读数 budgetExhaustedCalls=1', out.tools?.budgetExhaustedCalls === 1, String(out.tools?.budgetExhaustedCalls));
+  check('预算用光 ⇒ 台词照常（这一轮不被工具打断）', out.text === '好。', out.text);
+}
+
+/* ───────────────────────── C3：预算按轮重置（不跨轮泄漏） ───────────────────────── */
+console.log('\nC3 预算按轮重置');
+{
+  const first = countingContext({ memories: MEMORIES, budgetChars: recallTools.TOOL_RECEIPT_BUDGET_CHARS }).context.retrieval.receiptBudget;
+  first.spend(recallTools.TOOL_RECEIPT_BUDGET_CHARS);
+  check('第一轮用光 ⇒ remaining=0', first.remaining() === 0 && first.exhausted() === true, `remaining=${String(first.remaining())}`);
+  const second = countingContext({ memories: MEMORIES, budgetChars: recallTools.TOOL_RECEIPT_BUDGET_CHARS }).context.retrieval.receiptBudget;
+  check('下一轮（新上下文）重新 3000', second.remaining() === recallTools.TOOL_RECEIPT_BUDGET_CHARS, `remaining=${String(second.remaining())}`);
+  check('两轮的预算互不影响（第一轮不泄漏）', first.remaining() === 0 && second.remaining() === recallTools.TOOL_RECEIPT_BUDGET_CHARS);
 }
 
 console.log(`\nRESULT: ${bad === 0 ? 'ALL OK' : `BAD(${String(bad)})`}｜checks=${String(checks)}`);

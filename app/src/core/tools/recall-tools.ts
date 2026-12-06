@@ -24,14 +24,14 @@ import type { CognitionPart, RetrievalHit, RetrievalResult } from '../retrieval-
 import { missReceipt } from '../retrieval-round.js';
 import { isBlockKeyOf } from '../memory/recall-window.js';
 
-/**
- * 单次工具回执的字数上限（所有者 2026-11-25：「单轮回执总量 3000 字」）。
- * 〔T2 收口〕检索旁路退役后**这里是唯一一份**（旧 `retrieval-loop.ts:MAX_RECEIPT_CHARS` 已删）；
- * 回执超了明说「还有几条没展开」，不静默截断。
- */
-export const TOOL_RECEIPT_BUDGET_CHARS = 3000;
+import {
+  MIN_USEFUL_RECEIPT_CHARS, RECEIPT_TURN_BUDGET_EXHAUSTED, TOOL_RECEIPT_BUDGET_CHARS,
+  blockReceiptOf, charCount, receiptOf,
+} from './receipts.js';
 
-const charCount = (text: string): number => [...text].length;
+/* 〔单一出处〕回执字数口径在 `core/tools/receipts.ts`（本件超 400 行线）；常量继续从这里转出。 */
+export { MIN_USEFUL_RECEIPT_CHARS, RECEIPT_TURN_BUDGET_EXHAUSTED, TOOL_RECEIPT_BUDGET_CHARS } from './receipts.js';
+
 const textOf = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
 /** 工具没拿到数据源时的统一回执（诚实空，不编）。 */
@@ -43,52 +43,6 @@ function unavailable(tool: string, reason: string, keyword = ''): ToolResult {
     result: { hits: [], empty: true, emptyReason: reason, code: 'library-empty' },
     content: missReceipt(keyword === '' ? [] : [keyword], reason),
   };
-}
-
-/** 命中回执：逐条原文，超过 3000 字就停并写清「还有几条没展开」。 */
-function receiptOf(label: string, result: RetrievalResult): string {
-  if (result.empty) return missReceipt([result.query], result.emptyReason ?? '检索执行了但没有命中');
-  const head = `[${label}] 关键词「${result.query}」命中 ${String(result.hits.length)} 条：`;
-  const lines: string[] = [head];
-  let used = charCount(head);
-  let shown = 0;
-  for (const hit of result.hits) {
-    const line = `${String(shown + 1)}. [${hit.id}] ${hit.text}`;
-    if (used + charCount(line) + 1 > TOOL_RECEIPT_BUDGET_CHARS) break;
-    lines.push(line);
-    used += charCount(line) + 1;
-    shown += 1;
-  }
-  if (shown < result.hits.length) {
-    lines.push(`（回执到 ${String(TOOL_RECEIPT_BUDGET_CHARS)} 字上限：还有 ${String(result.hits.length - shown)} 条这次没展开；换关键词再查一次）`);
-  }
-  return lines.join('\n');
-}
-
-/**
- * 〔memory-v2·R9-part2〕**整段翻**的回执：关键词长得像时段键（`2026-11-29#睡前`）时，
- * 直接给那一段的原句（不是摘要）。同一份 3000 字预算，超了同样明说。
- */
-function blockReceiptOf(seg: string, reading: BlockRecallReading): string {
-  const head = `[心云·整段] 时段键「${seg}」翻出 ${String(reading.entries.length)} 条原句（按${reading.orderedBy === 'score' ? '分数' : '时间'}排）：`;
-  if (reading.entries.length === 0) {
-    const why = reading.gaps.join('；');
-    return missReceipt([seg], why === '' ? '这一段没有可读的原句' : `这一段没有可读的原句：${why}`);
-  }
-  const lines: string[] = [head];
-  let used = charCount(head);
-  let shown = 0;
-  for (const entry of reading.entries) {
-    const line = `${String(shown + 1)}. [${entry.ref}] ${entry.text}`;
-    if (used + charCount(line) + 1 > TOOL_RECEIPT_BUDGET_CHARS) break;
-    lines.push(line);
-    used += charCount(line) + 1;
-    shown += 1;
-  }
-  if (shown < reading.entries.length) {
-    lines.push(`（回执到 ${String(TOOL_RECEIPT_BUDGET_CHARS)} 字上限：还有 ${String(reading.entries.length - shown)} 条这次没展开）`);
-  }
-  return lines.join('\n');
 }
 
 /* ───────────────────────── 一、memory.recall ───────────────────────── */
@@ -113,6 +67,18 @@ function executeMemoryRecall(call: { readonly args: Readonly<Record<string, unkn
   const tool = 'memory.recall';
   const keyword = textOf(call.args['keyword']);
   if (context.retrieval === undefined) return unavailable(tool, '记忆库未注入（检索口没接上）⇒ 这次查不了，不编内容', keyword);
+  const budget = context.retrieval.receiptBudget;
+  /* 〔单轮累计闸〕本轮已经用光 ⇒ **不查**，只回那一句（短句：它本身也占预算），并让调用方记 gap。
+   * 这是「明说」不是「静默截断」：`result.budgetExhausted` 会被执行器带到读数与 gaps 里。 */
+  if (budget !== undefined && budget.remaining() < MIN_USEFUL_RECEIPT_CHARS) {
+    return {
+      ok: true,
+      tool,
+      reason: null,
+      result: { keyword, hits: [], empty: true, emptyReason: '本轮回执预算已用完（这一段没查）', budgetExhausted: true },
+      content: RECEIPT_TURN_BUDGET_EXHAUSTED,
+    };
+  }
   /* 〔memory-v2·R9-part2〕时段键 ⇒ 整段翻（**同一份取料口**，不换检索算法）；没接按块开窗 ⇒ 照常按关键词查。 */
   const blockRecall = context.retrieval.blockRecall;
   if (blockRecall !== undefined && isBlockKeyOf(keyword)) {
@@ -123,7 +89,7 @@ function executeMemoryRecall(call: { readonly args: Readonly<Record<string, unkn
       tool,
       reason: null,
       result: { keyword, block: true, refs: reading.entries.map((entry) => entry.ref), hits: reading.entries, empty: reading.entries.length === 0, gaps: reading.gaps },
-      content: blockReceiptOf(keyword, reading),
+      content: blockReceiptOf(keyword, reading, budget),
     };
   }
   const result = searchMemory(keyword, context.retrieval.memories(), context.retrieval.memoryOptions?.() ?? {});
@@ -132,7 +98,7 @@ function executeMemoryRecall(call: { readonly args: Readonly<Record<string, unkn
     tool,
     reason: null,
     result: { keyword, hits: result.hits, empty: result.empty, emptyReason: result.emptyReason, code: result.code },
-    content: receiptOf('心云', result),
+    content: receiptOf('心云', result, budget),
   };
 }
 
