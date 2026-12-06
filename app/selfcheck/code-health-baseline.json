@@ -4,29 +4,14 @@
   "why": "〔TASK-STRUCTURE-DEBT-20261206〕把 ①「单文件 ≤400」改成与 ② 同一套棘轮：400／80 阈值不动，现存越线者逐条登记（这是\"已登记债\"，不是新例外）；规则＝新出现的越线⇒FAIL、已登记的继续变长⇒FAIL、登记项已回到线内或文件已删⇒FAIL（陈旧登记）。每条 reason 只写可复算的事实＋本轮处置。",
   "files": [
     {
-      "file": "core/memory/topic-agent.ts",
-      "lines": 3346,
-      "reason": "职责：〔H278·ta〕话题归并交云端（取料 → 调用 → 校验 → 重试 → 落库）；3346 行／64 个函数，最大函数 312 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
-    },
-    {
       "file": "core/main.ts",
       "lines": 3137,
       "reason": "职责：main 骨架：只做神经，不做业务（A3）；3137 行／46 个函数，最大函数 746 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
     },
     {
-      "file": "core/pipeline.ts",
-      "lines": 2009,
-      "reason": "职责：公共编排 runPipeline（U1；2009 行／16 个函数，最大函数 989 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
-    },
-    {
       "file": "core/subconscious/layers.ts",
       "lines": 1771,
       "reason": "职责：分层：整句层与概念层（纯函数·零模型·零魔数·不落盘）；1771 行／33 个函数，最大函数 189 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
-    },
-    {
-      "file": "adapters/charter-runtime.ts",
-      "lines": 1677,
-      "reason": "职责：〔B3 接口／B4 起停＋续跑〕常驻章程 runtime 的 start／sto；1677 行／19 个函数，最大函数 98 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
     },
     {
       "file": "core/subconscious/merge.ts",
@@ -39,11 +24,6 @@
       "reason": "职责：到期结算（`h27` S2；1499 行／7 个函数，最大函数 54 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
     },
     {
-      "file": "adapters/charter-memory-tidy-wire.ts",
-      "lines": 1451,
-      "reason": "职责：〔B5b〕三条独立链的十一个能力实现 ＋ 接线口；1451 行／37 个函数，最大函数 63 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
-    },
-    {
       "file": "core/subconscious/sense-group.ts",
       "lines": 1291,
       "reason": "职责：S2 意群切分器（纯函数、零模型、可复现）；1291 行／30 个函数，最大函数 70 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
@@ -52,11 +32,6 @@
       "file": "core/reply.ts",
       "lines": 1199,
       "reason": "职责：新链出话：`readings` → 一次模型调用 → 一句话（U4-a；1199 行／17 个函数，最大函数 38 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
-    },
-    {
-      "file": "core/memory/daypart-close-tidy.ts",
-      "lines": 1185,
-      "reason": "职责：〔H277·dc〕时段收尾整理（判一次 → 整理一次）；1185 行／17 个函数，最大函数 297 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
     },
     {
       "file": "core/subconscious/recall.ts",
@@ -167,11 +142,6 @@
       "file": "core/memory/expectation-continuation.ts",
       "lines": 723,
       "reason": "职责：〔memory-v2·B5a〕期待独立链：原文阅读理解（纯函数，零 I/O）；723 行／18 个函数，最大函数 78 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
-    },
-    {
-      "file": "adapters/creed-induction-wire.ts",
-      "lines": 714,
-      "reason": "职责：〔R60〕把信念链接进整理链之后（唯一装配点）；714 行／11 个函数，最大函数 422 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
     },
     {
       "file": "core/memory/fact-check.ts",
@@ -431,22 +401,10 @@
   ],
   "functions": [
     {
-      "file": "core/pipeline.ts",
-      "name": "runPipeline",
-      "lines": 989,
-      "reason": "989 行；被其他文件引用 33 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
       "file": "core/main.ts",
       "name": "createMain",
       "lines": 746,
       "reason": "746 行；被其他文件引用 33 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
-      "file": "adapters/creed-induction-wire.ts",
-      "name": "runCreedInduction",
-      "lines": 422,
-      "reason": "422 行；被其他文件引用 5 处；本轮不拆（拆它要同批改调用点）"
     },
     {
       "file": "core/subconscious/turn-write.ts",
@@ -459,18 +417,6 @@
       "name": "runRetrievalLoop",
       "lines": 334,
       "reason": "334 行；被其他文件引用 2 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
-      "file": "core/memory/topic-agent.ts",
-      "name": "validateTidySummaries",
-      "lines": 312,
-      "reason": "312 行；被其他文件引用 1 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
-      "file": "core/memory/daypart-close-tidy.ts",
-      "name": "tidyDaypartSegments",
-      "lines": 297,
-      "reason": "297 行；被其他文件引用 20 处；本轮不拆（拆它要同批改调用点）"
     },
     {
       "file": "core/subconscious/recall.ts",
@@ -521,12 +467,6 @@
       "reason": "阶段脚本＝历史件，建议冻结；冻结后仍留债表、不新增"
     },
     {
-      "file": "core/memory/topic-agent.ts",
-      "name": "validateTopicAction",
-      "lines": 196,
-      "reason": "196 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
       "file": "core/subconscious/layers.ts",
       "name": "growCrossSceneConcepts",
       "lines": 189,
@@ -537,18 +477,6 @@
       "name": "describeSceneEvents",
       "lines": 183,
       "reason": "183 行；被其他文件引用 1 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
-      "file": "core/memory/topic-agent.ts",
-      "name": "mergeTopicLines",
-      "lines": 179,
-      "reason": "179 行；被其他文件引用 3 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
-      "file": "core/memory/topic-agent.ts",
-      "name": "tidySegment",
-      "lines": 172,
-      "reason": "172 行；被其他文件引用 7 处；本轮不拆（拆它要同批改调用点）"
     },
     {
       "file": "core/memory/recall-emergence.ts",
@@ -767,12 +695,6 @@
       "reason": "102 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
     },
     {
-      "file": "core/memory/topic-agent.ts",
-      "name": "applyTopicAction",
-      "lines": 101,
-      "reason": "101 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
       "file": "core/modules/idle-cycle.ts",
       "name": "createIdleCycleModule",
       "lines": 101,
@@ -783,12 +705,6 @@
       "name": "growLayers",
       "lines": 99,
       "reason": "99 行；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
-      "file": "adapters/charter-runtime.ts",
-      "name": "charterRuntimeJobFromJournal",
-      "lines": 98,
-      "reason": "98 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
     },
     {
       "file": "core/memory/fact-check.ts",

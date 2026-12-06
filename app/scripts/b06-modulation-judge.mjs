@@ -386,7 +386,7 @@ check('G2', '`modulationAmplitude` 的取值写入方＝0（只有键名清单�
 check('G3', '天气调制表转录件（`WEATHER_MODULATIONS`）不进产品数值路径：world 层以外 0 读',
   weatherModProductHits.length === 0, weatherModProductHits.join(' ') || '仅 core/world 桶与 selfcheck');
 check('G4', '`ABOLISHED_WEATHER_ROWS` 只在 ①守卫 ②判据脚本 ③pipeline 的注释 三处被读（不是死常量）',
-  abolishedHits.length > 0 && abolishedHits.every((hit) => hit.startsWith('app/src/core/numeric/modulation.ts') || hit.startsWith('app/scripts/b06-modulation-judge.mjs') || hit.startsWith('app/src/core/pipeline.ts')),
+  abolishedHits.length > 0 && abolishedHits.every((hit) => hit.startsWith('app/src/core/numeric/modulation.ts') || hit.startsWith('app/scripts/b06-modulation-judge.mjs') || hit.startsWith('app/src/core/pipeline')),
   abolishedHits.join(' '));
 check('G5', '数据件被引用：`modulation-table.json` 至少被源码注释与判据脚本指向',
   tableHits.length >= 2, tableHits.join(' '));

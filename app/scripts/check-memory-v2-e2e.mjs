@@ -1,3 +1,4 @@
+import { readUiApiSource } from './ui-api-source.mjs';
 /**
  * app/scripts/check-memory-v2-e2e.mjs —— 〔memory-v2 覆盖版〕**全链端到端**（gate S27）
  *
@@ -333,7 +334,8 @@ check('E9 块链整体校验通过（全链走完没把链写坏）',
 
 // ── W：覆盖版「必接」——遗忘投影与周期合并必须接在产品路径上（不是只在自检里） ─────────
 {
-  const uiApiSource = fs.readFileSync(path.join(ROOT, 'app', 'src', 'adapters', 'ui-api.ts'), 'utf8');
+  /* 〔拆件跟进〕`ui-api.ts` 已按职责拆开 ⇒ 读同一实现域（断言与负控制一字未改）。 */
+  const uiApiSource = readUiApiSource(path.join(ROOT, 'app', 'src'));
   // 去注释／字符串后再判：注释里留一句 `// projectChainForRead(...)` 不算接线（T6 的变异读数）。
   const stripCode = (source) => source
     .replace(/\/\*[\s\S]*?\*\//gu, '')

@@ -190,9 +190,13 @@ check('H4-c 唯一判定口不复制第二份算式（awareness-heard.ts 只 re-
   heardSrc.includes('awarenessReplyVerdict') && !/isWakingUtterance/.test(heardSrc), '出现第二份判定逻辑');
 
 /* ───────── H5：两处写入闸（源码读数） ───────── */
-const pipelineSrc = fs.readFileSync(src('core/pipeline.ts'), 'utf8');
-const s8Gate = pipelineSrc.includes('const written = heard.unheard ? undefined');
-const turnGate = pipelineSrc.includes('heard.unheard || snap.sentence.trim() === \'\'') && pipelineSrc.includes('heard.unheard ? undefined : (deps.subconscious?.emotionCurrent');
+/* 〔拆件跟进〕`core/pipeline.ts` 已按段拆成 pipeline-*.ts（汇总出口只留再导出）⇒ 这里读**同一组文件**；
+   两处闸的判据不变（写入被 unheard 拦住），只是拆分后上下文改成了参数对象 `S`，字符串随实现原样。 */
+const pipelineSrc = fs.readdirSync(path.join(ROOT, 'app', 'src', 'core'))
+  .filter((name) => name === 'pipeline.ts' || (name.startsWith('pipeline-') && name.endsWith('.ts')))
+  .map((name) => fs.readFileSync(path.join(ROOT, 'app', 'src', 'core', name), 'utf8')).join('\n');
+const s8Gate = pipelineSrc.includes('const written = S.heard.unheard ? undefined');
+const turnGate = pipelineSrc.includes('S.heard.unheard || snap.sentence.trim() === \'\'') && pipelineSrc.includes('S.heard.unheard ? undefined : (deps.subconscious?.emotionCurrent');
 console.log(`[A-25] pipeline.ts 写入闸：s8=${s8Gate} 回合末（句子＋情绪标签）=${turnGate}`);
 check('H5-a s8 写入被 unheard 拦住', s8Gate, '未见 s8 闸');
 check('H5-b 回合末写入（句子／情绪标签）被 unheard 拦住', turnGate, '未见回合末闸');
