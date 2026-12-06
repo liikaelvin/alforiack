@@ -201,11 +201,14 @@ check('④ 直答：只一次调用、台词＝那一句、无违规', two.resul
 /* ───────────── ⑤ 真模型三组（读 abc-raw.json） ───────────── */
 const rawFile = path.join(OUT, 'abc-raw.json');
 const raw = fs.existsSync(rawFile) ? JSON.parse(fs.readFileSync(rawFile, 'utf8')) : null;
+/* 〔C1〕缺 ⑤ 的输入不是故障：明说缺哪份、怎么补；①–④ 照旧独立跑，只有 ⑤ 变红。 */
+const RAW_MISSING = `缺输入：_tmp/r97/abc-raw.json 不在 ⇒ 先跑 node app/scripts/r97-real-model.mjs`;
+const sentenceOfRaw = raw === null ? RAW_MISSING : raw.sentence;
 const groupOf = (id) => (raw === null ? null : raw.groups.find((group) => group.id === id) ?? null);
 const GB = groupOf('B');
 const GC = groupOf('C');
 const GC2 = groupOf('C2');
-check('⑤ 真模型三组都在、都 200', raw !== null && [GB, GC, GC2].every((group) => group !== null && group.status === 200), JSON.stringify(raw === null ? null : raw.groups.map((group) => [group.id, group.status])));
+check('⑤ 真模型三组都在、都 200', raw !== null && [GB, GC, GC2].every((group) => group !== null && group.status === 200), raw === null ? RAW_MISSING : JSON.stringify(raw.groups.map((group) => [group.id, group.status])));
 
 /**
  * 循环那几次调用怎么认出来：读数 `retrievalLoop.prompts[*].systemSha256` 是**循环自己每段送出去的 system** ⇒
@@ -259,7 +262,7 @@ const callLine = (call) => `\`${call.systemChars}\` 字 system；流 ${call.mess
 const groupBlock = (group, calls, annotation, judgement) => [
   `## ${group === null ? '（缺）' : `${group.id} 组`} —— ${group === null ? '' : group.title}`,
   '',
-  `- 问题：\`${raw.sentence}\`｜入参：\`${JSON.stringify(group?.retrievalConfig ?? null)}\``,
+  `- 问题：\`${sentenceOfRaw}\`｜入参：\`${JSON.stringify(group?.retrievalConfig ?? null)}\``,
   `- 读数：\`need=${String(group?.retrievalLoop?.need)}\`｜检索词 ${JSON.stringify(group?.retrievalLoop?.queries ?? [])}｜命中 ${JSON.stringify(group?.retrievalLoop?.hitIds ?? [])}｜\`outcome=${String(group?.retrievalLoop?.outcome)}\`｜循环模型调用 ${String(group?.retrievalLoop?.modelCalls)}｜\`promptHasRetrievalSection=${String(group?.retrievalLoop?.promptHasRetrievalSection)}\``,
   `- 循环那几次调用（按读数里的 system 指纹对出来的；同一轮里**别的段**的调用不计）：${calls.map(callLine).join('；') || '（无）'}`,
   `- **台词**：${box(group?.response ?? '')}`,
@@ -275,7 +278,7 @@ const abcMd = [
   '# abc.md —— ④ need=false 的台词／⑤ 真模型 B（两帧）、C（无帧）、C2（0 命中回执）',
   '',
   '> ④ 用确定性桩（`app/scripts/r97-turn-context-check.mjs`）；⑤ 是真模型（`app/scripts/r97-real-model.mjs` → `_tmp/r97/abc-raw.json`，',
-  '> 产品模型口 `cli/product-model.ts`，同一句 `' + raw.sentence + '`）。**台词原文照抄，不改一个字**。',
+  '> 产品模型口 `cli/product-model.ts`，同一句 `' + sentenceOfRaw + '`）。**台词原文照抄，不改一个字**。',
   '',
   '## 一、④ need=false：一次调用、流里没有检索条目',
   '',
@@ -345,7 +348,7 @@ const costMd = [
   '- 改后第二段＝**同一份 system**（含问句段）＋**她自己的请求**＋**回执**：多出来的字数就是「她看得见自己刚才的请求」的代价。',
   `- 改后比改前 B 组多：**${bBefore === null || bAfter === null ? '?' : String(bAfter.inputCharsTotal - bBefore.inputCharsTotal)} 字**（调用数相同，都是 2）。`,
   `- 其中 **79 字是本单唯一改动的提示词字面**：问句段新增两行「回执会接在同一条对话里」的流程说明（R93 判据段与 R96 回执**一个字没动**，见 \`abc.md\` 的回执原文）。`,
-  `- 改后 D 组（她直答）比改前少一次调用：**${dBefore === null || dAfter === null ? '?' : String(dAfter.callCount)} vs ${String(dBefore.callCount)}**；字数 ${dAfter === null || dBefore === null ? '?' : String(dAfter.inputCharsTotal - dBefore.inputCharsTotal)}（把那 79 字扣掉就是 −97 字）。`,
+  `- 改后 D 组（她直答）比改前少一次调用：**${dBefore === null || dAfter === null ? '?' : `${String(dAfter.callCount)} vs ${String(dBefore.callCount)}`}**；字数 ${dAfter === null || dBefore === null ? '?' : String(dAfter.inputCharsTotal - dBefore.inputCharsTotal)}（把那 79 字扣掉就是 −97 字）。`,
   '- 说明：改前 D 组的两个数取自已采的改前文件（`B` 的第 1 次 ＝ 第一段整份；`C` 的第 1 次 ＝ 固定部分那一次）——',
   '  改前那条路在「她直答」时**丢掉她这一句**，再拿固定部分重问一次，所以两次调用的输入就是这两份，字数与夹具无关地可加。',
   '',
