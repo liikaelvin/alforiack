@@ -29,6 +29,9 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+// 〔TASK-REMEASURE-P0〕函数长度改**按 AST 计**：字符串找 `{` 会被"参数默认值 `{}`／解构参数"骗过
+// （实测漏掉 `createDueSettlement` 789 行这类）。typescript 已在 `app/node_modules`（devDependency）。
+import ts from '../node_modules/typescript/lib/typescript.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const TAKE_DATE = '2026-12-06'; // 取数日（重新基线日期；历史取数日见 eng-standards §0）
@@ -102,31 +105,56 @@ const collectTs = (dir, acc = []) => {
 
 const rel = (path) => path.replace(/\\/gu, '/').split('/app/src/').slice(-1)[0];
 
-/** 朴素函数长度解析：从 `function 名字(` 到其配对花括号结束。 */
-function functionLengths(text) {
+/**
+ * **函数长度解析（AST 口径；`TASK-REMEASURE-P0` R1）**
+ *
+ * 计法（与 `eng-standards` §1 的「单函数」同义：一个可独立命名的执行体）：
+ * - **算**：`FunctionDeclaration`、`MethodDeclaration`、`Constructor`、`GetAccessor`／`SetAccessor`、
+ *   以及赋值给变量的 `FunctionExpression`／`ArrowFunction`；
+ * - **不算**：作为实参／返回值直接出现的匿名回调（不构成独立"函数"单元；若它 >80，它会在拆件时被看见，
+ *   但本红线不以它为记账单位）；
+ * - **行数**＝从 `getStart()` 所在行到 `getEnd()` 所在行（首尾都算）；
+ * - **名字**：函数声明用函数名；类成员用 `类名.成员名`（构造器 `类名.constructor`）；
+ *   赋值给变量的用变量名；其余回落 `(anon@行号)`（保证基线 key 稳定）。
+ *
+ * 为什么必须按 AST：朴素字符串解析把**参数默认值的 `{}`** 当成函数体起点（`function f(a = {}) {`），
+ * 于是 `createDueSettlement`（789 行）被算成几十行、直接从债表里消失。
+ */
+function functionLengths(file, text = readFileSync(file, 'utf8')) {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const out = [];
-  const openers = /(?:export\s+)?(?:async\s+)?function\s+([A-Za-z0-9_$]+)\s*\(/gu;
-  let match;
-  while ((match = openers.exec(text)) !== null) {
-    const start = text.indexOf('{', match.index);
-    if (start === -1) continue;
-    let depth = 0;
-    let end = start;
-    for (let i = start; i < text.length; i += 1) {
-      if (text[i] === '{') depth += 1;
-      else if (text[i] === '}') {
-        depth -= 1;
-        if (depth === 0) {
-          end = i;
-          break;
-        }
+  const nameOf = (node) => {
+    if ((ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node)) && node.name !== undefined) return node.name.getText();
+    if (ts.isConstructorDeclaration(node)) return `${node.parent?.name?.getText() ?? 'class'}.constructor`;
+    if (ts.isMethodDeclaration(node) || ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) {
+      const owner = node.parent?.name?.getText?.() ?? 'class';
+      const kind = ts.isGetAccessorDeclaration(node) ? 'get' : ts.isSetAccessorDeclaration(node) ? 'set' : '';
+      return `${owner}.${kind === '' ? '' : kind + ' '}${node.name.getText()}`.replace(/\s+/gu, ' ');
+    }
+    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+      const parent = node.parent;
+      if (parent !== undefined && ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) return parent.name.text;
+      if (parent !== undefined && ts.isPropertyAssignment(parent)) return parent.name.getText();
+    }
+    const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+    return `(anon@${String(line)})`;
+  };
+  const visit = (node) => {
+    if (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isConstructorDeclaration(node)
+      || ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)
+      || ts.isFunctionExpression(node) || ts.isArrowFunction(node)) {
+      const name = nameOf(node);
+      // 匿名回调（实参／返回值里直接出现）不算"独立函数单元"：名字会随行号漂移，记账也无可操作性。
+      if (!name.startsWith('(anon@')) {
+        const lines = source.getLineAndCharacterOfPosition(node.getEnd()).line - source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+        out.push({ name, lines });
       }
     }
-    out.push({ name: match[1], lines: text.slice(match.index, end).split(/\r?\n/u).length });
-  }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
   return out;
 }
-
 /** 单条红线的判据本体（对**任意一个 src 根**求值 ⇒ 负控制复用）。 */
 function evaluate(srcDir, options = {}) {
   const previousQuiet = quietGlobal;
@@ -157,7 +185,7 @@ function evaluate(srcDir, options = {}) {
   const longFns = [];
   let fnCount = 0;
   for (const file of files) {
-    const fns = functionLengths(readFileSync(file, 'utf8'));
+    const fns = functionLengths(file);
     fnCount += fns.length;
     for (const fn of fns) if (fn.lines > MAX_FUNCTION_LINES) longFns.push({ file: rel(file), name: fn.name, lines: fn.lines });
   }
@@ -219,6 +247,22 @@ function evaluate(srcDir, options = {}) {
   return { fileCount, fnCount, writes: writes.length };
 }
 
+// ─────────── 工具模式：`--list-overflow`（只列不判；给"诚实订正基线"用） ───────────
+if (process.argv.includes('--list-overflow')) {
+  const filesOver = [];
+  const fnsOver = [];
+  for (const file of collectTs(srcRoot)) {
+    const text = readFileSync(file, 'utf8');
+    const lines = text.split(/\r?\n/u).length;
+    if (lines > MAX_FILE_LINES) filesOver.push({ file: rel(file), lines });
+    for (const fn of functionLengths(file, text)) if (fn.lines > MAX_FUNCTION_LINES) fnsOver.push({ file: rel(file), name: fn.name, lines: fn.lines });
+  }
+  filesOver.sort((a, b) => b.lines - a.lines);
+  fnsOver.sort((a, b) => b.lines - a.lines);
+  process.stdout.write(`${JSON.stringify({ files: filesOver, functions: fnsOver }, null, 1)}\n`);
+  process.exit(0);
+}
+
 // ─────────── 正样本（真 src） ───────────
 if (collectTs(srcRoot).length === 0) {
   console.error(`[check-code-health] 前置不满足：${srcRoot} 下解析到 0 个 .ts ⇒ 本轮判定无效（DF-013）`);
@@ -237,11 +281,23 @@ try {
   writeFileSync(join(ncDir, 'any.ts'), 'export const x: any = 1;\n', 'utf8');
   writeFileSync(join(ncDir, 'todo.ts'), '// TODO: 负控制样本\nexport const y = 1;\n', 'utf8');
   writeFileSync(join(ncDir, 'core', 'bad-deps.ts'), "import { x } from '../cli/main.js';\nexport const z = x;\n", 'utf8');
+  // 〔TASK-REMEASURE-P0〕尺子的三个负控形态：参数默认值 `{}`、解构参数、声明 vs 箭头同形。
+  const body = Array.from({ length: 100 }, (_, i) => `  const d${String(i)} = ${String(i)};`).join('\n');
+  mkdirSync(join(ncDir, 'default-obj'), { recursive: true });
+  writeFileSync(join(ncDir, 'default-obj', 'sample.ts'), `export function longDefault(a = {}) {\n${body}\n  return a;\n}\n`, 'utf8');
+  mkdirSync(join(ncDir, 'destructured'), { recursive: true });
+  writeFileSync(join(ncDir, 'destructured', 'sample.ts'), `export function longDestructured({ a, b }: { a: number; b: number }) {\n${body}\n  return a + b;\n}\n`, 'utf8');
+  writeFileSync(join(ncDir, 'same-decl.ts'), `export function sameShape() {\n${body}\n  return 1;\n}\n`, 'utf8');
+  writeFileSync(join(ncDir, 'same-arrow.ts'), `export const sameShape = () => {\n${body}\n  return 1;\n};\n`, 'utf8');
 
   // 负控制是否"真报错"：逐条用**同一判据**在样本上求值
   const ncFileNew = fileRatchetVerdict(ncDir, []); // 500 行假文件 ＋ 空表 ⇒ 「新超线」⇒ 期望 FAIL
   const ncFileGrew = fileRatchetVerdict(ncDir, [{ file: 'big.ts', lines: 400, reason: '假登记' }]); // 500 > 400 ⇒ 「变长」
   const ncRatchet = ratchetVerdict(ncDir, []); // 空债表 ⇒ 100 行函数属"新超线" ⇒ 期望 FAIL
+  const ncDefaultObj = ratchetVerdict(join(ncDir, 'default-obj'), []);
+  const ncDestructured = ratchetVerdict(join(ncDir, 'destructured'), []);
+  const shapeOf = (file) => functionLengths(file).find((fn) => fn.name === 'sameShape')?.lines ?? -1;
+  const ncShapeEqual = shapeOf(join(ncDir, 'same-decl.ts')) === shapeOf(join(ncDir, 'same-arrow.ts')) && shapeOf(join(ncDir, 'same-decl.ts')) > 80;
   const ncGrewFn = ratchetVerdict(ncDir, [{ file: 'longfn.ts', name: 'longOne', lines: 90, reason: '假债' }]); // 100 > 90 ⇒ 「变长」
   const ncAnyCount = anyCount(ncDir); // 期望 > 0
   const ncTodoCount = todoCount(ncDir); // 期望 > 0
@@ -274,6 +330,9 @@ try {
     fileStale: { failed: ncFileStale.stale.length > 0, note: '登记项已回到线内 ⇒ ① 陈旧登记必须 FAIL' },
     fnGrew: { failed: ncGrewFn.grew.length > 0, note: '登记 90 行、当前 100 行 ⇒ ② 变长必须 FAIL' },
     longFunction: { failed: ncRatchet.newOverflow.length > 0, note: '临时 100 行函数（空债表）⇒ ② 新超线必须 FAIL' },
+    defaultObjParam: { failed: ncDefaultObj.newOverflow.length > 0, note: '参数默认值 `{}` 的 100 行函数 ⇒ AST 必须量到（旧朴素解析会漏）' },
+    destructuredParam: { failed: ncDestructured.newOverflow.length > 0, note: '解构参数的 100 行函数 ⇒ AST 必须量到' },
+    declArrowSame: { failed: ncShapeEqual, note: '同一函数体的声明写法与箭头写法 ⇒ 行数必须一致且都 >80' },
     staleException: { failed: ncStale.stale.length > 0, note: '把表里某条改成"已合规"的假条目 ⇒ ② 陈旧例外必须 FAIL' },
     anyToken: { failed: ncAnyCount > 0, note: ': any ⇒ ③ 必须命中' },
     todoToken: { failed: ncTodoCount > 0, note: 'TODO ⇒ ④ 必须命中' },
@@ -288,6 +347,9 @@ try {
     negativeControl.fileStale.failed &&
     negativeControl.fnGrew.failed &&
     negativeControl.longFunction.failed &&
+    negativeControl.defaultObjParam.failed &&
+    negativeControl.destructuredParam.failed &&
+    negativeControl.declArrowSame.failed &&
     negativeControl.staleException.failed &&
     negativeControl.anyToken.failed &&
     negativeControl.todoToken.failed &&
@@ -306,14 +368,14 @@ function fileOk(dir) {
 
 /** 单函数红线在任意根上的求值。 */
 function longFunctionOk(dir) {
-  return collectTs(dir).every((file) => functionLengths(readFileSync(file, 'utf8')).every((fn) => fn.lines <= MAX_FUNCTION_LINES));
+  return collectTs(dir).every((file) => functionLengths(file).every((fn) => fn.lines <= MAX_FUNCTION_LINES));
 }
 
 /** **棘轮判据**（§1.1）：对任意根与任意债表求 `{newOverflow, stale, debt}`（供正样本与负控制复用）。 */
 function ratchetVerdict(dir, table) {
   const over = [];
   for (const file of collectTs(dir)) {
-    for (const fn of functionLengths(readFileSync(file, 'utf8'))) if (fn.lines > MAX_FUNCTION_LINES) over.push({ file: file.replace(/\\/gu, '/').split('/').slice(-1)[0] ?? file, name: fn.name, lines: fn.lines });
+    for (const fn of functionLengths(file)) if (fn.lines > MAX_FUNCTION_LINES) over.push({ file: file.replace(/\\/gu, '/').split('/').slice(-1)[0] ?? file, name: fn.name, lines: fn.lines });
   }
   const key = (item) => `${item.file}::${item.name}`;
   return {
@@ -373,7 +435,7 @@ function clockSetterHits(dir) {
 
 for (const result of results) console.log(`${result.ok ? 'PASS' : 'FAIL'}  ${result.name}  —  ${result.detail}`);
 console.log(`[check-code-health] 口径＝app/src/**/*.ts（不含 .d.ts）；取数日＝${TAKE_DATE}；文件=${String(real.fileCount)}；函数=${String(real.fnCount)}；写入口=${String(real.writes)}`);
-console.log(`[check-code-health] 负控制：500 行假文件（空表） ⇒ ${negativeControl?.bigFile?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；登记 400 行/当前 500 行 ⇒ ${negativeControl?.fileGrew?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；登记项已回线内 ⇒ ${negativeControl?.fileStale?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；函数登记 90 行/当前 100 行 ⇒ ${negativeControl?.fnGrew?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；100 行假函数（空债表）⇒ ${negativeControl?.longFunction?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；**陈旧例外（假条目）** ⇒ ${negativeControl?.staleException?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；:any ⇒ ${negativeControl?.anyToken?.failed === true ? '命中（有效）' : '**未报出 ⇒ 无效**'}；TODO ⇒ ${negativeControl?.todoToken?.failed === true ? '命中（有效）' : '**未报出 ⇒ 无效**'}；core 里 import cli ⇒ ${negativeControl?.badDeps?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；写入口 6 条 ⇒ ${negativeControl?.writes6?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；src 里 import testkit ⇒ ${negativeControl?.testkitImport?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；src 里出现 setClock ⇒ ${negativeControl?.clockSetter?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}`);
+console.log(`[check-code-health] 负控制：500 行假文件（空表） ⇒ ${negativeControl?.bigFile?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；默认参数为 {} 的 100 行函数 ⇒ ${negativeControl?.defaultObjParam?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；解构参数 100 行 ⇒ ${negativeControl?.destructuredParam?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；声明 vs 箭头同形 ⇒ ${negativeControl?.declArrowSame?.failed === true ? '一致（有效）' : '**不一致 ⇒ 无效**'}；登记 400 行/当前 500 行 ⇒ ${negativeControl?.fileGrew?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；登记项已回线内 ⇒ ${negativeControl?.fileStale?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；函数登记 90 行/当前 100 行 ⇒ ${negativeControl?.fnGrew?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；100 行假函数（空债表）⇒ ${negativeControl?.longFunction?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；**陈旧例外（假条目）** ⇒ ${negativeControl?.staleException?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；:any ⇒ ${negativeControl?.anyToken?.failed === true ? '命中（有效）' : '**未报出 ⇒ 无效**'}；TODO ⇒ ${negativeControl?.todoToken?.failed === true ? '命中（有效）' : '**未报出 ⇒ 无效**'}；core 里 import cli ⇒ ${negativeControl?.badDeps?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；写入口 6 条 ⇒ ${negativeControl?.writes6?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；src 里 import testkit ⇒ ${negativeControl?.testkitImport?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}；src 里出现 setClock ⇒ ${negativeControl?.clockSetter?.failed === true ? 'FAIL（有效）' : '**未报出 ⇒ 无效**'}`);
 
 writeFileSync(jsonOut, JSON.stringify({ takeDate: TAKE_DATE, scope: 'app/src/**/*.ts (excl .d.ts)', readings, negativeControl }, null, 2), 'utf8');
 

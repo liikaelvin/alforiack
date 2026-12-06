@@ -396,16 +396,34 @@
   ],
   "functions": [
     {
+      "file": "core/modules/due-settlement.ts",
+      "name": "createDueSettlement",
+      "lines": 789,
+      "reason": "既有超线（789 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
       "file": "core/subconscious/turn-write.ts",
       "name": "wireTurnEnd",
       "lines": 380,
       "reason": "380 行；被其他文件引用 9 处；本轮不拆（拆它要同批改调用点）"
     },
     {
+      "file": "adapters/prompt-layers-wire.ts",
+      "name": "buildPromptBlocksFromRuntime",
+      "lines": 354,
+      "reason": "既有超线（354 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
       "file": "core/retrieval-loop.ts",
       "name": "runRetrievalLoop",
       "lines": 334,
       "reason": "334 行；被其他文件引用 2 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/reply.ts",
+      "name": "composeReplyFromReadings",
+      "lines": 311,
+      "reason": "既有超线（311 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
       "file": "core/subconscious/recall.ts",
@@ -418,6 +436,18 @@
       "name": "createCharterScheduler",
       "lines": 259,
       "reason": "259 行；被其他文件引用 6 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/ui-api-turn-handler.ts",
+      "name": "turnHandler",
+      "lines": 258,
+      "reason": "既有超线（258 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/ui-api-post-turn.ts",
+      "name": "postTurnWork",
+      "lines": 250,
+      "reason": "既有超线（250 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
       "file": "core/compile/chain.ts",
@@ -444,6 +474,12 @@
       "reason": "232 行；被其他文件引用 10 处；本轮不拆（拆它要同批改调用点）"
     },
     {
+      "file": "adapters/ui-api-turn-reply.ts",
+      "name": "turnRoundReply",
+      "lines": 229,
+      "reason": "既有超线（229 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
       "file": "core/expression/state-matrix.ts",
       "name": "renderMatrix",
       "lines": 222,
@@ -456,6 +492,18 @@
       "reason": "阶段脚本＝历史件，建议冻结；冻结后仍留债表、不新增"
     },
     {
+      "file": "adapters/ui-api-turn-layers.ts",
+      "name": "turnRoundPromptLayers",
+      "lines": 210,
+      "reason": "既有超线（210 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/ui-api-turn-core.ts",
+      "name": "turnRoundPipeline",
+      "lines": 201,
+      "reason": "既有超线（201 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
       "file": "core/subconscious/layers.ts",
       "name": "growCrossSceneConcepts",
       "lines": 189,
@@ -466,6 +514,18 @@
       "name": "describeSceneEvents",
       "lines": 183,
       "reason": "183 行；被其他文件引用 1 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/expectation-continuation.ts",
+      "name": "applyContinuationAnswerOf",
+      "lines": 176,
+      "reason": "既有超线（176 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/charter-memory-write-wire.ts",
+      "name": "createMemoryWriteHandlers",
+      "lines": 166,
+      "reason": "既有超线（166 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
       "file": "core/memory/recall-emergence.ts",
@@ -484,6 +544,12 @@
       "name": "buildAllRoutes",
       "lines": 158,
       "reason": "158 行；被其他文件引用 20 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/plugin/host.ts",
+      "name": "createPluginHost",
+      "lines": 158,
+      "reason": "既有超线（158 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
       "file": "core/memory/topic-motif.ts",
@@ -522,10 +588,34 @@
       "reason": "147 行；被其他文件引用 27 处；本轮不拆（拆它要同批改调用点）"
     },
     {
+      "file": "core/request-queue.ts",
+      "name": "createRequestQueue",
+      "lines": 146,
+      "reason": "既有超线（146 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/model-local-endpoint.ts",
+      "name": "createLocalEndpointModel",
+      "lines": 145,
+      "reason": "既有超线（145 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/ui-api-creed-post.ts",
+      "name": "creedTick",
+      "lines": 145,
+      "reason": "既有超线（145 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
       "file": "core/subconscious/shadow-read.ts",
       "name": "shadowRead",
       "lines": 143,
       "reason": "143 行；被其他文件引用 29 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/ui-api-turn-finish.ts",
+      "name": "turnRoundFinishTurn",
+      "lines": 141,
+      "reason": "既有超线（141 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
       "file": "core/subconscious/merge.ts",
@@ -558,16 +648,58 @@
       "reason": "130 行；被其他文件引用 12 处；本轮不拆（拆它要同批改调用点）"
     },
     {
+      "file": "core/retrieval-loop.ts",
+      "name": "executeRequest",
+      "lines": 128,
+      "reason": "既有超线（128 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/ui-api-init-write.ts",
+      "name": "confirmHandler",
+      "lines": 127,
+      "reason": "既有超线（127 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
       "file": "adapters/wx-refresh.ts",
       "name": "refreshWxIfStale",
       "lines": 126,
       "reason": "126 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
     },
     {
+      "file": "core/charter/scheduler.ts",
+      "name": "run",
+      "lines": 123,
+      "reason": "既有超线（123 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
       "file": "core/expectation-relapse.ts",
       "name": "judgeRelapse",
       "lines": 123,
       "reason": "123 行；被其他文件引用 11 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/merge.ts",
+      "name": "mergeBlocks",
+      "lines": 123,
+      "reason": "既有超线（123 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/ui-api-mobile.ts",
+      "name": "mobilePageScriptStateAndRender",
+      "lines": 121,
+      "reason": "既有超线（121 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/window-readings.ts",
+      "name": "windowReadingsOf",
+      "lines": 121,
+      "reason": "既有超线（121 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/reply.ts",
+      "name": "runWiredRetrievalLoop",
+      "lines": 121,
+      "reason": "既有超线（121 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
       "file": "core/memory/segment-clauses.ts",
@@ -600,6 +732,18 @@
       "reason": "116 行；被其他文件引用 11 处；本轮不拆（拆它要同批改调用点）"
     },
     {
+      "file": "adapters/ui-api-mobile-boot.ts",
+      "name": "mobilePageScriptActionsAndBoot",
+      "lines": 116,
+      "reason": "既有超线（116 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "cli/main.ts",
+      "name": "turnBody",
+      "lines": 115,
+      "reason": "既有超线（115 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
       "file": "core/subconscious/sleep-third-layer.ts",
       "name": "condenseThirdLayer",
       "lines": 113,
@@ -616,6 +760,12 @@
       "name": "senseImportanceEntriesOf",
       "lines": 111,
       "reason": "111 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/creed-store.ts",
+      "name": "applyElection",
+      "lines": 110,
+      "reason": "既有超线（110 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
       "file": "core/memory/topic-store.ts",
@@ -726,10 +876,28 @@
       "reason": "95 行；被其他文件引用 11 处；本轮不拆（拆它要同批改调用点）"
     },
     {
+      "file": "core/catchup/run.ts",
+      "name": "runActions",
+      "lines": 95,
+      "reason": "既有超线（95 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
       "file": "core/memory/token-two-tier.ts",
       "name": "buildKeyframeLexicon",
       "lines": 95,
       "reason": "95 行；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/checklist-wire.ts",
+      "name": "createChecklistDesk",
+      "lines": 94,
+      "reason": "既有超线（94 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/diary/trigger.ts",
+      "name": "createDiaryTriggerModule",
+      "lines": 94,
+      "reason": "既有超线（94 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
       "file": "core/memory/compound-tier.ts",
@@ -762,10 +930,22 @@
       "reason": "91 行；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
     },
     {
+      "file": "adapters/blank-wire.ts",
+      "name": "blankStateOf",
+      "lines": 90,
+      "reason": "既有超线（90 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
       "file": "core/numeric/emotion-round.ts",
       "name": "emotionRound",
       "lines": 90,
       "reason": "90 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/creed-growth.ts",
+      "name": "recomputeAffection",
+      "lines": 89,
+      "reason": "既有超线（89 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
       "file": "core/memory/entry-ddl.ts",
@@ -786,6 +966,12 @@
       "reason": "87 行；被其他文件引用 20 处；本轮不拆（拆它要同批改调用点）"
     },
     {
+      "file": "core/modules/idle-cycle.ts",
+      "name": "class.handle",
+      "lines": 87,
+      "reason": "既有超线（87 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
       "file": "core/numeric/affection-impulse.ts",
       "name": "validateStepWidth",
       "lines": 87,
@@ -804,6 +990,12 @@
       "reason": "86 行；被其他文件引用 2 处；本轮不拆（拆它要同批改调用点）"
     },
     {
+      "file": "adapters/init-state.ts",
+      "name": "handler",
+      "lines": 85,
+      "reason": "既有超线（85 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
       "file": "core/subconscious/token-dictionary.ts",
       "name": "parseTokenDictionary",
       "lines": 85,
@@ -814,6 +1006,12 @@
       "name": "detectOmen",
       "lines": 84,
       "reason": "84 行；被其他文件引用 6 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/topic-tree.ts",
+      "name": "applyTreeDecision",
+      "lines": 84,
+      "reason": "既有超线（84 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
       "file": "core/subconscious/layers.ts",
@@ -828,6 +1026,12 @@
       "reason": "83 行；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
     },
     {
+      "file": "core/model/wiring.ts",
+      "name": "runWiring",
+      "lines": 83,
+      "reason": "既有超线（83 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
       "file": "core/memory/recall-window.ts",
       "name": "readFromBlocks",
       "lines": 82,
@@ -838,6 +1042,24 @@
       "name": "createBlankModule",
       "lines": 82,
       "reason": "82 行；被其他文件引用 2 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/modules/due-settlement.ts",
+      "name": "sleepSettle",
+      "lines": 82,
+      "reason": "既有超线（82 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/memory-store.ts",
+      "name": "migrateLegacySeeds",
+      "lines": 81,
+      "reason": "既有超线（81 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/catchup/continuous.ts",
+      "name": "continuousReadingOf",
+      "lines": 81,
+      "reason": "既有超线（81 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
       "file": "core/memory/belief.ts",
