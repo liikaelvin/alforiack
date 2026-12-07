@@ -64,6 +64,13 @@ async function main() {
   cpSync(join(ROOT, 'app/data'), join(RUN, 'app/data'), { recursive: true });
   cpSync(join(ROOT, 'prompts'), join(RUN, 'prompts'), { recursive: true }); // 语义判据要渲染 prompts/wall；不带它会被 fail-closed 拒
   cpSync(join(ROOT, 'app/runtime'), join(RUN, 'app/runtime'), { recursive: true });
+  /* 〔TASK-PROMPT-LEGACY-RETIRE〕副本里那份 cache/turn.json／turns 是上次别处跑留下的产物：
+   * 不清会把**上一版读数**当成本轮产物读回来（实测：读到的是 T2 之前的 retrievalLoop 形状）。
+   * 副本要「从还没建档开始」，这两处一并清。 */
+  rmSync(join(RUN, 'app/runtime/cache'), { recursive: true, force: true });
+  rmSync(join(RUN, 'app/runtime/turns'), { recursive: true, force: true });
+  mkdirSync(join(RUN, 'app/runtime/cache'), { recursive: true });
+  mkdirSync(join(RUN, 'app/runtime/turns'), { recursive: true });
   for (const f of ['snapshot.json', 'dead-archive.json']) {
     rmSync(join(RUN, 'app/runtime', f), { force: true }); // 副本从「还没建档」开始
   }
@@ -129,7 +136,7 @@ async function main() {
    * 它拒或过都不代表数据流；只如实记录，不当作本件的判据。 */
   console.log(`[语义判据] s15 refused=${String(readings?.s15?.refused ?? readings?.reply?.refusal ?? '?')}（模型侧，不作本件判据）`);
   /* 〔T2 收口·B6〕检索只剩工具一条路：读数里必须是「工具路」两格，旧的检索循环读数必须不在。 */
-  ok('readings.toolPath 在（工具路读数）', readings?.toolPath !== undefined, '没有 toolPath 这一格');
+  ok('readings.toolPath 在（工具路读数）', readings?.toolPath !== undefined, '没有 toolPath 这一格；readings 键=' + Object.keys(readings ?? {}).join(','));
   ok('readings.memorySlice 在（工具的记忆切片）', typeof readings?.memorySlice?.entries === 'number', JSON.stringify(readings?.memorySlice ?? null).slice(0, 120));
   ok('旧 readings.retrievalLoop 已删（不再引用死字段）', !Object.prototype.hasOwnProperty.call(readings ?? {}, 'retrievalLoop'));
   console.log(`[工具路] calls=${String(readings?.toolPath?.calls)} batches=${String(readings?.toolPath?.batches)} receiptChars=${String(readings?.toolPath?.receiptChars)} exhausted=${String(readings?.toolPath?.exhaustedPending)}｜记忆切片 entries=${String(readings?.memorySlice?.entries)}`);

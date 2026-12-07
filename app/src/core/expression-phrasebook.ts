@@ -165,7 +165,7 @@ export const RELATION_TEXTS = Object.freeze({
  * 候选来源（都不新造词）：
  * - `archiveTerms` ← 档案区块 `address_terms`（「称呼词表」，三路各一词，档案原序、不含路名）；
  * - `nicknames` ← 她给他起的外号（**有来源才写**；本仓运行时档案没有这一格 ⇒ 通常为空，不编）；
- * - 默认档 ← {@link ADDRESS_DEFAULT_TERM}（`prompts` 规格 §三「默认档取"你"」，同 `core/prompt/l0.ts:DEFAULT_CALL`）。
+ * - 默认档 ← {@link ADDRESS_DEFAULT_TERM}（`prompts` 规格 §三「默认档取"你"」）。
  *
  * 纪律：**不出现任何阈值判定／「过没过门槛」措辞**；同一份入参两次渲染逐字相同。
  */
@@ -176,7 +176,7 @@ export const ADDRESS_CANDIDATE_LABELS = Object.freeze({
   fromDefault: '称呼表默认档',
 });
 
-/** 称呼表的默认档（规格 §三「默认档取"你"」；与 `core/prompt/l0.ts:DEFAULT_CALL` 同一取值）。 */
+/** 称呼表的默认档（规格 §三「默认档取"你"」；与规格 §三同一取值）。 */
 export const ADDRESS_DEFAULT_TERM = '你';
 
 /**

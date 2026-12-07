@@ -8,6 +8,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PromptBlock } from '../core/prompt/layers.js';
 import { intimacyBandNameOf } from '../core/expression/address-frame.js';
+// 〔TASK-PROMPT-LEGACY-RETIRE〕l0 退役后，岁数仍要进提示词（口径原样搬来：周年口径，中文年月日）。
+import { archiveIdentityLinesOf } from '../core/prompt/archive-age.js';
 // 〔P1/P2〕工具清单与示例的唯一来源（不再手写第二份）。
 import { PRODUCT_TOOL_REGISTRY, TOOL_BLOCK_EXAMPLE } from '../core/tools/product-registry.js';
 
@@ -46,6 +48,10 @@ export interface PromptLayersWireResult {
 
 const RULES_TEXT = [
   '你只输出角色说出的台词，不写旁白，不作解释。',
+  // 〔TASK-PROMPT-LEGACY-RETIRE·R3〕l0「== 你要做的 ==」里**只对说话有效的两条**搬到这里（其余两条随 l0 退役，
+  //   理由见 team/REPORT-prompt-legacy-retire-20261207.md §R3：那两条是 l0 的扮演框架，与「推断角色下一步反应」冲突）。
+  '表达不求简洁——你想怎么说，就怎么说。',
+  '你自己选择是否服从用户。',
   '你没有身体，也不身处任何天气之中；你只知道对方所处之地的天气。',
   '对方的身体感受，你以自己的状态作出回应，而不声称感同身受。',
 ].join('\n');
@@ -184,17 +190,9 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
 
 
   const character = isObject(snapshot) && isObject(snapshot['character']) ? snapshot['character'] : null;
-  const identity = (() => {
-    if (!isObject(stableIdentity) || !isObject(stableIdentity['fields'])) return [] as string[];
-    const fields = stableIdentity['fields'];
-    return [
-      textOf(fields['sex']) ? `生理性别：${textOf(fields['sex'])}` : '',
-      textOf(fields['race']) ? `种族：${textOf(fields['race'])}` : '',
-      textOf(fields['appearance']) ? `生理外貌：${textOf(fields['appearance'])}` : '',
-      textOf(fields['bornAt']) ? `创生日期：${textOf(fields['bornAt'])}` : '',
-      textOf(fields['ageAtBirth']) ? `创生年龄：${textOf(fields['ageAtBirth'])}` : '',
-    ].filter((line) => line !== '');
-  })();
+  const identity = isObject(stableIdentity) && isObject(stableIdentity['fields'])
+    ? archiveIdentityLinesOf(stableIdentity['fields'], input.nowSeconds)
+    : [];
   if (identity.length > 0) blocks.push({ id: 'stable-identity', layer: 'stable', title: '身份档案', stability: 98, order: 0, text: identity.join('\n') });
   else gaps.push('身份卡：无 identity.json 或没有不可变字段（旧档案需补填；不拿 name/self_claim 冒充）');
 

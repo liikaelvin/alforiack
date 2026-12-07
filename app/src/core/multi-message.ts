@@ -8,7 +8,7 @@
  *
  * ## 本件的三件事（只此三件，不判断文风、不按长度切）
  * 1. `MULTI_MESSAGE_MARKER`／`MULTI_MESSAGE_RULE`：提示词里那一句约定（两支说话提示词共用这一份字面量：
- *    `core/prompt/render.ts:assembleSpeech` 与 `core/inference-prompt.ts:assembleInferencePrompt`）；
+ *    `core/prompt/render.ts:assembleSpeech`／`speechSystemOf`）；
  * 2. `splitMessages`：服务端按记号**拆条**——**条数由模型定**（模型不写记号 ⇒ 整段一条）；
  *    去空段、`N` 超出上限时把**末尾多出来的合并进最后一条**（不丢字）；
  * 3. `joinMessages`：把拆出来的几条合成「一轮那一句话」——落盘／写记忆／期待识别都只吃这一份

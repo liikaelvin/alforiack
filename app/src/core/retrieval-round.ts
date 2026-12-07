@@ -49,7 +49,7 @@ export const RETRIEVAL_REQUEST_SAMPLE = `${RETRIEVAL_REQUEST_MARK}心云｜她�
  * 所有者指示（逐字）：「在检索工具里面加，提示词最开头也加」
  * 这句讲**怎么做**（命令）；R93 的帧／推理／编造判据（`core/retrieval-judge.ts`）讲**是什么**（定义），两处并存。
  * 读点（都读这一份，禁第二份）：两份回执（`missReceipt`／`hitReceipt`）＋ 说话提示词开头
- * （`core/prompt/render.ts:assembleSpeech`、`core/inference-prompt.ts:assembleInferencePrompt`）。
+ * （`core/prompt/render.ts:assembleSpeech`／`speechSystemOf`）。
  * 纪律：不改写、不翻译、不加编号、不解释。 */
 export const COMPLETION_RULE_LINE = '允许逻辑性细节补全，不允许对未知的信息或事实进行编造。';
 

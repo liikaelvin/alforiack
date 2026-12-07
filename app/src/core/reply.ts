@@ -1,7 +1,8 @@
 /**
  * core/reply.ts —— **新链出话**：`readings` → 一次模型调用 → 一句话（U4-a；`i-reply` 改推理式）
  * ★ 所有者 2026-10-16：「我们要把 AI 和角色分隔开……我们给的任务只有：依据以下内容，推断角色的下一步反应。」
- * ⇒ 不用角色扮演式 `assembleInjection`（保留作 legacy／对照），改用 `assembleInferencePrompt`：材料一律第三人称。
+ * ⇒ 不用角色扮演式 `assembleInjection`（保留作 legacy／对照）：材料一律第三人称，系统＝分层 system＋一道契约。
+ * 〔TASK-PROMPT-LEGACY-RETIRE〕旧四块 `assembleInferencePrompt` 已退役（见 `core/prompt/render.ts:speechSystemOf`）。
  * 材料出处（**不新造断面、不补默认值、不按 0 顶**）：档案＝**现算**（`core/derive/live-persona.ts:personaOfArchive`：
  * 六字段形状逐字复用初始化那一次编译、9 区块形状逐块拼接；空/缺 ⇒ 抛业务错误并点名缺哪几项。**不再读
  * `turn.archive.persona` 那种事先拼好的派生串** —— `POST /turn` 的入参是 `{blocks}`，那里根本没有该字段，
@@ -25,11 +26,10 @@ import { personaOfArchive } from './derive/live-persona.js';
 // `addressCandidatesLineOf`；四句描述由表达层渲（`core/expression/address-frame.ts`）。
 import { archiveViewOf } from './derive/archive-view.js';
 import type { ArchiveView, ArchiveViewField } from './derive/archive-view.js';
-import { assembleInferencePrompt } from './inference-prompt.js';
 import { readRefusal } from './refusal.js'; import { AFFECTION_DIMENSIONS } from './numeric/affection-impact.js';
 import { outputOrganizationFaceOf } from './numeric/bandwidth.js';
 // U2（§3.6）：说话这一处走统一调用层——`renderPrompt('speech')`（固定八段骨架）＋`callModel`（过预算／落记录）。
-import { callModel, fixedMaterials, renderPrompt } from './prompt/index.js';
+import { callModel, fixedMaterials, renderPrompt, speechSystemOf } from './prompt/index.js';
 import type { PromptMaterials, PromptMaterialsSource, PromptRecordWriter, ModelTier } from './prompt/index.js';
 import type { MillisecondSource } from '../types/model-wiring.js';
 // 缺口纪律：**单一口径＝缺一即抛**（不按 0 顶）。s3 三行里任一行不是 `computed` ⇒ 抛并点名缺哪条派生量、
@@ -85,7 +85,7 @@ export interface ReplyOptions {
    */
   readonly bandwidth?: ReplyBandwidthInput | null;
   /** **U2 统一调用层接线**（§3.6）。给了 ⇒ 说话走 `renderPrompt('speech')`＋`callModel`（记录落 `prompts` 片区）；
-   *  不给 ⇒ 保留改前原路（`assembleInferencePrompt`），行为一字未改。不给时不造默认值：`model`／`clock`／`writer`
+   *  **必填**（〔TASK-PROMPT-LEGACY-RETIRE〕旧四块已退役，不再有第二路）；缺 ⇒ 抛并点名。不造默认值：`model`／`clock`／`writer`
    *  三项在 `core/reply.ts` 无来源（模型名在适配层、墙钟在端口、缓存根在入口）⇒ 由装配侧注入，本文件写域外。 */
   readonly prompts?: SpeechPromptEnv;
   /**
@@ -105,7 +105,7 @@ export interface ReplyOptions {
   /**
    * **〔H105〕检索式上下文的周期相位**（`team/spec-context-retrieval.md` §3／§8.1）。
    * - 给了 `{ phase: 'first' }` ⇒ 表达层第一轮**只给固定部分**（提示词 ＋ 状态断面）：`memory` 段材料
-   *   （记忆／涌现／认知）**一概不进**——两条提示词路（`renderPrompt` 与 `assembleInferencePrompt`）同一切法；
+   *   （记忆／涌现／认知）**一概不进**——材料出口只有一个（`renderPrompt`）；
    * - 给了 `{ phase: 'after-retrieval', retrieved }` ⇒ 只把**她检索来的 ②**（`retrieved.items`）以记忆段命中条目进材料；
    *   ③ 工具产物不进（`§2` 分账、`§8.2` 工具产物不进记忆）；
    * - **不给 ⇒ 按第一轮处理**（〔H106〕密封：旧口径「不给 ⇒ 与改前逐字相同」＝读侧总装材料（记忆／涌现／认知）
@@ -494,8 +494,7 @@ const whyOf = (readings: ReplyReadings, key: string): string => {
 const NAME_OF: ReadonlyMap<string, string> = new Map(AUTHORITATIVE_IDS.map((entry) => [entry.id, entry.name]));
 const labelOf = (id: string): string => NAME_OF.get(id) ?? id;
 // E（2026-10-23 任务 `e`）：**材料里不出现维 id**。旧形态 `喜悦(emo_joy)=0.55` 把 id 直接喂给模型
-// （旧路 `assembleInferencePrompt` 不经 `renderPrompt`，渲染器的 id→中文名改写覆盖不到它）；
-// `inference-prompt.ts` 的 `InferenceMaterials` 注释写的可读形态本就是「生气=0.82｜喜悦=0.55」⇒ 这里改回该形态。
+// （〔TASK-PROMPT-LEGACY-RETIRE〕旧四块已删；这里保持「生气=0.82｜喜悦=0.55」这一可读形态，不依赖旧件注释）。
 const renderDims = (ids: readonly string[], values: Readonly<Record<string, number>>): string =>
   ids.filter((id) => typeof values[id] === 'number').map((id) => `${labelOf(id)}=${String(values[id])}`).join('｜');
 const absentDims = (ids: readonly string[], values: Readonly<Record<string, number>>): readonly string[] => ids.filter((id) => typeof values[id] !== 'number');
@@ -740,7 +739,51 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llmPort:
   // 〔R19〕**本段只放这两段人话**：原「＋换行＋十维数字行」已按所有者裁定删掉（改前＝`两段 ＋ 十维数字行`）。
   // 表达层没拼出来（`text === ''`）⇒ 本段正文空（渲染器写「（本轮无）」），不再拿数字行顶。
   const emotionWithState = expressionParts.text;
-  if (options.prompts !== undefined) {
+  /* 〔TASK-PROMPT-LEGACY-RETIRE〕**没接统一调用层**（产品在没配置模型名/本机模型时就是这样）：
+   * system 仍只有一个出处——分层正文（`options.systemPrompt`）过 `speechSystemOf` 那道契约；
+   * 只是这次调用不走 `callModel`（没有 model/limits ⇒ 不落 prompt 记录、不套预算），与改前那条路的记录口径相同。
+   * 旧四块 `assembleInferencePrompt` 已退役，不再有第二条系统的来路。 */
+  if (options.prompts === undefined) {
+    const layeredBody = options.systemPrompt?.trim() ?? '';
+    if (layeredBody === '') {
+      throw new Error('组话缺 system 正文：既没接统一调用层（prompts），也没给分层 system（systemPrompt）——不造默认提示词');
+    }
+    const sections = [
+      judgeRulesSection(),
+      ...(options.handoff === undefined ? [] : [handoffAskSection()]),
+    ].filter((part) => part.trim() !== '');
+    const nowText = options.now?.trim() ?? '';
+    const system = [
+      speechSystemOf(layeredBody, turn.constraint),
+      ...sections,
+      ...(nowText === '' ? [] : [nowText]),
+    ].join('\n\n');
+    const messages: readonly LlmMessage[] = [
+      ...(options.contextPrompt?.trim() ? [{ role: 'user' as const, content: options.contextPrompt }] : []),
+      { role: 'user' as const, content: turn.sentence },
+      ...steerMessages,
+    ];
+    let finishReason: string | null = null;
+    const deltaSink = options.onDelta === undefined ? null : handoffDeltaFilterOf(options.onDelta);
+    const rawText = options.onDelta !== undefined && typeof llm.stream === 'function'
+      ? await llm.stream({ system, messages, deadline, onFinishReason: (reason) => { finishReason = reason; } }, (piece: string) => { deltaSink?.push(piece); }, options.onReasoning)
+      : await llm.complete({ system, messages, deadline, onFinishReason: (reason) => { finishReason = reason; } });
+    deltaSink?.flush();
+    const refusalReading = readRefusal({ finishReason });
+    options.onPrompt?.(system);
+    const delivered = await deliverHandoffOf(options.handoff, rawText);
+    if (delivered.sent > 0) used.push('handoff');
+    if (delivered.gap !== null) gaps.push(`handoff:${delivered.gap}`);
+    const text = refusalReading.refused ? '' : delivered.line;
+    if (refusalReading.refused) gaps.push(`refusal:${String(refusalReading.reason)}`);
+    const request: LlmRequest = { system, messages, deadline };
+    return emit(facesOf({
+      text, request, refusal: refusalReading.refused, silent: false, silenceReason: null, used, gaps, memorySource, memoryChars,
+      ...(refusalReading.refused && refusalReading.copy !== null ? { refusalNotice: refusalReading.copy } : {}),
+      ...expressionReadout(expressionParts), ...toolReadout(),
+    }));
+  }
+  {
     // ★ U2：说话走统一调用层。材料按**八段**给（结构化），提示词由 `renderPrompt` 拼（含 §2 固定骨架与输出要求）。
     // 〔H105〕材料改由 `cycle-materials` 的两个出口给（第一轮只有固定部分；检索后多一份 ②）。
     // 〔H106〕密封：第一轮的材料**不含 `memory` 键**（`firstRoundMaterials` 结构上就没有这一格）；
@@ -774,10 +817,14 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llmPort:
       // 又被 `kinds.ts:validateSpeech` 判「括号注释」⇒ `/turn` 500。这里把它交给渲染层当第 ④ 块（输出要求）。
       constraint: turn.constraint,
     });
-    // 〔提示词分层·实验〕system 覆盖只换 system，不动 messages；不给 ⇒ 原样。
-    const renderedBase = options.systemPrompt?.trim()
-      ? { ...renderedByRenderer, system: options.systemPrompt.trim() }
-      : renderedByRenderer;
+    // 〔TASK-PROMPT-LEGACY-RETIRE·R5〕**system 的唯一出处在 `speechSystemOf`**：
+    // - 产品：正文＝分层 system（`options.systemPrompt`），由同一道契约包上开头几行与第 ④ 块
+    //   （改前这里直接整段替换 ⇒ 第 ④ 块的「不要旁白」被分层覆盖吞掉，正是 R3 要修的那类 bug）；
+    // - 没接分层（仪器／旧调用方）：正文＝`renderPrompt` 的四块材料（它内部走同一个 `speechSystemOf`）。
+    const layeredBody = options.systemPrompt?.trim() ?? '';
+    const renderedBase = layeredBody === ''
+      ? renderedByRenderer
+      : { ...renderedByRenderer, system: speechSystemOf(layeredBody, turn.constraint) };
     // 〔每轮时间快照〕新路也带上：接在渲染产物的**最后一行**（同一位置口径：第 ④ 块之下）；
     // 不给／空 ⇒ 原样用 `renderedBase`（`renderPrompt` 返回冻结对象 ⇒ 给的时候另造一份，不改它的任何既有字段）。
     const nowText = options.now?.trim() ?? '';
@@ -821,75 +868,6 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llmPort:
     const request: LlmRequest = { system: rendered.system, messages: messagesWithSteer, deadline };
     return emit(facesOf({ text: delivered.line, request, refusal: false, silent: false, silenceReason: null, used: usedWithHandoff, gaps, memorySource, memoryChars, ...expressionReadout(expressionParts), ...toolReadout() }));
   }
-  // 〔R64〕旧路（`options.prompts` 未注入：产品服务没设 `DSH_API_MODEL_NAME`／`DSH_LOCAL_MODEL_GGUF` ⇒ 走这里）：
-  // `turn.constraint` 一直递进 `assembleInferencePrompt`，但那一层把第 ④ 块硬写成兜底句 ⇒ 禁令被静默丢掉。
-  // 分支已修（`core/inference-prompt.ts:61-62`：给了就原文用、置空才回落兜底），本行不用再改。
-  const systemBase = assembleInferencePrompt({
-    persona: personaText, emotion: emotionWithState, affection: renderDims(AFFECTION_DIMENSIONS, after), derived,
-    expression: renderExpression(expression.profile),
-    // 〔日志块〕旧路：**不能**塞进 `memory`（R21 起旧路根本不渲染 memory，会被静默丢掉）⇒ 走 `log` 那一格。
-    ...(() => {
-      const logText = options.log?.trim() ?? '';
-      if (logText === '') return {};
-      return { log: logText };
-    })(),
-    ...(memory === undefined ? {} : { memory }),
-    ...(world === undefined ? {} : { world }),
-    sentence: turn.sentence, constraint: turn.constraint,
-    // 〔R69〕旧路同样带这一行（空／缺 ⇒ 不加这一格 ⇒ 旧路提示词与改前逐字相同）。
-    ...(options.selfView === undefined || options.selfView === null || options.selfView.trim() === '' ? {} : { selfView: options.selfView.trim() }),
-    // 〔每轮时间快照〕旧路：原样交 `InferenceMaterials.now`（渲染在 system 最后一行）。
-    // 空／缺 ⇒ 不加这一格 ⇒ 旧路提示词与改前**逐字相同**（sha256 对拍见自验 ④）。
-    ...(() => {
-      const nowText = options.now?.trim() ?? '';
-      if (nowText === '') return {};
-      return { now: nowText };
-    })(),
-  });
-  // 〔T2 收口·B3〕判据段（「推理 vs 编造」）保留：说话规则，与检索怎么被触发无关。
-  // 〔DECISIONS #81〕找人：旧路同一条口径——通道接上才把这一段教法补在 system 末尾（没接 ⇒ 一个字都不加）。
-  // 〔提示词分层·实验〕旧路也认 `systemPrompt` 覆盖（默认不给 ⇒ 下面这一行与改前逐字相同）：
-  //   覆盖时 system 只由「分层 system ＋ now 行 ＋ 判据段 ＋ 找人段」组成，原来那份八段 material 不再拼。
-  const overrideSystem = options.systemPrompt?.trim() ?? '';
-  const overrideNow = options.now?.trim() ?? '';
-  const systemSectionsOld = [
-    judgeRulesSection(),
-    ...(options.handoff === undefined ? [] : [handoffAskSection()]),
-  ].filter((part) => part.trim() !== '').join('\n\n');
-  const system = `${overrideSystem === '' ? systemBase : `${overrideSystem}${overrideNow === '' ? '' : `\n${overrideNow}`}`}${systemSectionsOld === '' ? '' : `\n\n${systemSectionsOld}`}`;
-  const messages: readonly LlmMessage[] = [
-    ...(options.contextPrompt === undefined || options.contextPrompt.trim() === ''
-      ? []
-      : [{ role: 'user' as const, content: options.contextPrompt }]),
-    { role: 'user', content: turn.sentence },
-    ...steerMessages,
-  ];
-  // 〔⑤ 拒答标识〕把 finish_reason 收回来：命中拒答 ⇒ 用产品文案替换台词（不把风控原话当她说的话）。
-  let finishReason: string | null = null;
-  const request: LlmRequest = { system, messages, deadline, onFinishReason: (reason) => { finishReason = reason; } };
-  // 〔留档〕旧路的最终 system 同样交给装配层做读数。
-  options.onPrompt?.(system);
-  // 〔流式〕有 `stream` 且调用方要增量 ⇒ 边走边交；否则整段（行为不变）。
-  // 〔DECISIONS #81〕找人：流式时先过一道**逐行过滤**，别让 `〔找人〕` 那行在页面上闪一下（结束再 flush）。
-  const deltaSink = options.onDelta === undefined ? null : handoffDeltaFilterOf(options.onDelta);
-  const rawText = options.onDelta !== undefined && typeof llm.stream === 'function'
-    // 〔memory-v2·R6〕第三个参数＝思维链回调：不给就什么都不交（与改前逐字相同）。
-    ? await llm.stream(request, (piece: string) => { deltaSink?.push(piece); }, options.onReasoning)
-    : await llm.complete(request);
-  deltaSink?.flush();
-  const refusalReading = readRefusal({ finishReason });
-  // 〔DECISIONS #81〕找人：旧路同样在这里送（没端口 ⇒ 原样）。
-  const delivered = await deliverHandoffOf(options.handoff, rawText);
-  if (delivered.sent > 0) used.push('handoff');
-  if (delivered.gap !== null) gaps.push(`handoff:${delivered.gap}`);
-  // 服务商拒答 ⇒ **她一个字都没说**（内容没到），提示走 `refusalNotice`，不塞进她的台词。
-  const text = refusalReading.refused ? '' : delivered.line;
-  if (refusalReading.refused) gaps.push(`refusal:${String(refusalReading.reason)}`);
-  return emit(facesOf({
-    text, request, refusal: refusalReading.refused, silent: false, silenceReason: null, used, gaps, memorySource, memoryChars,
-    ...(refusalReading.refused && refusalReading.copy !== null ? { refusalNotice: refusalReading.copy } : {}),
-    ...expressionReadout(expressionParts), ...toolReadout(),
-  }));
 }
 
 /* ───────────── 〔R18〕表达层两段：拼装＋缺口（**抛错不阻断回复**） ───────────── */

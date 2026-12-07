@@ -7,7 +7,7 @@
  */
 export { MODEL_LIMITS_FILE, MODEL_TIERS, loadModelLimits, resolveLimits } from './budget.js';
 export type { ModelLimitsTable, ModelTier, ResolvedLimits, TierLimits } from './budget.js';
-export { EMPATHY_NOT_FEELING_LINE, EMPTY_SECTION, NO_BODY_NO_WEATHER_LINE, SECTION_ORDER, SPEECH_HEAD_LINES, fixedMaterials, renderPrompt, speechPromptOf } from './render.js';
+export { EMPATHY_NOT_FEELING_LINE, EMPTY_SECTION, NO_BODY_NO_WEATHER_LINE, SECTION_ORDER, SPEECH_HEAD_LINES, fixedMaterials, renderPrompt, speechPromptOf, speechSystemOf } from './render.js';
 export type {
   MaterialItem, PromptContext, PromptMaterials, PromptMaterialsSource, PromptMemory,
   RenderedPrompt, SectionChars, SectionId, TrimKind,

@@ -50,13 +50,13 @@ function decide(clock) {
 
 /** 自主行动：推理式提示词（产品 `core/inference-prompt.ts`）→ 本地模型 → 一句话。 */
 async function speak(clock, entry, activation, url, modelName) {
-  const [{ assembleInferencePrompt }, { createLocalEndpointModel }, { createHostHttpPost }] = await Promise.all([dist('core/inference-prompt.js'), dist('adapters/model-local-endpoint.js'), dist('adapters/http-post.js')].map(async (file) => import(file)));
+  const [{ speechSystemOf }, { createLocalEndpointModel }, { createHostHttpPost }] = await Promise.all([dist('core/prompt/index.js'), dist('adapters/model-local-endpoint.js'), dist('adapters/http-post.js')].map(async (file) => import(file)));
   const archive = readJson(ARCHIVE);
-  const system = assembleInferencePrompt({ persona: archive.persona,
-    emotion: render(snapshot.character?.emotion), expression: render(snapshot.character?.expression),
-    world: snapshot.world?.section, memory: entry.text,
-    sentence: `（没有新的用户发言。【动机】主动提起：她自己想起了这条记忆——「${entry.text}」，激活值 ${activation.toFixed(3)} 已落到阈值 ${String(recallThreshold)} 之下。）`,
-    constraint: '只输出她主动说出的那一句台词（不要解释、不要旁白、不要写"她"）。' });
+  /* 〔TASK-PROMPT-LEGACY-RETIRE〕手工工具：正文＝材料，契约（开头几行＋第 ④ 块）走唯一出口。 */
+  const body = [render(snapshot.character?.emotion), snapshot.world?.section ?? '', entry.text,
+    `（没有新的用户发言。【动机】主动提起：她自己想起了这条记忆——「${entry.text}」，激活值 ${activation.toFixed(3)} 已落到阈值 ${String(recallThreshold)} 之下。）`]
+    .filter((part) => part !== '').join('\n\n');
+  const system = speechSystemOf(body, '只输出她主动说出的那一句台词（不要解释、不要旁白、不要写"她"）。');
   const llm = createLocalEndpointModel({ url, model: modelName, httpPost: createHostHttpPost(), nowMilliseconds: () => Date.now(), temperature: config.model?.temperature ?? 0 });
   const text = await llm.complete({ system, messages: [{ role: 'user', content: '推断她此刻自主行动的第一句话。' }], deadline: { __kind: 'timestamp', epochSeconds: clock + config.model.deadlineSeconds } });
   return String(text).replace(/\s+/gu, ' ').trim();

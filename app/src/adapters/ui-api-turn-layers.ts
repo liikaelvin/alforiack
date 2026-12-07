@@ -142,13 +142,15 @@ export async function turnRoundPromptLayers(args: { readonly state: TurnRoundSta
     memoryV2EmergenceGap = `记忆 V2（涌现／再记忆）失败：${error instanceof Error ? error.message : String(error)}`;
     stderr.write(`[memory-v2] ${memoryV2EmergenceGap}\n`);
   }
-  // 〔提示词分层·实验〕`PRODUCT_LAYERS_V1=1` 时，用分层器覆盖 system；默认关，旧路逐字不变。
-  //   只覆盖 system，messages 仍由 reply 原路生成；先验结构，不先改检索循环。
-  //   读数：不止 stderr 一行——同一个对象随本轮 `readings.promptLayers` 回给入口（可核对「到底送没送」）。
+  // 〔TASK-PROMPT-LEGACY-RETIRE·R2/R5〕**分层 system 是产品说话提示词的唯一正文**（不再挂 `PRODUCT_LAYERS_V1` 开关）：
+  //   旧四块 `assembleInferencePrompt` 与 `l0` 已退役 ⇒ 这里必须每轮都建，否则 reply 没有正文可用
+  //   （reply 会拿它包上开头几行与第 ④ 块；契约唯一出处 `core/prompt/render.ts:speechSystemOf`）。
+  //   只换 system，messages 仍由 reply 原路生成。
+  //   读数：同一个对象随本轮 `readings.promptLayers` 回给入口（可核对「到底送没送」）。
   let layeredSystem: string | undefined;
   let layeredContext: string | undefined;
   let promptLayersReading: PromptLayersReading | null = null;
-  if (legacy === undefined && String(env['PRODUCT_LAYERS_V1'] ?? '').trim() === '1') {
+  if (legacy === undefined) {
     // 〔可观测〕先落一条「入口已到」的读数：哪怕后面构建/出话失败，也能在响应或缓存里看到走到了哪一步，
     // 而不是只有 stderr。默认关（未设 flag）⇒ 这一格完全不出现，响应形状与改前相同。
     promptLayersReading = {

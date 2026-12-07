@@ -28,7 +28,7 @@
  */
 import { SEGMENT_TITLES } from '../memory/inject.js';
 import { COMPLETION_RULE_LINE } from '../retrieval-round.js';
-// 〔R99〕连发：分条约定（与旧路 `core/inference-prompt.ts` 共用同一份字面量）。
+// 〔R99〕连发：分条约定（唯一出处，见 `speechSystemOf`）。
 import { MULTI_MESSAGE_RULE } from '../multi-message.js';
 import { kindParts, type PromptKind } from './kinds.js';
 import { loadModelLimits, resolveLimits, type ModelLimitsTable, type ModelTier } from './budget.js';
@@ -99,7 +99,7 @@ export interface PromptMaterials {
    * 〔R69〕**她的自我认知一行**（`core/cognition/self-view.ts:SelfViewReading.line` 的原样文本，
    * 形如「你觉得自己是：…。」）。位置＝`speech` 提示词的**第一块**（在「她此刻」之前）——
    * 产品说话提示词是 R21 的四块骨架、没有「基本档案」段，所以这一行站在材料的开头；
-   * `core/prompt/l0.ts` 的「== 你的基本档案 ==」块也接同一行（那边是档案段的出处）。
+   * 〔TASK-PROMPT-LEGACY-RETIRE〕l0 已退役：档案段由 `adapters/prompt-layers-wire.ts` 的分层提供。
    *
    * 纪律：**空／缺 ⇒ 这一块不出现**（不写「未填」）；它**不进**八段预算与裁剪候选
    * （与工具块同口径：固定部分不计 `inputChars`）。
@@ -302,7 +302,7 @@ export const SPEECH_OUTPUT_REQUIREMENT = '只输出角色说出的内容。不�
 
 /**
  * 〔R116〕**没有说话的身体，也没有身外的天气**——一句话、命令式、单独一行，与补全口径（`COMPLETION_RULE_LINE`）
- * 并列放在说话提示词最开头（`assembleSpeech` 与旧路 `core/inference-prompt.ts` 共用这一份字面量）。
+ * 并列放在说话提示词最开头（唯一出处：`SPEECH_HEAD_LINES`）。
  *
  * 出处：`team/DECISIONS-xinyun.md` #54「天气对她自己无意义：她知道，但无从感受」——
  * 「共情不是感受：她能惦记，不能淋湿」。所以这一句只说两件事：她没有身体、她不在任何天气里；
@@ -314,7 +314,7 @@ export const NO_BODY_NO_WEATHER_LINE = '你没有身体，也不在任何天气�
  * 〔R117〕**共情而非感同身受**（所有者逐字）：「对于用户的物理体感表达，根据角色状态去共情，而非“感同身受”。」
  *
  * 一句话、单独一行，紧接 `NO_BODY_NO_WEATHER_LINE` 之后（同样在最开头，与补全口径并列）；
- * `assembleSpeech` 与旧路 `core/inference-prompt.ts` 共用这一份字面量（**唯一出处在本件**）。
+ * 唯一出处在本件（`SPEECH_HEAD_LINES`）。
  *
  * 为什么要有这句：R116 只说了「她没有身体、不在天气里」，没说**那该怎么办** ⇒ 六句样本里她改口成
  * 「我也在这个天气里」（把自己放进天气里）或干脆不关心。R117 把出口写明：**按她的状态去共情**，
@@ -350,7 +350,7 @@ export const NO_LITERAL_PERCEPTION_LINE = '不允许出现“我听到／我看�
  * 〔B-04〕**说话提示词最开头那几行 —— 单一有序清单（顺序即渲染顺序；唯一出处）**
  *
  * 两支说话路都照这一句拼：`[...SPEECH_HEAD_LINES, 正文].join(<换行>)`——本件的 `assembleSpeech`（统一调用层）
- * 与旧路 `core/inference-prompt.ts:assembleInferencePrompt`。⇒ 以后加/删一行**只改这个数组**，两支自动一致；
+ * ⇒ 以后加/删一行**只改这个数组**；
  * 自检仪器（`app/scripts/r95/r116/r117`）也从它读行数，**不许再把「开头三行」「正文从第四行起」写死在仪器里**
  * （B-04 的根因就是这个写死）。
  *
@@ -375,6 +375,13 @@ export const SPEECH_HEAD_LINES: readonly string[] = [
  */
 export function speechPromptOf(body: string, head: readonly string[] = SPEECH_HEAD_LINES): string {
   return [...head, body].join('\n');
+}
+
+/** `speech` 的系统契约（唯一出处）：head 行 ＋ 正文 ＋ 第 ④ 块（`constraint`／`MULTI_MESSAGE_RULE`）。〔TASK-PROMPT-LEGACY-RETIRE〕旧 `assembleInferencePrompt`／`l0` 的契约部分全在本文。 */
+export function speechSystemOf(body: string, constraint?: string): string {
+  const requirement = constraint === undefined || constraint.trim() === '' ? SPEECH_OUTPUT_REQUIREMENT : constraint.trim();
+  const parts = [body.trim(), [requirement, MULTI_MESSAGE_RULE].join('\n')].filter((part) => part !== '');
+  return speechPromptOf(parts.join('\n\n'));
 }
 
 /**
@@ -403,16 +410,9 @@ function assembleSpeech(bodies: Readonly<Record<SectionId, string>>, constraint?
   const logText = log?.trim() ?? '';
   if (logText !== '') blocks.push(logText);
   if (sentence !== '') blocks.push(sentence);
-  const requirement = constraint === undefined || constraint.trim() === '' ? SPEECH_OUTPUT_REQUIREMENT : constraint.trim();
-  // 〔R99〕连发约定接在第 ④ 块末尾（不新增块）：条数由模型定，不写记号＝整段一条。
-  blocks.push([requirement, MULTI_MESSAGE_RULE].join('\n'));
-  // 〔R95〕提示词**最开头**：那句补全口径（命令式，逐字；唯一出处 `retrieval-round.ts:COMPLETION_RULE_LINE`）。
-  // 位置在「她看到世界／状态／称呼之前」——不许下沉到任何一段之后；与正文**单换行**相接
-  // （不是独立块），这样相对改前 diff 只多**一行**。
-  // 〔R116〕紧接其后**单独一行**：没有身体／不在任何天气里（`NO_BODY_NO_WEATHER_LINE`；与补全口径并列，同样在最开头）。
-  // 〔R117〕再下一行**单独一行**：共情而非感同身受（`EMPATHY_NOT_FEELING_LINE`；出口写明，别只说「你没有身体」）。
-  // 〔B-04〕开头那几行**只在 `SPEECH_HEAD_LINES` 里写一次**（行数与顺序都从它读；本件不再逐行列名单）。
-  return speechPromptOf(blocks.join('\n\n'));
+  // 〔TASK-PROMPT-LEGACY-RETIRE〕开头那几行与第 ④ 块（含 `constraint`／连发约定）的拼法只在
+  // `speechSystemOf` 一处：本函数只负责「正文四块」，拼接交给那一个出口（系统提示词单一出处）。
+  return speechSystemOf(blocks.join('\n\n'), constraint);
 }
 
 /** 拼整份提示词：`speech` 只四块；其余 kind 仍是 kind 头 ＋ 八段（固定段名/用途）＋ 规则 ＋ 输出要求。 */
