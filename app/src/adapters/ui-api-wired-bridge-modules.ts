@@ -11,6 +11,7 @@ import { createProductBlankModule } from './blank-wire.js';
 import { recordScheduleAction } from './absence-wire.js';
 import { createScheduleActionModule } from '../core/modules/schedule-action.js';
 import { createIdleCycleModule } from '../core/modules/idle-cycle.js';
+import { AUTONOMOUS_SPEECH_ENABLED } from '../core/autonomous.js';
 import { localDayKeyOf } from '../core/idle/behaviors.js';
 import { diariesTodayOf, rateMemoryOf, readIdleReviewBlocks, readSelfActBehaviorConfig, selfActGateOf, writeIdleDiary, writeIdleMessages } from './idle-wire.js';
 import { readDerivedSnapshot } from '../core/derive/derived-read.js';
@@ -110,6 +111,10 @@ function idleCycleExtraOf(
   // 时机来源＝`selfAct` 那份接线（config／snapshot／topics）；它没接上 ⇒ 就**不登记**这个模块（不静默半接线）。
   if (selfActValue === false || selfActValue === undefined) {
     config.log?.('[main] 自主行动模块不登记：selfAct 接线未就绪（原因见 wiring.selfAct.reason；不拿固定间隔顶替）');
+    return null;
+  }
+  if (!AUTONOMOUS_SPEECH_ENABLED) {
+    config.log?.('[main] 自主说话停用（所有者 2026-12-07）⇒ 不登记 idle-cycle');
     return null;
   }
   try {

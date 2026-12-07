@@ -39,6 +39,7 @@ import { readHeartbeatReading, type HeartbeatBeatDeps } from './heartbeat-tick.j
 import type { ServiceRoute } from './local-service.js';
 import { PROACTIVE_CONFIG_FILE } from './proactive-refresh.js';
 import type { BridgeRun } from './ui-api-wired.js';
+import { AUTONOMOUS_SPEECH_ENABLED, AUTONOMOUS_SPEECH_OFF_NOTE } from '../core/autonomous.js';
 
 /** 该路由的挂载路径（页面按它轮转；与 `GET /proactive` 并列，不改其语义）。 */
 export const HEARTBEAT_PATH = '/heartbeat';
@@ -108,6 +109,9 @@ export function buildHeartbeatRoutes(config: HeartbeatRouteConfig): readonly Ser
     method: 'GET',
     path: HEARTBEAT_PATH,
     handler: async (request) => {
+      if (!AUTONOMOUS_SPEECH_ENABLED) {
+        return json({ disabled: true, note: AUTONOMOUS_SPEECH_OFF_NOTE, heartbeat: null, beat: null, signal: null });
+      }
       const trigger: HeartbeatTrigger = request.query['trigger'] === 'fire' ? 'fire' : 'enter';
       const heartbeat = readHeartbeatConfig(config.heartbeatConfigFile);
       if (request.query['visible'] !== '1') {

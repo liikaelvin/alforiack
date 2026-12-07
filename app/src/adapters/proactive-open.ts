@@ -20,6 +20,7 @@ import type { Llm } from '../ports/llm.js';
 import type { LlmRequest } from '../types/llm.js';
 import type { Timestamp } from '../types/time.js';
 import { MEMORY_ROWS_KEYS } from './proactive-refresh.js';
+import { AUTONOMOUS_SPEECH_ENABLED } from '../core/autonomous.js';
 
 /** 生成一次所需的材料：档案（第三人称原文）＋断面＋截止时刻＋记忆库文件＋**开口的真实时刻**。 */
 export interface OpeningMaterials {
@@ -70,6 +71,7 @@ const renderNumbers = (values: Readonly<Record<string, number>> | undefined): st
 export async function generateOpenings(
   candidates: readonly ThoughtCandidate[], materials: OpeningMaterials, llm: Llm,
 ): Promise<readonly OpeningLine[]> {
+  if (!AUTONOMOUS_SPEECH_ENABLED) return [];
   if (materials.persona.trim() === '') throw new Error('开口缺档案：persona 为空（不代人设）');
   const texts = readMemoryTexts(materials.memoryFile);
   const emotion = renderNumbers(materials.snapshot.character.emotion);
