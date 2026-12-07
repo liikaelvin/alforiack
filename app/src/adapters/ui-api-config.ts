@@ -23,6 +23,7 @@ import { runTurn } from '../core/turn.js';
 import type { ExtractionRecord, ParameterSpec } from '../types/evidence.js';
 import type { ClockSource } from '../ports/clock.js';
 import type { Llm } from '../ports/llm.js';
+import type { RequestDispatcher } from '../core/request-dispatch.js';
 import { stderr } from 'node:process';
 
 import { buildUiRoutes } from './ui-api-routes-read.js';
@@ -175,6 +176,12 @@ export interface UiWriteApiConfig extends UiApiConfig {
   /** 对话一轮所需的两个端口（**由调用方注入**；core 不碰真实定时器）。 */
   readonly llm: Llm;
   readonly clock: ClockSource;
+  /**
+   * 〔请求协议·R4〕**请求调度器**（版本对齐等待的唯一实现）。给了 ⇒ 出话前按 `requires` 等依赖版本落盘对齐
+   * （提示词渲染读情绪/情感/记忆；现在是 `file:memory.json` 这一格，已在 ⇒ 立即放行）。
+   * 不给 ⇒ 不等（与改前逐字相同）。
+   */
+  readonly requestDispatcher?: RequestDispatcher;
   /**
    * 〔DECISIONS #81〕**找人**的通道装配（门铃薄桥）。只在检索循环开着时才可能进链（`handoff` 挂在循环入参上）。
    * - **不给** ⇒ 缺省口径：`http://127.0.0.1:19390` ＋ `archives/index.json`（每轮现读）；

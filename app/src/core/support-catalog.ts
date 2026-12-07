@@ -22,7 +22,7 @@
  * - 不写 `readFileSync`／`Date.now`／`process`；不抛错，只有 `supportEntryById` 查无时抛并点名；
  * - 不碰 `core/index.ts`（不新增再导出）。
  */
-import type { MainIoKind } from './main.js';
+import type { MainIoKind } from './main.js'; import { REQUEST_SUPPORT_ACTIONS } from './support-catalog-request.js';
 
 /** 四类动作（`team/spec-main-boundary.md:15-20` 的口径，顺序即该表顺序）。 */
 export type SupportClass = 'dispatch' | 'persist' | 'lifecycle' | 'validate';
@@ -65,7 +65,7 @@ const MAIN = 'app/src/core/main.ts';
 /** 造一条（只为让下面 54 行短一点；无副作用）。 */
 const entry = (row: SupportEntry): SupportEntry => row;
 
-export const SUPPORT_ACTIONS: readonly SupportEntry[] = [
+export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTIONS,
   /* ── 1 调度（S）────────────────────────────────────────────────────────── */
   entry({
     id: 'S01', class: 'dispatch',

@@ -58,6 +58,9 @@ const steps = [
   { name: 'check-wired-assembly', args: [path.join(ROOT, 'app', 'selfcheck', 'check-wired-assembly.mjs')], timeout: 60000 },
   // 〔TASK-INV034-SHARED〕`core/shared/**` 纯度闸（无 I/O／钟／随机／越界导入）。
   { name: 'check-shared-purity', args: [path.join(ROOT, 'app', 'selfcheck', 'check-shared-purity.mjs')], timeout: 60000 },
+  // 〔TASK-PROTOCOL-REQUEST-20261207〕外部请求协议（R1–R7）与出站清单（T2）：都是新增机检。
+  { name: 'check-request-protocol', args: [script('check-request-protocol.mjs')], timeout: 60000 },
+  { name: 'check-outbound-inventory', args: [script('check-outbound-inventory.mjs')], timeout: 60000 },
   // 〔TASK-CHECKER-HYGIENE〕世界/时间侧不变量（INV-017/018/031-035/040；INV-034 已有三条真负控）。
   { name: 'check-invariants-world', args: [path.join(ROOT, 'app', 'selfcheck', 'check-invariants-world.mjs')], timeout: 60000 },
 ];

@@ -157,3 +157,23 @@
 3. **插件新增条目的接线清单**（§5 U3）：`register`＋`TRIGGER_WIRING_KEYS`＋`checkAssembly` 三处没有落成一张「加一条要动哪几处」的表。
 
 **上报 Lead（本单不裁定）**：① 标级与 `team/spec-main-boundary.md` 的关系（该件是所有者设计，本件是团队清点）；② U3／U4 两项归所有者口径；③ 「五类信号」这一提法在仓内无此清单（无对应词条），是否需要所有者给一份正式信号分类。
+
+---
+
+## §7 〔TASK-PROTOCOL-REQUEST-20261207〕外部请求：三条新条目（登记在支持库，不是新模块）
+
+口径（所有者 2026-12-07）：外部不直接动文件，只发标准请求；本机校验后执行；**版本冲突由调度器等待依赖版本对齐**，
+不用 `ifVersion`／文件锁。三条都落在 `core/support-catalog.ts`（id 接在各自类末尾，不重编号、不动旧条目）：
+
+| id | 类 | 做什么 | 实现位点（`anchor`） | 机检 |
+|---|---|---|---|---|
+| `S18` | dispatch | 请求带 `requires`（`seq`／`cursor`／`cache:<owner>`／`file:<相对路径>`）⇒ 等到版本对齐再执行；超 deadline ⇒ `dependency-timeout`；退避等待、不忙轮询 | `core/request-dispatch.ts`（`const waitFor = async (`） | `check-request-protocol.mjs` R4 |
+| `V14` | validate | 外部请求准入：`{id,actor,op,target,payload,requires,idempotencyKey,deadline}`；**无文件路径**；target/op 白名单；只读目标禁写 | `core/request-protocol.ts`（`export function validateRequest`） | 同上 R2／R3 |
+| `L08` | lifecycle | 请求审计（actor/id/ok/code/waited/idempotent，最近 200 条）＋幂等键 | `core/request-dispatch.ts`（`const record = …`） | 同上 R5 |
+
+**运行期等待的真实入口**：`POST /request`（`adapters/request-route.ts`）与出话前的依赖等待
+（`adapters/ui-api-turn-reply.ts`：等 `file:memory.json` 对齐；对齐即放行，超时只记 gap、不阻断这一轮）。
+**不动写入口**：请求只翻成既有工具调用（`edit_cognition`／三件只读工具），写仍落原来那 5 条。
+
+> 注：`h110-support-lib.mjs anchors` 的 54 条历史锚点指向已拆件的 `core/main.ts`（现 250 行），
+> 这批在拆件后本就解不出（本次未动）；新增三条能解出。

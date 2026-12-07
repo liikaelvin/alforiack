@@ -29,6 +29,7 @@ import { stderr } from 'node:process';
 
 import { createLocalEndpointModel } from '../adapters/model-local-endpoint.js';
 import { createHostSsePost } from '../adapters/model/sse-post.js';
+import { createHostDelay } from '../adapters/model/delay.js';
 import { preferencesStamp, readPreferences } from '../adapters/product-preferences.js';
 // 〔共享模型路〕解析配置／取 key／建 http 都走同一个工厂（与压缩路 `snapshot-entry.ts:localCompressModel` 共用同一份缓存）。
 import { getSharedModelHttp, resolveSharedModelClient } from '../adapters/model/shared-client.js';

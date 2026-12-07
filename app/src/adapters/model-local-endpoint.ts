@@ -47,6 +47,23 @@ export interface LocalEndpointConfig {
    *    **不许打印、不许写日志／读数／错误消息**。
    */
   readonly headers?: Readonly<Record<string, string>>;
+  /**
+   * 〔T1〕**在途超时**（可选）：返回一个在 `milliseconds` 后 settle 的 Promise。
+   * 给了 ⇒ 非流式调用与它赛跑，到绝对截止时刻就 reject（`deadline-exceeded(在途超时…)`），不再无限等；
+   * 不给 ⇒ 与改前逐字相同（只在发起前检查）。SSE 那条本来就按 `deadlineEpochSeconds` 主动断开。
+   */
+  readonly delay?: (milliseconds: number) => Promise<void>;
+}
+
+/** 〔T1〕在途超时：`delay` 给了就与调用赛跑；没给 ⇒ 原样等（只在发起前检查截止时刻的旧口径）。 */
+function settleWithDeadline<T>(call: Promise<T>, config: LocalEndpointConfig, deadlineMs: number): Promise<T> {
+  if (config.delay === undefined) return call;
+  return Promise.race([
+    call,
+    config.delay(Math.max(0, deadlineMs - config.nowMilliseconds())).then((): never => {
+      throw new Error('deadline-exceeded(在途超时:已到绝对截止时刻)');
+    }),
+  ]);
 }
 
 /** 本地端点的模型适配器（**无凭据**；OpenAI 兼容）。 */
@@ -58,8 +75,7 @@ export function createLocalEndpointModel(
     takeUsage: () => lastUsage,
     async complete(request: LlmRequest): Promise<string> {
       lastUsage = null;
-      // 发起前检查绝对截止时刻（裁决三：core 定策略、适配器执行；本适配器不碰在途定时器）
-      const deadlineMs = request.deadline.epochSeconds * 1000;
+      const deadlineMs = request.deadline.epochSeconds * 1000; // 发起前检查绝对截止时刻（在途定时器由 settleWithDeadline 管）
       if (config.nowMilliseconds() >= deadlineMs) {
         throw new Error('deadline-exceeded(发起前即已过期)');
       }
@@ -101,13 +117,14 @@ export function createLocalEndpointModel(
           appendFileSync(dumpPath, body, 'utf8');
         } catch { /* dump 失败不许影响这一轮 */ }
       }
-      const response = await config.httpPost({
+      const call = config.httpPost({
         url: config.url,
         // 本地路（`headers` 不给）：只发 content-type，不发 authorization（改前口径逐字不变）。
         // 〔R38〕云端路：`headers.authorization` 由调用方从 DSH 凭据取，只进这一处。
         headers: { 'content-type': 'application/json', ...config.headers },
         body: JSON.stringify(payload),
       });
+      const response = await settleWithDeadline(call, config, deadlineMs);
       if (response.status < 200 || response.status >= 300) {
         /* 〔诊断〕带一段响应体：400/401 的原因（字段不合法／鉴权）在 body 里，只报状态码看不出问题。 */
         /* 〔思考等级〕端点若因为 `reasoning_effort` 拒收（400/422），错误里点名——不静默当"等级没生效"。 */

@@ -33,7 +33,7 @@
  * 一次带全，与 `main.ts:assertAssembly` 同手法）；**不新增写入口**（本文件只描述落点，不写盘）。
  */
 
-import type { MainIoKind } from './main.js';
+import type { MainIoKind } from './main.js'; import { REQUEST_ARTIFACT_READERS } from './support-consumers-request.js';
 
 /** 读者的类别：`code`＝仓内代码读它；`report`＝脚本／报表读它（**必须具名到路径**，不许写「人看」）。 */
 export type ArtifactReaderKind = 'code' | 'report';
@@ -80,7 +80,7 @@ export interface ProducedArtifact {
  * 口径：`kind: 'report'` 只给**真的会去读这份落点**的脚本／报表用（`app/scripts/soak.mjs:294` 这种），
  * 不许写「人看」——那会把「没有读者」粉饰成「有读者」。
  */
-export const ARTIFACT_READERS: readonly ArtifactReader[] = [
+export const ARTIFACT_READERS: readonly ArtifactReader[] = [...REQUEST_ARTIFACT_READERS,
   {
     id: 'main-boot-read-cursor',
     kind: 'code',

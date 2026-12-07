@@ -61,6 +61,7 @@ import { MAIN_CACHE_ROOT } from './ui-api-wired.js';
 // 〔B-19〕本进程那只钟的登记口（`buildAllRoutes` 是「有钟的那条装配」⇒ 由它登记 `config.clock`）。
 import { installClockSource } from '../core/clock-holder.js';
 import { readSnapshotRaw, SNAPSHOT_FILE } from '../core/snapshot.js';
+import { buildRequestRoutes, createProductRequestDispatcher } from './request-route.js';
 import { personaOfArchive } from '../core/derive/live-persona.js';
 import type { ServiceRoute } from './local-service.js';
 
@@ -141,10 +142,18 @@ export function personaProviderOf(snapshotFile: string = SNAPSHOT_FILE): () => s
   };
 }
 
+/** 〔请求协议〕一个进程一个调度器（单队列＋幂等＋审计）：路由与出话前的依赖等待共用同一实例。 */
+function requestDispatcherOf(config: AllRoutesConfig) {
+  return createProductRequestDispatcher({
+    clock: config.clock,
+    ...(config.snapshotPath === undefined ? {} : { snapshotPath: config.snapshotPath }),
+    ...(config.cacheRoot === undefined ? {} : { cacheRoot: config.cacheRoot }),
+  });
+}
+
 /** **唯一权威组合**：五组一次性挂齐（顺序固定，便于读数比对）。 */
 export function buildAllRoutes(config: AllRoutesConfig): readonly ServiceRoute[] {
-  const serviceId = config.serviceId;
-  const protocolVersion = config.protocolVersion;
+  const serviceId = config.serviceId; const protocolVersion = config.protocolVersion;
   /**
    * 〔B-19·**装配根因修复**〕`config.clock` **就是**本进程那只钟，进本件的第一件事就是把它**登记**到
    * `core/clock-holder.ts`——与 `createMain` 登记的是**同一个实例**（`ui-api-wired.ts:1143` 的
@@ -163,7 +172,7 @@ export function buildAllRoutes(config: AllRoutesConfig): readonly ServiceRoute[]
   // （`ui-api.ts:498/583`、本件 `:90`、`ui-api-wired.ts:178`）⇒ 写法并存：生命周期口转发、proactive／heartbeat 口不转发。
   // 现在本件把**同一个根**分派给每组（`all.cacheRoot` 恒为定值），下游不再各自兜默认。
   const cacheRoot = config.cacheRoot ?? MAIN_CACHE_ROOT;
-  const all: AllRoutesConfig = { ...config, cacheRoot };
+  const all: AllRoutesConfig = { ...config, cacheRoot, requestDispatcher: requestDispatcherOf(config) };
   // `X4`（总表 `M9`）：断面路径**原样转发**——改前 `/proactive`／`/heartbeat` 只拿 `clock`，
   // 只能读全局默认断面（`M1` 修好后无法用不同断面自测）。`snapshotPath` 是装配配置里既有的那一个键（不新增 API 面）。
   const snapshotFile = config.snapshotPath;
@@ -171,6 +180,7 @@ export function buildAllRoutes(config: AllRoutesConfig): readonly ServiceRoute[]
   const persona = config.persona ?? personaProviderOf(snapshotFile ?? SNAPSHOT_FILE);
   return [
     ...buildUiRoutes(all),
+    ...buildRequestRoutes({ clock: all.clock, cacheRoot, ...(snapshotFile === undefined ? {} : { snapshotPath: snapshotFile }) }),
     // 〔R37〕建档案页的后端（`GET/POST /init/profile`｜`POST /init/render`｜`POST /init/render/confirm`｜`GET /init/render/state`）。
     //   模型口＝装配里**同一个** `llm`（产品入口是 `createProductModel`：端点／模型名运行时经 DSH 配置取）；
     //   时钟＝装配里**同一个** `clock`。落点都走既有写口（`memory-store.writeMemoryEntries`／`cognition.writeCognitionUnique`）。

@@ -21,6 +21,7 @@
 import type { Llm } from '../../ports/llm.js';
 import { createModelHttp } from './http.js';
 import { createHostSsePost } from './sse-post.js';
+import { createHostDelay } from './delay.js';
 import type { ModelHttpGet } from './http.js';
 import { createLocalEndpointModel } from '../model-local-endpoint.js';
 import type { HttpPost } from '../model-remote.js';
@@ -62,6 +63,7 @@ export function createSharedModelLlm(nowMilliseconds: () => number): Llm {
     httpPost: getSharedModelHttp().post,
     nowMilliseconds,
     ssePost: createHostSsePost(),
+    delay: createHostDelay(),
     ...(headers === undefined ? {} : { headers }),
   });
 }

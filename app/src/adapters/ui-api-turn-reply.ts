@@ -126,6 +126,15 @@ export async function turnRoundReply(args: { readonly state: TurnRoundState4 }) 
     stderr.write(`[tool-action] 调用 ${String(toolAction.calls)} 条；成功 ${String(toolAction.results.filter((row) => row.ok).length)} 条${toolAction.gap === null ? '' : `；缺口：${toolAction.gap}`}\n`);
   }
 
+  /* 〔请求协议·R4〕**出话前的依赖版本等待**（提示词渲染的例子）：她要读的记忆库必须已经落盘对齐。
+   * 对齐 ⇒ 立即放行（0 延迟）；没对齐 ⇒ 等（预算 2 秒），超时只记 gap，**不阻断这一轮**。 */
+  let requestWaitGap: string | null = null;
+  if (config.requestDispatcher !== undefined) {
+    const nowSeconds = config.clock.now().epochSeconds;
+    const waited = await config.requestDispatcher.waitFor([{ key: 'file:memory.json' }], nowSeconds + 2);
+    if (!waited.ok) requestWaitGap = `requestWait:dependency-timeout——${waited.unmet.join('、')}（这一轮照常出话）`;
+    stderr.write(`[request-wait] ok=${String(waited.ok)} keys=file:memory.json${waited.unmet.length === 0 ? '' : `｜${waited.unmet.join('、')}`}\n`);
+  }
   /* 〔注册表〕说话那次调用也带同一份 `specs`；执行器由注册表产生（循环不认识工具名）。 */
   const toolExecutor = toolStepExecutorOf(PRODUCT_TOOL_REGISTRY, toolContext);
 
@@ -232,7 +241,8 @@ export async function turnRoundReply(args: { readonly state: TurnRoundState4 }) 
   markPhase('reply');
   // 〔DECISIONS #81〕找人读数（一行、只报事实）：端口在不在、这一轮真送出去没有、缺口是什么。
   stderr.write(`[handoff] port=${handoffPort === null ? 'none' : handoffPort.sessionId} used=${replyBase.used.includes('handoff') ? 'yes' : 'no'} gaps=${replyBase.gaps.filter((line) => line.startsWith('handoff')).join('｜') || '-'}\n`);
-  const replyWithSelfView = selfViewGap === null ? replyBase : { ...replyBase, gaps: [...replyBase.gaps, selfViewGap] };
+  const replyWithGaps = requestWaitGap === null ? replyBase : { ...replyBase, gaps: [...replyBase.gaps, requestWaitGap] };
+  const replyWithSelfView = selfViewGap === null ? replyWithGaps : { ...replyWithGaps, gaps: [...replyWithGaps.gaps, selfViewGap] };
   return { ...args.state, promptLayersReading, replyWithSelfView };
 }
 
