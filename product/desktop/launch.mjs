@@ -33,6 +33,7 @@ import { fileURLToPath } from 'node:url';
 import { withHandoffSessionId } from './archive-index.mjs';
 import { archiveRuntimeOf, isMigrated, migrateToArchiveRoots, setCurrentArchive, switchRuntimeLink } from './archive-switch.mjs';
 import { readRecentSessions, sessionKnownOf, sessionTitleOf } from './dsh-sessions.mjs';
+import { allowedOriginsOf, blockedByOrigin, corsHeadersFor } from './control-origin.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));      // product/desktop
 const PRODUCT = path.resolve(HERE, '..');                        // product
@@ -331,14 +332,13 @@ const entry = 'index.html';
 const UI_DIR = path.join(PRODUCT, 'ui');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
-const sendJson = (res, status, value) => {
+const sendJson = (req, res, status, value) => {
   res.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
-    // 〔一个软件〕页面由后端发，档案操作仍归启动器 ⇒ 页面对它是跨源，放行本机页面与这两个头
-    'access-control-allow-origin': '*',
-    'access-control-allow-headers': 'content-type',
-    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    // 〔一个软件〕页面由后端发，档案操作仍归启动器 ⇒ 页面对它是跨源。
+    // 只回**本机页面自己的来源**（`control-origin.mjs`）；改前回 `*`，任意网页都能读/删档案。
+    ...corsHeadersFor(req, allowedOrigins),
   });
   res.end(JSON.stringify(value));
 };
@@ -405,13 +405,6 @@ const archivesView = () => {
   };
 };
 
-/** 跨源放行（页面在后端端口，档案控制口在这里；带 JSON 的 POST 会先打预检）。 */
-const CORS_HEADERS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'content-type',
-  'access-control-allow-methods': 'GET, POST, OPTIONS',
-};
-
 const staticServer = createHttpServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://127.0.0.1');
   const clean = decodeURIComponent(url.pathname).replace(/^\/+/, '');
@@ -420,8 +413,15 @@ const staticServer = createHttpServer(async (req, res) => {
    * 预检落到文件服务里回 404、不带 CORS 头 ⇒ 页面看到 `Failed to fetch`。
    * 预检只在**鉴权/业务之前**回 204，不带任何数据。
    */
+  // 〔安全〕来源闸：放行的只有本机页面自己（详见 `control-origin.mjs`）。
+  // 改前预检无条件 204 + `ACAO: *` ⇒ 任意网站都能读档案列表、POST 删/切档案。
+  if (blockedByOrigin(req, allowedOrigins)) {
+    res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+    res.end('cross-origin blocked');
+    return;
+  }
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, CORS_HEADERS);
+    res.writeHead(204, corsHeadersFor(req, allowedOrigins));
     res.end();
     return;
   }
@@ -439,7 +439,7 @@ const staticServer = createHttpServer(async (req, res) => {
       const value = raw?.world?.daypart;
       daypart = typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
     } catch { daypart = null; }
-    sendJson(res, 200, {
+    sendJson(req, res, 200, {
       snapshot: existsSync(path.join(RUNTIME, 'snapshot.json')),
       current: index.current,
       herName: names.herName,
@@ -448,27 +448,27 @@ const staticServer = createHttpServer(async (req, res) => {
     });
     return;
   }
-  if (clean === '__archives') { sendJson(res, 200, archivesView()); return; }
+  if (clean === '__archives') { sendJson(req, res, 200, archivesView()); return; }
   if (clean === '__switch') {
-    if (req.method !== 'POST') { sendJson(res, 405, { ok: false, error: '只用 POST' }); return; }
+    if (req.method !== 'POST') { sendJson(req, res, 405, { ok: false, error: '只用 POST' }); return; }
     const body = await readJsonBody(req);
     const id = typeof body?.id === 'string' ? body.id : '';
-    if (id === '') { sendJson(res, 400, { ok: false, error: '缺 id' }); return; }
+    if (id === '') { sendJson(req, res, 400, { ok: false, error: '缺 id' }); return; }
     try {
       await serial(() => switchTo(id));
       log(`/__switch ⇒ ${id}`);
-      sendJson(res, 200, { ok: true, ...archivesView() });
-    } catch (error) { sendJson(res, 500, { ok: false, error: String(error?.message ?? error) }); }
+      sendJson(req, res, 200, { ok: true, ...archivesView() });
+    } catch (error) { sendJson(req, res, 500, { ok: false, error: String(error?.message ?? error) }); }
     return;
   }
   if (clean === '__new') {
-    if (req.method !== 'POST') { sendJson(res, 405, { ok: false, error: '只用 POST' }); return; }
+    if (req.method !== 'POST') { sendJson(req, res, 405, { ok: false, error: '只用 POST' }); return; }
     const body = await readJsonBody(req);
     try {
       await serial(() => createArchive(typeof body?.name === 'string' ? body.name : ''));
       log('/__new');
-      sendJson(res, 200, { ok: true, ...archivesView() });
-    } catch (error) { sendJson(res, 500, { ok: false, error: String(error?.message ?? error) }); }
+      sendJson(req, res, 200, { ok: true, ...archivesView() });
+    } catch (error) { sendJson(req, res, 500, { ok: false, error: String(error?.message ?? error) }); }
     return;
   }
   /**
@@ -480,14 +480,14 @@ const staticServer = createHttpServer(async (req, res) => {
    * - 她问过的那位（`handoffSessionId`）跟着档案走，不在这里动。
    */
   if (clean === '__delete') {
-    if (req.method !== 'POST') { sendJson(res, 405, { ok: false, error: '只用 POST' }); return; }
+    if (req.method !== 'POST') { sendJson(req, res, 405, { ok: false, error: '只用 POST' }); return; }
     const body = await readJsonBody(req);
     const id = typeof body?.id === 'string' ? body.id : '';
-    if (id === '') { sendJson(res, 400, { ok: false, error: '缺 id' }); return; }
+    if (id === '') { sendJson(req, res, 400, { ok: false, error: '缺 id' }); return; }
     try {
       const index = readIndex() ?? ensureIndex();
-      if (!index.list.some((item) => item.id === id)) { sendJson(res, 404, { ok: false, error: '没有这个档案' }); return; }
-      if (index.list.length <= 1) { sendJson(res, 400, { ok: false, error: '最后一个档案不能删（删了就没有能开机的地方了）' }); return; }
+      if (!index.list.some((item) => item.id === id)) { sendJson(req, res, 404, { ok: false, error: '没有这个档案' }); return; }
+      if (index.list.length <= 1) { sendJson(req, res, 400, { ok: false, error: '最后一个档案不能删（删了就没有能开机的地方了）' }); return; }
       if (id === index.current) {
         const next = index.list.find((item) => item.id !== id);
         await serial(() => switchTo(next.id));
@@ -501,19 +501,19 @@ const staticServer = createHttpServer(async (req, res) => {
         try { renameSync(from, to); } catch { /* 目录搬不动也不拦“从列表消失” */ }
       }
       log(`/__delete ⇒ ${id}（从列表摘掉；目录移入 archives/.trash-…）`);
-      sendJson(res, 200, { ok: true, ...archivesView() });
-    } catch (error) { sendJson(res, 500, { ok: false, error: String(error?.message ?? error) }); }
+      sendJson(req, res, 200, { ok: true, ...archivesView() });
+    } catch (error) { sendJson(req, res, 500, { ok: false, error: String(error?.message ?? error) }); }
     return;
   }
   if (clean === '__rename') {
-    if (req.method !== 'POST') { sendJson(res, 405, { ok: false, error: '只用 POST' }); return; }
+    if (req.method !== 'POST') { sendJson(req, res, 405, { ok: false, error: '只用 POST' }); return; }
     const body = await readJsonBody(req);
     const id = typeof body?.id === 'string' ? body.id : '';
     const name = typeof body?.name === 'string' ? body.name.trim() : '';
-    if (id === '' || name === '') { sendJson(res, 400, { ok: false, error: '缺 id 或 name' }); return; }
+    if (id === '' || name === '') { sendJson(req, res, 400, { ok: false, error: '缺 id 或 name' }); return; }
     const index = readIndex() ?? ensureIndex();
     writeIndex({ ...index, list: index.list.map((item) => (item.id === id ? { ...item, name } : item)) });
-    sendJson(res, 200, { ok: true, ...archivesView() });
+    sendJson(req, res, 200, { ok: true, ...archivesView() });
     return;
   }
 
@@ -522,21 +522,21 @@ const staticServer = createHttpServer(async (req, res) => {
     // 只读、有界（缺省 40 条）；`?limit=` 可调，夹在 1..200。
     const asked = Number(url.searchParams.get('limit'));
     const limit = Number.isInteger(asked) && asked > 0 ? Math.min(asked, 200) : 40;
-    sendJson(res, 200, { ok: true, list: readRecentSessions({ limit }) });
+    sendJson(req, res, 200, { ok: true, list: readRecentSessions({ limit }) });
     return;
   }
   if (clean === '__handoff') {
     // 〔DECISIONS #81〕**每档案指定自己的会话**（存 `archives/index.json` 的 `list[*].handoffSessionId`）。
     // - 换人＝改这里，不改代码；空串 ⇒ 删掉那个字段（＝这个档案不找人）；
     // - 只写档案配置这一个文件（动的是启动器自己的 `archives/index.json`，不碰 app 运行态、不碰写入口）。
-    if (req.method !== 'POST') { sendJson(res, 405, { ok: false, error: '只用 POST' }); return; }
+    if (req.method !== 'POST') { sendJson(req, res, 405, { ok: false, error: '只用 POST' }); return; }
     const body = await readJsonBody(req);
     const id = typeof body?.id === 'string' ? body.id.trim() : '';
     const sessionId = typeof body?.sessionId === 'string' ? body.sessionId.trim() : '';
-    if (id === '') { sendJson(res, 400, { ok: false, error: '缺 id' }); return; }
+    if (id === '') { sendJson(req, res, 400, { ok: false, error: '缺 id' }); return; }
     // 绑之前先认一下：这个会话在 DSH 盘上存不存在（写错了会在第一次找人时才发现 ⇒ 这里先挡）。
     if (sessionId !== '' && !sessionKnownOf(sessionId)) {
-      sendJson(res, 400, { ok: false, error: `DSH 里没有这个会话：${sessionId}` });
+      sendJson(req, res, 400, { ok: false, error: `DSH 里没有这个会话：${sessionId}` });
       return;
     }
     const index = readIndex() ?? ensureIndex();
@@ -544,11 +544,11 @@ const staticServer = createHttpServer(async (req, res) => {
       // 纯函数在 `./archive-index.mjs`（可单测）；找不到档案 ⇒ 抛 ⇒ 404，不留半截写入。
       writeIndex(withHandoffSessionId(index, id, sessionId));
     } catch (error) {
-      sendJson(res, 404, { ok: false, error: String(error?.message ?? error) });
+      sendJson(req, res, 404, { ok: false, error: String(error?.message ?? error) });
       return;
     }
     log(`/__handoff ⇒ 档案 ${id} 的会话：${sessionId === '' ? '（清空）' : sessionId}`);
-    sendJson(res, 200, { ok: true, ...archivesView() });
+    sendJson(req, res, 200, { ok: true, ...archivesView() });
     return;
   }
 
@@ -591,6 +591,8 @@ log(`后端：${base}（node=${NODE}）`);
 const UI_PORT = await freePort(PORT + 1);
 // 本机只读调试口：用于自动化验收（DOM 层驱动），只绑 127.0.0.1、不对外开放
 const DEBUG_PORT = await freePort(UI_PORT + 1);
+/** 控制口的放行来源（页面在后端端口；控制口自己也放行）。UI_PORT 此时已确定。 */
+const allowedOrigins = allowedOriginsOf({ backendPort: PORT, controlPort: UI_PORT });
 await new Promise((resolve) => staticServer.listen(UI_PORT, '127.0.0.1', resolve));
 const url = `${base}/`;
 log(`窗口：${url}（后端 ${PORT}，档案控制口 ${UI_PORT}，调试口 ${DEBUG_PORT}）`);
