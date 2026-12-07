@@ -1,15 +1,15 @@
 /**
- * adapters/ui-api-mobile-form.ts —— **手机页／PC 壳共用的两个表单构件**
+ * adapters/ui-api-form-fragments.ts —— **建档页共用的两个表单构件**（世界开关＋四步标题）
  *
- * 说明：`worldSectionHtml`（`task-164`）与 `initStepHeading`（C7 冻结四步标题）**原样搬出** `ui-api-mobile.ts`——
- * 该文件因 `task-c2-mobile` 触发 §1 **单文件 ≤ 400 行**红线 ⇒ 按 **R-031**「就地搬运、不改内容」拆分。
+ * 〔2026-12-07 所有者〕手机页整组删除；本件原文件名 `ui-api-mobile-form.ts` 只是历史命名，
+ * 内容与手机无关（PC 建档壳也在用），故改名保留。
  *
  * ## 〔R77〕世界区只剩一个开关（`team/DECISIONS-xinyun.md` §41）
  * - **改前**：自然环境 4 选 1 ＋ 人文环境 4 选 1（两维**强制必选、无默认值**，缺一维可见拒绝）。
  * - **改后**：只留「与现实同步 是／否」一个单选。
  *   自然／人文那两个下拉**删掉**（`team/DECISIONS-xinyun.md` §41「世界简化到：存在性剥离」）；两维的
  *   **数据键位不删**（`app/data/parameters.json` 的 `env_nature`／`env_civ` 标 `status:'废止'`），
- *   页面**不再读**它们（`ui-api-mobile.ts:worldSelection()` 只读 `world_sync`）。
+ *   页面**不再读**它们（只读 `world_sync`）。
  * - 开关**有缺省档「是」**：这不是「两维的默认值」，是「同一天气之下」这条裁定的默认取向
  *   （同步＝是 ⇒ 天气＝用户所在地的实时天气）；用户可改「否」⇒ 种子＋马尔可夫链。
  */

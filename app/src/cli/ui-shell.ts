@@ -49,7 +49,7 @@ import { startLocalService } from '../adapters/local-service.js';
 import { READ_ACTIONS, WRITE_ACTIONS, type InitSession } from '../adapters/ui-api.js';
 import { buildAllRoutes } from '../adapters/ui-api-all.js';
 // `task-164`：世界·场景（S1b）的表单片段与 C7 四步标题 —— **与手机页共用同一份**（单一真相源）。
-import { initStepHeading, worldSectionHtml } from '../adapters/ui-api-mobile.js';
+import { initStepHeading, worldSectionHtml } from '../adapters/ui-api-form-fragments.js';
 import {
   INIT_STEP_LABELS,
   WORLD_CIV_TYPES,
@@ -162,7 +162,7 @@ try {
     //   `source`／`observedAt`／`weather`／`temperatureC`／`location`）。门禁自搓配置不给这格 ⇒ 不触网。
     // 〔H76〕`weatherSync`：**用户开关**（默认开，见 `adapters/ui-api-wx.ts` 的 `WEATHER_SYNC_DEFAULT`）。
     //   产品入口显式写 `true`＝现行为；用户关掉 ⇒ 该格改 `false`（块照出、零外网、`source=推算`）。
-    routes: buildAllRoutes({ ...config, ...selfConfig, serviceId: 'dsh-local-service', hosts: [], handshakePath: '/handshake', protocolVersion: 'v0.1', weatherRealityEnabled: true, weatherSync: true }),
+    routes: buildAllRoutes({ ...config, ...selfConfig, weatherRealityEnabled: true, weatherSync: true }),
   });
   const base = `http://127.0.0.1:${String(service.address()?.port ?? 0)}`;
   const httpGet = createHostHttpGet();

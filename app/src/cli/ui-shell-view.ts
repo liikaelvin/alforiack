@@ -9,7 +9,7 @@
  */
 
 import { READ_ACTIONS, WRITE_ACTIONS } from '../adapters/ui-api.js';
-import { initStepHeading } from '../adapters/ui-api-mobile.js';
+import { initStepHeading } from '../adapters/ui-api-form-fragments.js';
 import { INIT_STEP_LABELS } from '../core/compile/world.js';
 
 /** 必答项（V1–V8）的一行。 */

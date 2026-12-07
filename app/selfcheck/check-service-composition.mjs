@@ -31,7 +31,6 @@ const { buildAllRoutes } = await import(new URL('../dist/adapters/ui-api-all.js'
 const { startLocalService, UNAUTH_ROUTES } = await import(new URL('../dist/adapters/local-service.js', import.meta.url).href);
 const { createPluginHost } = await import(new URL('../dist/core/plugin/index.js', import.meta.url).href);
 const { createStubModel } = await import(new URL('../dist/adapters/stub-model.js', import.meta.url).href);
-const { MOBILE_CLIENT_READS, MOBILE_CLIENT_WRITES } = await import(new URL('../dist/clients/mobile/client.js', import.meta.url).href);
 const { WRITE_ACTIONS } = await import(new URL('../dist/adapters/ui-api.js', import.meta.url).href);
 
 const NOW = 1759008000;
@@ -55,10 +54,6 @@ const baseConfig = {
   activationAtEpochSeconds: NOW,
   relationStage: { status: 'undetermined', current: null, reason: 'Q-011／G-012 未定', gap: 'Q-011 / G-012', landsOn: 'test' },
   recentLimit: 5,
-  serviceId: 'dsh-local-service',
-  hosts: [],
-  handshakePath: '/handshake',
-  protocolVersion: 'v0.1',
 };
 
 /** 起一次服务，逐条真打（返回读数；**不抛**，便于负控制复用）。 */
@@ -70,8 +65,10 @@ async function probe(routes, unauthRoutesOverride) {
     const response = await fetch(`${base}${path}`, { method, headers, ...(method === 'POST' ? { body: '{}' } : {}) });
     return response.status;
   };
+  // 手机页整组已删（所有者 2026-12-07）⇒ 只读探针换成**当前产品面**的几条真路由。
+  const READ_ENTRIES = ['GET /health', 'GET /boot/state', 'GET /init/state', 'GET /init/world', 'GET /self/memory', 'GET /self/diary', 'GET /chat/log'];
   const readStatuses = [];
-  for (const entry of MOBILE_CLIENT_READS) {
+  for (const entry of READ_ENTRIES) {
     const [method, path] = entry.split(' ');
     readStatuses.push({ entry, status: await call(method, path, true) });
   }
@@ -80,11 +77,9 @@ async function probe(routes, unauthRoutesOverride) {
     const [method, path] = entry.split(' ');
     writeStatuses.push({ entry, status: await call(method, path, true) });
   }
-  // 免鉴权集：不带 token 逐条试（只有 `/pair/qr` 与 `/mobile` 应 200，其余应 401）
-  // ⚠️ 必须把**声明为免鉴权的那两条**也纳入探测（它们**不在** `MOBILE_CLIENT_READS` 里，
-  //    否则会得出"实测只有 /pair/qr"的假读数）。
+  // 免鉴权集：手机页与配对口整组删除后应为**空**（任何 GET 不带 token 都应 401）。
   const unauthProbe = [];
-  for (const entry of [...new Set([...MOBILE_CLIENT_READS, ...WRITE_ACTIONS, ...UNAUTH_ROUTES])]) {
+  for (const entry of [...new Set([...['GET /health', 'GET /boot/state', 'GET /init/state', 'GET /self/memory', 'GET /chat/log'], ...WRITE_ACTIONS, ...UNAUTH_ROUTES])]) {
     const [method, path] = entry.split(' ');
     if (method !== 'GET') continue;
     unauthProbe.push({ entry, status: await call('GET', path, false) });
@@ -100,25 +95,23 @@ export function evaluate(reading) {
   const push = (name, ok, detail) => out.push({ name, ok: Boolean(ok), detail });
 
   const notFoundReads = reading.readStatuses.filter((item) => item.status === 404);
-  push('① `MOBILE_CLIENT_READS` 逐条真打 ⇒ 无一 404（401 不算 404）', reading.readStatuses.length === 11 && notFoundReads.length === 0, `条数=${String(reading.readStatuses.length)};404=${JSON.stringify(notFoundReads)}`);
+  push('① 只读探针逐条真打 ⇒ 无一 404（401 不算 404）', reading.readStatuses.length === 7 && notFoundReads.length === 0, `条数=${String(reading.readStatuses.length)};404=${JSON.stringify(notFoundReads)}`);
   const notFoundWrites = reading.writeStatuses.filter((item) => item.status === 404);
   push('② `WRITE_ACTIONS` 逐条真打 ⇒ 无一 404', reading.writeStatuses.length === 5 && notFoundWrites.length === 0, `条数=${String(reading.writeStatuses.length)};404=${JSON.stringify(notFoundWrites)}`);
-  const expected = ['GET /pair/qr', 'GET /mobile'];
+  const expected = [];
   const actual = [...reading.actualUnauth].sort();
-  push('③ 免鉴权集恰为 [GET /pair/qr, GET /mobile]（加第三条须走裁定）', actual.length === expected.length && expected.every((item) => actual.includes(item)), `实测=${JSON.stringify(actual)};声明=${JSON.stringify(reading.declaredUnauth)}`);
+  push('③ 免鉴权集为空（手机页/配对口已删；加任何一条都须走裁定）', actual.length === 0, `实测=${JSON.stringify(actual)};声明=${JSON.stringify(reading.declaredUnauth)}`);
   const groups = reading.groupCounts ?? {};
-  push('④ 五组各自非空（ui／write／self／pair／mobile）', ['ui', 'write', 'self', 'pair', 'mobile'].every((group) => (groups[group] ?? 0) > 0), `逐组=${JSON.stringify(groups)}`);
+  push('④ 三组各自非空（ui／write／self）', ['ui', 'write', 'self'].every((group) => (groups[group] ?? 0) > 0), `逐组=${JSON.stringify(groups)}`);
   return out;
 }
 
 // ── 正样本：唯一权威组合 ──────────────────────────────────────────────────────
 const allRoutes = buildAllRoutes(baseConfig);
 const groupCounts = {
-  ui: allRoutes.filter((route) => route.method === 'GET' && !route.path.startsWith('/self') && route.path !== '/pair/qr' && route.path !== '/mobile').length,
+  ui: allRoutes.filter((route) => route.method === 'GET' && !route.path.startsWith('/self')).length,
   write: allRoutes.filter((route) => route.method === 'POST').length,
   self: allRoutes.filter((route) => route.path.startsWith('/self')).length,
-  pair: allRoutes.filter((route) => route.path === '/pair/qr').length,
-  mobile: allRoutes.filter((route) => route.path === '/mobile').length,
 };
 if (allRoutes.length === 0) {
   console.error('[check-service-composition] 前置不满足：组合解析到 0 条路由 ⇒ 本轮判定无效（DF-013）');

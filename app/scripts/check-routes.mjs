@@ -15,7 +15,7 @@
  *   依据：`app/reports/t7-boot-ui.md`／`ui-api-all.ts` 里 `B` 单的落点（启动界面三条 ＋ 初始化状态一条）。
  * - **R4 零 500**：逐条真发 HTTP（起真服务、port 0）。**200 允许**；**4xx 允许，但响应体必须是
  *   `{ code, reason }`（两个都非空字符串）**；**5xx＝红**（含 handler 抛错的 500）；
- *   其它非 200／非 4xx（如 3xx）也＝红。原始文档路由（`raw:true`，如 `/mobile`）按状态码判，不要求 JSON 信封。
+ *   其它非 200／非 4xx（如 3xx）也＝红。原始文档路由（`raw:true`）按状态码判，不要求 JSON 信封。
  * - **R5 读数**：末行 `ROUTES PASS n/m`（n＝通过条数，m＝路由表条数）；失败时逐条打印**状态码＋断言名＋响应原文**。
  *
  * ## 探测顺序（写死的理由）
@@ -115,8 +115,6 @@ const PLAN = [
   { key: 'GET /self/diary' },
   { key: 'GET /self/memory' },
   { key: 'GET /self/relation' },
-  { key: 'GET /pair/qr' },
-  { key: 'GET /mobile' },
   { key: 'GET /boot' },
   { key: 'GET /boot/state' },
   { key: 'GET /boot/skip' },

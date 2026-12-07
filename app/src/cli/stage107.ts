@@ -99,10 +99,6 @@ try {
     activationAtEpochSeconds: 1759005000,
     relationStage: { status: 'undetermined', current: null, reason: 'Q-011／G-012 未定', gap: 'Q-011 / G-012', landsOn: 'core/numeric/eight-steps.ts ratchetStage(L167)' },
     recentLimit: 5,
-    serviceId: 'dsh-local-service',
-    hosts: [],
-    handshakePath: '/handshake',
-    protocolVersion: 'v0.1',
   });
 
   const service = await startLocalService({

@@ -162,7 +162,7 @@ function notInitializedPayload(): Record<string, unknown> {
     note: `**还没建档**：断面不在（${SNAPSHOT_FILE}）⇒ 这一轮不跑。本件不造断面、不替你编一句回复。`,
     code: 'not-initialized',
     reason: '还没建档：先在建档页走完四步（POST /init/archive → /init/profile → /init/compile → /init/confirm），完成后再 POST /turn；建档进度可 GET /init/state 查',
-    buildPage: 'product/ui/index.html（窗口由启动器打开；或 GET /mobile 手机建档页）',
+    buildPage: 'product/ui/index.html（窗口由启动器打开）',
     snapshot: SNAPSHOT_FILE,
     snapshotState: 'missing',
     turnRefused: true,
@@ -287,10 +287,6 @@ try {
   const routes = buildAllRoutes({
     ...config,
     ...buildSelfConfig(stage5, seconds()),
-    serviceId: 'dsh-local-service',
-    hosts: [],
-    handshakePath: '/handshake',
-    protocolVersion: 'v0.1',
     weatherRealityEnabled: true,
     weatherSync: true,
     // 〔R78〕**`/turn` 开头的抓取**（写入侧 refresh-if-stale）：本入口显式给唯一一项配置——**在途超时**。

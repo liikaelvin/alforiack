@@ -667,12 +667,6 @@
       "reason": "既有超线（123 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
-      "file": "adapters/ui-api-mobile.ts",
-      "name": "mobilePageScriptStateAndRender",
-      "lines": 121,
-      "reason": "既有超线（121 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
-    },
-    {
       "file": "adapters/window-readings.ts",
       "name": "windowReadingsOf",
       "lines": 121,
@@ -701,12 +695,6 @@
       "name": "runSnapshotTurn",
       "lines": 117,
       "reason": "117 行；被其他文件引用 19 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
-      "file": "adapters/ui-api-mobile-boot.ts",
-      "name": "mobilePageScriptActionsAndBoot",
-      "lines": 116,
-      "reason": "既有超线（116 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
       "file": "cli/main.ts",

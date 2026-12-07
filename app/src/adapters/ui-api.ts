@@ -161,5 +161,3 @@ export type {
 // 日记／记忆／关系三条读入口的真实落点＝`./ui-api-self.ts` 的 `buildSelfRoutes`（`diarySummary(config.diaryLibrary)`）。
 export { buildSelfRoutes } from './ui-api-self.js';
 export type { SelfViewConfig } from './ui-api-self.js';
-export { PAIR_QR_FIELDS, buildPairRoutes } from './ui-api-pair.js';
-export type { PairRouteConfig } from './ui-api-pair.js';

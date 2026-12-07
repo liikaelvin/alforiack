@@ -13,8 +13,6 @@
  * | ui | `buildUiRoutes` | 只读呈现与初始化状态申报（`/present/self`、`/plugins`、`/init/*`…） |
  * | write | `buildWriteRoutes` | 初始化四步 ＋ 对话一轮（**服务端写入口恰 5 条**） |
  * | self | `buildSelfRoutes` | 她自己的东西（`/self/diary`、`/self/memory`、`/self/relation`） |
- * | pair | `buildPairRoutes` | 配对信息（`/pair/qr`；**只读、未鉴权**） |
- * | mobile | `buildMobileRoutes` | 手机页（`/mobile`；**只读、未鉴权**） |
  *
  * **免鉴权集恰为** `['GET /pair/qr', 'GET /mobile']`（Lead 已批准；**再加第三条必须走裁定**）。
  * **不改任何既有接口语义**：本文件只做**组合**。
@@ -33,8 +31,6 @@ import { buildWriteRoutes, buildUiRoutes, buildSelfRoutes, buildSignalRoutes, cr
 import { buildOpenAiRoutes } from './openai-api.js';
 // 〔H74〕现实同步读数口（天气取自现实／断网回退）。只在产品入口开启，见 `AllRoutesConfig.weatherRealityEnabled`。
 import { createWeatherRealityReadout } from './ui-api-wx.js';
-import { buildPairRoutes, type PairRouteConfig } from './ui-api-pair.js';
-import { buildMobileRoutes, type MobilePageConfig } from './ui-api-mobile.js';
 import { buildProactiveRoutes } from './ui-api-proactive.js';
 import { buildHeartbeatRoutes, type HeartbeatRunInput } from './ui-api-heartbeat.js';
 // 〔H42·V4〕心跳一拍的 main 端模块 id（回执片区名；本件只用它做**读回**，不 import 模块实现）。
@@ -71,8 +67,8 @@ import type { ServiceRoute } from './local-service.js';
  *  （`derive/live-persona.ts`）；现算不出来 ⇒ 心跳回显式注记「缺档案 persona ⇒ 不开口（不代人设）」。 */
 export type AllRoutesConfig = UiWriteApiConfig &
   SelfViewConfig &
-  Pick<PairRouteConfig, 'serviceId' | 'hosts' | 'hostsProvider' | 'handshakePath'> &
-  Pick<MobilePageConfig, 'protocolVersion'> & {
+  // 手机页／配对页已整组删除（所有者 2026-12-07）：`serviceId`／`hosts`／`protocolVersion` 不再需要。
+  {
     readonly persona?: () => string;
     /**
      * `B`：启动界面的**事实**来源（可选）。不给 ⇒ 读既有 `hibernate` 缓存片区
@@ -153,7 +149,6 @@ function requestDispatcherOf(config: AllRoutesConfig) {
 
 /** **唯一权威组合**：五组一次性挂齐（顺序固定，便于读数比对）。 */
 export function buildAllRoutes(config: AllRoutesConfig): readonly ServiceRoute[] {
-  const serviceId = config.serviceId; const protocolVersion = config.protocolVersion;
   /**
    * 〔B-19·**装配根因修复**〕`config.clock` **就是**本进程那只钟，进本件的第一件事就是把它**登记**到
    * `core/clock-holder.ts`——与 `createMain` 登记的是**同一个实例**（`ui-api-wired.ts:1143` 的
@@ -251,14 +246,6 @@ export function buildAllRoutes(config: AllRoutesConfig): readonly ServiceRoute[]
         : {}),
     }),
     ...buildSelfRoutes(all),
-    ...buildPairRoutes({
-      serviceId,
-      hosts: all.hosts,
-      handshakePath: all.handshakePath,
-      protocolVersion,
-      ...(all.hostsProvider === undefined ? {} : { hostsProvider: all.hostsProvider }),
-    }),
-    ...buildMobileRoutes({ serviceId, protocolVersion }),
     // `B`：**启动界面**三条 `GET`（`/boot` 页｜`/boot/state` 读数｜`/boot/skip` 跳过）。
     //   为什么挂在这里：A 单 §3 实测 `BOOT_PATH`／`BOOT_STATE_PATH`／`BOOT_SKIP_PATH` 三个常量**在用**（页面脚本
     //   里 `fetch('/boot/state')`／`fetch('/boot/skip')`），但 `buildBootRoutes` **零外部引用** ⇒ 页面一打就 404。
@@ -312,7 +299,7 @@ export function buildAllRoutes(config: AllRoutesConfig): readonly ServiceRoute[]
 }
 
 /** 五组的**组名**（机检读数用；`DF-013` 逐组断言解析数 >0）。 */
-export const ROUTE_GROUPS: readonly string[] = ['ui', 'write', 'self', 'pair', 'mobile'];
+export const ROUTE_GROUPS: readonly string[] = ['ui', 'write', 'self'];
 
 /**
  * 〔H39·FA·A①〕**main 之外的第二执行器清单**（〔H42·V4〕**已清空**）。

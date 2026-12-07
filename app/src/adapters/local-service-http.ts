@@ -28,7 +28,7 @@ import type { LocalServiceConfig, ServiceRequest, ServiceRoute } from './local-s
  * - **无凭据**：**不回吐配对码／token／任何疑似凭据**（Lead 2026-10-13 裁定）；
  * - **除它以外一律要 Bearer**：**加一条这条路就多一个未鉴权面** ⇒ 新增必须走裁定＋登记。
  */
-export const UNAUTH_ROUTES: readonly string[] = ['GET /pair/qr', 'GET /mobile'];
+export const UNAUTH_ROUTES: readonly string[] = [];
 
 /** 把 URL 拆成 path 与 query（**不用 `URL` 全局**：本工程 `types: []`，不引额外类型）。 */
 function parseTarget(target: string): { path: string; query: Record<string, string> } {

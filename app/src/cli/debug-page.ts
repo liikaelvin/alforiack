@@ -142,10 +142,6 @@ try {
       // `F1`：真模型口（懒建；本页不调 ⇒ 不发任何请求）。桩不在这条路上。
       llm: createProductModel({ nowMilliseconds: () => Date.now() }),
       clock,
-      serviceId: 'dsh-local-service',
-      hosts: [],
-      handshakePath: '/handshake',
-      protocolVersion: 'v0.1',
       diaryLibrary: [],
       memoryLibrary: selfMemoryView.entries as never,
       memorySourceNote: selfMemoryView.sourceNote,
