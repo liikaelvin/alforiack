@@ -11,6 +11,7 @@ export interface HeartbeatConfig {
   readonly rateFallback: { readonly threshold: number | null; readonly intervalMs: number };
   readonly downgradeCooldownMs: number;
 }
+/** 心跳态：`intervalMs` 是**毫秒**（回放间隔用），`changedAt` 是**epoch 秒**（与 `stepHeartbeat` 的 `now` 同源，落盘也照存）。 */
 export interface HeartbeatState { readonly intervalMs: number; readonly changedAt: number }
 export interface HeartbeatResult { readonly intervalMs: number; readonly targetMs: number; readonly changed: boolean; readonly state: HeartbeatState; readonly reason: string }
 const fail = (message: string): never => { throw new Error(message); };
@@ -54,7 +55,9 @@ export function stepHeartbeat(state: HeartbeatState | null, input: { readonly ar
   if (state === null) return moved('首拍无前一间隔 ⇒ 直接取目标间隔');
   if (targetMs === state.intervalMs) return keep(`间隔不变（${String(targetMs)}ms）`);
   if (targetMs < state.intervalMs) return moved(`升档立即：${String(state.intervalMs)}→${String(targetMs)}ms`);
-  const waited = input.now - state.changedAt;
-  if (waited >= config.downgradeCooldownMs) return moved(`降档：距上次变档 ${String(waited)}ms ≥ 冷却 ${String(config.downgradeCooldownMs)}ms，${String(state.intervalMs)}→${String(targetMs)}ms`);
-  return keep(`降档被冷却挡下：距上次变档 ${String(waited)}ms < 冷却 ${String(config.downgradeCooldownMs)}ms ⇒ 维持 ${String(state.intervalMs)}ms`);
+  // 单位：`now`／`changedAt` 都是**秒**，冷却配置是**毫秒** ⇒ 比较前先换成毫秒。
+  // （改前直接拿秒比毫秒：60 秒冷却被放大成 60000 秒 ≈ 16.7 小时，唤醒度降下来也一直按最快档打。）
+  const waitedMs = (input.now - state.changedAt) * 1000;
+  if (waitedMs >= config.downgradeCooldownMs) return moved(`降档：距上次变档 ${String(Math.round(waitedMs))}ms ≥ 冷却 ${String(config.downgradeCooldownMs)}ms，${String(state.intervalMs)}→${String(targetMs)}ms`);
+  return keep(`降档被冷却挡下：距上次变档 ${String(Math.round(waitedMs))}ms < 冷却 ${String(config.downgradeCooldownMs)}ms ⇒ 维持 ${String(state.intervalMs)}ms`);
 }
