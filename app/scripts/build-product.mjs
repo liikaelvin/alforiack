@@ -254,11 +254,25 @@ function mirrorDist() {
 }
 
 /** 3b) app/data → product/app/data（排除 *.md／*.mjs／*.bak）。 */
+/**
+ * 〔世界状态〕`app/data` 里有一格是**运行态**，不是发布件：`prompt-demo-state-a.json` 的 `world` 块由
+ * `POST /init/confirm` 写入（`persistWorldAtConfirm`）。整棵镜像会把它回滚成开发机那份
+ * （实测：断面的 `world.seed=2661d974…`，这个文件里却是 `93847423…`，而提示词读的是这个文件）
+ * ⇒ 用户挑了世界，下次打包就被悄悄换掉。这里在镜像前把它（以及同类的运行态件）收起来，镜像后再放回。
+ */
+const DATA_RUNTIME_FILES = ['prompt-demo-state-a.json'];
+
 function mirrorData() {
   const src = join(APP, 'data');
   const dst = join(PRODUCT, 'app', 'data');
   if (!existsSync(src)) { fail(`[fail] 源目录不在：${relative(ROOT, src)}`); return 1; }
   const before = existsSync(dst) ? walkFiles(dst).length : 0;
+  // 产品自己那份运行态（打包期间先寄存在内存里；没有就用仓库这份作初值）
+  const kept = new Map();
+  for (const name of DATA_RUNTIME_FILES) {
+    const file = join(dst, name);
+    if (existsSync(file)) kept.set(name, readFileSync(file));
+  }
   resetDir(dst);
   let copied = 0;
   let skipped = 0;
@@ -276,6 +290,11 @@ function mirrorData() {
     }
   };
   copyTree(src, dst);
+  // 放回产品自己的运行态件（存在就覆盖仓库那份；不存在则保留仓库初值）
+  for (const [name, content] of kept) {
+    writeFileSync(join(dst, name), content);
+    log(`[5/10] data：保留产品自己的运行态件 ${name}（不被仓库那份覆盖）`);
+  }
   const after = walkFiles(dst).length;
   log(`[5/10] data：${String(before)} 件（旧）→ ${String(after)} 件（新；排除 ${String(skipped)} 件 *.md/*.mjs/*.bak）`);
   if (after !== copied) { fail(`[fail] 镜像不完整：拷了 ${String(copied)} 件，落地 ${String(after)} 件`); return 1; }
