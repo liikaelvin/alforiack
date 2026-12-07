@@ -56,6 +56,7 @@ const state = {
   deleteOpen: false,
   deleteInput: '',
   modelOpen: false,
+  modelDirty: false,
   typing: false,
   phaseText: '',
   worldNow: null,
@@ -239,8 +240,8 @@ function modelView() {
     <p class="lead">填任意 OpenAI 兼容服务的地址和 Key（DeepSeek 官方、OpenAI、OpenRouter、本地 vLLM 都行）。</p>
     ${state.modelStatus && state.modelStatus.available ? `<p class="hint">本机检测到可用模型：${esc(state.modelStatus.model || '')}${state.modelStatus.source === 'dsh' ? '（来自 DSH 配置）' : ''}。不想填 Key 就点下面的「用本机已配好的 DSH 模型」。</p>` : ''}
     <div class="field"><span class="field-label">API Key</span>
-      <div class="key-row"><input class="input" id="api-key" type="password" placeholder="sk-…" value="${esc(state.model.key)}"><button class="btn" id="fetch-models">获取模型</button></div>
-      <span class="hint">只用于请求模型；明文存在本机 state/preferences.json，不回显、不进对话与提示词。</span>
+      <div class="key-row"><input class="input" id="api-key" type="password" placeholder="${state.model.hasKey ? '已保存（留空＝沿用）' : 'sk-…'}" value="${esc(state.model.key)}"><button class="btn" id="fetch-models">获取模型</button></div>
+      <span class="hint">${state.model.hasKey ? 'Key 已保存过，页面不回显；<b>留空＝沿用已保存的那把</b>，只改地址/模型也可以直接保存。' : '只用于请求模型；明文存在本机 state/preferences.json，不回显、不进对话与提示词。'}</span>
     </div>
     <div class="field"><span class="field-label">接口地址</span><input class="input" id="api-base" placeholder="https://api.deepseek.com/v1" value="${esc(state.model.baseUrl)}"><span class="hint">默认 DeepSeek 官方；换别的兼容服务就改这里。</span></div>
     <div class="grid-2">
@@ -261,8 +262,8 @@ function modelView() {
 function bindModel() {
   const key = $('#api-key');
   const base = $('#api-base');
-  key.addEventListener('input', () => { state.model.key = key.value.trim(); });
-  if (base) base.addEventListener('input', () => { state.model.baseUrl = base.value.trim(); });
+  key.addEventListener('input', () => { state.model.key = key.value.trim(); state.modelDirty = true; });
+  if (base) base.addEventListener('input', () => { state.model.baseUrl = base.value.trim(); state.modelDirty = true; });
   $('#fetch-models').addEventListener('click', async () => {
     if (!state.model.key) { toast('先填 API Key'); return; }
     if (!state.model.baseUrl) { toast('先填接口地址'); return; }
@@ -299,13 +300,17 @@ function bindModel() {
   });
   save.addEventListener('click', async () => {
     if (!state.model.selected) return;
+    /* 〔2026-12-07〕先记住"改之前那份"：测试失败要**回滚到它**，不能回滚成"没有模型"
+     *（实机：点开模型配置、测试一失败，原来能用的配置就没了）。 */
+    const before = await api.prefs().catch(() => null);
+    const previousModel = before && before.model ? before.model : null;
     state.model.status = 'testing';
     render();
     try {
       await api.savePrefs({
         model: {
           baseUrl: state.model.baseUrl,
-          apiKey: state.model.key,
+          ...(state.model.key === '' ? {} : { apiKey: state.model.key }),
           model: state.model.selected,
           reasoning: state.model.reasoning
         },
@@ -318,14 +323,20 @@ function bindModel() {
       try { listed = await api.providerModels(); } catch (error) { listed = null; }
       const usable = listed !== null && Array.isArray(listed.list) && listed.list.length > 0;
       if (!usable) {
-        await api.savePrefs({ model: null }).catch(() => {});
+        /* 回滚到**改之前**那份；改前本来就没有配置才清空。绝不把原来能用的顶掉。 */
+        await api.savePrefs({ model: previousModel }).catch(() => {});
         state.model.status = 'error';
-        state.model.error = '这个 Key 连不上，已不保存。换一个 Key，或点「用本机已配好的 DSH 模型」。';
+        state.model.error = previousModel === null
+          ? '这个 Key 连不上，已不保存。换一个 Key，或点「用本机已配好的 DSH 模型」。'
+          : '这个 Key 没测通，已恢复成原来那份配置。';
+        state.modelDirty = true;
         render();
         return;
       }
       state.model.configured = true;
       state.model.status = 'ok';
+      state.modelDirty = false;
+      if (previousModel === null) state.model.hasKey = state.model.key !== '';
       state.screen = state.snapshot ? 'chat' : 'welcome';
     } catch (error) {
       state.model.status = 'error';
@@ -1417,6 +1428,14 @@ async function loadChatLog() {  const archive = currentArchive();
     }));
   } catch { /* 读不到记录不拦页面：空对话就是空对话 */ }
 }
+
+/* 〔2026-12-07〕模型页有没保存的改动时，关窗口先问一句（浏览器/壳支持才弹；
+ * 不支持也不会更糟——至少不静默）。 */
+window.addEventListener('beforeunload', (event) => {
+  if (!state.modelDirty) return;
+  event.preventDefault();
+  event.returnValue = '模型配置还没保存，关掉就丢了。';
+});
 
 /** 开工前把真实状态读一遍：声明／蒙版／模型／档案／对话记录 */
 async function hydrate() {

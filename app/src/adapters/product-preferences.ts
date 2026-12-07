@@ -84,9 +84,13 @@ export function writePreferences(patch: unknown): ProductPreferences {
       if (typeof body['model'] !== 'object' || body['model'] === null) return current.model;
       const m = body['model'] as Record<string, unknown>;
       const baseUrl = textOf(m['baseUrl']);
-      const apiKey = textOf(m['apiKey']);
+      /* 〔2026-12-07〕**留空＝沿用已有 Key**：页面从不回显 Key（只回 hasKey），
+       * 用户在模型配置页不动 Key 直接保存时送上来的是空串——改前这会抛「不完整」，
+       * 或者更糟：拿一个空 Key 把原来能用的配置顶掉。现在空串 ⇒ 沿用盘上那把。 */
+      const typedKey = textOf(m['apiKey']);
+      const apiKey = typedKey !== '' ? typedKey : (current.model?.apiKey ?? '');
       const name = textOf(m['model']);
-      if (baseUrl === '' || apiKey === '' || name === '') throw new Error('模型配置不完整：需要 baseUrl、apiKey、model 三项');
+      if (baseUrl === '' || apiKey === '' || name === '') throw new Error('模型配置不完整：需要 baseUrl、apiKey、model 三项（Key 可以留空＝沿用已保存的那把）');
       if (!/^https?:\/\//u.test(baseUrl)) throw new Error('baseUrl 只收 http(s) 地址');
       return { baseUrl, apiKey, model: name, reasoning: textOf(m['reasoning']) || '默认' };
     })(),
