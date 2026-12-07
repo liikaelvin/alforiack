@@ -20,6 +20,13 @@
  * ## 写口
  * 走既有动作留痕写口：`memory.json:entries[]`（`kind:'action'`，与「写了日记。」同一支 `writeMemoryEntries`）。
  * 该存储**不在** `topic-store` 的哈希链上 ⇒ 只追加、不改旧块；`check-memory-chain` 不受影响（B1/B2 选型见报告）。
+ *
+ * ## 〔TASK-ABSENCE-RETENTION〕抗清理：活动日账本
+ * 上面三处来源**都会被保留策略删**（`TURN_RETENTION` 删旧轮档、`CHAT_LOG_MAX_LINES` 截断聊天记录）：
+ * 记录被删过的日子扫起来像「零事件」⇒ 会凭空记一笔缺勤。故判事件时**并上账本**
+ * （`adapters/absence-activity-days-wire.ts`，`app/runtime/absence-activity-days.json`，只增不删）：
+ * 账本里有的日子一律算「有事件」；每次扫描顺手把这次读到的所有事件日**回填**进账本（越扫越全）。
+ * 账本读坏／写不进 ⇒ 只记 gap，不改变既有判定（宁可照旧判，也不把历史抹掉）。
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dayKeyAt, dayStartOf } from '../core/refresh.js';
@@ -27,10 +34,15 @@ import type { DayCut } from '../core/scheduler.js';
 import { collapseAbsentDays, type AbsentDay, type AbsenceSpan } from '../core/absence/day.js';
 import { absenceSpanIdOf } from '../core/absence/day.js';
 import { ABSENCE_DAY_TEXT } from '../core/absence/gap.js';
+import { activeDayKeys, activityDaysText, noteActivityDay, type ActivityDayLedger } from '../core/absence/activity-days.js';
 import { listTurnFiles } from '../core/trace-store.js';
 import { CHAT_LOG_FILE, readChatLines } from './chat-log-wire.js';
 import { readMemoryLibrary, writeMemoryEntries } from './memory-store.js';
-import { ABSENCE_MEMORY_FILE, ABSENCE_TURNS_DIR } from './absence-wire.js';
+/* 落点常量取自唯一事实源 `core/persist/paths.ts`（与 `absence-wire` 的两个同名常量同值）。
+ * 为什么不 import `absence-wire`：它会经 `core/hibernate.ts` 牵到 `core/main.ts`，
+ * 让回合写盘这条热路径多出一条绕圈依赖（`check-charter-tidy-maintain` 的转译遍历会当场撞上）。 */
+import { RUNTIME_MEMORY_FILE as ABSENCE_MEMORY_FILE, RUNTIME_TURNS_DIR as ABSENCE_TURNS_DIR } from '../core/persist/paths.js';
+import { ABSENCE_ACTIVITY_DAYS_FILE, readActivityDayLedger, recordActivityAt, writeActivityDayLedger } from './absence-activity-days-wire.js';
 
 const isObj = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -39,6 +51,8 @@ export interface AbsenceScanConfig {
   readonly turnsDir?: string;
   readonly chatLogFile?: string;
   readonly memoryFile?: string;
+  /** 活动日账本（只增不删的抗清理摘要；缺省＝`app/runtime/absence-activity-days.json`）。 */
+  readonly activityDaysFile?: string;
   /** 日切点（数据件 `refresh-config.json:dayCut`；缺省读它）。 */
   readonly cut?: DayCut;
 }
@@ -139,8 +153,44 @@ export function dayCutFromFile(file = 'app/data/refresh-config.json'): DayCut {
 }
 
 /**
+ * **记一次回合活动**（给写盘那条路用）：把这一轮的时刻记进活动日账本。
+ * 账本写不进去**不许**让这一轮说话失败 ⇒ 只回 `{ ok, gap }`，由调用方把 gap 留在自己的回执里。
+ * 日切点按数据件现读（与缺勤扫描同一份 `refresh-config.json`，不另发明边界）。
+ */
+export function noteTurnActivity(at: number): { readonly ok: boolean; readonly dayKey: string | null; readonly gap: string | null } {
+  try {
+    const done = recordActivityAt({ at, cut: dayCutFromFile() });
+    return { ok: true, dayKey: done.dayKey, gap: null };
+  } catch (error) {
+    return { ok: false, dayKey: null, gap: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/**
+ * **回填活动日账本**（只增不删）：把这次读到的所有事件日并进账本。
+ * 写不进 ⇒ 记 gap（判定照旧用读到的那份，不因为写失败就改判）。
+ */
+function backfillActivityDays(input: {
+  readonly file: string;
+  readonly cut: DayCut;
+  readonly sourceDays: ReadonlyMap<string, number>;
+  readonly ledger: ActivityDayLedger;
+  readonly gaps: string[];
+}): void {
+  let merged = input.ledger;
+  for (const [dayKey, at] of input.sourceDays) merged = noteActivityDay(merged, { dayKey, at });
+  if (activityDaysText(merged) === activityDaysText(input.ledger)) return;
+  try {
+    writeActivityDayLedger(merged, input.file);
+  } catch (error) {
+    input.gaps.push(`活动日账本没写成（${error instanceof Error ? error.message : String(error)}）：本次判定仍按读到的账本算`);
+  }
+}
+
+/**
  * **扫描并补齐缺勤记录**（幂等：已覆盖的日跳过；同一段重算同 id）。
  * 判定窗口＝[最早事件日 + 1, 昨天]（首日不判：角色/软件可能尚未开始；今天不判：还没过完）。
+ * 「事件日」＝三处来源读到的事件 **并上** 活动日账本里的日子（账本抗清理，见文件头）。
  */
 export function scanAbsenceDays(input: { readonly now: number; readonly config?: AbsenceScanConfig } = { now: Math.floor(Date.now() / 1000) }): AbsenceScanReading {
   const config = input.config ?? {};
@@ -155,9 +205,18 @@ export function scanAbsenceDays(input: { readonly now: number; readonly config?:
   const fromAt = todayStart;
   const empty = (to: string): AbsenceScanReading => ({ from: dayKeyAt(fromAt, cut), to, judged: 0, absentDays: 0, spans: [], gaps });
 
-  if (times.length === 0) return empty(todayKey);
-  const eventDays = new Set(times.map((at) => dayKeyAt(at, cut)));
-  const earliest = Math.min(...times.map((at) => dayStartOf(dayKeyAt(at, cut), cut)));
+  const ledgerFile = config.activityDaysFile ?? ABSENCE_ACTIVITY_DAYS_FILE;
+  const ledgerRead = readActivityDayLedger(ledgerFile);
+  for (const problem of ledgerRead.problems) gaps.push(`活动日账本：${problem}`);
+  const sourceDays = new Map<string, number>();
+  for (const at of times) {
+    const key = dayKeyAt(at, cut);
+    if (!sourceDays.has(key)) sourceDays.set(key, at);
+  }
+  const eventDays = new Set<string>([...sourceDays.keys(), ...activeDayKeys(ledgerRead.ledger)]);
+  if (eventDays.size === 0) return empty(todayKey);
+  backfillActivityDays({ file: ledgerFile, cut, sourceDays, ledger: ledgerRead.ledger, gaps });
+  const earliest = Math.min(...[...eventDays].map((key) => dayStartOf(key, cut)));
   const daySeconds = 86_400;
   const coverage = readAbsenceCoverage(config);
   const isCovered = (start: number): boolean => coverage.some((range) => start >= range.start && start < range.end);

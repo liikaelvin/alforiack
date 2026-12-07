@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { stderr } from 'node:process';
 
 import { atomOf, NAMELESS_USER_SPEAKER, type Atom } from '../core/memory/atom.js';
 import { TurnContext } from '../core/turn-context.js';
@@ -15,6 +16,7 @@ import { writeTurnContext } from '../core/trace-store.js';
 import type { PipelineResult } from '../core/pipeline.js';
 import type { Snapshot } from '../core/snapshot.js';
 import { appendAtoms, type AtomRecord } from './memory-store.js';
+import { noteTurnActivity } from './absence-day-wire.js';
 
 /** 真实运行目录（简报口径：`app/runtime/memory.json` 与 `app/runtime/turns/`）。
  *  〔deps-fix〕纯常量搬到 `core/persist/paths.ts`（唯一事实源），本件转发既有导出名。 */
@@ -135,5 +137,16 @@ export function recordTurnAtom(ctx: TurnContext, files?: { readonly memoryFile?:
   // 顺序：先回合缓存、后记忆库 —— 中途失败时重跑同一回合可覆盖同名回合文件，且 `id`（`<turn>#0`）仍可追加。
   const turn = writeTurnContext(files?.turnsDir ?? RUNTIME_TURNS_DIR, ctx);
   const memory = appendAtoms(files?.memoryFile ?? RUNTIME_MEMORY_FILE, [atom as unknown as AtomRecord]);
+  noteTurnActivityOrWarn(ctx.input['atEpochSeconds']);
   return { atom, memoryPath: memory.path, atomsTotal: memory.total, turnPath: turn.path, pruned: turn.pruned };
+}
+
+/**
+ * 〔TASK-ABSENCE-RETENTION〕把这一轮记进**活动日账本**（抗清理：轮档本身会被留 50 轮删掉）。
+ * 账本写不进去只报警（stderr），**不让这一轮说话失败**——账本是判定用的摘要，不是这一轮的产物。
+ */
+function noteTurnActivityOrWarn(at: unknown): void {
+  if (typeof at !== 'number' || !Number.isFinite(at)) return; // 时刻本来就不在：不编一个
+  const receipt = noteTurnActivity(at);
+  if (!receipt.ok) stderr.write(`[turn-assembly] 活动日账本没记上（${receipt.gap ?? '未知原因'}）：缺勤判定仍按账本里已有的日子算\n`);
 }

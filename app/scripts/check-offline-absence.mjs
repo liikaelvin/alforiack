@@ -97,11 +97,11 @@ async function main() {
   writeJson(join(TMP, 'chat-log.json'), { schema: 'chat-log/v1', lines: [{ at: start + 3700, who: 'user', text: '你好' }, { at: start + 2 * DAY + 3700, who: 'her', text: '嗯' }] });
   writeJson(join(TMP, 'memory.json'), { schema: 'memory-library/v1', entries: [] });
   {
-    const scan = absenceDay.scanAbsenceDays({ now: start + 3 * DAY + 3600, config: { turnsDir: join(TMP, 'turns'), chatLogFile: join(TMP, 'chat-log.json'), memoryFile: join(TMP, 'memory.json'), cut } });
+    const scan = absenceDay.scanAbsenceDays({ now: start + 3 * DAY + 3600, config: { turnsDir: join(TMP, 'turns'), chatLogFile: join(TMP, 'chat-log.json'), memoryFile: join(TMP, 'memory.json'), activityDaysFile: join(TMP, 'activity-days.json'), cut } });
     /* 首日不判（角色/软件可能尚未开始）、今天不判（还没过完）⇒ 只判第 1、2 天；第 1 天零事件、第 2 天有事件。 */
     check('D2 第 1 天（零事件）判为缺勤、第 2 天不算', scan.judged === 2 && scan.absentDays === 1, JSON.stringify({ judged: scan.judged, absent: scan.absentDays }));
     check('C1 单日缺勤写 1 条', scan.spans.length === 1 && scan.spans[0].days === 1 && scan.spans[0].landed === 'added', JSON.stringify(scan.spans));
-    const second = absenceDay.scanAbsenceDays({ now: start + 3 * DAY + 3600, config: { turnsDir: join(TMP, 'turns'), chatLogFile: join(TMP, 'chat-log.json'), memoryFile: join(TMP, 'memory.json'), cut } });
+    const second = absenceDay.scanAbsenceDays({ now: start + 3 * DAY + 3600, config: { turnsDir: join(TMP, 'turns'), chatLogFile: join(TMP, 'chat-log.json'), memoryFile: join(TMP, 'memory.json'), activityDaysFile: join(TMP, 'activity-days.json'), cut } });
     check('C3 重扫不重复追加（已覆盖 ⇒ 不再写）', second.spans.length === 0 && second.absentDays === 0, JSON.stringify(second.spans));
   }
   /* D3：事件恰在切点 ⇒ 新的一天（独立夹具：只放这一条事件，判第 1 天是否算缺勤） */
@@ -113,10 +113,57 @@ async function main() {
     writeJson(join(TMP2, 'turns', '2.json'), { turn: 2, input: { atEpochSeconds: start + DAY } }); // 恰在第 1 天切点
     writeJson(join(TMP2, 'chat-log.json'), { schema: 'chat-log/v1', lines: [] });
     writeJson(join(TMP2, 'memory.json'), { schema: 'memory-library/v1', entries: [] });
-    const scan = absenceDay.scanAbsenceDays({ now: start + 3 * DAY + 3600, config: { turnsDir: join(TMP2, 'turns'), chatLogFile: join(TMP2, 'chat-log.json'), memoryFile: join(TMP2, 'memory.json'), cut } });
+    const scan = absenceDay.scanAbsenceDays({ now: start + 3 * DAY + 3600, config: { turnsDir: join(TMP2, 'turns'), chatLogFile: join(TMP2, 'chat-log.json'), memoryFile: join(TMP2, 'memory.json'), activityDaysFile: join(TMP2, 'activity-days.json'), cut } });
     check('D3 恰在切点的事件 ⇒ 归第 1 天（第 1 天不判缺勤；第 2 天补上）',
       scan.spans.length === 1 && scan.spans[0].from === refresh.dayKeyAt(start + 2 * DAY, cut) && scan.spans[0].days === 1,
       JSON.stringify(scan.spans));
+  }
+
+  /* ── E：活动日账本（〔TASK-ABSENCE-RETENTION〕抗保留策略：轮档/聊天记录被删也不误判缺勤） ── */
+  {
+    const TMP3 = join(RUN, 'ledger-fixture');
+    rmSync(TMP3, { recursive: true, force: true });
+    mkdirSync(join(TMP3, 'turns'), { recursive: true });
+    const ledger = join(TMP3, 'activity-days.json');
+    const turnOf = (n, at) => writeJson(join(TMP3, 'turns', `${String(n)}.json`), { turn: n, input: { atEpochSeconds: at } });
+    turnOf(1, start + 3600);                 // 第 0 天：有对话（首日不判）
+    turnOf(2, start + DAY + 3600);           // 第 1 天：有对话
+    turnOf(3, start + 3 * DAY + 3600);       // 第 3 天：有对话（第 2 天真空）
+    writeJson(join(TMP3, 'chat-log.json'), { schema: 'chat-log/v1', lines: [] });
+    writeJson(join(TMP3, 'memory.json'), { schema: 'memory-library/v1', entries: [] });
+    const cfg = { turnsDir: join(TMP3, 'turns'), chatLogFile: join(TMP3, 'chat-log.json'), memoryFile: join(TMP3, 'memory.json'), activityDaysFile: ledger, cut };
+    const first = absenceDay.scanAbsenceDays({ now: start + 4 * DAY + 3600, config: cfg });
+    check('E1 扫描顺手把三个活动日回填进账本（只增不删）', existsSync(ledger) && Object.keys(JSON.parse(readFileSync(ledger, 'utf8'))?.days ?? {}).length === 3,
+      existsSync(ledger) ? Object.keys(JSON.parse(readFileSync(ledger, 'utf8')).days).join(',') : '账本没生成');
+    check('E1 对照：第 2 天真空 ⇒ 判 1 天缺勤；第 1、3 天有对话不算', first.absentDays === 1, JSON.stringify(first.spans));
+
+    /* 模拟保留策略：把第 1 天的轮档删掉（留 50 轮时这正是最旧那批的命）。 */
+    rmSync(join(TMP3, 'turns', '2.json'));
+    const withLedger = absenceDay.scanAbsenceDays({ now: start + 4 * DAY + 3600, config: cfg });
+    check('E1 轮档被删后仍不误判缺勤（账本兜住）', withLedger.absentDays === 0, JSON.stringify(withLedger.spans));
+
+    /* 负控：同样的盘、不喂账本 ⇒ 第 1 天会被当成缺勤（证明上面那条不是空过）。 */
+    const control = absenceDay.scanAbsenceDays({
+      now: start + 4 * DAY + 3600,
+      config: { ...cfg, memoryFile: join(TMP3, 'control-memory.json'), activityDaysFile: join(TMP3, 'no-such-ledger.json') },
+    });
+    check('E1 负控：没有账本时同一天被判成缺勤（真红）',
+      control.spans.some((span) => span.from === refresh.dayKeyAt(start + DAY, cut)),
+      JSON.stringify(control.spans));
+
+    const ledgerDays = JSON.parse(readFileSync(ledger, 'utf8')).days;
+    check('E2 账本只增不减：删档重扫后三个日子还在', Object.keys(ledgerDays).length === 3, Object.keys(ledgerDays).join(','));
+    check('E2 账本记的是该日最早/最晚事件时刻', ledgerDays[refresh.dayKeyAt(start + DAY, cut)]?.firstAt === start + DAY + 3600,
+      JSON.stringify(ledgerDays[refresh.dayKeyAt(start + DAY, cut)]));
+
+    /* E3 坏账本不把门关死：读不出来 ⇒ 空账本 ＋ gap，不抛。 */
+    const broken = join(TMP3, 'broken-ledger.json');
+    writeFileSync(broken, '{ 这不是 JSON', 'utf8');
+    const tolerant = absenceDay.scanAbsenceDays({
+      now: start + 4 * DAY + 3600,
+      config: { ...cfg, memoryFile: join(TMP3, 'broken-memory.json'), activityDaysFile: broken },
+    });
+    check('E3 账本读坏 ⇒ 不抛、记 gap（判定照旧）', tolerant.gaps.some((gap) => gap.startsWith('活动日账本：')), JSON.stringify(tolerant.gaps));
   }
 
   /* ── H5：产品副本「关掉 → 拨钟 3 天 → 重开」 ── */
@@ -162,8 +209,14 @@ async function main() {
   check('H5 第 1 次 /app/close 200', (await call(b1, 'GET', '/app/close')).status === 200);
   await s1.close();
 
-  const topicStore = join(RUN, 'app/runtime/topic-store.json');
-  const hashOf = (file) => (existsSync(file) ? createHash('sha256').update(readFileSync(file)).digest('hex') : null);
+  /* 〔TASK-ABSENCE-RETENTION〕回合钩子：真跑一轮 ⇒ 这一天进账本（不等扫描、不怕以后轮档被删）。 */
+  const ledgerFile = join(RUN, 'app/runtime/absence-activity-days.json');
+  const ledgerDaysAfterTurn = existsSync(ledgerFile) ? (JSON.parse(readFileSync(ledgerFile, 'utf8')).days ?? {}) : null;
+  check('E4 真跑一轮后账本已落盘（回合写盘钩子）', ledgerDaysAfterTurn !== null, ledgerFile);
+  check('E4 账本记下了这一轮所在的日', ledgerDaysAfterTurn !== null && Object.prototype.hasOwnProperty.call(ledgerDaysAfterTurn, refresh.dayKeyAt(T0, cut)),
+    ledgerDaysAfterTurn === null ? '账本没生成' : Object.keys(ledgerDaysAfterTurn).join(','));
+
+  const topicStore = join(RUN, 'app/runtime/topic-store.json');  const hashOf = (file) => (existsSync(file) ? createHash('sha256').update(readFileSync(file)).digest('hex') : null);
   const storeBeforeOpen = hashOf(topicStore);
 
   now = T0 + 3 * DAY + 7200;
