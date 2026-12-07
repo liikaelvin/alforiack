@@ -14,7 +14,6 @@ import { readAddressFields } from '../core/init/address-fields.js';
 //   （实现在 `./init-preset.ts`，只为行数；**不新增写入口**——草稿写／丢、提升寄在既有 archive／restart／confirm 上）。
 import { discardPresetDraft, presetPaths, writePresetDraftFromBody } from './init-preset.js';
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
 import { compileChain, validateArchive } from '../core/compile/chain.js';
 import { stderr } from 'node:process';
 import type { ArchiveInput } from '../types/archive.js';
@@ -23,7 +22,6 @@ import type { ServiceRoute } from './local-service.js';
 import { jsonOf } from './ui-api-route-json.js';
 import { writeStableIdentity } from './ui-api-stable-identity.js';
 import { confirmHandler, readWorldFromBody } from './ui-api-init-write.js';
-import { siblingPath } from './draft-store.js';
 import type { UiWriteApiConfig } from './ui-api-config.js';
 
 
@@ -102,32 +100,17 @@ function initCompileHandler(config: UiWriteApiConfig): unknown {
 
 /** 初始化内部步骤：重来（**确认后拒绝**；仍 HTTP 200 ＋ 自持信封）。 */
 function initRestartHandler(config: UiWriteApiConfig): unknown {
-  /* 〔不存态〕`confirmedAtEpochSeconds` 是**进程内**标志（每次起服务都建为 null）⇒ 冻结判据必须看盘：
-   * 死档案封存＝确认完成（确认时断面先写、封存最后写，只看断面会把「中途失败」误判成已确认）。
-   * 只看会话标志的后果：确认后重启再调 /init/restart ⇒ 回 restarted:true，而 /init/archive
-   * 立刻被「用户直写已关闭」拒 ⇒ 用户看到「重来成功」却再也建不了档（状态机死锁）。 */
-  const snapshotFile = config.snapshotPath ?? presetPaths(config).snapshotPath;
-  const frozenAt = config.session.confirmedAtEpochSeconds;
-  const diskFrozen = existsSync(siblingPath(snapshotFile, 'dead-archive.json'));
-  if (frozenAt !== null || diskFrozen) {
+  if (config.session.confirmedAtEpochSeconds !== null) {
     const note = '重来＝初始化环节内部动作；**确认后拒绝**（冻结件 C2）';
-    const why = frozenAt !== null
-      ? `confirmedAtEpochSeconds=${String(frozenAt)}`
-      : `盘上已有死档案（${siblingPath(snapshotFile, 'dead-archive.json')}）⇒ 本进程虽无确认标志，也算已确认`;
     return JSON.stringify({
       code: 'frozen-cannot-restart',
-      reason: `已确认（${why}）⇒ 重来被拒：断面与会话状态一字未动（冻结件 C2）`,
+      reason: `已确认（confirmedAtEpochSeconds=${String(config.session.confirmedAtEpochSeconds)}）⇒ 重来被拒：断面与会话状态一字未动（冻结件 C2）`,
       restarted: false,
       result: { note, restarted: false, code: 'frozen-cannot-restart' },
     });
   }
   config.session.archive = null;
   config.session.compileFingerprint = null;
-  // 重来就是把这次没确认的东西全丢掉：世界／种子／编译回执／当次参数一并清（否则旧世界会被当成本次选择落盘）。
-  config.session.compileSummary = null;
-  config.session.world = null;
-  config.session.worldSeed = null;
-  config.session.initProfile = null;
   // `w2`：**重来＝丢草稿**（「点确认之前无限次数反悔」；缺草稿不算错）——仍不新增写入口。
   return JSON.stringify({
     code: 'ok',
