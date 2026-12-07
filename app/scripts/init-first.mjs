@@ -76,6 +76,11 @@ if (existsSync(join(ROOT, memoryPath)) && readJson(memoryPath).schema !== 'memor
 }
 for (const file of [snapshotPath, memoryPath, draftPath, archivePath]) ensure(file);
 
+// 〔端到端模拟器〕init-first 的 archive-form 要读「今天」；产品路径由 createMain 装钟，
+// 这个 CLI 沙盘自己装一只钉住的钟（不读真实墙钟，保证 --at 确定性）。
+const { installClockSource } = await import(pathToFileURL(join(ROOT, 'app/dist/core/clock-holder.js')).href);
+installClockSource({ now: () => ({ __kind: 'timestamp', epochSeconds: atEpochSeconds }) }, 'init-first-e2e');
+
 const mod = await import(pathToFileURL(join(ROOT, 'app/dist/cli/init-first.js')).href);
 const run = mod.runFirstInit({
   form: input.form, prose: input.prose, bits: [...String(input.bits ?? '')], gains: input.gains,

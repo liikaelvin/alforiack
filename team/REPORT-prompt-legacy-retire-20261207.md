@@ -5,7 +5,7 @@
 | 任务号 | `TASK-PROMPT-LEGACY-RETIRE-20261207` |
 | 日期 | 2026-12-07 |
 | 执行者 | **lead**（本会话；署名＝实际执行者） |
-| 结论 | l0 与旧四块**产品件已删**；system 只剩一个出口（`speechSystemOf`），正文＝分层 system；`gate-fast` 33 步 PASS；产品 `/turn` 冒烟通过 |
+| 结论 | l0 与旧四块**产品件已删**；system 只剩一个出口（`speechSystemOf`），正文＝分层 system；`gate-fast` 34 步（含 check-prompt-system-single） PASS；产品 `/turn` 冒烟通过 |
 
 ---
 
@@ -72,7 +72,7 @@
 
 | 项 | 结果 |
 |---|---|
-| `gate-fast` | **PASS（33 步；86.8s）** |
+| `gate-fast` | **PASS（34 步；86.8s）** |
 | `check-prompt-layers`／`-wire`／`check-prompt-log-v2` | 三绿（在 33 步里） |
 | `check-ui` | `RESULT: UI CHECK PASS` |
 | code-health | 无新超线、无变长、无陈旧登记（两个被改的文件已压回登记线内：`prompt-layers-wire` 468≤471、`render` 534≤534） |
