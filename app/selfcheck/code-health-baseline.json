@@ -703,12 +703,6 @@
       "reason": "117 行；被其他文件引用 19 处；本轮不拆（拆它要同批改调用点）"
     },
     {
-      "file": "adapters/local-service.ts",
-      "name": "startLocalService",
-      "lines": 116,
-      "reason": "116 行；被其他文件引用 11 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
       "file": "adapters/ui-api-mobile-boot.ts",
       "name": "mobilePageScriptActionsAndBoot",
       "lines": 116,

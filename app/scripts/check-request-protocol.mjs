@@ -206,6 +206,33 @@ console.log('\nR6 本机限定');
   check('监听负控：公网 IP 不行', service.isAllowedListenHost('8.8.8.8') === false);
 }
 
+/* ───────────────────────── R6b 服务层不被一次请求打崩 ───────────────────────── */
+console.log('\nR6b 服务层健壮性');
+{
+  /* 负控：改前 `readBody` 的 reject 落在 try 之外 ⇒ 这里会让整个进程 exit 1（脚本自己就红了）。 */
+  const svc = await service.startLocalService({
+    host: '127.0.0.1', port: 0, sessionToken: 'tok-r6b', pairingCode: 'pair-r6b',
+    routes: [{ method: 'POST', path: '/x', handler: () => ({ ok: true }) }],
+  });
+  const port = svc.address()?.port ?? 0;
+  let status = 0;
+  let code = '';
+  try {
+    const response = await fetch(`http://127.0.0.1:${String(port)}/x`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer tok-r6b', 'content-type': 'application/json' },
+      body: JSON.stringify({ blob: 'x'.repeat(1_100_000) }),
+    });
+    status = response.status;
+    const parsed = JSON.parse(await response.text());
+    code = String(parsed?.code ?? '');
+  } catch (error) {
+    code = `客户端没拿到响应：${error instanceof Error ? error.message : String(error)}`;
+  }
+  await svc.close();
+  check('超大 body ⇒ 413 body-too-large（而不是把服务进程带走）', status === 413 && code === 'body-too-large', `status=${String(status)} code=${code}`);
+}
+
 /* ───────────────────────── R7 DSH 边界 ───────────────────────── */
 console.log('\nR7 DSH 边界（只传文本，不直接写产品 runtime）');
 {

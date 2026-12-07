@@ -14,26 +14,13 @@
  */
 
 import { createServer } from 'node:http';
+// 一个请求怎么处理搬去 `local-service-http.ts`（body 读失败不许打崩进程）。
+import { handleRequest } from './local-service-http.js';
+export { UNAUTH_ROUTES } from './local-service-http.js';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
-// `task-182`／A3：错误信封的 `code` 取值口径（自带细分码 ⇒ 原样透出；否则回退 `handler-failed`）。
-import { refusalCodeOf } from './world-refusal-code.js';
 
-/**
- * **未鉴权豁免清单**（`task-131`；**必须最小化**）。
- *
- * ## 为什么恰有 `/pair/qr`
- * 它的用途是「**手机在配对前读到"往哪连"**」——手机此刻**还没有 token**，
- * 若它也要鉴权，**配对流程根本起不来**（`task-130` 复核实测：未带 token 探活得 401 ⇒ 流程断）。
- *
- * ## 安全边界（豁免的代价，逐条写清）
- * - **只读**：`GET`，不改任何状态；
- * - **只回白名单四键**：`serviceId`／`hosts`／`handshakePath`／`protocolVersion`（`ui-api.ts` 的 `PAIR_QR_FIELDS`）；
- * - **无凭据**：**不回吐配对码／token／任何疑似凭据**（Lead 2026-10-13 裁定）；
- * - **除它以外一律要 Bearer**：**加一条这条路就多一个未鉴权面** ⇒ 新增必须走裁定＋登记。
- */
-export const UNAUTH_ROUTES: readonly string[] = ['GET /pair/qr', 'GET /mobile'];
 
 /** 允许监听的地址（**白名单**）。 */
 const LOOPBACK = ['127.0.0.1', 'localhost', '::1'];
@@ -150,113 +137,6 @@ export interface LocalService {
   close(): Promise<void>;
 }
 
-/** 把 URL 拆成 path 与 query（**不用 `URL` 全局**：本工程 `types: []`，不引额外类型）。 */
-function parseTarget(target: string): { path: string; query: Record<string, string> } {
-  const [path, queryText = ''] = target.split('?');
-  const query: Record<string, string> = {};
-  for (const pair of queryText.split('&')) {
-    if (pair === '') continue;
-    const [rawKey, rawValue = ''] = pair.split('=');
-    try {
-      query[decodeURIComponent(rawKey)] = decodeURIComponent(rawValue);
-    } catch {
-      query[rawKey] = rawValue;
-    }
-  }
-  return { path: path === '' ? '/' : path, query };
-}
-
-const headerOf = (request: IncomingMessage, name: string): string | undefined => {
-  const value = request.headers[name];
-  return Array.isArray(value) ? value[0] : value;
-};
-
-const send = (response: ServerResponse, status: number, payload: unknown): void => {
-  response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...CORS_HEADERS });
-  response.end(JSON.stringify(payload));
-};
-
-/** `task-156`：**原样发回文本／文档**（给"手机页"这类路由；不套 JSON 信封）。 */
-const sendText = (response: ServerResponse, status: number, text: string, contentType: string): void => {
-  response.writeHead(status, { 'content-type': contentType, ...CORS_HEADERS });
-  response.end(text);
-};
-
-/** 只发这几类文本件（二进制一律不碰 ⇒ 读成 utf8 也不会被悄悄改坏）。 */
-const UI_MIME: Readonly<Record<string, string>> = {
-  '.html': 'text/html; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml',
-};
-
-/**
- * 〔一个软件〕把 `GET` 的页面请求就地发掉；**返回 true ＝ 已经回过包，调用方不要再走路由表**。
- * 文件不在 ⇒ 返回 false（接口请求不该被页面层吞掉）。
- */
-function serveStaticPage(config: LocalServiceConfig, path: string, response: ServerResponse): boolean {
-  const ui = config.staticUi;
-  if (ui === undefined) return false;
-  const rel = path === '/' ? (ui.entry ?? 'index.html') : path.replace(/^\/+/u, '');
-  const rootAbs = resolve(ui.root);
-  const file = resolve(rootAbs, rel);
-  // 越界（`..`／绝对路径）：不读、不回内容
-  if (file !== rootAbs && !file.startsWith(`${rootAbs}${sep}`)) {
-    sendText(response, 403, '页面越界', 'text/plain; charset=utf-8');
-    return true;
-  }
-  const dot = file.lastIndexOf('.');
-  const ext = dot < 0 ? '' : file.slice(dot).toLowerCase();
-  const type = UI_MIME[ext];
-  if (type === undefined) return false;
-  if (!existsSync(file)) return false;
-  let body: string;
-  try {
-    body = readFileSync(file, 'utf8');
-  } catch {
-    return false;
-  }
-  if (ext === '.html' && ui.inject !== undefined) {
-    const injected = ui.inject();
-    if (injected !== '') body = body.includes('</head>') ? body.replace('</head>', `${injected}\n</head>`) : `${injected}\n${body}`;
-  }
-  response.writeHead(200, { 'content-type': type, 'cache-control': 'no-store', ...CORS_HEADERS });
-  response.end(body);
-  return true;
-}
-
-/**
- * 〔R37〕**跨源读法**：建档案页（`team/ui/create.html`）是 `file://` 直开的静态页，
- * 它要读本机服务（`http://127.0.0.1:<port>/init/profile` 等）⇒ 浏览器要求 `Access-Control-Allow-Origin`。
- * - **不放松鉴权**：口令仍是 `Authorization: Bearer <sessionToken>`（预检 `OPTIONS` 例外，见下）；
- * - 允许的头＝鉴权 ＋ JSON 两个必需项；方法＝`GET, POST, OPTIONS`；
- * - 只回 `*`：本服务只监听本机／私网（`isAllowedListenHost`），且读的是**本进程自己**的令牌。
- */
-const CORS_HEADERS: Readonly<Record<string, string>> = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'authorization, content-type',
-  'access-control-allow-methods': 'GET, POST, OPTIONS',
-};
-
-/** 预检：`OPTIONS` 不带 `Authorization`（浏览器规定），故在**鉴权之前**统一回 `204`；不暴露任何业务数据。 */
-const isPreflight = (method: string): boolean => method === 'OPTIONS';
-
-const readBody = (request: IncomingMessage): Promise<string> =>
-  new Promise((resolve, reject) => {
-    let raw = '';
-    request.on('data', (chunk: string) => {
-      raw += chunk;
-      if (raw.length > 1_000_000) reject(new Error('body-too-large'));
-    });
-    request.on('end', () => resolve(raw));
-    request.on('error', reject);
-  });
-
-/**
- * 造一个本机服务并**开始监听**。
- * ⚠️ `host` 不在白名单 ⇒ **抛错**（绝不吞掉"想监听公网"这件事）。
- */
 export async function startLocalService(config: LocalServiceConfig): Promise<LocalService> {
   if (!isAllowedListenHost(config.host)) throw new Error(`拒绝监听该地址(只允许本机/私网):${config.host}`);
 
@@ -264,98 +144,7 @@ export async function startLocalService(config: LocalServiceConfig): Promise<Loc
   table.set('GET /health', { method: 'GET', path: '/health', handler: () => ({ ok: true, service: 'local-service', task: 'task-107' }) });
   for (const route of config.routes) table.set(`${route.method} ${route.path}`, route);
 
-  const server = createServer((request: IncomingMessage, response: ServerResponse) => {
-    const method = request.method ?? 'GET';
-    const { path, query } = parseTarget(request.url ?? '/');
-
-    // 〔R37〕浏览器预检：在鉴权之前回 204（不读 body、不碰业务、不暴露任何数据）。
-    if (isPreflight(method)) {
-      response.writeHead(204, CORS_HEADERS);
-      response.end();
-      return;
-    }
-
-    if (method === 'POST' && path === '/handshake') {
-      const code = headerOf(request, 'x-pairing-code');
-      if (code !== config.pairingCode) {
-        send(response, 401, { code: 'unauthenticated', reason: '配对码不对：拒绝（拒绝可见，且不留痕）' });
-        return;
-      }
-      send(response, 200, { code: 'ok', sessionToken: config.sessionToken });
-      return;
-    }
-
-    const auth = headerOf(request, 'authorization');
-    // 〔一个软件〕页面与接口同源：GET 的页面请求就地发（发页面不校验 Bearer，页面自己带 token 调接口）
-    if (method === 'GET' && serveStaticPage(config, path, response)) return;
-    const routeKeyForAuth = `${method} ${path}`;
-    if (auth !== `Bearer ${config.sessionToken}` && !UNAUTH_ROUTES.includes(routeKeyForAuth)) {
-      send(response, 401, { code: 'unauthenticated', reason: '未鉴权：拒绝（拒绝可见，且不留痕）' });
-      return;
-    }
-
-    // 〔R48〕逐字未命中 ⇒ 再问一遍带 `matches` 的路由（只有 `/dev/turn/<n>` 这类路径参数路由会声明它；
-    //   没有路由声明 ⇒ 这里恒 `undefined`，下面的 404 与改前逐字相同）。
-    const route = table.get(`${method} ${path}`)
-      ?? config.routes.find((item) => item.method === method && item.matches !== undefined && item.matches(path));
-    if (route === undefined) {
-      send(response, 404, { code: 'no-such-endpoint', reason: `未暴露的路径:${path}` });
-      return;
-    }
-    void (async (): Promise<void> => {
-      let body: unknown = null;
-      if (method === 'POST') {
-        const raw = await readBody(request);
-        if (raw !== '') {
-          try {
-            body = JSON.parse(raw);
-          } catch {
-            send(response, 400, { code: 'bad-json', reason: 'body 不是合法 JSON' });
-            return;
-          }
-        }
-      }
-      try {
-        // 〔UI-逻辑·量速〕分块下发：路由自己写块，服务层只在收尾时 end（不套信封）
-        if (route.stream !== undefined) {
-          const serviceRequest: ServiceRequest = { path, method, query, body };
-          response.writeHead(200, {
-            ...CORS_HEADERS,
-            'content-type': route.contentType ?? 'text/event-stream; charset=utf-8',
-            'cache-control': 'no-store',
-            connection: 'keep-alive',
-          });
-          await route.stream(serviceRequest, (chunk) => {
-            // 服务层的 `ServerResponse` 类型面只声明了 writeHead/end ⇒ 分块写这里显式收窄一次
-            try { (response as unknown as { write: (chunk: string) => void }).write(chunk); } catch { /* 客户端断了就停写，不抛 */ }
-          });
-          response.end();
-          return;
-        }
-        // ★ 必须 await：处理器可以是 async（否则 rejection 会逃出 try/catch 并打崩进程）
-        const result = await route.handler({ path, method, query, body });
-        // `task-156`：**原始文档路由**（如手机页 HTML）原样发回，不套 JSON 信封；既有路由行为不变
-        if (route.raw === true) {
-          // 〔R37〕`responseOf` 给了 ⇒ 由路由自持状态码与正文（业务拒绝要回 400）；不给 ⇒ 与改前逐字相同。
-          const own = route.responseOf?.(result);
-          if (own !== undefined) {
-            sendText(response, own.httpStatus, own.body, route.contentTypeOf?.({ path, method, query, body }) ?? route.contentType ?? 'text/plain; charset=utf-8');
-            return;
-          }
-          // 〔R24〕`contentTypeOf` 给了就按本次请求定类型（缺 ⇒ 既有静态 `contentType` ⇒ 行为不变）。
-          const body0: ServiceRequest = { path, method, query, body };
-          sendText(response, 200, String(result), route.contentTypeOf?.(body0) ?? route.contentType ?? 'text/plain; charset=utf-8');
-          return;
-        }
-        send(response, 200, { code: 'ok', result });
-      } catch (error) {
-        // 业务侧失败原样透出（**服务层不替它编业务规则**）
-        // `task-182`／A3：若抛出的错误**自带细分码**（如世界门的 `world-required-*`）⇒ **原样写进
-        // 既有 `code` 字段**（信封结构不变：仍是 `{ code, reason }`）；认不出 ⇒ 回退 `handler-failed`（改前行为）。
-        send(response, 500, { code: refusalCodeOf(error, 'handler-failed'), reason: error instanceof Error ? error.message : String(error) });
-      }
-    })();
-  });
+  const server = createServer((request: IncomingMessage, response: ServerResponse) => handleRequest(config, table, request, response));
 
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
