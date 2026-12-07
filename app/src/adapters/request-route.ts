@@ -79,7 +79,40 @@ export function buildRequestRoutes(input: RequestRouteInput): readonly ServiceRo
   ];
 }
 
-/** 依赖版本对齐的等待口（给「提示词渲染等情绪/情感/记忆落盘」这类内部步骤用）。 */
+/**
+ * 〔R4／P1〕**提示词渲染实际读取的版本**：记忆库、断面（情绪/情感）、信念库。
+ * 只列渲染真读的三份（别的库不在这里等）。
+ */
+export const PROMPT_RENDER_WAIT_KEYS = ['file:memory.json', 'file:snapshot.json', 'file:beliefs.json'] as const;
+
+/**
+ * 这一轮真正要等的键：信念库**不存在**时渲染不读它（懒建）⇒ 不列进去等（否则永远等不到）。
+ * 其余两份是渲染必读，恒列。
+ */
+export function promptRenderWaitKeysOf(options: { readonly hasBeliefs: boolean }): readonly string[] {
+  return PROMPT_RENDER_WAIT_KEYS.filter((key) => key !== 'file:beliefs.json' || options.hasBeliefs);
+}
+
+/** 守卫：等待集合必须覆盖 P1 的三份（只等 memory 的历史写法 ⇒ 当场抛；给自检当负控尺）。 */
+export function assertPromptWaitKeys(keys: readonly string[]): void {
+  const missing = PROMPT_RENDER_WAIT_KEYS.filter((key) => !keys.includes(key));
+  if (missing.length > 0) {
+    throw new Error(`提示词渲染的等待集合不完整：缺 ${missing.join('、')}（至少记忆/断面/信念三份；不许退回只等 memory）`);
+  }
+}
+
+/** 〔P1/P2〕提示词渲染前的等待：等这三份对齐到 deadline；到点没对齐 ⇒ `ok:false`（调用方必须可见失败）。 */
+export async function waitForPromptRender(
+  dispatcher: RequestDispatcher,
+  deadlineEpochSeconds: number,
+  options: { readonly hasBeliefs: boolean },
+): Promise<{ readonly ok: boolean; readonly unmet: readonly string[]; readonly keys: readonly string[] }> {
+  const keys = promptRenderWaitKeysOf(options);
+  const result = await dispatcher.waitFor(keys.map((key) => ({ key, minVersion: 1 })), deadlineEpochSeconds);
+  return { ok: result.ok, unmet: result.unmet, keys };
+}
+
+/** 依赖版本对齐的等待口（给「提示词渲染等情绪/情感/记忆/信念落盘」这类内部步骤用）。 */
 export async function waitForRequestVersions(
   dispatcher: RequestDispatcher,
   keys: readonly string[],

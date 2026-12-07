@@ -76,7 +76,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['pump'],
     lifetime: '泵完即空（内存队列）',
     check: '无',
-    anchor: { file: MAIN, text: 'const enqueue = (request: EnqueueRequest): Signal => {', line: 1178 },
+    anchor: { file: "app/src/core/main-run.ts", text: "function enqueueInto(rt: MainRuntime, request: EnqueueRequest", line: 189 },
   }),
   entry({
     id: 'S02', class: 'dispatch',
@@ -87,7 +87,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['调用方（抛在入队前）'],
     lifetime: '—',
     check: '有：缺项即停（带原串，不自动登记）',
-    anchor: { file: MAIN, text: 'signalSpecOf(request.id); // 未知信号 ⇒ 抛（带原串）；清单外的 id 不自动登记', line: 1179 },
+    anchor: { file: "app/src/core/main-enqueue.ts", text: "signalSpecOf(request.id); // 未知信号 ⇒ 抛（带原串）；清单外的 id 不自动登记", line: 37 },
   }),
   entry({
     id: 'S03', class: 'dispatch',
@@ -98,7 +98,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['signal.trace.seq', 'steps.jsonl 行'],
     lifetime: '只增不减',
     check: '有：锁内重读发生器（两边取大者）',
-    anchor: { file: MAIN, text: 'const takeSeq = (explicit: number | undefined): number =>', line: 1167 },
+    anchor: { file: "app/src/core/main-enqueue.ts", text: "export function takeSeq(rt: MainRuntime, explicit: number | undefined): number {", line: 17 },
   }),
   entry({
     id: 'S04', class: 'dispatch',
@@ -109,7 +109,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['pump 的 while (queue.size() > 0)'],
     lifetime: 'shift 出队即消失',
     check: '—',
-    anchor: { file: MAIN, text: 'queue.push(signal);', line: 1189 },
+    anchor: { file: "app/src/core/main-enqueue.ts", text: "queue.push(signal);", line: 42 },
   }),
   entry({
     id: 'S05', class: 'dispatch',
@@ -120,7 +120,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['wireTriggerModule', 'checkAssembly'],
     lifetime: '—',
     check: '有：未知名抛（先判 SIGNAL_IDS 再查折表）',
-    anchor: { file: MAIN, text: 'if (isTriggerSignalId(name)) return TRIGGER_CARRIER[name];', line: 1508 },
+    anchor: { file: "app/src/core/main-trigger-signals.ts", text: "if (isTriggerSignalId(name)) return TRIGGER_CARRIER[name];", line: 69 },
   }),
   entry({
     id: 'S06', class: 'dispatch',
@@ -131,7 +131,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['pump 的 listeners'],
     lifetime: 'register 时重建',
     check: '—（由模块自己声明的 on[] 反推，不手写第二份）',
-    anchor: { file: MAIN, text: 'function buildDispatch(modules: readonly RegisteredModule[]): Readonly<Record<SignalId, readonly string[]>> {', line: 874 },
+    anchor: { file: "app/src/core/main-dispatch.ts", text: "export function buildDispatch(modules: readonly RegisteredModule[]): Readonly<Record<SignalId, readonly string[]>> {", line: 30 },
   }),
   entry({
     id: 'S07', class: 'dispatch',
@@ -142,7 +142,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['modules[]', 'handlers', 'dispatchText'],
     lifetime: '进程内常驻',
     check: '有：重复 id 抛（先校验后入表）',
-    anchor: { file: MAIN, text: 'const register = (module: RegisteredModule): void => {', line: 1152 },
+    anchor: { file: "app/src/core/main-run.ts", text: "function registerModule(rt: MainRuntime, module: RegisteredModule): void {", line: 181 },
     gaps: ['A2', 'C4'],
     extensible: true,
   }),
@@ -155,7 +155,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['PumpReport.processed（缺这一条）'],
     lifetime: '—',
     check: '有：seq <= cursor.seq 即跳过',
-    anchor: { file: MAIN, text: 'if (!background && signal.trace.seq <= cursor.seq) continue;', line: 1595 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "if (!background && signal.trace.seq <= rt.cursor.seq) continue;", line: 179 },
   }),
   entry({
     id: 'S09', class: 'dispatch',
@@ -166,7 +166,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['beforeSignal', '各 handle', '落盘条目'],
     lifetime: '本条信号内有效',
     check: '—（main 内 0 读钟：一轮只有一个时刻，来自触发器）',
-    anchor: { file: MAIN, text: 'const now = roundAt;', line: 1333 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "const now = rt.roundAt!;", line: 202 },
   }),
   entry({
     id: 'S10', class: 'dispatch',
@@ -177,7 +177,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['settlementStepRows 拆行入 steps.jsonl'],
     lifetime: '—',
     check: '有：抛即停（本条不派发）',
-    anchor: { file: MAIN, text: 'hookOut = await deps.beforeSignal(signal, now);', line: 1259 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "hookOut = await rt.deps.beforeSignal(signal, now);", line: 252 },
   }),
   entry({
     id: 'S11', class: 'dispatch',
@@ -188,7 +188,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['handled[]'],
     lifetime: '—',
     check: '有：任一抛 ⇒ 整条 error',
-    anchor: { file: MAIN, text: "if (signal.lane === 'cloud' && gate.cloud === 'parallel') {", line: 1293 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "if (signal.lane === 'cloud' && rt.gate.cloud === 'parallel') {", line: 281 },
   }),
   entry({
     id: 'S12', class: 'dispatch',
@@ -199,7 +199,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['下一段（读得到上一段）'],
     lifetime: '—',
     check: '有：段抛即停',
-    anchor: { file: MAIN, text: 'for (const id of listeners) {', line: 1317 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "for (const id of sr.listeners) {", line: 301 },
     gaps: ['B4'],
   }),
   entry({
@@ -211,7 +211,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['下一轮 pump'],
     lifetime: '本条处理完、游标 drain 之后才追加到队尾',
     check: '有：清单外 emit 抛（V05）',
-    anchor: { file: MAIN, text: 'const emitRequest: EnqueueRequest = { id: emit.id, trigger: emit.trigger ?? `emit:${moduleId}`, roundAt: now, ...(emit.payload === undefined ? {} : { payload: emit.payload }) };', line: 1752 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "const emitRequest = { id: emit.id, trigger: emit.trigger ?? `emit:${moduleId}`, roundAt: now", line: 354 },
   }),
   entry({
     id: 'S14', class: 'dispatch',
@@ -222,7 +222,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['receipts', 'lastReceipts()'],
     lifetime: '—',
     check: '有：没注入执行体记 unrun（不假装跑过）',
-    anchor: { file: MAIN, text: 'const result = schedulerTimer(input);', line: 2593 },
+    anchor: { file: "app/src/core/main-wired.ts", text: "const result = schedulerTimer(input);", line: 181 },
     gaps: ['A3'],
   }),
   entry({
@@ -234,7 +234,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['hibernate 模块（payload.prevLastSeenAt 等）'],
     lifetime: '—',
     check: '有：台账没写过就不给键（不编离线时长）',
-    anchor: { file: MAIN, text: 'const prior = readLifecycleState(main.cache.read(LIFECYCLE_MODULE_ID));', line: 2558 },
+    anchor: { file: "app/src/core/main-wired.ts", text: "const prior = readLifecycleState(main.cache.read(LIFECYCLE_MODULE_ID));", line: 150 },
     gaps: ['B5'],
   }),
   entry({
@@ -246,7 +246,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['wiring()'],
     lifetime: '—',
     check: '有：缺端口就如实记 unimplemented 回执',
-    anchor: { file: MAIN, text: 'const module = injected === undefined ? timeStepModule() : createHeartbeatBeatSpec(injected);', line: 2498 },
+    anchor: { file: "app/src/core/main-wired-register.ts", text: "const module = injected === undefined ? timeStepModule() : glue.createHeartbeatBeatSpec(injected);", line: 111 },
     gaps: ['A1'],
   }),
   entry({
@@ -258,7 +258,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['各段片区', '链尾守卫'],
     lifetime: '—',
     check: '有：守卫核对 8 段片区齐全（turn-chain.ts:367）',
-    anchor: { file: MAIN, text: 'for (const spec of createTurnChainSpecs(deps.turnChain ?? {})) {', line: 2483 },
+    anchor: { file: "app/src/core/main-wired-register.ts", text: "for (const spec of glue.createTurnChainSpecs(deps.turnChain ?? {})) {", line: 89 },
     gaps: ['C3'],
   }),
 
@@ -272,7 +272,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['io.entries()'],
     lifetime: '.tmp 失败即删',
     check: '有：写后不一致即抛（V08）',
-    anchor: { file: MAIN, text: 'function writeTextAtomic(file: string, text: string): number {', line: 628 },
+    anchor: { file: "app/src/core/main-io-atomic.ts", text: "export function writeTextAtomic(file: string, text: string): number {", line: 22 },
   }),
   entry({
     id: 'P02', class: 'persist',
@@ -283,7 +283,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['写实现'],
     lifetime: '永不删目录',
     check: '—',
-    anchor: { file: MAIN, text: "if (parent !== '' && !existsSync(parent)) mkdirSync(parent, { recursive: true });", line: 630 },
+    anchor: { file: "app/src/core/main-io-atomic.ts", text: "if (parent !== '' && !existsSync(parent)) mkdirSync(parent, { recursive: true });", line: 24 },
   }),
   entry({
     id: 'P03', class: 'persist',
@@ -294,7 +294,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['steps.jsonl', '倒流证据'],
     lifetime: '只增',
     check: '单写手 ⇒ 不并发追加',
-    anchor: { file: MAIN, text: 'function appendLineAtomic(file: string, line: string): number {', line: 645 },
+    anchor: { file: "app/src/core/main-io-atomic.ts", text: "function appendLineAtomic(file: string, line: string): number {", line: 39 },
   }),
   entry({
     id: 'P04', class: 'persist',
@@ -305,7 +305,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['潜意识两份日志', 'time-trace.jsonl'],
     lifetime: '只增',
     check: '—（不补换行）',
-    anchor: { file: MAIN, text: 'function appendRawAtomic(file: string, text: string): number {', line: 655 },
+    anchor: { file: "app/src/core/main-io-atomic.ts", text: "function appendRawAtomic(file: string, text: string): number {", line: 49 },
   }),
   entry({
     id: 'P05', class: 'persist',
@@ -316,7 +316,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['drainIo()'],
     lifetime: '出错时整队丢弃（L05）',
     check: '—（只入队、不落盘、同步返回）',
-    anchor: { file: MAIN, text: 'const enqueueIo = (job: () => MainIoReceipt): void => { ioQueue.push(job); };', line: 992 },
+    anchor: { file: "app/src/core/main-io-build.ts", text: "export function enqueueIo(state: MainIoState, job: () => MainIoReceipt): void {", line: 65 },
   }),
   entry({
     id: 'P06', class: 'persist',
@@ -327,7 +327,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['ioEntries'],
     lifetime: '—',
     check: '有：某件抛 ⇒ 后面不再写、原样上抛',
-    anchor: { file: MAIN, text: 'const drainIo = (): readonly MainIoReceipt[] => {', line: 994 },
+    anchor: { file: "app/src/core/main-io-build.ts", text: "export function drainIo(state: MainIoState): readonly MainIoReceipt[] {", line: 70 },
   }),
   entry({
     id: 'P07', class: 'persist',
@@ -338,7 +338,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['due-settlement 一类读者'],
     lifetime: '覆盖写，不清理',
     check: '—',
-    anchor: { file: MAIN, text: "enqueueIo(() => ioWrite('state', `${root}/state.json`, jsonText(value)));", line: 1012 },
+    anchor: { file: "app/src/core/main-io-build.ts", text: "enqueueIo(state, () => ioWrite(state, 'state', `${root}/state.json`, jsonText(value)));", line: 131 },
   }),
   entry({
     id: 'P08', class: 'persist',
@@ -349,7 +349,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['判据', '报告'],
     lifetime: '追加，无保留期',
     check: '—',
-    anchor: { file: MAIN, text: 'const written = appendShardedLine(file, JSON.stringify(row), { day: shardDayOf() });', line: 1314 },
+    anchor: { file: "app/src/core/main-io-build.ts", text: "const written = appendShardedLine(file, JSON.stringify(row), { day: shardDayOf(host) });", line: 137 },
     gaps: ['C5'],
   }),
   entry({
@@ -361,7 +361,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['main.io.writeDiaryLedger 的注入方'],
     lifetime: '覆盖写',
     check: '—',
-    anchor: { file: MAIN, text: "enqueueIo(() => ioWrite('diary', `${dir}/${day}.json`, jsonText(value)));", line: 1020 },
+    anchor: { file: "app/src/core/main-io-build.ts", text: "enqueueIo(state, () => ioWrite(state, 'diary', `${dir}/${day}.json`, jsonText(value)));", line: 143 },
   }),
   entry({
     id: 'P10', class: 'persist',
@@ -372,7 +372,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['core/memory/diary-write.ts'],
     lifetime: '覆盖写',
     check: '—（末尾补换行）',
-    anchor: { file: MAIN, text: "enqueueIo(() => ioWrite('diary', `${dir}/${day}.md`, text.endsWith('\\n') ? text : `${text}\\n`));", line: 1024 },
+    anchor: { file: "app/src/core/main-io-build.ts", text: "enqueueIo(state, () => ioWrite(state, 'diary', `${dir}/${day}.md`, text.endsWith('\\n') ? text : `${text}\\n`));", line: 147 },
   }),
   entry({
     id: 'P11', class: 'persist',
@@ -383,7 +383,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['adapters/ui-api-wired.ts'],
     lifetime: '无删除路径',
     check: 'turn 编号由调用方给',
-    anchor: { file: MAIN, text: "enqueueIo(() => ioWrite('turn', `${dir}/${String(turn)}.json`, jsonText(value)));", line: 1028 },
+    anchor: { file: "app/src/core/main-io-build.ts", text: "enqueueIo(state, () => ioWrite(state, 'turn', `${dir}/${String(turn)}.json`, jsonText(value)));", line: 151 },
   }),
   entry({
     id: 'P12', class: 'persist',
@@ -394,7 +394,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['断面', '潜意识层'],
     lifetime: '—（同步口：不排队、当场写、当场回执）',
     check: '有：空路径抛（V09）',
-    anchor: { file: MAIN, text: "const chars = mode === 'append' ? appendRawAtomic(path, text) : writeTextAtomic(path, text);", line: 1040 },
+    anchor: { file: "app/src/core/main-io-build.ts", text: "const chars = mode === 'append' ? appendRawAtomic(path, text) : writeTextAtomic(path, text);", line: 115 },
   }),
   entry({
     id: 'P13', class: 'persist',
@@ -405,7 +405,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['下一段', '下一轮'],
     lifetime: '—',
     check: '有：越界写同步抛（V06）',
-    anchor: { file: MAIN, text: 'export function createWriteQueue(cache: CachePort): WriteQueue {', line: 308 },
+    anchor: { file: "app/src/core/main-write-queue.ts", text: "export function createWriteQueue(cache: CachePort): WriteQueue {", line: 32 },
   }),
   entry({
     id: 'P14', class: 'persist',
@@ -416,7 +416,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['重启', '别的进程'],
     lifetime: '只前移',
     check: '有：跨进程锁，持有即抛',
-    anchor: { file: MAIN, text: 'withFileLock(cursorFile, () => { writeCursor(written, cursorFile); });', line: 1145 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "withFileLock(rt.cursorFile, () => { writeCursor(written, rt.cursorFile); });", line: 123 },
   }),
   entry({
     id: 'P15', class: 'persist',
@@ -427,7 +427,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['世界层现读现算'],
     lifetime: '只增',
     check: '有：写不成 ⇒ 本条 error、游标不前移',
-    anchor: { file: MAIN, text: 'const sealed = sealTimeTrace({', line: 1344 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "const sealed = sealTimeTrace({", line: 319 },
   }),
   entry({
     id: 'P16', class: 'persist',
@@ -438,7 +438,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['五类写口'],
     lifetime: '—（用时就取，不缓存）',
     check: '有：缺一格当场抛并点名',
-    anchor: { file: MAIN, text: 'const artifactsNow = (): MainArtifacts => ({', line: 985 },
+    anchor: { file: "app/src/core/main-io-build.ts", text: "function artifactsNow(host: MainIoHost): MainArtifacts {", line: 34 },
   }),
   entry({
     id: 'P17', class: 'persist',
@@ -449,7 +449,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['各模块 handle'],
     lifetime: '本条信号内',
     check: '有：模块拿不到写口',
-    anchor: { file: MAIN, text: 'export function handlerCacheOf(cache: CachePort): CacheReadPort {', line: 264 },
+    anchor: { file: "app/src/core/main-contract.ts", text: "export function handlerCacheOf(cache: CachePort): CacheReadPort {", line: 86 },
     gaps: ['B1'],
   }),
 
@@ -463,7 +463,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['PumpReport.sweeps'],
     lifetime: '清过期（端口优先，端口不会就本件自扫）',
     check: '有：读数形状不对记 null（不假装清了）',
-    anchor: { file: MAIN, text: 'lastSweep = sweepAfter(signal.trace.seq, now, wroteOwners);', line: 1338 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "rt.lastSweep = sweepAfter(rt, seq, now, sr.wroteOwners);", line: 233 },
     gaps: ['C1'],
   }),
   entry({
@@ -475,7 +475,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['重启判据'],
     lifetime: '只前移',
     check: '—（盘上更远就采纳盘上的）',
-    anchor: { file: MAIN, text: 'const advanceCursor = (signal: Signal): boolean => {', line: 1120 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "function advanceCursor(rt: MainRuntime, signal: Signal): boolean {", line: 98 },
   }),
   entry({
     id: 'L03', class: 'lifecycle',
@@ -486,7 +486,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['判据④', 'PumpReport.cursorRollbacks'],
     lifetime: '只增',
     check: '有：倒流不生效且留证',
-    anchor: { file: MAIN, text: "enqueueIo(() => ({ kind: 'cursor-rollback', path: cursorRollbackFile, chars: appendLineAtomic(cursorRollbackFile, line), seq: signal.trace.seq }));", line: 1142 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "enqueueIo(rt.ioState, () => ({ kind: 'cursor-rollback', path: rt.cursorRollbackFile, chars: appendLineAtomic(rt.cursorRollbackFile, line), seq: signal.trace.seq }));", line: 120 },
     gaps: ['B2'],
   }),
   entry({
@@ -498,7 +498,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['ioEntries[].seq'],
     lifetime: '—（退出后 ioSeq=null，之后的写活不冒用最后一条信号的号）',
     check: '—',
-    anchor: { file: MAIN, text: 'ioSeq = null;', line: 1400 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "rt.ioState.seq = null;", line: 195 },
   }),
   entry({
     id: 'L05', class: 'lifecycle',
@@ -509,7 +509,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['error 原文里的「丢弃 N 件」'],
     lifetime: '立即丢（不留到下一轮）',
     check: '有：丢弃并记数',
-    anchor: { file: MAIN, text: 'const dropped = ioQueue.length;', line: 1391 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "const dropped = rt.ioState.queue.length;", line: 186 },
   }),
   entry({
     id: 'L06', class: 'lifecycle',
@@ -520,7 +520,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['storage() 读数'],
     lifetime: '保留期只有片区这一档',
     check: '—',
-    anchor: { file: MAIN, text: 'const selfMaxAge = deps.cacheMaxAge ?? CACHE_MAX_AGE_SECONDS;', line: 961 },
+    anchor: { file: "app/src/core/main-run.ts", text: "const selfMaxAge = deps.cacheMaxAge ?? CACHE_MAX_AGE_SECONDS;", line: 72 },
   }),
   entry({
     id: 'L07', class: 'lifecycle',
@@ -531,7 +531,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['PumpReport.error'],
     lifetime: '—（不回滚，只点名「本轮已落盘 N 个片区」）',
     check: '—',
-    anchor: { file: MAIN, text: 'const landedText = landedOwners.length === 0', line: 1394 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "const landedText = run.landedOwners.length === 0", line: 189 },
     gaps: ['B3', 'C2'],
   }),
 
@@ -545,7 +545,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['createMain 各注入点'],
     lifetime: '—',
     check: '有：缺即抛并点名叫停（不读配置文件、不拼默认值）',
-    anchor: { file: MAIN, text: 'function requireInjected<T>(value: T | null | undefined, field: string): T {', line: 520 },
+    anchor: { file: "app/src/core/main-errors.ts", text: "function requireInjected<T>(value: T | null | undefined, field: string): T {", line: 22 },
     gaps: ['A4'],
   }),
   entry({
@@ -557,7 +557,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['createMain'],
     lifetime: '—',
     check: "有：gate.local 只有 'serial' 一档，否则抛",
-    anchor: { file: MAIN, text: "if (gate.local !== 'serial') throw new Error(`阻塞门的本地道只有 'serial' 一档：${String(gate.local)}`);", line: 949 },
+    anchor: { file: "app/src/core/main-run.ts", text: "if (gate.local !== 'serial') throw new Error(`阻塞门的本地道只有 'serial' 一档：${String(gate.local)}`);", line: 57 },
   }),
   entry({
     id: 'V03', class: 'validate',
@@ -568,7 +568,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['register'],
     lifetime: '—',
     check: '有：id 非空／on[] 非空且在清单／requires|provides 无空项／有 handle',
-    anchor: { file: MAIN, text: 'function assertModule(module: RegisteredModule): void {', line: 856 },
+    anchor: { file: "app/src/core/main-dispatch.ts", text: "function assertModule(module: RegisteredModule): void {", line: 12 },
   }),
   entry({
     id: 'V04', class: 'validate',
@@ -579,7 +579,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['pump 的写队列入队'],
     lifetime: '—',
     check: '有：只能写自己片区，越界 patch 抛',
-    anchor: { file: MAIN, text: 'if (item.owner !== moduleId) throw new Error(`越界 patch：模块「${moduleId}」只能写自己的片区，实际写了「${item.owner}」（不代写、不转手）`);', line: 896 },
+    anchor: { file: "app/src/core/main-dispatch.ts", text: "if (item.owner !== moduleId) throw new Error(`越界 patch：模块「${moduleId}」只能写自己的片区，实际写了「${item.owner}」（不代写、不转手）`);", line: 52 },
   }),
   entry({
     id: 'V05', class: 'validate',
@@ -590,7 +590,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['enqueueEmits'],
     lifetime: '—',
     check: '有：清单外信号抛（不自动登记）',
-    anchor: { file: MAIN, text: 'if (!isSignalId(emit.id)) throw new Error(`模块「${moduleId}」试图排一条清单外的信号「${emit.id}」（不自动登记）`);', line: 904 },
+    anchor: { file: "app/src/core/main-dispatch.ts", text: "if (!isSignalId(emit.id)) throw new Error(`模块「${moduleId}」试图排一条清单外的信号「${emit.id}」（不自动登记）`);", line: 60 },
   }),
   entry({
     id: 'V06', class: 'validate',
@@ -601,7 +601,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['enqueuePatches'],
     lifetime: '—',
     check: '有：owner !== moduleId 同步抛',
-    anchor: { file: MAIN, text: 'if (job.owner !== job.moduleId) {', line: 313 },
+    anchor: { file: "app/src/core/main-write-queue.ts", text: "if (job.owner !== job.moduleId) {", line: 37 },
   }),
   entry({
     id: 'V07', class: 'validate',
@@ -612,7 +612,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['pump'],
     lifetime: '—',
     check: '有：必须正整数，否则抛',
-    anchor: { file: MAIN, text: 'if (maxSteps !== undefined && (!Number.isInteger(maxSteps) || maxSteps <= 0)) throw new Error(`pump maxSteps 必须是正整数：${String(maxSteps)}`);', line: 1195 },
+    anchor: { file: "app/src/core/main-pump.ts", text: "if (maxSteps !== undefined && (!Number.isInteger(maxSteps) || maxSteps <= 0)) throw new Error(", line: 171 },
   }),
   entry({
     id: 'V08', class: 'validate',
@@ -623,7 +623,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['writeTextAtomic'],
     lifetime: '—',
     check: '有：回读逐字不一致即抛',
-    anchor: { file: MAIN, text: 'if (back !== text) throw new Error(`[main] 写后校验不一致（${file}）：落盘 ${String(back.length)} 字符 ≠ 待写 ${String(text.length)} 字符`);', line: 640 },
+    anchor: { file: "app/src/core/main-io-atomic.ts", text: "if (back !== text) throw new Error(`[main] 写后校验不一致（${file}）：落盘 ${String(back.length)} 字符", line: 34 },
   }),
   entry({
     id: 'V09', class: 'validate',
@@ -634,7 +634,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['调用方'],
     lifetime: '—',
     check: '有：抛 MissingMainInjectionError，半步不写',
-    anchor: { file: MAIN, text: "if (typeof path !== 'string' || path === '') {", line: 1033 },
+    anchor: { file: "app/src/core/main-io-build.ts", text: "if (typeof path !== 'string' || path === '') {", line: 100 },
   }),
   entry({
     id: 'V10', class: 'validate',
@@ -645,7 +645,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['createWiredMain'],
     lifetime: '—',
     check: '有：仅 strictTriggers===true 时先判键集再建库，七键缺一即点名',
-    anchor: { file: MAIN, text: "if (deps.strictTriggers === true) assertTriggerWiringKeys(options, 'createWiredMain');", line: 2437 },
+    anchor: { file: "app/src/core/main-wired.ts", text: "if (deps.strictTriggers === true) assertTriggerWiringKeys(options, 'createWiredMain');", line: 65 },
   }),
   entry({
     id: 'V11', class: 'validate',
@@ -656,7 +656,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['assertAssembly'],
     lifetime: '—',
     check: '有：requires 无提供者／provides 无人消费／runner 空 ⇒ 拒绝启动',
-    anchor: { file: MAIN, text: 'const assemblyReport = checkAssembly({', line: 2514 },
+    anchor: { file: "app/src/core/main-wired.ts", text: "return checkAssembly({", line: 102 },
   }),
   entry({
     id: 'V12', class: 'validate',
@@ -667,7 +667,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['createWiredMain 的返回'],
     lifetime: '—',
     check: '有：拒启发生在返回之前，一次带全',
-    anchor: { file: MAIN, text: "assertAssembly(assemblyReport, 'createWiredMain');", line: 2524 },
+    anchor: { file: "app/src/core/main-wired.ts", text: "assertAssembly(assemblyReport, 'createWiredMain');", line: 72 },
   }),
   entry({
     id: 'V13', class: 'validate',
@@ -678,7 +678,7 @@ export const SUPPORT_ACTIONS: readonly SupportEntry[] = [...REQUEST_SUPPORT_ACTI
     consumedBy: ['wireTriggerModule'],
     lifetime: '—',
     check: '有：缺正文／缺「谁说的」当场抛（入队前）',
-    anchor: { file: MAIN, text: 'function assertDialogueEmit(moduleId: string, emit: EmitRequest): void {', line: 1588 },
+    anchor: { file: "app/src/core/main-dialogue.ts", text: "function assertDialogueEmit(moduleId: string, emit: EmitRequest): void {", line: 83 },
   }),
 ];
 

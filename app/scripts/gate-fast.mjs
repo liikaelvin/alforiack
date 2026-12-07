@@ -61,6 +61,9 @@ const steps = [
   // 〔TASK-PROTOCOL-REQUEST-20261207〕外部请求协议（R1–R7）与出站清单（T2）：都是新增机检。
   { name: 'check-request-protocol', args: [script('check-request-protocol.mjs')], timeout: 60000 },
   { name: 'check-outbound-inventory', args: [script('check-outbound-inventory.mjs')], timeout: 60000 },
+  // 〔TASK-SUPPORT-REANCHOR-20261207〕支持库这半本检查单接进门禁（重锚后应恒绿；漂了当场红）。
+  { name: 'h110-support-lib anchors', args: [script('h110-support-lib.mjs'), 'anchors'], timeout: 60000 },
+  { name: 'h49-consumers', args: [script('h49-consumers.mjs')], timeout: 60000 },
   // 〔TASK-CHECKER-HYGIENE〕世界/时间侧不变量（INV-017/018/031-035/040；INV-034 已有三条真负控）。
   { name: 'check-invariants-world', args: [path.join(ROOT, 'app', 'selfcheck', 'check-invariants-world.mjs')], timeout: 60000 },
 ];

@@ -12,13 +12,13 @@ const DISPATCH_FILE = 'app/src/core/request-dispatch.ts';
 export const REQUEST_SUPPORT_ACTIONS: readonly SupportEntry[] = [
   {
     id: 'S18', class: 'dispatch',
-    trigger: '外部请求带 requires（文件/段/版本）',
-    calls: ['createRequestDispatcher', 'waitFor'],
+    trigger: '外部请求带 requires（文件/段/版本）；提示词渲染前与出话前（P1：记忆库＋断面＋信念库〔懒建则免〕）',
+    calls: ['createRequestDispatcher', 'waitFor', 'waitForPromptRender'],
     order: 'await',
     landsAt: null,
-    consumedBy: ['POST /request', '提示词渲染前的依赖等待'],
-    lifetime: '请求期内（超 deadline ⇒ dependency-timeout，不忙轮询）',
-    check: '有：app/scripts/check-request-protocol.mjs（等待/超时/串行）；anchor 指向唯一等待点',
+    consumedBy: ['POST /request', '提示词渲染前的依赖等待（V14 的 wait 集合）'],
+    lifetime: '请求期内（超 deadline ⇒ dependency-timeout，可见失败；不忙轮询）',
+    check: '有：check-request-protocol.mjs（等待/超时/串行/三份键集合）；check-outbound-inventory',
     anchor: { file: DISPATCH_FILE, text: 'function createWaitFor(options: RequestDispatcherOptions', line: 152 },
   },
   {

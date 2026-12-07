@@ -127,7 +127,7 @@ for (const artifact of artifacts) {
   for (const anchor of artifact.writeAnchors) {
     const got = readAnchor(anchor);
     if (got.problem !== undefined) { anchorBad += 1; bad(`产出「${artifact.id}」的写点锚点：${got.problem}`); continue; }
-    const hits = [`writeText('${artifact.kind}'`, `ioWrite('${artifact.kind}'`, `kind: '${artifact.kind}'`].some((needle) => got.text.includes(needle));
+    const hits = [`writeText('${artifact.kind}'`, `ioWrite('${artifact.kind}'`, `ioWrite(state, '${artifact.kind}'`, `kind: '${artifact.kind}'`].some((needle) => got.text.includes(needle));
     if (!hits) { anchorBad += 1; bad(`产出「${artifact.id}」的写点锚点 ${anchor} 不是写 '${artifact.kind}' 的调用行：${got.text.trim()}`); }
   }
 }

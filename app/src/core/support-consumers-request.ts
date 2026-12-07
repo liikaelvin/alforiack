@@ -8,12 +8,13 @@ import type { ArtifactReader } from './support-consumers.js';
 
 export const REQUEST_ARTIFACT_READERS: readonly ArtifactReader[] = [
   {
-    /* 〔请求协议·S3〕**提示词渲染**在出话前等记忆库版本对齐（`/turn` 出话层；等不到只记 gap、不阻断）。
-     * 这就是「情绪/情感/记忆 → 提示词渲染」那条版本边的落地读者。 */
-    id: 'prompt-render-waits-memory-version',
+    /* 〔请求协议·P5〕**提示词渲染**出话前等**记忆库＋断面**（情绪/情感在断面里）；信念库懒建、渲染时才读，
+     * 文件不在就不等它（见 `promptRenderWaitKeysOf`）。到本轮 deadline 仍未对齐 ⇒ 可见失败，不用旧版本顶。
+     * 这就是「情绪/情感/记忆/信念 → 提示词渲染」那条版本边的落地读者。 */
+    id: 'prompt-render-waits-versions',
     kind: 'code',
-    anchor: 'app/src/adapters/ui-api-turn-reply.ts:68',
-    reads: ['memory-library'],
+    anchor: 'app/src/adapters/ui-api-turn-reply.ts:139',
+    reads: ['memory-library', 'snapshot'],
   },
   {
     /* 〔请求协议·R5〕**审计读数**：`/request` 每次派发一行（actor/id/ok/code/waited/idempotent），进 stderr。 */

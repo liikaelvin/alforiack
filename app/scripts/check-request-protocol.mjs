@@ -220,6 +220,54 @@ console.log('\nR7 DSH 边界（只传文本，不直接写产品 runtime）');
   check('交接装配不写产品 runtime（只读档案索引 + 发 HTTP）', !/writeFileSync/u.test(bridge), 'grep handoff-wire');
 }
 
+/* ───────────────────────── P4 提示词渲染的等待（真实接入） ───────────────────────── */
+console.log('\nP4 提示词渲染等哪些版本（P1 三份）');
+{
+  check('等待集合声明了三份：记忆库／断面／信念库', routes.PROMPT_RENDER_WAIT_KEYS.length === 3, JSON.stringify(routes.PROMPT_RENDER_WAIT_KEYS));
+  check('信念库在 ⇒ 三份都等', routes.promptRenderWaitKeysOf({ hasBeliefs: true }).length === 3, JSON.stringify(routes.promptRenderWaitKeysOf({ hasBeliefs: true })));
+  check('信念库不在（懒建）⇒ 只等记忆＋断面', JSON.stringify(routes.promptRenderWaitKeysOf({ hasBeliefs: false })) === JSON.stringify(['file:memory.json', 'file:snapshot.json']), JSON.stringify(routes.promptRenderWaitKeysOf({ hasBeliefs: false })));
+  let memoryOnlyRed = false;
+  try { routes.assertPromptWaitKeys(['file:memory.json']); } catch { memoryOnlyRed = true; }
+  check('负控：改回「只等 memory」⇒ 守卫必红', memoryOnlyRed);
+}
+
+console.log('\nP4 渲染点逐键等待／对齐放行／超时可见失败');
+{
+  /* 逐个版本先给旧版/缺版 ⇒ 等；到齐 ⇒ 放行。用可控时钟（sleep 推时间，不真等）。 */
+  const time = fakeTime();
+  const versions = fakeVersions();
+  versions.set('file:memory.json', 1);
+  versions.set('file:snapshot.json', 1);
+  versions.set('file:beliefs.json', 1);
+  let polls = 0;
+  const lagging = { versionOf: (key) => {
+    polls += 1;
+    // 每个键前两次读到「还没这一版」⇒ 必须先等再放行
+    return polls <= 6 ? null : versions.source.versionOf(key);
+  } };
+  const d = dispatchMod.createRequestDispatcher({
+    now: time.now, sleep: time.sleep, versions: () => lagging, defaultDeadlineSeconds: 10,
+    executor: { execute: () => ({ data: null, receipt: 'ok' }) },
+  });
+  const okRun = await routes.waitForPromptRender(d, 1005, { hasBeliefs: true });
+  check('三个键都旧/缺 ⇒ 先等，到齐后放行', okRun.ok === true && okRun.keys.length === 3, JSON.stringify(okRun));
+  check('等待不是忙轮询（读版本次数有限）', polls < 30, `polls=${String(polls)}`);
+  check('放行时预算按传入 deadline（不是写死的 2 秒）', time.now() <= 1005, `now=${String(time.now())}`);
+
+  const time2 = fakeTime();
+  const stuck = fakeVersions();
+  stuck.set('file:memory.json', 1);
+  stuck.set('file:snapshot.json', 1);
+  // 信念库永远不到 ⇒ 用本轮 deadline（1002）必然超时
+  const d2 = dispatchMod.createRequestDispatcher({
+    now: time2.now, sleep: time2.sleep, versions: () => stuck.source, defaultDeadlineSeconds: 10,
+    executor: { execute: () => ({ data: null, receipt: 'ok' }) },
+  });
+  const timeout = await routes.waitForPromptRender(d2, 1002, { hasBeliefs: true });
+  check('到 deadline 仍未对齐 ⇒ ok:false（调用方可见失败）', timeout.ok === false, JSON.stringify(timeout));
+  check('超时点名缺哪个键', timeout.unmet.some((line) => line.includes('file:beliefs.json')), JSON.stringify(timeout.unmet));
+}
+
 console.log(`\nRESULT: ${bad === 0 ? 'ALL OK' : `BAD(${String(bad)})`}｜checks=${String(checks)}`);
 console.log(bad === 0 ? `REQUEST-PROTOCOL PASS checks=${String(checks)}` : 'REQUEST-PROTOCOL FAIL');
 process.exitCode = bad === 0 ? 0 : 1;
