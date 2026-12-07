@@ -57,6 +57,7 @@ const state = {
   deleteInput: '',
   modelOpen: false,
   typing: false,
+  phaseText: '',
   worldNow: null,
   daypart: '',
   modelStatus: null,
@@ -794,15 +795,15 @@ function chatView() {
     .concat(state.daypart ? [state.daypart] : [])
     .join(' · ');
   const messages = archive.messages.length
-    ? archive.messages.map((m, i) => `<div class="msg ${m.role === 'user' ? 'me' : ''}"><div class="who-line">${m.role === 'user' ? '你' : esc(displayName(archive))}</div>${esc(m.text)}</div>`).join('')
+    ? archive.messages.map((m, i) => `<div class="msg ${m.role === 'user' ? 'me' : ''}"><div class="who-line">${m.role === 'user' ? '你' : esc(displayName(archive))}</div>${esc(m.text)}${m.role === 'user' || !state.experienceProgram ? '' : `<button class="fb-btn" data-feedback="${i}">这句不对</button>`}</div>`).join('')
     : `<div class="empty-chat"><div class="big">○</div>你们还没说过话<br>先说一句吧</div>`;
   /* 没有档案列表（比如没起启动器）时是单列：两列模板下只放一个 main 会掉进 240px 那列 */
   const hasSidebar = state.archives.some((a) => a.hasSnapshot);
   return `<div class="view chat-shell${hasSidebar ? '' : ' solo'}">
     ${state.archives.some((a) => a.hasSnapshot) ? `<aside class="sidebar"><div class="side-title">档案</div><div class="archive-list">${state.archives.filter((a) => a.hasSnapshot).map((a) => `<button class="archive ${a.id === state.currentId ? 'on' : ''}" data-archive="${a.id}"><span class="avatar">${esc((displayName(a) || '未')[0])}</span><span class="name">${esc(displayName(a))}</span><span class="meta">${esc(modelLabel())}</span></button>`).join('')}</div><button class="new-archive" id="new-archive">${ICONS.plus}<span>新建档案</span></button></aside>` : ''}
     <main class="chat-main"><header class="chat-head"><div><div class="who">${esc(displayName(archive))}</div><div class="sub">${esc(headerSub)}</div></div><div class="chat-actions"><button class="model-badge" id="model-badge"><b>${esc(modelLabel())}</b></button><button class="icon-btn" id="gear" aria-label="设置">${ICONS.gear}</button></div></header>
-      <div class="messages" id="messages">${messages}${state.typing ? '<div class="typing"><i></i><i></i><i></i></div>' : ''}</div>
-      <div class="composer"><div class="composer-inner"><textarea id="composer" rows="1" placeholder="说一句话…"></textarea><button class="send-btn" id="send" aria-label="发送" ${state.typing ? 'disabled' : ''}>${ICONS.send}</button></div></div>
+      <div class="messages" id="messages">${messages}${state.typing ? `<div class="typing"><i></i><i></i><i></i>${state.phaseText ? `<span class="typing-phase">${esc(state.phaseText)}</span>` : ''}</div>` : ''}</div>
+      <div class="composer"><div class="composer-inner"><textarea id="composer" rows="1" placeholder="${state.typing ? '她还在想——你可以插一句…' : '说一句话…'}"></textarea><button class="send-btn" id="send" aria-label="发送">${ICONS.send}</button></div></div>
     </main></div>`;
 }
 
@@ -847,28 +848,95 @@ function bindChat() {
   const send = $('#send');
   const submit = async () => {
     const text = composer.value.trim();
-    if (!text || state.typing) return;
+    if (!text) return;
     const archive = currentArchive();
     if (!archive) return;
+    /* 她还在想：这句走「插队」口（递进当前这一轮），不再开新的一轮 */
+    if (state.typing) {
+      composer.value = '';
+      try {
+        const sent = await api.steer(text);
+        /* 接口把结果折在 result 里（`{status, body}`）；ok:false ⇒ 没递进去，说人话 */
+        if (sent && sent.body && sent.body.ok === false) {
+          toast(sent.body.reason || '这句没递进去');
+          return;
+        }
+        archive.messages.push({ role: 'user', text });
+        toast('递给她了（这一轮里会看到）');
+        render();
+        scrollMessages();
+      } catch (error) {
+        toast(error.reason || '这句没递进去');
+      }
+      return;
+    }
     archive.messages.push({ role: 'user', text });
     composer.value = '';
     state.typing = true;
+    state.phaseText = '';
     render();
     scrollMessages();
+    const stopPoll = startPhasePolling();
     try {
-      /* 真对话：POST /turn 一次算完再回（不是流式） */
+      /* 真对话：POST /turn 一次算完再回（不是流式）；等待期间轮询 /turn/state 显示她在做什么 */
       const result = await api.turn(text);
       archive.messages.push({ role: 'assistant', text: (result && result.response) || '' });
     } catch (error) {
       archive.messages.push({ role: 'assistant', text: '（她没能出声：' + (error.reason || '后台出错') + '）' });
+    } finally {
+      stopPoll();
+      state.typing = false;
+      state.phaseText = '';
+      render();
+      scrollMessages();
     }
-    state.typing = false;
-    render();
-    scrollMessages();
   };
   send.addEventListener('click', submit);
   composer.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
+  /* 「这句不对」：把她这条回复＋上一句原话记到本机（体验计划开着才显示按钮） */
+  $$('[data-feedback]').forEach((btn) => btn.addEventListener('click', async () => {
+    const archive = currentArchive();
+    if (!archive) return;
+    const index = Number(btn.dataset.feedback);
+    const herText = archive.messages[index] ? archive.messages[index].text : '';
+    let userText = '';
+    for (let i = index - 1; i >= 0; i -= 1) {
+      if (archive.messages[i].role === 'user') { userText = archive.messages[i].text; break; }
+    }
+    try {
+      await api.feedback({ userText, herText, note: '' });
+      toast('记下了（只留在本机）');
+    } catch (error) {
+      toast(error.reason || '没记上');
+    }
+  }));
   scrollMessages();
+}
+
+/** 阶段 → 人话（后端 TurnPhase 的取值；认不出就不显示） */
+const PHASE_TEXT = {
+  thinking: '她在想',
+  recalling: '她在翻记忆',
+  diarizing: '她在写日记',
+  tidying: '她在整理记忆',
+  working: '她在忙',
+  saving: '她在记下来',
+};
+
+/** 这一轮没回来之前，每 400ms 问一次 `/turn/state`（后端就是为这个留的口）。 */
+function startPhasePolling() {
+  const timer = setInterval(async () => {
+    try {
+      const reading = await api.turnState();
+      const text = PHASE_TEXT[(reading && reading.phase) || ''] || '';
+      if (text !== state.phaseText) {
+        state.phaseText = text;
+        render();
+        scrollMessages();
+      }
+    } catch { /* 读不到就不显示（这一轮照走） */ }
+  }, 400);
+  return () => clearInterval(timer);
 }
 
 function scrollMessages() {

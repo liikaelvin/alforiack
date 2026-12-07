@@ -94,6 +94,12 @@
       deadlineEpochSeconds: Math.floor(Date.now() / 1000) + 600,
     }),
     chatLog: (limit) => api.get('/chat/log', { limit: String(limit || 200) }),
+    /* 这一轮她做到哪一步（只读、进程内）；页面上「她在想／在翻记忆／在整理」就靠它 */
+    turnState: () => api.get('/turn/state'),
+    /* 她还在想的时候插一句（递进当前这一轮） */
+    steer: (text) => api.post('/turn/steer', { text }),
+    /* 「这句不对」：原句＋她的回复＋备注，只留在本机 app/runtime/feedback.jsonl */
+    feedback: (payload) => api.post('/feedback', payload),
     selfMemory: () => api.get('/self/memory'),
     models: () => api.get('/v1/models'),
     /* 本机偏好（声明同意／蒙版已看／模型配置）：落在产品 state/preferences.json，不只活在浏览器里 */

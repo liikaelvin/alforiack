@@ -346,3 +346,8 @@ input[type=range]{width:100%;accent-color:var(--accent);background:transparent}
   color: inherit; opacity: .35; font-size: 11px; padding: 2px 8px; border-radius: 999px; cursor: pointer; transition: opacity .15s; }
 .msg .fb:hover { opacity: .85; }
 .msg .fb:disabled { opacity: .18; cursor: default; }
+
+/* 〔2026-12-07〕等待时的阶段文字（她在想／在翻记忆…）＋「这句不对」 */
+.typing-phase{margin-left:8px;font-size:12px;color:var(--dim);white-space:nowrap}
+.fb-btn{margin-top:6px;padding:2px 8px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--dim);font-size:11px;cursor:pointer}
+.fb-btn:hover{color:var(--ink);border-color:var(--ink)}
