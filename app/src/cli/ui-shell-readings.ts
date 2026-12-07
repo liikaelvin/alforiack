@@ -18,11 +18,6 @@ interface HttpReading {
 export interface ReadingsInput {
   readonly archiveWrite: HttpReading;
   readonly compiled: HttpReading;
-  readonly radar: HttpReading;
-  readonly typeStatus: HttpReading;
-  readonly conversion: HttpReading;
-  readonly compose: HttpReading;
-  readonly notice: HttpReading;
   readonly self: HttpReading;
   readonly plugins: HttpReading;
   readonly stateRead: HttpReading;
@@ -43,17 +38,9 @@ export const resultOf = (reading: HttpReading): Record<string, unknown> =>
 /** **V1–V8 逐条读数**（确认页必须给足信息）＋ 在场条数。 */
 export function buildRequiredItems(input: ReadingsInput): { readonly requiredItems: readonly RequiredItem[]; readonly requiredPresent: number } {
   const body = resultOf;
-  const radarResult = body(input.radar);
-  const noticeResult = body(input.notice);
   const requiredItems: readonly RequiredItem[] = [    { id: 'V1', what: '档案区块齐备性结果', reading: body(input.archiveWrite)['archiveCheck'] ?? null },
     { id: 'V2', what: '编译成功/失败（可读原因）', reading: { status: input.compiled.status === 200 ? 'ok' : 'failed', fingerprint: body(input.compiled)['fingerprint'] ?? null } },
-    { id: 'V3', what: '类型判定 或「判不了＋缺什么」', reading: body(input.typeStatus) },
-    // ⚠️ 「31 项」是**改写前就有的措辞**（参数表项数），本文件不新增、不改写任何数值。
-    { id: 'V4', what: '参数表默认值（31 项；或"表未落地"）', reading: radarResult['data'] ?? null },
-    { id: 'V5', what: '换算"做了／未做"', reading: body(input.conversion) },
-    { id: 'V6', what: '合成初值＋越界/钳制标识', reading: body(input.compose) },
     { id: 'V7', what: '项数一致性与产物指纹', reading: { compileFingerprint: input.compileFingerprint, outputKeys: body(input.compiled)['outputKeys'] ?? null, outputBytes: body(input.compiled)['outputBytes'] ?? null } },
-    { id: 'V8', what: '「确认后不可改」的不可逆提示', reading: noticeResult['text'] ?? null },
   ];
   const requiredPresent = requiredItems.filter((item) => item.reading !== null && item.reading !== undefined && JSON.stringify(item.reading) !== '{}' && JSON.stringify(item.reading) !== 'null').length;
   return { requiredItems, requiredPresent };
@@ -63,7 +50,7 @@ export function buildRequiredItems(input: ReadingsInput): { readonly requiredIte
 export function buildReadings(input: ReadingsWithConfirm): { readonly confirmPage: unknown; readonly readings: unknown } {
   const body = resultOf;
   return {
-    confirmPage: { figure: body(input.radar)['figure'] ?? null, data: body(input.radar)['data'] ?? null, description: body(input.radar)['description'] ?? null, irreversibleNotice: body(input.notice), confirmedAtEpochSeconds: input.confirmedAtEpochSeconds },
-    readings: { archive: input.archiveWrite, compiled: { status: input.compiled.status, fingerprint: body(input.compiled)['fingerprint'] ?? null, outputBytes: body(input.compiled)['outputBytes'] ?? null }, radar: { status: input.radar.status }, type: input.typeStatus, conversion: input.conversion, compose: input.compose, notice: input.notice, self: { status: input.self.status }, plugins: { status: input.plugins.status, list: body(input.plugins)['list'] ?? null }, state: { status: input.stateRead.status }, confirm: input.confirmed, restartAfterConfirm: input.restartAfterConfirm.body, turn: { status: input.turn.status, body: input.turn.body } },
+    confirmPage: { confirmedAtEpochSeconds: input.confirmedAtEpochSeconds },
+    readings: { archive: input.archiveWrite, compiled: { status: input.compiled.status, fingerprint: body(input.compiled)['fingerprint'] ?? null, outputBytes: body(input.compiled)['outputBytes'] ?? null }, self: { status: input.self.status }, plugins: { status: input.plugins.status, list: body(input.plugins)['list'] ?? null }, state: { status: input.stateRead.status }, confirm: input.confirmed, restartAfterConfirm: input.restartAfterConfirm.body, turn: { status: input.turn.status, body: input.turn.body } },
   };
 }

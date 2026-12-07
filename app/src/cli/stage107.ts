@@ -142,7 +142,7 @@ try {
   const auth = { unauthorized: { path: '/health', status: unauthHealth.status, body: unauthHealth.body }, wrongPairingCode: { status: wrongCode.status }, handshake: { status: handshake.status, body: handshake.body }, authorized: { path: '/health', status: authedHealth.status } };
 
   // 逐条打 UI 接口（带 token）
-  const endpoints = ['/present/self', '/plugins', `/state/self?path=${encodeURIComponent(statePath)}`, '/init/type', '/init/conversion', '/init/compose', '/init/irreversible-notice', '/init/radar'];
+  const endpoints = ['/present/self', '/plugins', `/state/self?path=${encodeURIComponent(statePath)}`];
   const readings: Record<string, { status: number; body: unknown }> = {};
   for (const endpoint of endpoints) {
     readings[endpoint] = await call(endpoint, { authorization: `Bearer ${SESSION_TOKEN}` });

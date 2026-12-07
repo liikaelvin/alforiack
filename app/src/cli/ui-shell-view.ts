@@ -47,9 +47,7 @@ export interface ViewInput {
   readonly worldCivReadBack: string | undefined;
   readonly worldNatureAtConfirm: string | undefined;
   readonly compiledFingerprint: unknown;
-  readonly radarResult: Record<string, unknown>;
   readonly requiredItems: readonly RequiredItem[];
-  readonly noticeText: unknown;
   readonly restartAfterConfirmCode: string | null;
   readonly pluginsStatus: number;
   readonly installedList: readonly Record<string, unknown>[] | null;
@@ -75,14 +73,10 @@ export function renderViewHtml(view: ViewInput): string {
     initStepHeading(2),
     `<p>POST /init/compile（本地程序；不改她）—— 指纹 ${String(view.compiledFingerprint ?? '(缺)')}</p>`,
     initStepHeading(3),
-    `<h2>图</h2>${String(view.radarResult['figure'] === undefined ? '(缺)' : (view.radarResult['figure'] as { svg?: string }).svg ?? '(缺)')}`,
-    `<h2>数据</h2><pre>${String(JSON.stringify((view.radarResult['data'] as Record<string, unknown> | undefined)?.['groups'] ?? []).slice(0, 1200))}</pre>`,
-    `<h2>描述</h2><p>${String(view.radarResult['description'] ?? '(缺)')}</p>`,
     initStepHeading(4),
     '<h2>必答项</h2><ul>',
     ...view.requiredItems.map((item) => `<li>${item.id} ${item.what}：${String(JSON.stringify(item.reading)).slice(0, 200)}</li>`),
     '</ul>',
-    `<p><strong>${String(view.noticeText ?? '(缺)')}</strong></p>`,
     `<!-- 重来入口：POST /init/restart（确认前可重来；确认后拒绝 ${String(view.restartAfterConfirmCode ?? '?')}） -->`,
     '<button>同意（确认后不可改）</button> <button>重来（确认前；确认后会被拒）</button>',
     // `task-164`：**只读查看类与初始化步骤结构分开**（"随便看"另起一段，**不是四步之一**）。

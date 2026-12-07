@@ -15,8 +15,6 @@ import { type EntryInitProducts } from './entry-pipeline.js';
 import type { PipelineAwarenessDeps, PipelineCognitionDeps } from '../core/pipeline.js';
 import { SNAPSHOT_FILE } from '../core/snapshot.js';
 import { MAIN_CACHE_ROOT, createSignalBridge } from './ui-api-wired.js';
-import { draftPositionsOf } from './init-preset.js';
-import { conversionRouteHandler, typeRouteHandler } from './init-status.js';
 import type { InitSession } from './ui-api-world-types.js';
 import { type WxRefreshAssembly } from './wx-refresh.js';
 import { runTurn } from '../core/turn.js';
@@ -78,20 +76,12 @@ export const LANDS_ON: readonly { readonly endpoint: string; readonly file: stri
   { endpoint: 'GET /plugins', file: 'app/src/core/plugin/host.ts', line: 180, symbol: 'listMounted' },
   { endpoint: 'GET /plugins', file: 'app/src/core/plugin/host.ts', line: 132, symbol: 'MountedPlugin' },
   { endpoint: 'GET /state/self', file: 'app/src/adapters/file-inputs.ts', line: 143, symbol: 'readStateFile' },
-  { endpoint: 'GET /init/type', file: 'app/src/core/compile/prototypes.ts', line: 29, symbol: 'PROTOTYPE_LIBRARY_GAP' },
   // `B`：`/init/type` 的**降级实现**落到哪（不再判类型，改为从数据件选型）。
-  { endpoint: 'GET /init/type', file: 'app/src/adapters/init-status.ts', line: 78, symbol: 'typeRouteHandler' },
   // `B`：`/init/conversion` 的**降级实现**（只给结论、硬标未实现）。
-  { endpoint: 'GET /init/conversion', file: 'app/src/adapters/init-status.ts', line: 110, symbol: 'conversionRouteHandler' },
   // `B`：`/init/compose` 的**真实现**（把已编译结果组成「她将成为谁」的摘要）。
-  { endpoint: 'GET /init/compose', file: 'app/src/adapters/init-status.ts', line: 187, symbol: 'composeOf' },
   // `B`：`/init/state`（确认后的只读快照）。
   { endpoint: 'GET /init/state', file: 'app/src/adapters/init-state.ts', line: 155, symbol: 'buildInitStateRoute' },
   // `B`：`/init/radar` 的**位置来源**（当前草稿的真实值；无草稿 ⇒ null ＋ reason）。
-  { endpoint: 'GET /init/radar', file: 'app/src/adapters/init-preset.ts', line: 108, symbol: 'draftPositionsOf' },
-  { endpoint: 'GET /init/radar', file: 'app/src/adapters/radar-groups.ts', line: 110, symbol: 'groupViews' },
-  { endpoint: 'GET /init/radar', file: 'app/src/core/compile/param-ranges.ts', line: 52, symbol: 'PARAM_RANGE_BANDS' },
-  { endpoint: 'GET /init/radar', file: 'app/src/core/compile/attachment.ts', line: 34, symbol: 'ATTACHMENT_TYPE_NAMES' },
   // `task-177`：世界两维的**读回落到哪**——会话优先、其次**既有 `statePath`**（重启后仍读得回）。
   { endpoint: 'GET /init/world', file: 'app/src/adapters/ui-api-world.ts', line: 45, symbol: 'resolveWorldRead(config.session, config.statePath)' },
 ];

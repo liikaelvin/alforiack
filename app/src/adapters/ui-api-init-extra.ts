@@ -1,5 +1,5 @@
 /**
- * adapters/ui-api-init-extra.ts —— **B 单新增的两条只读路由**（一条调用口）：`GET /init/compose` ＋ `GET /init/state`
+ * adapters/ui-api-init-extra.ts —— **确认后的只读快照**：`GET /init/state`（`/init/compose` 已按所有者 2026-12-07 删除）
  *
  * ## 为什么单列一件
  * `ui-api.ts` 的 `buildUiRoutes` 被 `app/selfcheck/check-code-health.mjs` ② 盯着**单函数 ≤ 80 行**；
@@ -9,7 +9,7 @@
  * ## 写入口纪律
  * 两条**全是 `GET`**：`WRITE_ACTIONS` 一字未动（仍恰 5 条）；免鉴权集不变（这两条要 Bearer）。
  */
-import { buildComposeRoute, type CompileReceipt } from './init-status.js';
+import type { CompileReceipt } from './init-status.js';
 import { buildInitStateRoute } from './init-state.js';
 import type { InitSession } from './ui-api-world-types.js';
 import type { ServiceRoute } from './local-service.js';
@@ -42,7 +42,6 @@ export function buildInitExtraRoutes(config: InitExtraConfig): readonly ServiceR
   const receipt = (): CompileReceipt | null => compileReceiptOf(config.session);
   return [
     // `B`：`/init/compose` **真实现**——把已编译结果组成「她将成为谁」的摘要。
-    buildComposeRoute({ session: config.session, compileReceipt: receipt, ...extra }),
     // `B`：`/init/state`——确认后的**只读快照**（A 单 §4：confirm 后缺读回就缺这一条）。
     buildInitStateRoute({ session: config.session, statePath: config.statePath, compileReceipt: receipt, ...extra }),
   ];

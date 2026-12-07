@@ -51,7 +51,7 @@ const SESSION_TOKEN = 'sess-debug-page';
 /** 固定时钟读数（测试输入；不是产品数值）。 */
 const NOW = 1759005000;
 /** 本页**只发这些 GET**（＝设计 §4 第 1 批的读面；恒不含任何 POST）。 */
-const READS = ['/present/self', '/state/self', '/plugins', '/init/radar', '/init/world', '/self/memory', '/self/relation'] as const;
+const READS = ['/present/self', '/state/self', '/plugins', '/init/world', '/self/memory', '/self/relation'] as const;
 
 class CliError extends Error {
   constructor(readonly code: number, message: string) {

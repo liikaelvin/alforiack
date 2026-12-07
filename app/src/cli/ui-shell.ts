@@ -191,12 +191,6 @@ try {
   const worldReadBackValue = ((worldReadBack.body as { result?: { world?: unknown } } | undefined)?.result?.world ?? null) as { nature?: string; civ?: string; description?: string } | null;
   const compiled = await post('/init/compile', {});
   smokeSteps.push({ step: 'compile', status: compiled.status });
-  const radar = await get('/init/radar');
-  smokeSteps.push({ step: 'radar', status: radar.status });
-  const typeStatus = await get('/init/type');
-  const conversion = await get('/init/conversion');
-  const compose = await get('/init/compose');
-  const notice = await get('/init/irreversible-notice');
   const self = await get('/present/self');
   const plugins = await get('/plugins');
   const stateRead = await get(`/state/self?path=${encodeURIComponent('app/data/role-state.snapshot.json')}`);
@@ -227,11 +221,6 @@ try {
   const readingsInput: ReadingsInput = {
     archiveWrite,
     compiled,
-    radar,
-    typeStatus,
-    conversion,
-    compose,
-    notice,
     self,
     plugins,
     stateRead,
@@ -241,19 +230,12 @@ try {
     compileFingerprint: session.compileFingerprint,
   };
   const body = (r: { body: unknown }): Record<string, unknown> => ((r.body as { result?: unknown })?.result ?? {}) as Record<string, unknown>;
-  const radarResult = body(radar);
-  const noticeResult = body(notice);
 
   // V1–V8 逐条读数（**确认页必须给足信息**）
   const requiredItems: readonly RequiredItem[] = [
     { id: 'V1', what: '档案区块齐备性结果', reading: body(archiveWrite)['archiveCheck'] ?? null },
     { id: 'V2', what: '编译成功/失败（可读原因）', reading: { status: compiled.status === 200 ? 'ok' : 'failed', fingerprint: body(compiled)['fingerprint'] ?? null } },
-    { id: 'V3', what: '类型判定 或「判不了＋缺什么」', reading: body(typeStatus) },
-    { id: 'V4', what: '参数表默认值（31 项；或"表未落地"）', reading: radarResult['data'] ?? null },
-    { id: 'V5', what: '换算"做了／未做"', reading: body(conversion) },
-    { id: 'V6', what: '合成初值＋越界/钳制标识', reading: body(compose) },
     { id: 'V7', what: '项数一致性与产物指纹', reading: { compileFingerprint: session.compileFingerprint, outputKeys: body(compiled)['outputKeys'] ?? null, outputBytes: body(compiled)['outputBytes'] ?? null } },
-    { id: 'V8', what: '「确认后不可改」的不可逆提示', reading: noticeResult['text'] ?? null },
   ];
   const requiredPresent = requiredItems.filter((item) => item.reading !== null && item.reading !== undefined && JSON.stringify(item.reading) !== '{}' && JSON.stringify(item.reading) !== 'null').length;
 
@@ -321,9 +303,7 @@ try {
     // ⚠️ 原文本行内联用了 `confirmed`（**文件后面才声明的 `resultOf()` 不能用**，TDZ；`confirmed` 在上面 ⇒ 就地取）。
     worldNatureAtConfirm: ((confirmed.body as { result?: { world?: { nature?: string } } } | undefined)?.result?.world?.nature),
     compiledFingerprint: resultOf(compiled)['fingerprint'],
-    radarResult: resultOf(radar),
     requiredItems,
-    noticeText: resultOf(notice)['text'],
     restartAfterConfirmCode: (restartAfterConfirm.body as { result?: { code?: string } })?.result?.code ?? null,
     pluginsStatus: pluginsAgain.status,
     installedList,
