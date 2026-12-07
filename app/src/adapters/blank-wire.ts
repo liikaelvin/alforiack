@@ -11,10 +11,9 @@
  */
 import { loadLifecycleParams, LIFECYCLE_PARAMS_FILE } from '../core/hibernate.js';
 import type { LifecycleParams } from '../core/hibernate.js';
-import { createBlankModule, type AbsenceDayReceipt, type BlankModuleDeps } from '../core/modules/blank.js';
-import type { AbsenceDay } from '../core/absence/gap.js';
+import { createBlankModule, type AbsenceScanReceipt, type BlankModuleDeps } from '../core/modules/blank.js';
 import type { RegisteredModule } from '../core/main.js';
-import { appendAbsenceAction } from './absence-wire.js';
+import { scanAbsenceDays } from './absence-day-wire.js';
 
 /** 注入配置（全部可选；缺省＝产品落点）。 */
 export interface BlankWiringConfig {
@@ -24,25 +23,15 @@ export interface BlankWiringConfig {
   readonly memoryFile?: string;
 }
 
-/**
- * **写一天缺席**：走既有动作留痕写口（`kind:'action'`、`text`＝「当天没有对话内容，对方不在。」）。
- * 幂等由写口负责（同一动作同一刻只一条）；本件只把回执翻成三格。
- */
-export function recordAbsenceDay(day: AbsenceDay, memoryFile?: string): AbsenceDayReceipt {
-  try {
-    const receipt = appendAbsenceAction({ action: 'absence', at: day.at, origin: 'world', ...(memoryFile === undefined ? {} : { memoryFile }) });
-    return { at: day.at, written: true, reason: `已落盘（${receipt.landed === 'added' ? '新增' : '同一刻已有一条，不重记'}）：${day.text}` };
-  } catch (error) {
-    return { at: day.at, written: false, reason: `没写成：${error instanceof Error ? error.message : String(error)}` };
-  }
-}
-
 /** 产品装配：参数件 ＋ 写口（缺参数件 ⇒ `loadLifecycleParams` 真抛，不兜默认值）。 */
 export function createProductBlankModule(config: BlankWiringConfig = {}): RegisteredModule {
   const params: LifecycleParams = loadLifecycleParams(config.paramsFile ?? LIFECYCLE_PARAMS_FILE);
   const deps: BlankModuleDeps = {
     params,
-    recordDay: (day) => recordAbsenceDay(day, config.memoryFile),
+    scanAbsence: ({ to }): AbsenceScanReceipt => {
+      const reading = scanAbsenceDays({ now: to, ...(config.memoryFile === undefined ? {} : { config: { memoryFile: config.memoryFile } }) });
+      return { judged: reading.judged, absentDays: reading.absentDays, spans: reading.spans, gaps: reading.gaps };
+    },
   };
   return createBlankModule(deps);
 }

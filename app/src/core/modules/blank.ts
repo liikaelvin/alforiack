@@ -27,7 +27,6 @@
  * （5 天在数据件 `lifecycle-params.json:blankGapCoarsenDays`，只作读数）。
  */
 import { BLANK_AT_KEY, BLANK_SIGNALS, settleBlank, type BlankSettlement } from '../absence/blank-settle.js';
-import type { AbsenceDay } from '../absence/gap.js';
 import type { LifecycleParams } from '../hibernate.js';
 import type { Patch, RegisteredModule } from '../main.js';
 
@@ -39,11 +38,15 @@ export const BLANK_STATE_SCHEMA = 'blank/v1';
 /** 两条通知的 `id`（**同值**由 `core/absence/blank-settle.ts:BLANK_SIGNALS` 给，本件不另写一份字面）。 */
 export const BLANK_ON = [BLANK_SIGNALS.begin, BLANK_SIGNALS.end] as const;
 
-/** 一天缺席的写入回执（写口给的；本件只认这三格，不解释）。 */
-export interface AbsenceDayReceipt {
-  readonly at: number;
-  readonly written: boolean;
-  readonly reason: string;
+/**
+ * 〔TASK-ABSENCE-DAY-COLLAPSE〕**零事件日扫描的回执**（写口给的；本件只搬，不解释）。
+ * 判定是「整日历日零事件」，合并由 `core/absence/day.ts` 做；写口在 `adapters/absence-day-wire.ts`。
+ */
+export interface AbsenceScanReceipt {
+  readonly judged: number;
+  readonly absentDays: number;
+  readonly spans: readonly { readonly id: string; readonly from: string; readonly to: string; readonly days: number; readonly landed: 'added' | 'exists' }[];
+  readonly gaps: readonly string[];
 }
 
 /** 一次结算的读数（片区里那份；只搬 `settleBlank` 的产出与写口回执，不加工）。 */
@@ -56,10 +59,11 @@ export interface BlankSettlementReading {
   readonly days: number;
   readonly thresholdDays: number;
   readonly notes: readonly string[];
-  /** 这次结算该记几天（＝`days.length`）。 */
+  /** 这次结算窗口里判过的整天数 ／ 其中零事件的天数（扫描回执）。 */
+  readonly judgedDays: number;
   readonly absentDays: number;
-  /** 逐天写入回执（写口给的原文）。 */
-  readonly recorded: readonly AbsenceDayReceipt[];
+  /** 合并后写出的记录（写口回执原文）。 */
+  readonly spans: AbsenceScanReceipt['spans'];
 }
 
 /** 片区数据（两条通知的攒法 ＋ 最近一次结算）。 */
@@ -76,8 +80,8 @@ export interface BlankPartitionData {
 export interface BlankModuleDeps {
   /** 生命周期参数（`core/hibernate.ts:loadLifecycleParams()` 的产出；`blankGapCoarsenDays`／`daySeconds` 在里面）。**必给**。 */
   readonly params: LifecycleParams;
-  /** 写口：记一条「当天没有对话内容，对方不在。」（产品实现＝`adapters/blank-wire.ts` → `absence-wire.appendAbsenceAction`）。**必给**。 */
-  readonly recordDay: (day: AbsenceDay) => AbsenceDayReceipt;
+  /** 写口：**零事件日扫描＋连续合并**（产品实现＝`adapters/blank-wire.ts` → `absence-day-wire.scanAbsenceDays`）。**必给**。 */
+  readonly scanAbsence: (window: { readonly from: number; readonly to: number }) => AbsenceScanReceipt;
 }
 
 /** 一条通知的载荷时刻（缺／非整数 ⇒ 退回信号时刻；与 `blank.ts:blankAtOf` 同一口径，本件不另定）。 */
@@ -90,7 +94,7 @@ function atOfNotification(signal: { readonly id: string; readonly payload: Reado
 }
 
 /** `settleBlank` 的产出 ⇒ 片区读数（只搬）。 */
-function readingOf(settlement: BlankSettlement, recorded: readonly AbsenceDayReceipt[]): BlankSettlementReading {
+function readingOf(settlement: BlankSettlement, scan: AbsenceScanReceipt): BlankSettlementReading {
   return {
     fingerprint: settlement.fingerprint,
     mode: settlement.gap.mode,
@@ -99,9 +103,10 @@ function readingOf(settlement: BlankSettlement, recorded: readonly AbsenceDayRec
     seconds: settlement.gap.seconds,
     days: settlement.gap.days,
     thresholdDays: settlement.gap.thresholdDays,
-    notes: [...settlement.notes, settlement.gap.reason],
-    absentDays: settlement.days.length,
-    recorded,
+    notes: [...settlement.notes, settlement.gap.reason, '缺勤判定＝整日历日零事件；连续多日合并成一条（TASK-ABSENCE-DAY-COLLAPSE）'],
+    judgedDays: scan.judged,
+    absentDays: scan.absentDays,
+    spans: scan.spans,
   };
 }
 
@@ -139,7 +144,7 @@ export function readBlankData(raw: Readonly<Record<string, unknown>> | null): Bl
  * @throws 缺 `params`／`recordDay`（建库当场抛，不带半套登记跑）
  */
 export function createBlankModule(deps: BlankModuleDeps): RegisteredModule {
-  if (typeof deps.recordDay !== 'function') throw new Error('[blank] 缺注入 recordDay（「当天没有对话/对方不在」写到哪：装配侧给写口）');
+  if (typeof deps.scanAbsence !== 'function') throw new Error('[blank] 缺注入 scanAbsence（零事件日判定＋连续合并写到哪：装配侧给写口）');
   if (deps.params === undefined || typeof deps.params !== 'object') throw new Error('[blank] 缺注入 params（lifecycle-params：daySeconds／5 天阈值在那里）');
   return {
     id: BLANK_MODULE_ID,
@@ -179,14 +184,15 @@ export function createBlankModule(deps: BlankModuleDeps): RegisteredModule {
           { id: BLANK_SIGNALS.begin, payload: { [BLANK_AT_KEY]: pending.begin } },
           { id: BLANK_SIGNALS.end, payload: { [BLANK_AT_KEY]: pending.end } },
         ], params: deps.params });
-        const recorded = settlement.days.map((day) => deps.recordDay(day));
+        /* 〔TASK-ABSENCE-DAY-COLLAPSE〕不再逐天写：按「整日历日零事件」判，连续多日合并成一条。 */
+        const scan = deps.scanAbsence({ from: settlement.gap.from, to: settlement.gap.to });
         return patch({
           ...prior,
           schema: BLANK_STATE_SCHEMA,
           pending,
           arrival,
           received: prior.received + 1,
-          lastSettlement: readingOf(settlement, recorded),
+          lastSettlement: readingOf(settlement, scan),
           skipped: null,
         });
       } catch (error) {

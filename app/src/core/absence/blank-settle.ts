@@ -10,11 +10,10 @@
  *    时长只读载荷（不看到达顺序、不看到达间隔）。
  * 2. **不补演**：不枚举空窗里的时刻、不补执行动作、不生成她的生活事件；`catchUpMaxDays`／`gapDays`／
  *    `catchupContentMinItems` 这三条旧补演参数**不再有消费点**（数据键留着，行为不用）。
- * 3. **按天记**：`absenceDaysOf` 给「每天一条」，文案唯一（`action.ts:ACTION_TRACES.absence`）。
+ * 3. **记缺勤**：本件只给空窗跨度；「哪几天算缺勤、怎么合并」由 `core/absence/day.ts` ＋ 扫描器判（整日历日零事件）。
  * 4. **阈值只作读数**：`blankGapCoarsenDays` 仍读出来放进读数（谁都能照它解释这段空窗有多长），
  *    但**不再分流**——长短空窗一个处置：只记缺席、不演。
  */
-import { absenceDaysOf, type AbsenceDay } from './gap.js';
 import type { LifecycleParams } from '../hibernate.js';
 
 /** 两条通知的信号 id（＝`core/events.ts:SIGNAL_IDS` 里那两条；同值由自测比对）。 */
@@ -94,10 +93,9 @@ export function blankGapOf(input: {
   };
 }
 
-/** 一次空白结算的产物：跨度 ＋ 按天的缺席记录 ＋ 指纹（同一对通知重算逐位相同）。 */
+/** 一次空白结算的产物：跨度 ＋ 指纹（同一对通知重算逐位相同；缺勤判定在扫描器里）。 */
 export interface BlankSettlement {
   readonly gap: BlankGapReading;
-  readonly days: readonly AbsenceDay[];
   readonly fingerprint: string;
   readonly notes: readonly string[];
 }
@@ -111,14 +109,12 @@ export function settleBlank(input: {
   readonly params: LifecycleParams;
 }): BlankSettlement {
   const gap = blankGapOf({ notifications: input.notifications, params: input.params });
-  const days = absenceDaysOf({ from: gap.from, to: gap.to, daySeconds: input.params.daySeconds });
   return {
     gap,
-    days,
-    fingerprint: `blank:${String(gap.from)}:${String(gap.to)}:${String(days.length)}`,
+    fingerprint: `blank:${String(gap.from)}:${String(gap.to)}`,
     notes: [
       `到达顺序与载荷顺序${gap.arrivalMatchesPayload ? '一致' : '相反'}：判时长只读载荷时间戳（#60），到达顺序不参与判定`,
-      `按天记缺席 ${String(days.length)} 天（每天一条「${days[0]?.text ?? ''}」）；不补演、不演生活事件`,
+      '缺勤判定＝整日历日零事件；连续多日合并成一条；不补演、不演生活事件',
     ],
   };
 }
