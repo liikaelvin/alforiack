@@ -1,0 +1,7 @@
+{
+  "schema": "calendar-config/v1",
+  "weekStartDay": 1,
+  "_meta": {
+    "weekStartDay": "日历档（周/月任务）的周起始：0=周日 … 6=周六。所有者未裁；按中国习惯取周一=1，团队构造·可调。宿主仍可用 /app/open?weekStartDay=… 覆盖。"
+  }
+}

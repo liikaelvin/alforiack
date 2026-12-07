@@ -5,7 +5,7 @@
  * 所有者 2026-12-05：「这种情况不该出现，也不可能出现：都是代码定死了，咋可能出现不在表里面的
  * 时段名？只有造档案才会出现这种情况，那肯定是有人篡改记忆了，崩掉！」
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -34,8 +34,20 @@ function storeWith(segs) {
   return { kind: 'topic-store', version: 'topic-store/v8', chain };
 }
 
-/* 用真库当模板，只换 blocks/rawRecords */
-const base = JSON.parse(readFileSync(join(ROOT, 'product/app/runtime/topic-store.json'), 'utf8'));
+/* 用真库当模板，只换 blocks/rawRecords。
+ * 〔2026-12-07〕当前档案可能是**刚建、还没建档**的空档案（product/app/runtime 里没有 topic-store.json）；
+ * 改前直接读当前档案 ⇒ 门禁在这里崩。现在：当前档案没有就退到任意一个档案的真库当模板；
+ * 一个都没有才用空对象（模板只用来套形状，blocks/rawRecords 反正会被替换）。 */
+const storeCandidates = [join(ROOT, 'product/app/runtime/topic-store.json')];
+try {
+  for (const entry of readdirSync(join(ROOT, 'product/archives'), { withFileTypes: true })) {
+    if (entry.isDirectory()) storeCandidates.push(join(ROOT, 'product/archives', entry.name, 'app/runtime/topic-store.json'));
+  }
+} catch { /* 没有 archives 目录 ⇒ 只用当前档案那一条 */ }
+let base = {};
+for (const file of storeCandidates) {
+  try { base = JSON.parse(readFileSync(file, 'utf8')); break; } catch { /* 试下一个 */ }
+}
 
 const writeStore = (segs) => {
   const { chain } = storeWith(segs);

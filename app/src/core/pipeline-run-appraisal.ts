@@ -96,7 +96,7 @@ export async function actJudgeStep(S: PipelineRunState, deps: PipelineDeps, snap
   if (needsModelCheck && deps.appraisal?.llm !== undefined) {
     try {
       const llm = await judgeActByLlm(snap.sentence, deps.appraisal.llm, {
-        timeoutMs: 8000,
+        ...(deps.appraisal.deadline === undefined ? {} : { deadline: deps.appraisal.deadline }),
         ...(snap.previousHerWords === undefined ? {} : { context: snap.previousHerWords }),
       });
       S.judged = Object.freeze({

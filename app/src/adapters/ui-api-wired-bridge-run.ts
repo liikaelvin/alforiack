@@ -25,7 +25,11 @@ export function settlementReadoutOf(report: SettlementRunReport | null): BridgeR
 /** 到期结算的一行日志（跨日／五 runner 链／两个驱动）。 */
 function settlementLogOf(config: SignalBridgeConfig, settlement: NonNullable<BridgeRun['settlement']>): void {
   const chain = settlement.steps.map((step) => `${step.runner}=${step.status}`).join('→');
-  const drivers = settlement.drivers.map((driver) => `jobs.${driver.driver}=${driver.status}(${String(driver.calls.length)} 调用/${String(driver.receipts.length)} 收据)`).join(' ');
+  const drivers = settlement.drivers.map((driver) => {
+    const head = `jobs.${driver.driver}=${driver.status}(${String(driver.calls.length)} 调用/${String(driver.receipts.length)} 收据)`;
+    /* 出红时把原因一起打出来：改前只报 `error`，没人知道为什么（2026-12-07 沙盒排查时踩到）。 */
+    return driver.status === 'error' ? `${head}｜${driver.reason}` : head;
+  }).join(' ');
   config.log(`[main] 到期结算：跨日=${settlement.crossedDays.length === 0 ? '无' : settlement.crossedDays.join(',')} 链=${chain === '' ? '（无步）' : chain} 驱动=${drivers === '' ? '（无）' : drivers}`);
 }
 

@@ -3,6 +3,7 @@
  */
 
 import { readStateFile } from './file-inputs.js';
+import { readFileSync } from 'node:fs';
 import { runSnapshotTurn } from './snapshot-entry.js';
 // `T3`（对话入口）：`user.said` 的 **`who`＋唯一 `messageId`＋防重发** 只有一份出处（`./user-said.ts`）。
 //   本件只接线：领 id → 判重发 → 把 `who`／`messageId` 放进信号载荷与片区条目。
@@ -92,6 +93,23 @@ function bundleOfThisTurn(raw: unknown, messageId: string): TurnBundleData {
  * **旧路已删**：改前「装配没产出 ⇒ 回退入口直连 `runSnapshotTurn`＋`composeReplyFromReadings`」的分支不在了；
  * 装配没产出就是**这一轮没跑成**（当场抛，带泵的原始错误），不再有一条并存的第二条路。
  */
+
+/**
+ * 〔2026-12-07〕日历档的**周起始**：改前只有 `/app/open` 从查询参数拿，而产品的页面从不调它
+ * ⇒ `jobs.timer` 每拍都红「缺 weekStartDay」。这里按「宿主没给就读数据件」补上：
+ * 数据件 `app/data/calendar-config.json`（团队构造·可调，当前周一=1）；读不到/不合法 ⇒ 不给，
+ * 驱动照旧报缺（不发明）。
+ */
+function weekStartDayOf(): number | undefined {
+  try {
+    const raw: unknown = JSON.parse(readFileSync('app/data/calendar-config.json', 'utf8').replace(/^\uFEFF/u, ''));
+    const value = (raw as { weekStartDay?: unknown } | null)?.weekStartDay;
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6 ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: unknown }): Promise<unknown> {
   if (config.session.archive === null) throw new Error('尚未写档案');
   const body = request.body as TurnBodyInput;
@@ -169,8 +187,8 @@ export async function turnHandler(config: UiWriteApiConfig, request: { readonly 
     markTurnPhase('thinking', config.clock.now().epochSeconds);
     // 〔量速〕一轮的耗时拆在哪里：起跑 / 桥跑完（含全部段落与模型调用）/ 落盘完，各打一行读数。
     const timingStart = Date.now();
-    const bridge = createSignalBridge({
-      clock: config.clock,
+    const weekStartDay = weekStartDayOf();
+    const bridge = createSignalBridge({ clock: config.clock, ...(weekStartDay === undefined ? {} : { weekStartDay }),
       log,
       cacheRoot,
       // 〔H62〕保险库的钥来自**建档那一步**写的初始化件（`PRODUCT_VAULT_DIR/vault-init.log`）⇒

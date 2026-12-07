@@ -20,6 +20,7 @@ import type { Expectation } from './subconscious/model.js';
 import type { RecallMErosion } from './subconscious/recall.js';
 import type { ClockSource } from '../ports/clock.js';
 import type { Llm } from '../ports/llm.js';
+import type { Timestamp } from '../types/time.js';
 import type { TurnContext } from './turn-context.js';
 
 /**
@@ -262,7 +263,7 @@ export interface PipelineDeps {
    * （七数走 `appraisalDelta`）。本格保留仅为**不改动既有装配侧的入参形状**（`adapters/ui-api.ts:693`／
    * `cli/main.ts:449` 仍会传），本件**一字不用**；退役依据见 `team/spec-emotion-v4.md` §6。
    */
-  readonly appraisal?: { readonly llm: Llm; readonly prompts?: AppraisalPromptEnv };
+  readonly appraisal?: { readonly llm: Llm; readonly prompts?: AppraisalPromptEnv; readonly deadline?: Timestamp };
   /**
    * 〔档位表注入〕装配侧建好的档位表（含关键帧库）。不给 ⇒ 退回 `productSalienceReading()`（零参数装配），
    * 行为与改前逐字相同。core 不读盘：语料／关键帧库一律由适配层读好交进来。

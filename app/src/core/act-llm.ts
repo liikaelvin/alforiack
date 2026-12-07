@@ -14,13 +14,21 @@
  * - 不给「上下文」时不编造（上下文只在给了才进 prompt）。
  */
 import type { Llm } from '../ports/llm.js';
+import type { Timestamp } from '../types/time.js';
 
 import { ACT_IDS, CERTAINTY_IDS, EMOTION_IDS, FORCE_IDS, type ActId, type CertaintyId, type EmotionId, type ForceId } from './act-judge.js';
 
-/** 兜底判行的接口（只给句子与可选上下文）。 */
+/**
+ * 兜底判行的接口（只给句子、可选上下文与**绝对截止时刻**）。
+ *
+ * 〔2026-12-07 修〕改前这里传的是 `timeoutMs: 8000`，而 `LlmRequest.deadline` 的契约是
+ * **绝对时刻**（`{__kind:'timestamp', epochSeconds}`）——适配器读 `epochSeconds` 得到 `undefined`
+ * ⇒ `NaN * 1000` ⇒ 定时器拿到 NaN（Node 警告 `TimeoutNaNWarning`）⇒ 每次调用都在 1–3ms 内
+ * 被判「已到截止时刻」。于是模型判行**从来没成功过**，每轮都静默回退本地。
+ */
 export interface ActLlmOptions {
-  /** 预算（毫秒）；超时由适配器按它 reject。 */
-  readonly timeoutMs?: number;
+  /** 绝对截止时刻（宿主给）；不给 ⇒ 本调用直接抛，调用方按失败回退本地并在 gap 里说明。 */
+  readonly deadline?: Timestamp;
   /** 上一句（用户或她），用于处理承前省略；不给就不进 prompt。 */
   readonly context?: string;
 }
@@ -75,15 +83,16 @@ export async function judgeActByLlm(sentence: string, llm: Llm, options: ActLlmO
   const text = sentence.trim();
   if (text === '') throw new Error('[act-llm] 句子为空');
   /* `LlmRequest` 的形状：`system` 是**顶层字段**（不是 messages[0]），messages 只放对话。 */
-  const request = {
+  const requestBase = {
     system: SYSTEM + (options.context === undefined || options.context.trim() === ''
       ? ''
       : `\n\n上一句（用于理解承前省略，不要判断它）：${options.context.trim()}`),
     messages: [{ role: 'user' as const, content: text }],
     maxTokens: 64,
     temperature: 0,
-    ...(options.timeoutMs === undefined ? {} : { deadline: { timeoutMs: options.timeoutMs } }),
   };
+  if (options.deadline === undefined) throw new Error('[act-llm] 缺绝对截止时刻（调用方须给 deadline）⇒ 本次不调模型判行');
+  const request = { ...requestBase, deadline: options.deadline };
   const raw = await llm.complete(request as never);
   const parsed = jsonOf(raw);
   if (parsed === null) throw new Error(`[act-llm] 模型回复里没有 JSON：${JSON.stringify(raw.slice(0, 120))}`);

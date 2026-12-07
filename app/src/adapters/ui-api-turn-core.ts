@@ -147,7 +147,12 @@ export async function turnRoundPipeline(args: { readonly state: TurnRoundState2 
       // **F1**：可选项只有 `prompts`（`core/pipeline.ts:450` 只在给了时才 spread）；`llm` 恒给——
       // 改前 env 无模型名（`promptEnv===null`）⇒ 整个 `appraisal` 槽位被摘掉 ⇒ s5 无 dims ⇒ s6 missing
       // ⇒ 回合缓存 `pushes`／`composed` 空 ⇒ `core/trace-store.ts:85` 写入校验抛 ⇒ `POST /turn` 500。
-      appraisal: { llm: turnLlm, ...(promptEnv === null ? {} : { prompts: promptEnv }) },
+      appraisal: {
+        llm: turnLlm,
+        ...(promptEnv === null ? {} : { prompts: promptEnv }),
+        // 〔2026-12-07〕判行那次模型调用要**绝对截止时刻**（改前传的是 8000ms 预算，适配器读不到 ⇒ NaN）。
+        deadline: { __kind: 'timestamp' as const, epochSeconds: deadlineEpochSeconds },
+      },
       // **H12·W**：写入口真的接上（改前这一格被 `EntryPipelineDeps` 的类型 `Pick` 排除，产品链上从不执行）。
       subconscious: subconsciousWire,
       // 〔H93·cw〕觉醒度的注入**只穿透**：调用方给了才用（切点／边界／两保底时长／本轮测量值全由它给）。

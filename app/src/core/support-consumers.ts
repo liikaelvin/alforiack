@@ -283,7 +283,7 @@ export const PRODUCED_ARTIFACTS = [
     id: 'snapshot',
     kind: 'snapshot',
     landing: 'app/runtime/snapshot.json（断面）',
-    writeAnchors: ['app/src/adapters/ui-api-turn-handler.ts:255', 'app/src/adapters/ui-api-wired-bridge-modules.ts:58'],
+    writeAnchors: ['app/src/adapters/ui-api-turn-handler.ts:273', 'app/src/adapters/ui-api-wired-bridge-modules.ts:58'],
     producers: ['adapters/ui-api-wired.snapshotWrite', 'adapters/ui-api.writeSnapshot（/turn 那一轮）'],
     consumers: ['heartbeat-read-snapshot', 'snapshot-read-entry'],
     perRound: false,
