@@ -19,6 +19,57 @@ const RACE_SYSTEMS = [
   { key: 'arknights', label: '明日方舟', races: ['阿戈尔', '萨卡兹', '萨科塔', '菲林', '鲁珀', '佩洛', '沃尔珀', '卡普里尼', '埃拉菲亚', '杜林', '阿斯兰', '乌萨斯', '库兰塔', '黎博利', '卡特斯', '瓦伊凡', '萨弗拉', '曼提柯', '鬼', '龙', '扎拉克', '匹特拉姆', '安努拉', '阿纳缇', '福德', '阿达克利斯', '伊特拉', '瑞柏巴', '奇美拉', '机器人', '塞拉托'] },
   { key: 'zzz', label: '绝区零', races: ['人类', '希人（狼）', '希人（猫）', '希人（鼠）', '希人（兔）', '希人（熊）', '希人（犬）', '希人（鲨鱼）', '希人（牛）', '希人（羽）', '希人（狐）', '智能构造体', '邦布', '智能体'] }
 ];
+/* 〔2026-12-07 所有者〕体系种族：键＝`体系-种族`，值是给模型看的**生理外貌**一句话。
+ * 为什么要有：模型不认识「阿戈尔」这种体系专名，建档时把这句话写进认知：生理外貌，
+ * 它才知道该种族长什么样。文案是团队构造·可调（改这里一处即可）。 */
+const RACE_NOTES = {
+  "明日方舟-阿戈尔": "海洋种族：皮肤偏冷色，耳后有鳍、颈侧有鳃，四肢修长，长发带水光，瞳孔多是竖瞳。",
+  "明日方舟-萨卡兹": "魔族：头上生角（数量形态不一），耳尖长，尾细长，擅长源石技艺，常被外人忌惮。",
+  "明日方舟-萨科塔": "天使：头顶光环、背后有光翼，发色偏浅，气质明亮；光环与羽翼会随情绪微微发光。",
+  "明日方舟-菲林": "猫科：头顶猫耳、身后猫尾，竖瞳，动作轻盈，喜欢高处与晒太阳。",
+  "明日方舟-鲁珀": "狼：狼耳与蓬松长尾，听觉敏锐，体格结实，行动带群性。",
+  "明日方舟-佩洛": "犬：下垂的犬耳与上卷的尾巴，表情外露，嗅觉灵敏。",
+  "明日方舟-沃尔珀": "狐：狐耳与蓬松大尾，身形纤细，眼尾上挑。",
+  "明日方舟-卡普里尼": "羊：卷曲的角与垂耳，发质蓬松，脚步轻而稳。",
+  "明日方舟-埃拉菲亚": "鹿：一双分叉鹿角与长耳，身材高挑，行动安静。",
+  "明日方舟-杜林": "矮人：身材矮小如孩童，尖耳，手脚粗短有力，爱酒与锻造。",
+  "明日方舟-阿斯兰": "狮：狮耳、长尾与鬃毛状的发，体格高大，气场强。",
+  "明日方舟-乌萨斯": "熊：熊耳与圆尾，体格敦实，耐寒，力气大。",
+  "明日方舟-库兰塔": "马：马耳与长尾，身高腿长，奔跑力强，发丝粗亮。",
+  "明日方舟-黎博利": "鸟类：耳侧覆羽，背后有一对可收拢的羽翼，指节细长，目光锐利。",
+  "明日方舟-卡特斯": "兔：一对长耳，腿脚有力，体型偏小，警觉。",
+  "明日方舟-瓦伊凡": "龙（西方龙形）：头顶双角，背生鳞脊，尾长而粗，竖裂瞳。",
+  "明日方舟-萨弗拉": "蜥蜴：皮肤覆细鳞，尾巴长，体温偏低，喜热。",
+  "明日方舟-曼提柯": "蝎狮：尾端带毒针，手部覆甲，姿态低伏。",
+  "明日方舟-鬼": "鬼族：头顶生角（多为一对），耳尖，瞳色鲜艳，力气与酒量都大。",
+  "明日方舟-龙": "龙（东方龙形）：额生双角，颈臂覆鳞，长尾覆鳞，自带威压感。",
+  "明日方舟-扎拉克": "鼠：圆耳与细长尾，身形灵巧，好奇心强。",
+  "明日方舟-匹特拉姆": "龟：背覆甲壳，四肢粗壮，动作缓慢，耐性极好。",
+  "明日方舟-安努拉": "蛙：皮肤湿润有黏液，指间有蹼，弹跳力强。",
+  "明日方舟-阿纳缇": "鼬：身形细长，尾长而蓬松，动作迅捷。",
+  "明日方舟-福德": "福德：该体系的兽人种族，外形以明显的兽耳与尾为特征，动作轻敏（细节按体系设定呈现）。",
+  "明日方舟-阿达克利斯": "鳄：鳞甲覆身，吻部前突，尾粗壮，咬合力强。",
+  "明日方舟-伊特拉": "伊特拉：该体系的特有种族，身形纤细，皮肤带细密纹路（细节按体系设定呈现）。",
+  "明日方舟-瑞柏巴": "瑞柏巴：该体系的兽人种族，体表带斑纹，动作敏捷（细节按体系设定呈现）。",
+  "明日方舟-奇美拉": "混合种：身上同时带多种族特征（角、尾、耳、鳞等），比例与位置因人而异。",
+  "明日方舟-机器人": "机械体：外壳与关节可见，动作精确，没有体温。",
+  "明日方舟-塞拉托": "塞拉托：该体系的兽人种族，体格结实，皮肤与甲片偏硬（细节按体系设定呈现）。",
+  "绝区零-人类": "普通人类：没有额外的兽耳、尾、角等种族特征。",
+  "绝区零-希人（狼）": "狼型希人：狼耳与尾，嗅觉灵敏，行动带群性。",
+  "绝区零-希人（猫）": "猫型希人：猫耳与尾，竖瞳，动作轻巧。",
+  "绝区零-希人（鼠）": "鼠型希人：圆耳与细尾，体型小，好奇心重。",
+  "绝区零-希人（兔）": "兔型希人：长耳，腿力强，弹跳好。",
+  "绝区零-希人（熊）": "熊型希人：圆耳，体格壮，力气大。",
+  "绝区零-希人（犬）": "犬型希人：垂耳与尾，表情外露，嗅觉好。",
+  "绝区零-希人（鲨鱼）": "鲨型希人：耳后或背上有鳍，颊侧有鳃裂，牙齿尖。",
+  "绝区零-希人（牛）": "牛型希人：头生角，垂耳，体格壮实。",
+  "绝区零-希人（羽）": "羽型希人：耳侧覆羽，背后有一对可收拢的小翼，指节细长。",
+  "绝区零-希人（狐）": "狐型希人：狐耳与蓬松大尾，眼尾上挑。",
+  "绝区零-智能构造体": "人形机械体：关节与外壳可见，可覆人造皮肤，动作精确。",
+  "绝区零-邦布": "小型圆润机器人：短手短脚、大眼，声音带电子腔。",
+  "绝区零-智能体": "数据形态的智能：以投影或全息影像现身，边缘常带光。"
+};
+
 const ICONS = {
   gear: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.6 2.6-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-3.6v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L5 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3.6v-3.6h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L5 7.4l2.6-2.6.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V3.4h3.6v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19 7.4l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2V14h-.2a1.7 1.7 0 0 0-1.6 1z"/></svg>',
   send: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 3 10 14"/><path d="m21 3-6.5 18-4.5-7-7-4.5L21 3z"/></svg>',
@@ -107,7 +158,15 @@ const poleTexts = () => AXES
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const raceValue = () => state.form.raceMode === 'system' ? state.form.raceName : state.form.raceMode === 'custom' ? state.form.raceCustom.trim() : '';
+const raceValue = () => {
+  if (state.form.raceMode === 'system') {
+    const system = RACE_SYSTEMS.find((r) => r.key === state.form.raceSystem) || RACE_SYSTEMS[0];
+    return state.form.raceName ? `${system.label}-${state.form.raceName}` : '';
+  }
+  return state.form.raceMode === 'custom' ? state.form.raceCustom.trim() : '';
+};
+/** 这个体系种族该长什么样（给模型看的生理外貌一句话；自定义/未选 ⇒ 空） */
+const raceNoteOf = () => RACE_NOTES[raceValue()] || '';
 const syncRace = () => { state.form.race = raceValue(); };
 const currentArchive = () => state.archives.find((a) => a.id === state.currentId) || null;
 /* 显示名只从库里镜像（后端 namesOf：draft → dead-archive → 断面）；空就是「未命名」占位，不另存一份 */
@@ -411,6 +470,7 @@ function stepBody() {
       <div class="field"><span class="field-label">种族</span><div class="seg">${[['system','从体系里选'],['custom','自己填']].map(([v,t]) => `<button type="button" data-race-mode="${v}" class="${state.form.raceMode === v ? 'on' : ''}">${t}</button>`).join('')}</div>
         ${state.form.raceMode === 'system' ? `<div class="grid-2" style="margin-top:8px"><select class="select" id="race-system">${RACE_SYSTEMS.map((r) => `<option value="${r.key}" ${state.form.raceSystem === r.key ? 'selected' : ''}>${r.label}</option>`).join('')}</select><select class="select" id="race-name"><option value="">未选</option>${(RACE_SYSTEMS.find((r) => r.key === state.form.raceSystem) || RACE_SYSTEMS[0]).races.map((r) => `<option ${state.form.raceName === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>` : ''}
         ${state.form.raceMode === 'custom' ? `<input class="input" style="margin-top:8px" id="race-custom" placeholder="随便写，例如：鲸鱼娘、黎博利、赛博幽灵" value="${esc(state.form.raceCustom)}">` : ''}
+        ${raceNoteOf() ? `<p class="hint" style="margin-top:8px">她会先这样认识这个种族：<b>${esc(raceNoteOf())}</b></p>` : ''}
         <p class="hint">不选、或选了不填，就当没填。</p></div>
       <div class="grid-2">
         <div class="field"><span class="field-label">创生日期（建档当天）</span><input class="input" value="${new Date().toISOString().slice(0, 10)}" disabled></div>
@@ -632,13 +692,13 @@ function setSync(on) {
 
 async function renderMemos() {
   if (state.rendering) return;
-  if (!state.prose.trim() && !state.form.appearance.trim() && !state.form.habit.trim()) { toast('三栏至少写一栏，再让模型整理'); return; }
+  if (!state.prose.trim() && !state.form.appearance.trim() && !state.form.habit.trim() && !raceNoteOf()) { toast('三栏至少写一栏，再让模型整理'); return; }
   state.rendering = true;
   renderOnboardContent();
   try {
     /* 真渲染：**三栏各自独立整理**（各调一次），结果合并；条目带来源栏，便于分辨。 */
     const columns = [
-      { key: 'appearance', label: '外貌', text: state.form.appearance.trim() },
+      { key: 'appearance', label: '外貌', text: [raceNoteOf(), state.form.appearance.trim()].filter((part) => part !== '').join('；') },
       { key: 'habit', label: '行为习惯', text: state.form.habit.trim() },
       { key: 'memory', label: '初始记忆', text: state.prose.trim() },
     ].filter((column) => column.text !== '');
@@ -654,6 +714,11 @@ async function renderMemos() {
           id: item.id,
         });
       }
+    }
+    /* 〔2026-12-07〕种族描述**先展示**：不管模型怎么整理，认知层第一条固定是「生理外貌：<种族>」。 */
+    const note = raceNoteOf();
+    if (note !== '' && !merged.some((m) => m.kind === '认知层' && m.text.includes('生理外貌'))) {
+      merged.unshift({ text: '生理外貌：' + note, kind: '认知层', source: '外貌', checked: true, id: 'race-appearance' });
     }
     state.memos = merged;
     if (state.memos.length === 0) toast('模型没给出条目');
@@ -675,7 +740,8 @@ function archiveBlocksOf() {
   identity.push('创生日期：' + bornAt);
   if (state.form.age) identity.push('创生年龄：' + state.form.age + ' 岁');
   /* 〔三栏散文〕外貌描述进 identity 的「生理外貌：」行；行为习惯进 trait 区块。 */
-  if (state.form.appearance.trim()) identity.push('生理外貌：' + state.form.appearance.trim());
+  const appearanceText = [raceNoteOf(), state.form.appearance.trim()].filter((part) => part !== '').join('；');
+  if (appearanceText) identity.push('生理外貌：' + appearanceText);
   if (state.form.callTas.length) identity.push('你怎么称呼TA：' + state.form.callTas.join('、'));
   const blocks = {
     identity: identity.join('\n'),
