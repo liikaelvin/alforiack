@@ -166,6 +166,20 @@ async function main() {
     check('E3 账本读坏 ⇒ 不抛、记 gap（判定照旧）', tolerant.gaps.some((gap) => gap.startsWith('活动日账本：')), JSON.stringify(tolerant.gaps));
   }
 
+  /* ── E5：保留策略不碰出生基线（0000.json 是初始化三件不可逆物之一） ── */
+  {
+    const traceMod = await import(distOf('core/trace-store.js'));
+    const TMP4 = join(RUN, 'prune-fixture');
+    rmSync(TMP4, { recursive: true, force: true });
+    mkdirSync(TMP4, { recursive: true });
+    for (const name of ['0000.json', '1.json', '2.json', '3.json']) writeFileSync(join(TMP4, name), '{}', 'utf8');
+    const removed = traceMod.pruneTurns(TMP4, 2);
+    const left = readdirSync(TMP4).sort();
+    check('E5 保留 2 轮 ⇒ 出生的 0000.json 还在（改前会被当最旧删掉）', existsSync(join(TMP4, '0000.json')), JSON.stringify({ removed, left }));
+    check('E5 只删最旧的 1 轮（改成「50 轮只数真实回合」后不再少留一轮）',
+      removed.length === 1 && removed[0].endsWith('1.json') && existsSync(join(TMP4, '3.json')), JSON.stringify(removed));
+  }
+
   /* ── H5：产品副本「关掉 → 拨钟 3 天 → 重开」 ── */
   rmSync(RUN, { recursive: true, force: true });
   mkdirSync(join(RUN, 'app/runtime/cache'), { recursive: true });
