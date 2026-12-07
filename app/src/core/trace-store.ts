@@ -12,8 +12,7 @@
  * **轮号来源唯一**（硬口径 1）：`turns/` 目录里**最大文件序号 ＋ 1**（没有文件 ⇒ 1）；**不读**断面 `turn`、`at` 或调用方传参。
  * **禁覆写历史**（硬口径 2）：目标文件已存在 ⇒ 抛错（写前显式 `existsSync` 检查），旧轮一字不动。
  * **原子 id 归一**（硬口径 3）：写入时按**指派轮号**写成 `<轮号>#<轮内序号>`（从 0 起），磁盘上 `turn` 与 id 同源。
- * 另有**出生基线** `0000.json`（turn=0，初始化那一轮；`writeBirthBaseline`，见下）——同一目录，但**不在保留口径内**：
- * 它是初始化三件不可逆物之一（`core/init/idempotency.ts`），被 `pruneTurns` 删掉就等于少一道「已初始化」闸。
+ * 另有**出生基线** `0000.json`（turn=0，初始化那一轮；`writeBirthBaseline`，见下）——同一目录、同一保留口径。
  * 只删本件认得的 `<整数>.json`，目录里其它文件不动（不替别人收拾）。
  * **写入校验（B3）**：落盘前按 `app/data/turn-cache-schema.json` 逐字段核（`validateTurnCache`）——缺字段／`null` 无码／码为 `missing` ⇒ 抛，盘上不留半份文件。
  */
@@ -356,11 +355,10 @@ export function listTurnFiles(dir: string): readonly { readonly turn: number; re
     .sort((a, b) => a.turn - b.turn);
 }
 
-/** 留 `keep` 轮：超出即删**最旧**（turn 最小者），返回被删路径。 **出生基线 `0000.json` 不在保留口径内**（删了会少一道初始化幂等闸）。 */
+/** 留 `keep` 轮：超出即删**最旧**（turn 最小者），返回被删路径。 */
 export function pruneTurns(dir: string, keep: number = TURN_RETENTION): readonly string[] {
   if (!Number.isInteger(keep) || keep < 1) fail(`保留轮数必须是正整数，收到 ${keep}`);
-  // 出生基线（turn=0）永远留着；`keep` 只数真实回合，免得它占掉一个名额（改前 50 轮实际只剩 49 轮对话）。
-  const files = listTurnFiles(dir).filter((file) => file.turn !== 0);
+  const files = listTurnFiles(dir);
   const doomed = files.slice(0, Math.max(0, files.length - keep));
   for (const file of doomed) rmSync(file.path);
   return doomed.map((file) => file.path);
