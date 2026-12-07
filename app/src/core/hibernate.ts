@@ -4,24 +4,23 @@
  * ## 口径（本批派单硬口径，逐条落地）
  * - **入睡判定**：距**最后在场**（`lastSeenAt`）满 `offlineHibernateDays` 天 ⇒ **启动时回溯**认定入睡；
  *   入睡时刻＝`lastSeenAt + offlineHibernateDays×daySeconds`（**回溯那个点**，不是「现在」）。
- * - **补演分两段**：
- *   - `wait`（等他）：`lastSeenAt → 补演终点`，情绪／感情**漂移**（终点＝基线；漂移步由调用方注入，见下「两道缝」）；
+ * - 〔TASK-OFFLINE-GAP-ABSENCE〕**不补演**（所有者 2026-12-07 改主意）：空窗只按天记「对方不在」
+ *   （`core/absence/blank-settle.ts`）。**漂移保留**（只动数值、不产事件）：
+ *   - `wait`（等他）：`lastSeenAt → 漂移终点`，情绪／感情**漂移**（终点＝基线；漂移步由调用方注入，见下「两道缝」）；
  *   - `sleep`（睡着）：`fallAsleepAt → now`，**记忆一律不动**（`memoryMoves:false`，且本件不产出任何记忆片区的 patch）。
- * - **补演上限**：`catchUpMaxDays` 天。超出的天数**不演**，记 `gapDays`（不假装演过）。
+ * - **漂移上限**：`catchUpMaxDays` 天（键名沿用旧数据件）：超出的天数只记 `gapDays`，不漂。
  * - **两条世界提示**：文本逐字照派单（`WORLD_MESSAGE_SLEEP`／`WORLD_MESSAGE_REVIVE_TEMPLATE`），
  *   `who={speaker:'world', kind:'world'}`（小抄：世界＝`world`）。
  * - **只做一次**：幂等键 `hibernate:<fallAsleepAt>`／`revive:<fallAsleepAt>` 记进状态 `appliedKeys`；
- *   同一段离线再打开**不重复补演、不重复发那两句话**。
+ *   同一段离线再打开**不重复漂移、不重复发那两句话**。
  * - **`hibernating` 进断面**：状态带 `hibernating`，另有 `snapshotFlagsOf(state)` 给断面
  *   `character.state_flags` 用（`{hibernating}`）。
  * - **记忆时钟**：`memoryTimeAt(state, now)` —— 睡着期间**冻结**在入睡时刻，复苏后整体回拨
  *   `asleepSeconds`（「睡着期间记忆不推进」⇒ 那段时间不计入记忆年龄）。
  *
  * ## 两道缝（本件**不自拟数值、不自拟算法**）
- * 1. **漂移步** `driftStep`（`DriftStep`）：情绪／感情逐维一步是既有引擎（`core/segments/steps.ts`）的活，
- *    本件只**驱动**补演段并如实记残差；未注入 ⇒ 该段 `status:'undetermined'` ＋ gap，**不假装漂移过**。
- * 2. **冲击判据** `shockJudge`（`ShockJudge`）：复苏是否算冲击由**当时数值自然判定**
- *    （`shock = max r_d ≥ ratio ∧ max push ≥ push`，见 `core/numeric/shock.ts:judgeAppraisalShock`）；
+ * 1. **漂移步** `driftStep`：逐维一步归既有引擎（`core/segments/steps.ts`）；本件只驱动并记残差，未注入 ⇒ `undetermined` ＋ gap。
+ * 2. **冲击判据** `shockJudge`：由当时数值自然判定（`core/numeric/shock.ts:judgeAppraisalShock`）；
  *    本件**不写任何门槛、不硬编码 true/false**：判据由调用方注入，未注入 ⇒ `kind:'undetermined'` ＋ gap。
  *
  * ## 本件不做
@@ -55,15 +54,16 @@ export interface LifecycleParams {
   readonly offlineHibernateDays: number;
   readonly catchUpMaxDays: number;
   /**
-   * 〔B-23／`DECISIONS #60`〕**空白跨度的冬眠阈值**（天）：两条世界通知的载荷时间戳之差 `≤ 该值` ⇒ 补演，
-   * `> 该值` ⇒ 冬眠（粗化结算）。所有者原话「就是 5 天」。消费方：`core/catchup/blank.ts:blankGapOf`。
+   * 〔B-23／`DECISIONS #60`〕**空白跨度的读数阈值**（天）：〔TASK-OFFLINE-GAP-ABSENCE 改〕只作读数，不再分流
+   * （长短空窗都只按天记缺席）。消费方：`core/absence/blank-settle.ts:blankGapOf`。
    * 与 `offlineHibernateDays` **同值但口径不同**（那个是「最后在场 → 回溯入睡」），改一个不动另一个。
    */
   readonly blankGapCoarsenDays: number;
   /**
    * 〔B-25／`DECISIONS #62`〕**内容闸门槛**（条）：`pendingTurns + pendingEvents ≥ 该值` ⇒ 时段整理／睡眠巩固
    * 「有内容」⇒ 执行；否则 `noop`（不写摘要、不写轮档、不进界面痕迹）。所有者原话「没内容就不做事」，
-   * 「内容不够」等于几条**没给数** ⇒ 本键标「团队构造·待确认」。消费方：`core/catchup/content.ts:hasContent`
+   * 〔TASK-OFFLINE-GAP-ABSENCE〕补演取消 ⇒ 本键**不再有消费点**（数据键留着，行为不用）。
+   * 旧消费方（已删）：`core/catchup/content.ts:hasContent`
    * （代码里只有镜像常量 `CONTENT_MIN_ITEMS`）。
    */
   readonly catchupContentMinItems: number;
@@ -261,7 +261,7 @@ export function fallAsleepAtOf(lastSeenAt: number, params: LifecycleParams = loa
 
 // ── 状态 ────────────────────────────────────────────────────────────────────────
 
-/** 一段补演（`wait`＝等他漂移；`sleep`＝睡着，记忆不动）。 */
+/** 一段空窗（`wait`＝等他漂移；`sleep`＝睡着，记忆不动）。不补演，只漂数值。 */
 export interface CatchUpSegment {
   readonly kind: 'wait' | 'sleep';
   readonly from: number;
@@ -277,7 +277,7 @@ export interface CatchUpSegment {
   readonly note: string;
 }
 
-/** 补演读数（漂移步的入参／产出／残差；**不替调用方宣布「已回基线」**）。 */
+/** 漂移读数（入参／产出／残差；**不替调用方宣布「已回基线」**）。 */
 export interface CatchUpReadout {
   readonly status: 'applied' | 'undetermined';
   readonly before: CatchUpValues | null;
@@ -334,7 +334,7 @@ export interface HibernateState {
   readonly offlineDays: number | null;
   readonly catchUp: readonly CatchUpSegment[];
   readonly catchUpReadout: CatchUpReadout | null;
-  /** 超出补演上限、**只记不演**的天数。 */
+  /** 超出漂移上限、**只记不漂**的天数。 */
   readonly gapDays: number;
   readonly worldMessages: readonly WorldMessage[];
   readonly shock: ReviveShock | null;
@@ -357,19 +357,19 @@ export function emptyHibernateState(now: number): HibernateState {
 const hibernateKey = (fallAsleepAt: number): string => `hibernate:${String(fallAsleepAt)}`;
 const reviveKey = (fallAsleepAt: number): string => `revive:${String(fallAsleepAt)}`;
 
-// ── 补演 ────────────────────────────────────────────────────────────────────────
+// ── 空窗与漂移（不补演；只动数值）────────────────────────────────────────────────
 
-/** 补演计划：`wait` 段（受上限约束）＋ `sleep` 段（不演，只记）。 */
+/** 空窗计划：`wait` 段（受漂移上限约束）＋ `sleep` 段（不动，只记）。 */
 export interface CatchUpPlan {
   readonly wait: { readonly from: number; readonly to: number; readonly seconds: number; readonly days: number };
   readonly sleep: { readonly from: number; readonly to: number; readonly seconds: number; readonly days: number };
-  /** 超出补演上限、只记不演的天数（`wait` 段被截掉的那截）。 */
+  /** 超出漂移上限、只记不漂的天数（`wait` 段被截掉的那截）。 */
   readonly gapDays: number;
   readonly segments: readonly CatchUpSegment[];
 }
 
 /**
- * 排补演：`wait` ＝ `lastSeenAt → lastSeenAt + min(离线天数, catchUpMaxDays) 天`；
+ * 排空窗：`wait` ＝ `lastSeenAt → lastSeenAt + min(离线天数, catchUpMaxDays) 天`（只漂数值，不产事件）；
  * `sleep` ＝ `fallAsleepAt → now`（**记忆不动**）。
  * 注意 `wait` 段上限按 `catchUpMaxDays` 截，**入睡时刻仍按 `offlineHibernateDays` 算**（两个数各管一头）。
  */
@@ -416,8 +416,8 @@ function runDrift(input: {
   readonly driftStep: DriftStep | undefined;
 }): CatchUpReadout {
   const gaps: string[] = [];
-  if (input.values === undefined) gaps.push('补演漂移：没给情绪／感情当前值与基线（values 缺）⇒ 不跑');
-  if (input.driftStep === undefined) gaps.push('补演漂移：没注入漂移步（driftStep 缺）⇒ 不跑（漂移算法归既有引擎，本件不代拟）');
+  if (input.values === undefined) gaps.push('空窗漂移：没给情绪／感情当前值与基线（values 缺）⇒ 不跑');
+  if (input.driftStep === undefined) gaps.push('空窗漂移：没注入漂移步（driftStep 缺）⇒ 不跑（漂移算法归既有引擎，本件不代拟）');
   if (input.values === undefined || input.driftStep === undefined) {
     return { status: 'undetermined', before: input.values ?? null, after: null, residual: null, gaps };
   }
@@ -428,8 +428,8 @@ function runDrift(input: {
     for (const key of keys) {
       const value = current[key];
       const base = resting[key];
-      if (typeof value !== 'number' || !Number.isFinite(value)) { gaps.push(`补演漂移：${key} 当前值不是有限数 ⇒ 该维残差算不了（不按 0 顶）`); continue; }
-      if (typeof base !== 'number' || !Number.isFinite(base)) { gaps.push(`补演漂移：${key} 基线不是有限数 ⇒ 该维残差算不了（不按 0 顶）`); continue; }
+      if (typeof value !== 'number' || !Number.isFinite(value)) { gaps.push(`空窗漂移：${key} 当前值不是有限数 ⇒ 该维残差算不了（不按 0 顶）`); continue; }
+      if (typeof base !== 'number' || !Number.isFinite(base)) { gaps.push(`空窗漂移：${key} 基线不是有限数 ⇒ 该维残差算不了（不按 0 顶）`); continue; }
       worst = Math.max(worst, Math.abs(value - base));
     }
     return worst;
@@ -466,8 +466,8 @@ export interface HibernateResult {
 
 /**
  * **回溯入睡**（`回溯时刻`＝`fallAsleepAt`，即 `lastSeenAt + offlineHibernateDays 天` 那个点）。
- * - 幂等：`appliedKeys` 已有 `hibernate:<fallAsleepAt>` ⇒ 不重复补演、不发第二遍入睡提示；
- * - 睡着段**记忆不动**；补演只跑 `wait` 段（漂移步可选注入）；
+ * - 幂等：`appliedKeys` 已有 `hibernate:<fallAsleepAt>` ⇒ 不重复漂移、不发第二遍入睡提示；
+ * - 睡着段**记忆不动**；漂移只跑 `wait` 段（漂移步可选注入）；
  * - `fallAsleepAt` 必须 `lastSeenAt ≤ fallAsleepAt ≤ now`（回溯，不是未来）。
  */
 export function hibernateAt(input: HibernateAtInput): HibernateResult {
@@ -480,7 +480,7 @@ export function hibernateAt(input: HibernateAtInput): HibernateResult {
   const prior = input.state ?? null;
   const key = hibernateKey(fallAsleepAt);
   if (prior !== null && prior.appliedKeys.includes(key)) {
-    return { state: { ...prior, asOf: now }, message: null, applied: false, reason: `幂等：${key} 已做过（同一段离线不重复入睡、不重复补演）` };
+    return { state: { ...prior, asOf: now }, message: null, applied: false, reason: `幂等：${key} 已做过（同一段离线不重复入睡、不重复漂移）` };
   }
   const lastSeenAt = input.lastSeenAt;
   if (lastSeenAt === null) throw new Error('入睡必须给最后在场时刻（lastSeenAt=null 时无依据，不猜）');
@@ -519,7 +519,7 @@ export function hibernateAt(input: HibernateAtInput): HibernateResult {
     state,
     message: state.worldMessages[state.worldMessages.length - 1]!,
     applied: true,
-    reason: `回溯入睡：入睡时刻 ${String(fallAsleepAt)}＝最后在场 ${String(lastSeenAt)} + ${String(params.offlineHibernateDays)} 天；补演 ${plan.wait.days.toFixed(3)} 天${plan.gapDays > 0 ? `（另 ${plan.gapDays.toFixed(3)} 天记 gap）` : ''}；睡着 ${plan.sleep.days.toFixed(3)} 天（记忆不动）`,
+    reason: `回溯入睡：入睡时刻 ${String(fallAsleepAt)}＝最后在场 ${String(lastSeenAt)} + ${String(params.offlineHibernateDays)} 天；漂移 ${plan.wait.days.toFixed(3)} 天${plan.gapDays > 0 ? `（另 ${plan.gapDays.toFixed(3)} 天记 gap，不漂）` : ''}；睡着 ${plan.sleep.days.toFixed(3)} 天（记忆不动）`,
   };
 }
 
@@ -701,7 +701,7 @@ export interface OpenResult {
 }
 
 /**
- * 打开：`hibernating` ⇒ 直接复苏；否则判离线是否满阈值 ⇒ 回溯入睡（补演）＋ 立刻复苏（人已经回来了）；
+ * 打开：`hibernating` ⇒ 直接复苏；否则判离线是否满阈值 ⇒ 回溯入睡（只漂数值，不补演）＋ 立刻复苏（人已经回来了）；
  * 都不满足 ⇒ 只刷新 `lastSeenAt`（在场）。
  * 两道缝（漂移步／冲击判据）由调用方给；不给 ⇒ 对应项记 `undetermined`，**不假装跑过**。
  */

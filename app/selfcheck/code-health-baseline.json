@@ -853,12 +853,6 @@
       "reason": "95 行；被其他文件引用 11 处；本轮不拆（拆它要同批改调用点）"
     },
     {
-      "file": "core/catchup/run.ts",
-      "name": "runActions",
-      "lines": 95,
-      "reason": "既有超线（95 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
-    },
-    {
       "file": "core/memory/token-two-tier.ts",
       "name": "buildKeyframeLexicon",
       "lines": 95,
@@ -905,12 +899,6 @@
       "name": "buildInitStateRoute",
       "lines": 91,
       "reason": "91 行；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
-      "file": "adapters/blank-wire.ts",
-      "name": "blankStateOf",
-      "lines": 90,
-      "reason": "既有超线（90 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
       "file": "core/numeric/emotion-round.ts",
@@ -1015,12 +1003,6 @@
       "reason": "82 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
     },
     {
-      "file": "core/modules/blank.ts",
-      "name": "createBlankModule",
-      "lines": 82,
-      "reason": "82 行；被其他文件引用 2 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
       "file": "core/modules/due-settlement.ts",
       "name": "sleepSettle",
       "lines": 82,
@@ -1029,12 +1011,6 @@
     {
       "file": "adapters/memory-store.ts",
       "name": "migrateLegacySeeds",
-      "lines": 81,
-      "reason": "既有超线（81 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
-    },
-    {
-      "file": "core/catchup/continuous.ts",
-      "name": "continuousReadingOf",
       "lines": 81,
       "reason": "既有超线（81 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },

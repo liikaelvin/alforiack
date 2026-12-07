@@ -87,7 +87,8 @@ function fail(message: string): never {
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 /**
- * 判结局：`span > thresholdDays × 86400` ⇒ `hibernate`（与 `core/catchup/blank.ts:blankGapOf` 同一判据）。
+ * 判结局（**只是读数标签**）：`span > thresholdDays × 86400` ⇒ `hibernate`。〔TASK-OFFLINE-GAP-ABSENCE〕
+ * 补演已取消 ⇒ 这个标签不再决定「演不演」，只决定痕迹页怎么称呼这段空窗。
  *
  * **为什么不在这里写 5**：阈值是所有者裁定的数据件键（`lifecycle-params.json:blankGapCoarsenDays`）⇒
  * 必须由调用方传进来；缺（`undefined`／非有限数／负数）⇒ **抛**，不猜一个默认天数。

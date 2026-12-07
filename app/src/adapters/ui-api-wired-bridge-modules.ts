@@ -75,7 +75,8 @@ export function b29ExtraOf(
   selfActValue: TriggerWiringOptions['selfAct'],
 ): TriggerModuleSpec[] {
   const b29Extra: TriggerModuleSpec[] = [];
-  // ⑤ 补演：`settleBlank` 注册成 `world.blank.*` 的处理器（⑥ 内容闸随它自动生效——闸在 `catchup/run.ts` 里）。
+  // ⑤ 空窗记账（〔TASK-OFFLINE-GAP-ABSENCE〕不补演）：`settleBlank` 注册成 `world.blank.*` 的处理器，
+  //   两条通知齐了按天记「当天没有对话内容，对方不在」。
   b29Extra.push(createProductBlankModule({ ...(config.blank ?? {}), ...(config.log === undefined ? {} : { log: config.log }) }));
   // ⑦ 作息事件 ⇒ 动作留痕：`world.sleep`／`world.wake` 的处理器（写口＝既有 `recordScheduleAction`）。
   b29Extra.push(createScheduleActionModule({

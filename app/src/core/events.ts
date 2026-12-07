@@ -184,7 +184,7 @@ export const SIGNAL_REGISTER: readonly SignalSpec[] = [
   },
   {
     id: 'world.blank.begin', title: '空白开始（上一次的时间戳）', emitter: '世界（软件关闭→回来那一刻，与 `world.blank.end` **几乎同时**发）', lane: 'local',
-    note: '〔B-23／`DECISIONS #60`〕**载荷必带 `at`**（t1，epoch 秒整数）：「一个带着上一次的时间戳」。**不许靠事件先后推断时长**——判时长只读载荷（`core/catchup/blank.ts:blankGapOf`）。本批：清单里已登记；分派表注册归装配层（`main.ts`），本件不接线。',
+    note: '〔B-23／`DECISIONS #60`〕**载荷必带 `at`**（t1，epoch 秒整数）：「一个带着上一次的时间戳」。**不许靠事件先后推断时长**——判时长只读载荷（`core/absence/blank-settle.ts:blankGapOf`）。本批：清单里已登记；分派表注册归装配层（`main.ts`），本件不接线。',
   },
   {
     id: 'world.blank.end', title: '空白结束（当前时间戳）', emitter: '世界（同上，两条几乎同时到）', lane: 'local',
@@ -192,7 +192,7 @@ export const SIGNAL_REGISTER: readonly SignalSpec[] = [
   },
   {
     id: 'world.sleep', title: '她睡了（世界侧事实）', emitter: '世界侧（DECISIONS #57「世界侧说她睡了，记忆侧只接收并记账」）', lane: 'local',
-    note: '〔B-29 ⑦〕**这两个名字不是本单新造**：`core/absence/action.ts:SCHEDULE_SIGNALS`（`sleep:world.sleep`）与 `core/catchup/actions.ts` 的作息记账一直在用它们当「要发的信号名」，只是此前**没登记进清单**（于是谁也发不出来）。本批把既有名字登记进来：载荷带 `at`（那件事发生的时刻），处理器＝`core/modules/schedule-action.ts`（落一条动作留痕「去睡觉了。」），写口＝`adapters/absence-wire.ts:recordScheduleAction`。',
+    note: '〔B-29 ⑦〕**这两个名字不是本单新造**：`core/absence/action.ts:SCHEDULE_SIGNALS`（`sleep:world.sleep`）作息记账（`core/absence/action.ts`）一直在用它们当「要发的信号名」，只是此前**没登记进清单**（于是谁也发不出来）。本批把既有名字登记进来：载荷带 `at`（那件事发生的时刻），处理器＝`core/modules/schedule-action.ts`（落一条动作留痕「去睡觉了。」），写口＝`adapters/absence-wire.ts:recordScheduleAction`。',
   },
   {
     id: 'world.wake', title: '她醒了（世界侧事实）', emitter: '世界侧（同上，`DECISIONS #57`）', lane: 'local',

@@ -29,15 +29,20 @@ import type { AbsenceSourceRow } from './trace.js';
 /** 动作记录在 `memory.json:entries[]` 里的 `kind` 值。 */
 export const ACTION_RECORD_KIND = 'action';
 
-/** 三种动作（唯一清单；`actionTraceText` 只认这三个）。 */
-export const ACTION_KINDS = ['diary', 'sleep', 'wake'] as const;
+/**
+ * 四种动作（唯一清单；`actionTraceText` 只认这几个）。
+ * 〔TASK-OFFLINE-GAP-ABSENCE〕第四种 `absence`＝离线空窗「当天没有对话内容，对方不在。」
+ * （所有者 2026-12-07 改主意：不补演，只按天记缺席）。
+ */
+export const ACTION_KINDS = ['diary', 'sleep', 'wake', 'absence'] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
 
-/** 动作 ⇒ 落盘那一句（唯一来源；**只有这三句**）。 */
+/** 动作 ⇒ 落盘那一句（唯一来源；**只有这四句**；第四句是空窗缺席）。 */
 export const ACTION_TRACES: Readonly<Record<ActionKind, string>> = Object.freeze({
   diary: '写了日记。',
   sleep: '去睡觉了。',
   wake: '醒了。',
+  absence: '当天没有对话内容，对方不在。',
 });
 
 /** 三种 `origin`（动作从哪条路上落的；**读侧不改判据**，只作留档）。 */
@@ -46,7 +51,7 @@ export type ActionOrigin = (typeof ACTION_ORIGINS)[number];
 
 /**
  * **世界侧作息事件**的规则名（`#57`「世界侧说『她睡了/她醒了』，记忆侧只接收并记账」）。
- * 名字取自 `core/catchup/actions.ts` 读数里逐字写的那两个信号名；本件**只做映射**，
+ * 这两个信号名是既有约定；本件**只做映射**，
  * 不发信号、不注册分派（接线归装配层——与 B-23 同一条边界）。
  */
 export const SCHEDULE_SIGNALS: Readonly<Record<'sleep' | 'wake', string>> = Object.freeze({
