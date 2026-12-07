@@ -137,6 +137,11 @@ async function build(options: ProductModelOptions): Promise<Llm> {
     httpPost: getSharedModelHttp().post,
     nowMilliseconds: options.nowMilliseconds,
     ssePost: createHostSsePost(),
+    // 〔T1〕**在途超时**：给了 delay，非流式调用到绝对截止时刻就 reject（不再无限等）。
+    // 改前这一格漏了 ⇒ 端点卡住时 complete() 永不 settle，`gatedLlm` 的 finally 也不执行，
+    // post 槽位（上限 1）被永久占住，之后所有整理／信念链／抄写都排队排死。
+    // SsePost 那条本来就按 deadline 主动断开，这里补的是非流式那一支。
+    delay: createHostDelay(),
     ...(headers === undefined ? {} : { headers }),
   });
   /* 〔TASK-MODEL-REASONING〕模型配置页的「思考等级」接到每一轮请求上：
