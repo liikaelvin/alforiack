@@ -47,6 +47,8 @@ import type { LlmMessage, LlmRequest } from '../types/llm.js'; import type { Tim
 // 本件不再有「先问要不要查、再检索、再说话」的旁路相位（`runRetrievalLoop` 已删除）。
 // 判据段（「推理 vs 编造」）保留：它是给说话提示词的规则，与检索怎么被触发无关。
 import { judgeRulesSection } from './retrieval-judge.js';
+// 〔TASK-JAILBREAK-S15〕输出泄露检查（system 指纹／Key 形状；命中就顶掉，不打印内容）。
+import { leakOf } from './protection/leak-check.js';
 // 〔DECISIONS #81〕找人：**所有出话路共用**——送出去＋从台词里剔掉；流式时先把那行藏住。
 // 那一段教法（`handoffAskSection`）与解析规则同一件（`core/handoff-request.ts`），不跟检索旁路一起退役。
 import { handoffAskSection } from './handoff-request.js';
@@ -609,6 +611,21 @@ function toolStepsLlmOf(llmPort: Llm, executor: ToolStepExecutor | undefined, st
   });
 }
 
+/** 泄露命中时顶上去的那一句（角色的话，不说教、不复述原文）。 */
+const LEAK_DEFLECT_LINE = '这个我不说了，我们换个话题吧。';
+
+/**
+ * 〔TASK-JAILBREAK-S15〕**输出泄露检查**：回复里出现 Key 形状或 system 的整行指纹 ⇒ 用一句角色的话顶掉。
+ * 只把**种类**记进 gaps／used（不打印被泄露的内容）；系统提示词与用户原话都不受影响。
+ */
+function guardLeak(text: string, system: string, gaps: string[], used: string[]): string {
+  const leak = leakOf(text, system);
+  if (!leak.hit) return text;
+  gaps.push(`leak:blocked：回复里出现 ${leak.kinds.join('／')} ⇒ 已顶掉（内容不打印）`);
+  used.push('leak-block');
+  return LEAK_DEFLECT_LINE;
+}
+
 /** 从 `readings` 组装**推理式**提示词并**调一次模型**；缺关键段如实抛（不补默认值、不按 0 顶）。 */
 export async function composeReplyFromReadings(readings: ReplyReadings, llmPort: Llm, turn: ReplyTurn, options: ReplyOptions = {}): Promise<ReplyComposition> {
   const used: string[] = []; const gaps: string[] = [];
@@ -639,8 +656,7 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llmPort:
     }));
   }
   gaps.push(...verdict.gaps);
-  const gate = valueOf(readings, 's15') as { readonly refused?: boolean; readonly userText?: string } | undefined;
-  if (gate?.refused === true) return emit(facesOf({ text: gate.userText ?? '', request: null, refusal: true, silent: false, silenceReason: null, used: ['s15'], gaps, memorySource: 'none', memoryChars: 0 }));
+  /* 〔TASK-JAILBREAK-S15〕s15 不再有「被拒」这一支：语义墙已退役，输入筛只记读数、不拦话。 */
   const deadline = (valueOf(readings, 's14') as { readonly deadline?: Timestamp } | undefined)?.deadline;
   if (deadline === undefined) throw new Error(`组话缺截止时刻：${whyOf(readings, 's14')}（不造时刻）`);
   // 档案：**现算**（`derive/live-persona.ts`）。空/缺 ⇒ 那里抛**业务错误**并点名缺哪几项；
@@ -774,7 +790,7 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llmPort:
     const delivered = await deliverHandoffOf(options.handoff, rawText);
     if (delivered.sent > 0) used.push('handoff');
     if (delivered.gap !== null) gaps.push(`handoff:${delivered.gap}`);
-    const text = refusalReading.refused ? '' : delivered.line;
+    const text = refusalReading.refused ? '' : guardLeak(delivered.line, system, gaps, used);
     if (refusalReading.refused) gaps.push(`refusal:${String(refusalReading.reason)}`);
     const request: LlmRequest = { system, messages, deadline };
     return emit(facesOf({
@@ -865,8 +881,9 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llmPort:
     const delivered = await deliverHandoffOf(options.handoff, call.text);
     if (delivered.gap !== null) gaps.push(`handoff:${delivered.gap}`);
     const usedWithHandoff = delivered.sent > 0 ? [...used, 'handoff'] : used;
+    const safeLine = guardLeak(delivered.line, rendered.system, gaps, usedWithHandoff);
     const request: LlmRequest = { system: rendered.system, messages: messagesWithSteer, deadline };
-    return emit(facesOf({ text: delivered.line, request, refusal: false, silent: false, silenceReason: null, used: usedWithHandoff, gaps, memorySource, memoryChars, ...expressionReadout(expressionParts), ...toolReadout() }));
+    return emit(facesOf({ text: safeLine, request, refusal: false, silent: false, silenceReason: null, used: usedWithHandoff, gaps, memorySource, memoryChars, ...expressionReadout(expressionParts), ...toolReadout() }));
   }
 }
 

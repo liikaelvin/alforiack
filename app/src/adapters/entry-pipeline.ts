@@ -59,7 +59,7 @@ export type PipelineBlockKey = (typeof PIPELINE_BLOCK_KEYS)[number];
  *  〔R110·B-37／E-1〕加 `affectionSettle`：沉淀层给的感情六维落点偏移（`base → base + settle_d`）。
  *  同样只开搬运口：值由 `/turn` 装配侧用**本轮 `roundAt`**算好（`sediment-wire.ts:sedimentWireOf`），
  *  缺件（窗口／settle-map／端点）时那一格**不传**（s7 记「没给」，不按 0 顶）。 */
-export const PIPELINE_INPUT_KEYS = [...PIPELINE_BLOCK_KEYS, 'percept', 'forgetting', 'expression', 'affection', 'wall', 'windowStat', 'affectionSettle'] as const;
+export const PIPELINE_INPUT_KEYS = [...PIPELINE_BLOCK_KEYS, 'percept', 'forgetting', 'expression', 'affection', 'windowStat', 'affectionSettle'] as const;
 export type PipelineInputKey = (typeof PIPELINE_INPUT_KEYS)[number];
 /** 直通的段输入（给不出的键不出现 ⇒ 对应段记 missing）。 */
 export type EntryPipelineExtra = { readonly [K in PipelineInputKey]?: PipelineSnapshot[K] };
@@ -124,7 +124,7 @@ export interface EntryPipelineRun {
  * 本件仍**只穿透、不造值**：状态由装配侧（`adapters/lexicon-store.ts:loadLexiconLayer`）读盘给出，
  * 空表 ⇒ 空层（lookup 全 miss、读数一格不多），坏条目 ⇒ 装载期抛并点名。
  */
-export interface EntryPipelineDeps extends Pick<PipelineDeps, 'clock' | 'semantic' | 'appraisal' | 'subconscious' | 'awareness' | 'cognition' | 'cognitionLayer' | 'personaParams' | 'dynamicsParams' | 'appraisalDelta' | 'actDelta' | 'actData' | 'actFeel' | 'expectations' | 'impulseTable' | 'impulseAxes' | 'salienceReading'> {
+export interface EntryPipelineDeps extends Pick<PipelineDeps, 'clock' | 'appraisal' | 'subconscious' | 'awareness' | 'cognition' | 'cognitionLayer' | 'personaParams' | 'dynamicsParams' | 'appraisalDelta' | 'actDelta' | 'actData' | 'actFeel' | 'expectations' | 'impulseTable' | 'impulseAxes' | 'salienceReading'> {
   /**
    * 〔H254〕**初始化侧产出的两份不变值**（`core/init/runtime-params.ts:runtimeParamsOf` 的 `resting`／`affectionBase`，
    * 逐维含**人格端点表**（逐格独立系数 a）修正）。给了 ⇒ 本件把它们装进快照的

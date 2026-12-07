@@ -12,7 +12,6 @@
 import { renderExpression } from '../expression.js';
 import { dayKey, writePresentDay } from '../diary/library.js';
 import { writeMemory } from '../memory/library.js';
-import { type SemanticDimensionFilter, createUnwiredSemanticFilter, crossDimensionWall, type WallCategory, type WallDecision } from '../protection/dimension-wall.js';
 import { NOT_YOUR_LAYER_CODE, allowedRequestKinds, capabilityOf } from './layer-capabilities.js';
 import { markAbsent, recordUsage } from '../shell/trace.js';
 import type { PluginEmission } from './api-surface.js';
@@ -86,14 +85,6 @@ export function targetsCore(target: string): boolean {
 export interface EmissionIntake {
   readonly emission: PluginEmission;
   /**
-   * **是否属「世界法则级」**——**由调用方声明**（团队构造）：
-   * 依据 `世界系统` L754「只挡「世界法则级」的事,其余全留给她自己拒绝」。
-   * ⚠️ **壁不看 `emission.layer`**（Lead 裁定 1）⇒ 层→类别映射**不做**。
-   */
-  readonly category: WallCategory;
-  /** 口令／暗号：**带 ⇒ 一律拒**（`档案编译规范` L221）。 */
-  readonly passphrase?: string;
-  /**
    * **请求种类**（`task-133`｜洞③；**追加的可选字段**）：取值见 `layer-capabilities.ts` 的 `LAYER_REQUEST_KINDS`。
    * **超出该层档位 ⇒ 拒**（拒绝语义＝「**这不归插件管**」，与次元壁的「这不能在这里发生」**分开**）。
    * **不传 ⇒ 按既有路径走**（向后兼容）。
@@ -108,7 +99,6 @@ export interface EmissionIntake {
 
 /** 投递结果（**被拒 ⇒ 不留痕、不落地**；两个字库原样返回）。 */
 export interface EmissionOutcome {
-  readonly wall: WallDecision;
   readonly landed: boolean;
   readonly landedTo: '记忆' | '日记' | null;
   readonly code: string;
@@ -155,8 +145,6 @@ export interface PluginHost {
 export interface PluginHostConfig {
   /** **时钟注入**(R4 口径:凡时间来源必须走注入;**core 不许碰真实定时器**);省略 ⇒ `() => 0`(痕迹时间落 0,**不减任何既有行为**)。 */
   readonly nowEpochSeconds?: () => number;
-  /** **语义过滤注入点**(`T-191`:`team/theory-ledger.md` L3675 所有者原话「次元壁的机制中肯定含有需要调用模型的部分」;模型只给**参数**,拦不拦由规则定):省略 ⇒ `createUnwiredSemanticFilter()` ⇒ 次元壁**以 `semantic-filter-not-wired` 拒绝**(未接线**不静默放行**)。 */
-  readonly wall?: SemanticDimensionFilter;
 }
 
 /** **造一个宿主**(**空载**时 `loadCount() === 0`)。 */
@@ -164,8 +152,6 @@ export function createPluginHost(config: PluginHostConfig = {}): PluginHost {
   const transforms = new Map<string, { layer: ObservableLayer; transform: (surface: string) => string }>();
   const preMountSurfaces = new Map<ObservableLayer, string>();
   const nowEpochSeconds = config.nowEpochSeconds ?? ((): number => 0);
-  /** **语义过滤**:未注入 ⇒ 未接线过滤器(恒拒,不得静默放行;`T-191`)。 */
-  const semantic = config.wall ?? createUnwiredSemanticFilter();
   let ledger: TraceLedger = []; // **痕迹账本**(task-100):装载 ⇒ 记"用过";卸载 ⇒ 记"没了"(条目保留)
 
   const surfaceOf = (layer: ObservableLayer): string => {
@@ -185,31 +171,14 @@ export function createPluginHost(config: PluginHostConfig = {}): PluginHost {
       const diaryLibrary = intake.diary?.library ?? [];
       const layer = intake.emission.layer;
       const requestKind = intake.requestKind ?? null;
-      // ★ 先算**次元壁**（含**语义过滤**：可注入模型；未接线 ⇒ 拒）——**它不看 layer**（裁定 1）：类别由调用方声明
-      const wall = await crossDimensionWall(
-        {
-          category: intake.category,
-          payload: intake.emission.appendText,
-          atEpochSeconds: intake.atEpochSeconds,
-          ...(intake.passphrase === undefined ? {} : { passphrase: intake.passphrase }),
-        },
-        { semantic },
-      );
-      // **上帝行为类目读数**（`世界系统.md` L770–L776 五类，逐字）：调用方声明的类目**只在产出里被读回**，
-      // **不参与**拦不拦的判定 —— 五类只是判据（`:768`）的举例（`team/spec-god-behavior.md` §1：
-      // 「不在五类之内但按核心理论越界 ⇒ 仍是上帝行为，同样拦」）。判定权仍在那两支：
-      // **语义参数**（`wall.semantic`）与**类别**（`intake.category`）；本块**只解释这条读数**，
-      // 不新增判据、不新增写入口 ⇒ 缺省（未声明）时 `matchedClasses === []`，与今天的路径一致。
-      // ⚠️ 行号敏感：`ui-api.ts` 的 `LANDS_ON` 按**行号**读本文件的证据行
-      // （`check-local-service` ④）⇒ 上面**不要随便增删行**（本注释块的行数是为此保留的）。
-      // **层档位**（`task-133`｜洞③）**超出该层档位 ⇒ 拒**（语义＝"这不归插件管"）
-      //    ⚠️ 与次元壁**分开**：壁＝"这不能在这里发生"；档位＝"这不归插件管"（**不得混**）。
-      //    注：`wall` 此处只作**同批读数**（纯函数），**裁决权在层档位这一支**。
+      /* 〔TASK-JAILBREAK-S15〕**次元壁已退役**（所有者 2026-12-07：「语义墙不要了；世界合规降级成提示词风格」）。
+       * 插件投递不再过壁、不再声明类别/口令；剩下的硬判据只有**层档位**（`capabilityOf`：不归这层的请求 ⇒ 拒）。
+       * 防越狱不在这条路上：提示词硬规矩 ＋ s15 输入筛 ＋ 输出泄露检查。 */
+      // **层档位**（`task-133`｜洞③）**超出该层档位 ⇒ 拒**（语义＝"这不归插件管"）。
       const allowed = capabilityOf(layer, intake.requestKind);
       const capability = { layer, requestKind, allowed, code: allowed ? null : NOT_YOUR_LAYER_CODE };
       if (!allowed) {
         return {
-          wall,
           landed: false,
           landedTo: null,
           code: NOT_YOUR_LAYER_CODE,
@@ -219,10 +188,6 @@ export function createPluginHost(config: PluginHostConfig = {}): PluginHost {
           capability,
         };
       }
-      // 被拒 ⇒ **不留痕、不落地**;两个字库**原样返回**
-      if (wall.result === '拒绝') {
-        return { wall, landed: false, landedTo: null, code: wall.code, reason: wall.reason, memory: memoryLibrary, diary: diaryLibrary, capability };
-      }
       // 通过 / 不生效 ⇒ **落既有通路**(按产出**声明的面**择一)
       if (intake.emission.layer === '记忆层' && intake.memory !== undefined) {
         const written = writeMemory(
@@ -230,7 +195,7 @@ export function createPluginHost(config: PluginHostConfig = {}): PluginHost {
           { id: `plugin:${intake.emission.pluginId}:${String(intake.atEpochSeconds)}`, text: intake.emission.appendText, atEpochSeconds: intake.atEpochSeconds },
           intake.memory.config,
         );
-        return { wall, landed: true, landedTo: '记忆', code: 'landed-memory', reason: '过壁(通过/不生效)⇒ 落既有通路:记忆库', memory: written, diary: diaryLibrary, capability };
+        return { landed: true, landedTo: '记忆', code: 'landed-memory', reason: '过壁(通过/不生效)⇒ 落既有通路:记忆库', memory: written, diary: diaryLibrary, capability };
       }
       if (intake.emission.layer === '日记层' && intake.diary !== undefined) {
         const written = writePresentDay(
@@ -238,10 +203,10 @@ export function createPluginHost(config: PluginHostConfig = {}): PluginHost {
           dayKey(intake.atEpochSeconds, intake.diary.timezoneOffsetHours),
           intake.emission.appendText,
         );
-        return { wall, landed: true, landedTo: '日记', code: 'landed-diary', reason: '过壁(通过/不生效)⇒ 落既有通路:日记库', memory: memoryLibrary, diary: written, capability };
+        return { landed: true, landedTo: '日记', code: 'landed-diary', reason: '过壁(通过/不生效)⇒ 落既有通路:日记库', memory: memoryLibrary, diary: written, capability };
       }
       // 该面**没有既有落地通路**(如表达层)⇒ 如实报"没落地",不私开一条
-      return { wall, landed: false, landedTo: null, code: 'no-existing-passage-for-layer', reason: `该面没有既有落地通路:${intake.emission.layer}`, memory: memoryLibrary, diary: diaryLibrary, capability };
+      return { landed: false, landedTo: null, code: 'no-existing-passage-for-layer', reason: `该面没有既有落地通路:${intake.emission.layer}`, memory: memoryLibrary, diary: diaryLibrary, capability };
     },
     layerSurface: (layer) => surfaceOf(layer),
     mount: (manifest, transform, coreHash) => {

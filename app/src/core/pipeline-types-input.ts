@@ -18,7 +18,6 @@ import type { CognitionState } from './cognition/index.js';
 import type { CognitionState as CognitionLayerState } from './cognition-store.js';
 import type { Expectation } from './subconscious/model.js';
 import type { RecallMErosion } from './subconscious/recall.js';
-import type { SemanticDimensionFilter } from './protection/dimension-wall.js';
 import type { ClockSource } from '../ports/clock.js';
 import type { Llm } from '../ports/llm.js';
 import type { TurnContext } from './turn-context.js';
@@ -147,7 +146,7 @@ export interface PipelineCognitionDeps {
 
 /** 编排依赖：时钟端口 ＋ 管道 15 的语义判据（壁含模型调用，`T-191`）＋ **段 5 的评价模型**（`E2`）。 */
 export interface PipelineDeps {
-  readonly clock: ClockSource; readonly semantic?: SemanticDimensionFilter;
+  readonly clock: ClockSource;
   /**
    * **〔H179 v4·段 5 的评价入口〕七个数**（`core/appraisal-delta.ts`）：调用方给一条**一行 JSON**（固定桩或模型产出），
    * 本件只做严格解析（`parseAppraisalDelta`：缺键／多键／非数／越界一律抛），**本件不调模型**。

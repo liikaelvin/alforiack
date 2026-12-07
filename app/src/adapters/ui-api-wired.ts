@@ -107,7 +107,6 @@ import { readDerivedSnapshot } from '../core/derive/derived-read.js';
 // 数只从断面／数据件／既有实现体来，端口接的都是产品实现（逐项出处见下方「六段片区」小节的文件头表）。
 // 〔H179 v4〕旧六维评价（`core/appraisal.ts`）在本适配层**已无调用点**：评价改七个数（`core/appraisal-delta.ts`），
 // 情绪改九维（`core/emotion9.ts`）。本import随退役一并移除（不保留「有导入没调用」的假接线）。
-import { createSemanticFilterFromModel } from '../core/protection/dimension-wall.js';
 import { emotionValues, loadEmotionKernelCoefficients } from '../core/numeric/appraisal-emotion.js';
 import { affectionBaseSeedOf } from '../core/init/snapshot-emotion.js';
 import { presetOf, restingOf, type Pole } from '../core/init/preset-gen.js';

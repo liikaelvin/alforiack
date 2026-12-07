@@ -55,7 +55,6 @@ import { TURN_PARTITION, MAIN_CACHE_ROOT, createSignalBridge, signalForEvent } f
 import { confirmDraft, siblingPath, DEAD_ARCHIVE_NAME, MEMORY_LIBRARY_NAME } from '../adapters/draft-store.js';
 // `snap-wire`（§五）：入口接**断面**——回合开始读 `app/runtime/snapshot.json` 作输入，回合结束把 `readings` 写回同一文件。
 import { runSnapshotTurn } from '../adapters/snapshot-entry.js';
-import { createSemanticFilterFromModel } from '../core/protection/dimension-wall.js';
 // `U4-b`：出话改由**新链**（`runPipeline` 的读数 → 一次模型调用）——旧链 `runTurn` 只留作 `--legacy-turn` 对照。
 import { composeReplyFromReadings } from '../core/reply.js';
 import type { ReplyComposition } from '../core/reply.js';
@@ -445,7 +444,6 @@ async function main(): Promise<number> {
       // **U2**：第 3 参＝统一调用层接线（记录 + 预算 + 校验）；`promptEnv=null`（模型名为空）⇒ 不传，原路照旧。
       {
         clock,
-        semantic: createSemanticFilterFromModel(turnRec.llm, opts.deadline, promptEnv ?? undefined),
         ...(opts.snapshot === undefined ? {} : { snapshotFile: opts.snapshot }),
         // **U2**：段 5 的评价调用也走统一层（`deps.appraisal` 是既有槽位，端口＋接线一并给）。
         ...(promptEnv === null ? {} : { appraisal: { llm: turnRec.llm, prompts: promptEnv } }),

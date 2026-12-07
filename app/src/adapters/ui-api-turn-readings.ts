@@ -307,6 +307,12 @@ function readingsMemoryOf(roundState: TurnRoundState7) {
 function readingsTailOf(roundState: TurnRoundState7) {
   let { config, body, addressFrameNotes, pipeline, legacy, toolMemory, reply, turnEndWrite } = roundState;
   return {
+  // 〔TASK-JAILBREAK-S15〕**s15 输入筛读数**（壁已退役：这一格是「这句话像不像越狱」的机读证据）。
+  security: (() => {
+    const raw = pipeline.result.readings['s15'];
+    const value = raw !== undefined && raw.status === 'produced' ? raw.value as { readonly screen?: unknown } : undefined;
+    return value?.screen ?? null;
+  })(),
   // 〔T2 收口·B6〕**工具路读数**：检索只剩 `memory.recall` 一条路 ⇒ 「查没查、查几次、回执多少字、几跳」看这里
   // （旧 `readings.retrievalLoop` 已删：它记的是旁路的相位，旁路没了，留着就是死字段）。
   toolPath: reply.tools ?? null,

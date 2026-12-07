@@ -48,7 +48,7 @@ try {
 
   // ★ **语义过滤注入**（测试输入 · 固定桩）：次元壁含模型调用（`T-191` L3675）⇒ 不接线则壁恒拒，
   //   本件测的是**层档位**，故注入固定桩使壁这一支不干扰读数。
-  const host = createPluginHost({ nowEpochSeconds: () => AT, wall: { judge: async () => '不越界' } });
+  const host = createPluginHost({ nowEpochSeconds: () => AT });
   const table = LAYER_CAPABILITIES as Readonly<Record<string, readonly string[]>>;
   const intakes: Record<string, unknown>[] = [];
 

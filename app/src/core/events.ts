@@ -155,7 +155,7 @@ export const SIGNAL_REGISTER: readonly SignalSpec[] = [
   },
   {
     id: 's15.safety', title: '安全', emitter: '上游模块 emits', lane: 'local',
-    note: '段 15（`core/protection/refusal-turn-gate.ts:gateUserTurn`）。本批：空桩。',
+    note: '段 15（`core/protection/input-screen.ts:screenInput`；语义墙已退役）。本批：空桩。',
   },
   {
     id: 's16.ascension', title: '飞升', emitter: '上游模块 emits', lane: 'local',

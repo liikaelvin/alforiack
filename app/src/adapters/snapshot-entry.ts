@@ -290,8 +290,8 @@ export function readingsToSnapshot(before: Snapshot, result: PipelineResult, at:
   // `section` ＝ 段 4 感知产出（**不是世界原文**），进注入的就是这一段。
   const brief = producedOf(result, 's12');
   if (isObj(brief)) { for (const key of ['nature', 'civ', 'seed', 'weather', 'daypart', 'section']) { const v = brief[key]; if (typeof v === 'string') world[key] = v; } filled.push('world'); } else gaps.push('本轮 world 缺依据：s12 未产出（世界形状未给：初始化确认写下的 world 块）');
-  const decision = field(producedOf(result, 's15'), 'decision'); const verdict = field(decision, 'result'); const code = field(decision, 'code');
-  if (typeof verdict === 'string' && typeof code === 'string') { gates['wall'] = { ...(isObj(gates['wall']) ? gates['wall'] as Record<string, unknown> : {}), verdict, reason_code: code }; filled.push('gates.wall'); gaps.push('gates.wall.filter 缺依据：WallDecision 无对应字段（对应未载）'); } else gaps.push('本轮 gates.wall 缺依据：s15 未产出');
+  const screen = field(producedOf(result, 's15'), 'screen'); // 〔TASK-JAILBREAK-S15〕壁已退役：s15 只报输入筛（{screen}），不再产出 verdict/code
+  if (screen !== undefined) { gates['wall'] = { ...(isObj(gates['wall']) ? gates['wall'] as Record<string, unknown> : {}), retired: true }; filled.push('gates.wall'); gaps.push('gates.wall 已退役：壁不再产出 verdict／reason_code（s15 只报输入筛）'); } else gaps.push('本轮 gates.wall 缺依据：s15 未产出');
   // 上一轮 `gaps` 只保留**仍未填上**的结构缺项（`本轮 …` 是逐轮诊断，不跨轮累积）；读侧的 `withGaps` 会重算
   // 结构缺项 ⇒ 同一句可能出现两次，这里按原串去重（不丢项）。
   const prior = before.gaps.filter((g) => !g.startsWith('本轮 ') && !['turn', 'at', ...filled].some((path) => g.includes(path)));

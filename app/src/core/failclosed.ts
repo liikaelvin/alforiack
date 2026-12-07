@@ -27,7 +27,7 @@ export const MISSING_POLICY: readonly MissingRow[] = [
   { segment: 's12', provider: '入口：世界两维＋种子＋天气权重', behavior: FAIL_CLOSED_BEHAVIOR },
   { segment: 's13', provider: '入口：日记库＋日切键＋正文', behavior: FAIL_CLOSED_BEHAVIOR },
   { segment: 's14', provider: '系统钟端口（`ClockSource`；缺＝时钟未接）', behavior: FAIL_CLOSED_BEHAVIOR },
-  { segment: 's15', provider: '**模型**：语义判据（`deps.semantic`；未接线按既有口径一律拒）', behavior: 'fail-closed：一律拒（可见拒绝，`core/protection/dimension-wall.ts` 既有口径）' },
+  { segment: 's15', provider: '**确定性输入筛**（`core/protection/input-screen.ts`；零模型调用、零 I/O）', behavior: '只检测/留痕：命中只进读数（`screen.hit/patterns`），**不硬拒**、不改写用户的话；出话仍由提示词硬规矩约束' },
   { segment: 's16', provider: '入口：三闸门产物（字段名由调用方给）', behavior: FAIL_CLOSED_BEHAVIOR },
 ];
 /** 取某段的策略行（表外段号 ⇒ `undefined`，调用方按缺项原文照报，不猜）。 */

@@ -4,7 +4,7 @@
  *
  * 不是替代 `gate.mjs`：全量 27 步仍留给发版/大改。本件只跑「改代码后几十秒内能给出红绿」的那一组：
  *   tsc --noEmit → 依赖 → 分层 → 模型路由配置 → 九个 charter/期待自检 → 结构闸（代码体检＋dist 同步）
- *   → 支持库扩展点 ＋ 两个 scheduler 的边界 ＋ 装配断言 ＋ shared 纯度 ＋ 世界不变量（共 **29 步**；步数以 `steps.length` 现算，本行只作导读）
+ *   → 支持库扩展点 ＋ 两个 scheduler 的边界 ＋ 装配断言 ＋ shared 纯度 ＋ 世界不变量（共 **34 步**；步数以 `steps.length` 现算，本行只作导读）
  *
  * 纪律：
  * - 任一步红 ⇒ 立即停、`GATE-FAST FAIL`、exit 1；
@@ -32,6 +32,7 @@ const steps = [
   { name: 'check-stable-identity', args: [script('check-stable-identity.mjs')], timeout: 60000 },
   { name: 'check-memory-tamper', args: [script('check-memory-tamper.mjs')], timeout: 60000 },
   { name: 'check-prompt-log-v2', args: [script('check-prompt-log-v2.mjs')], timeout: 60000 },
+  { name: 'check-prompt-system-single', args: [script('check-prompt-system-single.mjs')], timeout: 60000 },
   { name: 'check-charter-contract', args: [script('check-charter-contract.mjs')], timeout: 60000 },
   { name: 'check-charter-memory-write', args: [script('check-charter-memory-write.mjs')], timeout: 60000 },
   { name: 'check-charter-tidy-maintain', args: [script('check-charter-tidy-maintain.mjs')], timeout: 120000 },
@@ -65,6 +66,8 @@ const steps = [
   { name: 'h110-support-lib anchors', args: [script('h110-support-lib.mjs'), 'anchors'], timeout: 60000 },
   { name: 'h49-consumers', args: [script('h49-consumers.mjs')], timeout: 60000 },
   // 〔TASK-CHECKER-HYGIENE〕世界/时间侧不变量（INV-017/018/031-035/040；INV-034 已有三条真负控）。
+// 〔TASK-JAILBREAK-S15〕防越狱分层：输入筛命中／误报控制／泄露顶掉／工具最小权限／system 硬规矩（脚本模型，<5s）。
+  { name: 'check-jailbreak', args: [script('check-jailbreak.mjs')], timeout: 60000 },
   { name: 'check-invariants-world', args: [path.join(ROOT, 'app', 'selfcheck', 'check-invariants-world.mjs')], timeout: 60000 },
 ];
 

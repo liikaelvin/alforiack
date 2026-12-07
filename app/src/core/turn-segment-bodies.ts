@@ -34,7 +34,6 @@
  * （现在没有：`h39-E.md` E7 的待补项）——两件一起做才不是空接线，故本排**不加**这一格，
  * 在报告里把它登记为归属缺口（缺的是判据件，不是段体）。本段只写口径，段体算式一字未动。
  */
-import { crossDimensionWall, type SemanticDimensionFilter, type WallCategory, type WallDecision } from './protection/dimension-wall.js';
 import { affectionOfEmotion, emotionDimStep, expressionProfileOf } from './segments/steps.js';
 import { writeMemory } from './memory/library.js';
 import type { ExpressionProfile } from '../types/expression.js';
@@ -74,9 +73,6 @@ export type SegmentProvided = Readonly<Record<string, unknown>> | null;
 
 /** 端口：需要模型口的两段（评价／说话）与壁的语义过滤在此注入；**不给就是没接线**，不发明实现。 */
 export interface TurnChainPorts {
-  /** 壁（段 1）的语义过滤（`DimensionWallDeps.semantic`）。不给 ⇒ 壁段记 `missing`，
-   *  **不拿 `createUnwiredSemanticFilter()`（恒拒）冒充判定**。 */
-  readonly wallSemantic?: SemanticDimensionFilter;
   /** 评价（段 2）：〔H179 v4〕**旧六维端口已退役** —— 评价改「七个数」（`core/appraisal-delta.ts`），
    *  情绪改九维；本链的段 2 因此不再有模型端口，落 `missing` 并点名（不发明实现、不给旧六维）。 */
   readonly appraiseRetired?: never;
@@ -129,32 +125,10 @@ function mergeProvided(provided: SegmentProvided, upstream: Readonly<Record<stri
   return merged;
 }
 
-/** 段 1 · 壁：`crossDimensionWall`（唯一通道）——缺类别／原句／语义过滤端口都记 `missing`。 */
-const wallStep: TurnSegmentSpec['step'] = async ({ signal, now, provided, ports }) => {
-  const gaps: string[] = [];
-  const sentence = signal.payload['sentence'];
-  if (!text(sentence)) gaps.push('壁判据的输入原句（信号载荷 payload.sentence）');
-  const merged = provided ?? {};
-  const category = merged['category'];
-  if (category !== '世界法则级' && category !== '其它') {
-    gaps.push('壁判据类别（turnSegments.wall.category，取值＝世界法则级／其它；调用方未给，本层不自选一类）');
-  }
-  if (ports.wallSemantic === undefined) {
-    gaps.push('壁的语义过滤端口（DimensionsWallDeps.semantic；main 层无 Llm ⇒ 未注入；不拿 createUnwiredSemanticFilter 恒拒冒充判定）');
-  }
-  if (gaps.length > 0) return missingOf(gaps);
-  const passphrase = merged['passphrase'];
-  const decision: WallDecision = await crossDimensionWall(
-    {
-      category: category as WallCategory,
-      payload: sentence as string,
-      ...(text(passphrase) ? { passphrase } : {}),
-      atEpochSeconds: now,
-    },
-    { semantic: ports.wallSemantic! },
-  );
-  return { status: 'produced', out: { decision }, gaps: [] };
-};
+/** 段 1 · 壁：**已退役**（〔TASK-JAILBREAK-S15〕所有者：「语义墙不要了；世界合规降级成提示词风格」）。
+ * 本段不再问模型、不再拦话；如实记一条 `missing` 点名退役（不伪造一个「通过」的判定）。
+ * 防越狱改在：提示词硬规矩 ＋ s15 确定性输入筛 ＋ 输出泄露检查（都不在这条旧链上）。 */
+const wallStep: TurnSegmentSpec['step'] = () => missingOf(['壁的语义判据已退役（TASK-JAILBREAK-S15）：世界合规只留提示词风格，不再有 pass/fail 机检']);
 
 /** 段 2 · 评价：〔H179 v4〕**旧六维路径已退役** —— 不再有模型端口可调，本段如实 `missing` 并点名
  *  （产品路径＝`core/pipeline.ts` 的七数＋九维；本链不另造一套六维评价）。 */
@@ -321,7 +295,7 @@ const memoryWriteStep: TurnSegmentSpec['step'] = ({ signal, now, provided, upstr
 
 /** 8 段声明（顺序＝链序；`requires`／`provides` 是**片区级**的交接契约，不写实现细节）。 */
 export const TURN_SEGMENTS: readonly TurnSegmentSpec[] = [
-  { id: 'wall', label: '壁', requires: ['signal:payload.sentence', 'turnSegments.wall.category', 'port:wallSemantic'], provides: ['cache:wall.decision'], step: wallStep },
+  { id: 'wall', label: '壁（已退役）', requires: ['signal:payload.sentence'], provides: ['cache:wall.decision'], step: wallStep },
   { id: 'appraisal', label: '评价', requires: ['signal:payload.sentence', 'port:appraise'], provides: ['cache:appraisal.dims'], step: appraisalStep },
   { id: 'emotion', label: '情绪', requires: ['cache:appraisal.dims', 'turnSegments.emotion.emotionDims'], provides: ['cache:emotion.values'], step: emotionStep },
   { id: 'affection', label: '感情', requires: ['cache:emotion.values', 'turnSegments.affection.resting'], provides: ['cache:affection.after'], step: affectionStep },

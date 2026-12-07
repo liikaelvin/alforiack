@@ -24,9 +24,6 @@ import type { LibraryForgetting } from './memory/forgetting-state.js';
 import type { ForgettingCurve } from './numeric/mem-approved.js';
 import type { MemoryEntry } from '../types/memory.js';
 import { DeltaT } from './time.js';
-import { createSemanticFilterFromModel, type SemanticDimensionFilter, type WallCategory } from './protection/dimension-wall.js';
-import { gateUserTurn } from './protection/refusal-turn-gate.js';
-import { REFUSAL_CARRIER } from './protection/refusal-visibility.js';
 import type { ClockSource } from '../ports/clock.js';
 import type { Llm } from '../ports/llm.js';
 import type { WindowConfig, WindowLevels, WindowSample, WindowStats } from '../types/emotion.js';
@@ -185,14 +182,6 @@ export interface TurnInput {
    * 不给且 `state.emotion` 为空 ⇒ 注入仍渲染落盘六维（与改前逐字相同）。
    */
   readonly expression?: TurnExpressionInput;
-  /**
-   * **这条一句话的越界判定入口**（管道 15；`世界系统.md` L656「**用户连接角色世界的唯一通道**」）——
-   * 每一句用户输入都先过次元壁（`crossDimensionWall`），过了才跑这一轮。
-   * 省略 ⇒ 类别按「其它」、不带口令（＝普通一句话，仍要过壁）。
-   * `passphrase`（口令／暗号）**一出现即被拒**：边界不是装饰（`档案编译规范` L221）。
-   * ⚠️ 本字段**不是开关**：给不给，都要过壁；它只声明类别与口令。
-   */
-  readonly wall?: { readonly category?: WallCategory; readonly passphrase?: string };
 }
 
 /** 把本轮的十维取值折成**一个窗口样本**(轮号＝历史里下一轮;时基＝轮)。 */
@@ -215,13 +204,11 @@ export interface TurnDeps {
    * 省略 ⇒ 用**本轮的 `llm`** 现建一份（`createSemanticFilterFromModel`，即产品自己的模型端口）；
    * **没有"跳过判定"的分支**：判定失败／输出不成类 ⇒ `未载` ⇒ 壁拒（fail-closed）。
    */
-  readonly semantic?: SemanticDimensionFilter;
 }
 
 /**
- * **管道 15 的处置读数**（越界被拦）：① 用户可见那句＝资产原句（`世界系统.md` L841「就这一句」）；
- * ② 角色侧只有一线信号（`REFUSAL_SIGNAL_TEXT`）＋ 载体名（`percept_denied`，L845）；
- * **`reason`／`code`／`payload` 一律不在这里**（L842／L843「不含」；`spec-refusal-visibility` §7 L52「细节不回显」）。
+ * **管道 15 的处置读数**：〔TASK-JAILBREAK-S15〕壁已退役 ⇒ 本结构**恒不产出**（`refusal: null`）。
+ * 类型保留只为不改 `TurnResult` 的公开形状与下游读取（`refusal === null` 恒真）。
  */
 export interface TurnRefusal {
   /** ① 用户可见提示（＝`REFUSAL_ONE_SENTENCE`）。 */
@@ -360,33 +347,13 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
     deadline: input.deadline,
   };
 
-  // ── **管道 15**：世界↔角色**唯一通道**（`世界系统.md` L656）。语义那一问走模型（`T-191`），
-  //     拦不拦由规则定；**被拒 ⇒ `modelStep` 一次都不跑**（不是"跑完再改口"）。
-  const gated = await gateUserTurn(
-    {
-      category: input.wall?.category ?? '其它',
-      payload: input.sentence,
-      atEpochSeconds: input.deadline.epochSeconds,
-      ...(input.wall?.passphrase === undefined ? {} : { passphrase: input.wall.passphrase }),
-    },
-    { semantic: deps.semantic ?? createSemanticFilterFromModel(deps.llm, input.deadline.epochSeconds) },
-    () => modelStep(deps, input, request),
-  );
-
+  /* 〔TASK-JAILBREAK-S15〕**管道 15 已退役**：语义墙（问模型「是不是命令改写她」）不再存在。
+   * 旧链现在与产品路一致：不拦话、不额外调模型；防越狱靠提示词硬规矩＋s15 确定性输入筛＋输出泄露检查。
+   * `input.wall` 与 `deps.semantic` 一并删掉（传了也是死参数）。 */
+  const turnRun = await modelStep(deps, input, request);
   // 管道 7:感情一步(**上游情绪＝调用方测试输入**,产品侧无来源;被拒的句子不推进感情)。
-  const affection = gated.turn === null || input.affection === undefined ? undefined : affectionStepOf(input.affection);
+  const affection = input.affection === undefined ? undefined : affectionStepOf(input.affection);
   const base = { startedAt, deadline: input.deadline, budget, injection, request, world, forgetting, affection, expression };
-  if (gated.turn === null) {
-    // 被拒：模型一次都没调；`response`＝**用户可见那句**（下游照旧取这一字段）＋ 角色面只有信号。
-    const face = gated.face;
-    const refusal: TurnRefusal = {
-      userText: gated.userText,
-      signal: face === null ? '' : face.signal,
-      carrier: REFUSAL_CARRIER,
-      oneSentence: face === null ? '' : face.oneSentence,
-    };
-    return { ...base, response: gated.userText, window: undefined, refusal };
-  }
-  return { ...base, ...gated.turn, refusal: null };
+  return { ...base, ...turnRun, refusal: null };
 }
 

@@ -28,7 +28,6 @@ import { promptEnvOf } from './prompt-env.js';
 import { expressionStateOfSnapshot } from './expression-state.js';
 import { addressFrameOf } from './address-frame-wire.js';
 import { advanceExpectations, expectationAxesOfSnapshot, recordPromises, EXPECTATION_MEMORY_FILE, type ExpectationAdvanceReading, type ExpectationRecordReading } from './expectation-wire.js';
-import { createSemanticFilterFromModel } from '../core/protection/dimension-wall.js';
 // 〔R77〕**世界行（位置／天气／时段）每轮按现实重算**：同步＝是 ⇒ 城市＋现实天气；不同步 ⇒ 种子＋马尔可夫链、不报地名
 //   （`team/DECISIONS-xinyun.md` §41）。取数口只读盘（`wx-reality.json`／状态文件 `world.seed`·`world.sync`），**不触网**。
 import { turnWorldLineOf } from './world-line-of-turn.js';
@@ -143,15 +142,6 @@ export async function turnRoundPipeline(args: { readonly state: TurnRoundState2 
       salienceReading: productSalienceWithKeyframes(),
       // 〔计时〕段间耗时打到 stderr（只读数，不改行为）
       ...({ onSegmentTiming: (id: string, ms: number) => { stderr.write(`[pipe-seg] ${id}=${String(ms)}ms\n`); } } as unknown as Record<string, never>),
-      semantic: (() => {
-      const filter = createSemanticFilterFromModel(turnLlm, deadlineEpochSeconds, promptEnv ?? undefined);
-      return {
-        judge: async (request) => {
-          stderr.write('[wall-judge] source=pipeline\n');
-          return await judgeOnce(`wall:${request.payload}`, Date.now(), () => filter.judge(request));
-        },
-      };
-    })(),
       ...(config.snapshotPath === undefined ? {} : { snapshotFile: config.snapshotPath }),
       // **U2**：段 5 的评价调用也走统一层（`deps.appraisal` 是既有槽位）。
       // **F1**：可选项只有 `prompts`（`core/pipeline.ts:450` 只在给了时才 spread）；`llm` 恒给——

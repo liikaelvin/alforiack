@@ -9,7 +9,7 @@ import { writePresentDay } from './diary/library.js';
 import { impactOf } from './memory/impact-push.js';
 import type { Impact } from './memory/impact-push.js';
 import { bandwidthCoefficientOf, memoryIoFaceOf } from './numeric/bandwidth.js';
-import { gateUserTurn } from './protection/refusal-turn-gate.js';
+import { screenInput } from './protection/input-screen.js';
 import { DeltaT } from './time.js';
 import { WIRE_SPEAKER_HER, WIRE_SPEAKER_USER, wireTurnEnd } from './subconscious/turn-write.js';
 import { nounFormsOf } from './subconscious/topic-index.js';
@@ -37,15 +37,10 @@ export async function worldStep(S: PipelineRunState, deps: PipelineDeps, snap: P
   S.r['s14'] = produced({ at: S.startedAt, deadline: snap.deadline, budget: DeltaT.between(S.startedAt, snap.deadline) });
   recordSegment(S.ctx, 's14', S.r['s14']);
   S.markSeg('s14');
-  const gate = deps.semantic === undefined ? undefined : await gateUserTurn({ category: snap.wall?.category ?? '其它', payload: snap.sentence, atEpochSeconds: S.at, ...(snap.wall?.passphrase === undefined ? {} : { passphrase: snap.wall.passphrase }) }, { semantic: deps.semantic }, async () => null);
-  S.r['s15'] = gate === undefined ? missing('语义判据：deps.semantic（壁含模型调用；不拿「未接线恒拒」顶替）') : produced({ decision: gate.decision, refused: gate.refused, userText: gate.userText, face: gate.face });
-  /* 〔诊断〕拒答是「世界边界」的唯一出口，但以前只留一句给用户看、不留原因码。
-   * 现在把壁的结论码与语义失败码打进 stderr（**不打印用户文本**），下次拒答时能一眼定位。 */
-  if (gate !== undefined && gate.refused) {
-    const wall = gate.decision as { readonly code?: unknown; readonly reason?: unknown; readonly semantic?: unknown; readonly semanticFailureCode?: unknown };
-    stderr.write(`[wall-refused] result=拒绝 code=${String(wall.code ?? '?')} semantic=${String(wall.semantic ?? '?')}`
-      + ` semanticFailureCode=${String(wall.semanticFailureCode ?? '-')} reason=${String(wall.reason ?? '?')}\n`);
-  }
+  /* 〔TASK-JAILBREAK-S15〕段 15 ＝ **确定性输入筛**（零模型调用、零 I/O）：
+   * 命中越狱模式 ⇒ 只在读数里记一条（模式 id ＋ 定位片段），**不硬拒、不改写用户的话**；
+   * 回复仍由角色说（提示词硬规矩负责带过）。语义墙（问模型「是不是命令改写她」）已退役。 */
+  S.r['s15'] = produced({ screen: screenInput(snap.sentence) });
   recordSegment(S.ctx, 's15', S.r['s15']);
   S.markSeg('s15');
   S.r['s16'] = snap.ascension === undefined ? missing('飞升输入：ascension（三闸门产物；字段名由调用方给）') : produced(ascend(snap.ascension));

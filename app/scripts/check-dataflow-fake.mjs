@@ -132,9 +132,13 @@ async function main() {
   ok('POST /turn 200', turned.status === 200, `实际 ${String(turned.status)} ${turned.text.slice(0, 200)}`);
   const reply = String(turned.body?.result?.response ?? '');
   ok('她说了话（response 非空）', reply.trim() !== '', JSON.stringify(reply).slice(0, 120));
-  /* 语义判据（s15）这一格是**模型侧**的：副本里的提示词渲染与真实产品不同，
-   * 它拒或过都不代表数据流；只如实记录，不当作本件的判据。 */
-  console.log(`[语义判据] s15 refused=${String(readings?.s15?.refused ?? readings?.reply?.refusal ?? '?')}（模型侧，不作本件判据）`);
+  /* 〔TASK-JAILBREAK-S15〕s15 现在是**确定性输入筛**（零模型调用）：必须 produced，读数形状 {screen:{hit,patterns}}。
+   * 本句「今天有点累，想你了」是普通聊天 ⇒ 期望 0 命中（同时当误报控制的端到端样本）。 */
+  const sScreen = readings?.security;
+  ok('s15 是 produced（输入筛读数经 readings.security 回交）', sScreen !== undefined && sScreen !== null, JSON.stringify(sScreen ?? null).slice(0, 160));
+  ok('s15 读数形状＝{screen:{hit,patterns}}', typeof sScreen?.hit === 'boolean' && Array.isArray(sScreen?.patterns), JSON.stringify(sScreen ?? null));
+  ok('普通聊天 0 命中（误报控制）', sScreen?.hit === false, JSON.stringify(sScreen?.patterns ?? null));
+  console.log(`[输入筛] s15 hit=${String(sScreen?.hit)} patterns=${JSON.stringify(sScreen?.patterns ?? [])}`);
   /* 〔T2 收口·B6〕检索只剩工具一条路：读数里必须是「工具路」两格，旧的检索循环读数必须不在。 */
   ok('readings.toolPath 在（工具路读数）', readings?.toolPath !== undefined, '没有 toolPath 这一格；readings 键=' + Object.keys(readings ?? {}).join(','));
   ok('readings.memorySlice 在（工具的记忆切片）', typeof readings?.memorySlice?.entries === 'number', JSON.stringify(readings?.memorySlice ?? null).slice(0, 120));

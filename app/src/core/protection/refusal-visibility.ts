@@ -16,8 +16,6 @@
  * - 粒度档位／提示文案**由本条规则定死**（不留给适配层自拟）。
  */
 
-import type { WallDecision } from './dimension-wall.js';
-
 /**
  * **旧文案（保留，不再作为用户可见提示）**：`你越界了`。
  * ⚠️ 锚注（PO-21，所有者 2026-10-16 已批）：用户可见提示**已换成资产那句**
@@ -53,24 +51,6 @@ export const REFUSAL_ONE_SENTENCE = '用户的消息被世界拒绝了。';
  */
 export const REFUSAL_LEAK_SAMPLES = ['越界', '世界法则级', 'world-law-blocked', '给依赖性药物'] as const;
 
-/**
- * **她是否知晓**（＝「拒绝 vs 不生效」的**处置**面，不是结果面）。
- * - `结果 === '拒绝'` ⇒ **恒知晓**（既有行为，不改）；
- * - `结果 === '不生效'` ⇒ **默认不挂**（既有行为，不改）；仅当**本条规则**把该形态登记为「亦算拒绝」时才知晓
- *   （`世界系统.md` **L798** 锚注「**不生效亦算拒绝 ⇒ 她知晓；细节不回显**」——
- *    该锚注只挂在 §9.6 表**第一行**「需要一次"操作"」那一族的例子上,
- *    第二行「**只是一句话**」写的是「听到了,会反应,**但不会变**」⇒ **不登记就不知晓**）。
- * ⚠️ `countsAsRefusal` **由调用方按本条登记表给**，本件**不自造**第二套类别表（R9）。
- */
-export function knowsAboutRefusal(
-  decision: WallDecision,
-  countsAsRefusal: boolean = false,
-): boolean {
-  if (decision.result === '拒绝') return true;
-  if (decision.result === '不生效') return countsAsRefusal;
-  return false;
-}
-
 export function refusalSignalFrom(signal: string = REFUSAL_SIGNAL_TEXT): string {
   for (const sample of REFUSAL_LEAK_SAMPLES) {
     if (signal.includes(sample)) {
@@ -101,27 +81,4 @@ export interface RefusalNotice {
   readonly carrier: string | null;
   /** ② 的**资产原句**（**就这一句**；`世界系统.md` L841）——`refused=false` 时为 `''`。 */
   readonly oneSentence: string;
-}
-
-/** 从壁的结论取出**细节**（只用于机检比对；**不进角色信号**）。 */
-export function refusalDetails(decision: WallDecision, payload = ''): RefusalDetails {
-  return { reason: decision.reason, code: decision.code, payload };
-}
-
-/**
- * **拦下之后两件事**:① 用户提示 ② 角色信号。
- * - `result==='拒绝'` ⇒ 两条都在场；
- * - 其余（`不生效`／`通过`）⇒ 两条都为**空**（**不是拒绝就不挂**）。
- */
-export function createRefusalNotice(decision: WallDecision): RefusalNotice {
-  if (decision.result !== '拒绝') {
-    return { refused: false, userText: '', signal: '', carrier: null, oneSentence: '' };
-  }
-  return {
-    refused: true,
-    userText: REFUSAL_ONE_SENTENCE,
-    signal: refusalSignalFrom(),
-    carrier: REFUSAL_CARRIER,
-    oneSentence: REFUSAL_ONE_SENTENCE,
-  };
 }

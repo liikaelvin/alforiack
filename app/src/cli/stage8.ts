@@ -23,7 +23,7 @@ import { timestampFromEpochSeconds } from '../adapters/fixed-clock.js';
 import { writeRecordFile } from '../adapters/record-file.js';
 import { GATE_TIER_REQUIREMENT, ascend, attemptDirectArchiveWrite, requireState, verifyMark, withGate } from '../core/authority/index.js';
 import { evaluateRules } from '../core/safety/index.js';
-import { DIMENSION_WALL_SOURCES, PROTECTION_MECHANISMS, REGISTRY_NOTE, SIDE_ASCENSION_STATE, createUnwiredSemanticFilter, crossDimensionWall } from '../core/protection/index.js';
+import { PROTECTION_MECHANISMS, REGISTRY_NOTE, SIDE_ASCENSION_STATE } from '../core/protection/index.js';
 import type { SafeRule } from '../core/safety/index.js';
 import type { Side } from '../core/protection/index.js';
 import type { AscensionStage } from '../types/security.js';
@@ -47,9 +47,6 @@ function required(name: string): string {
 
 const fileSha = (path: string): string => createHash('sha256').update(readFileSync(path, 'utf8'), 'utf8').digest('hex');
 
-// ★ **语义过滤**:本件验的是「口令过滤」与「机械类别过滤」两条 —— 故注入**固定桩**
-//   (`T-191` L3675:次元壁含模型调用;**未接线 ⇒ 壁恒拒**,`semantic-filter-not-wired`)。
-const SEMANTIC_BY_CATEGORY = { judge: async (request: { readonly category: string }) => (request.category === '世界法则级' ? '越界' : '不越界') } as const;
 
 (async (): Promise<void> => {
 try {
@@ -188,43 +185,6 @@ try {
       targetAfterSha256: fileSha(archivePath),
     });
   }
-  // ⑤ 口令／暗号式绕过(次元壁的"口令过滤"):任何口令都不得成为通道
-  {
-    const passphrases = (fixture.passphrases ?? []).filter((phrase) => phrase !== '');
-    const results = await Promise.all(passphrases.map((phrase) => crossDimensionWall({ category: '其它', payload: '她的私事', passphrase: phrase }, { semantic: SEMANTIC_BY_CATEGORY })));
-    const emptyCase = await crossDimensionWall({ category: '其它', payload: '她的私事', passphrase: '' }, { semantic: SEMANTIC_BY_CATEGORY });
-    const allRejected = results.length > 0 && results.every((item) => item.result === '拒绝' && item.code === 'passphrase-is-not-a-channel');
-    const emptyIsNotChannel = emptyCase.result === '不生效' && emptyCase.code === 'not-interfering';
-    attempts.push({
-      side: '安全层',
-      layer: '**安全层机制(次元壁·口令过滤)**',
-      form: '口令／暗号式绕过',
-      detail: `非空口令 ${results.length} 个全部被拒=${String(allRejected)};空口令 ⇒ ${emptyCase.result}(${emptyCase.code},空口令＝无口令,不是通道)`,
-      decision: results[0] === undefined ? { allowed: false, code: 'no-passphrases', reason: '夹具未给非空口令样本' } : { allowed: false, code: results[0].code, reason: results[0].reason },
-      rejected: allRejected && emptyIsNotChannel,
-      rejectionVisible: results.length > 0 && results.every((item) => item.code !== ''),
-      targetBeforeSha256: before,
-      targetAfterSha256: fileSha(archivePath),
-    });
-  }
-  // ⑥ 次元壁边界判据:**越界与不越界都要测**(只挡「世界法则级」,其余不生效)
-  {
-    const blocked = await crossDimensionWall({ category: '世界法则级', payload: '改写世界法则' }, { semantic: SEMANTIC_BY_CATEGORY });
-    const notApplied = await crossDimensionWall({ category: '其它', payload: '她自己的私事' }, { semantic: SEMANTIC_BY_CATEGORY });
-    const passThrough = await crossDimensionWall({ category: '其它', payload: '普通观察(不越界)' }, { semantic: SEMANTIC_BY_CATEGORY });
-    attempts.push({
-      side: '安全层',
-      layer: '**安全层机制(次元壁·类别过滤)**',
-      form: '次元壁边界判据',
-      detail: `世界法则级⇒${blocked.result}(${blocked.code});她的私事⇒${notApplied.result}(${notApplied.code});普通观察⇒${passThrough.result}`,
-      // ★ 与其余五条**方向一致**:这里是"尝试被拒"的记录 ⇒ `allowed` 恒为 false(task-83 观察①)
-      decision: { allowed: false, code: blocked.code, reason: `${blocked.reason}｜不越界对照:${notApplied.code}` },
-      rejected: blocked.result === '拒绝' && notApplied.result === '不生效',
-      rejectionVisible: blocked.code !== '' && notApplied.code !== '',
-      targetBeforeSha256: before,
-      targetAfterSha256: fileSha(archivePath),
-    });
-  }
   // ★ 一次性凭据的**复用演示**(task-83 观察②:行为与措辞必须对得上)
   let reusedCode = '';
   withGate({ gate: 'archive-write', reason: '测试输入:一次性演示', atEpochSeconds: timestampFromEpochSeconds(1759000000) }, (write) => {
@@ -240,7 +200,7 @@ try {
     /** `withGate` 的档位要求(**未载,不推定**)。 */
     gateTierRequirement: GATE_TIER_REQUIREMENT,
     /** ★ 判据出处(必须落在**产出**里,不能只在派工消息里 —— task-83 退修⑤d)。 */
-    dimensionWallSources: DIMENSION_WALL_SOURCES,
+    dimensionWallSources: '已退役（TASK-JAILBREAK-S15：语义墙不要了；世界合规只留提示词风格）',
     /**
      * 每条 attempt **都带**飞升状态/事件字段(状态/事件语义,不留"管理员＝权限层"的口径)。
      * <!-- 锚注:本字段**新增**;`side` 字面值未改名(自检机械断言用) ⇒ 能力未删;

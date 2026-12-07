@@ -11,7 +11,6 @@ import { stderr } from 'node:process';
 import { judgeOnce } from './wall-judge-cache.js';
 import { createProductModel } from '../cli/product-model.js';
 import { SNAPSHOT_FILE, readSnapshot, readSnapshotRaw } from '../core/snapshot.js';
-import { createSemanticFilterFromModel } from '../core/protection/dimension-wall.js';
 import { emotionValues, loadEmotionKernelCoefficients } from '../core/numeric/appraisal-emotion.js';
 import { affectionBaseSeedOf } from '../core/init/snapshot-emotion.js';
 import { presetOf, restingOf, type Pole } from '../core/init/preset-gen.js';
@@ -201,16 +200,6 @@ function turnChainPortsOf(
   runtime: { readonly llm: Llm; readonly beatOf: () => TurnChainBeat | null },
 ): NonNullable<TurnChainOptions['ports']> {
   return {
-    // 壁的语义过滤：与 `/turn` 的 s15 同一个实现（`createSemanticFilterFromModel`），截止＝宿主给的绝对时刻。
-    wallSemantic: {
-      judge: async (request) => {
-        const beat = runtime.beatOf();
-        const deadline = beat === null ? null : deadlineOfPayload(beat.payload);
-        if (deadline === null) return '未接线';
-        stderr.write('[wall-judge] source=turn-chain\n');
-        return await judgeOnce(`wall:${request.payload}`, Date.now(), () => createSemanticFilterFromModel(runtime.llm, deadline).judge(request));
-      },
-    },
     // 评价：〔H179 v4〕旧六维端口**已退役**（评价改七个数、情绪改九维 ⇒ 本链的段 2 如实记 missing，
     // 不在这里重建一套六维实现；产品路径见 `core/pipeline.ts` 的段 5／段 6）。
     // 说话：`/turn` 的出话实现（`composeReplyFromReadings`），材料＝本链上游各段片区在本信号上的产出。
