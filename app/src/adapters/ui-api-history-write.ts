@@ -8,7 +8,7 @@ import { readChatLines } from './chat-log-wire.js';
 import { buildTitlePrompt, readTitle } from '../core/conversation-title.js';
 import { buildArchive, planImport, readArchive } from '../core/history-archive.js';
 import { CHAT_LOG_FILE, CHAT_LOG_MAX_LINES, CHAT_LOG_SCHEMA } from './chat-log-wire.js';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stderr } from 'node:process';
 import type { ServiceRoute } from './local-service.js';
@@ -41,8 +41,11 @@ function historyImportHandler(config: UiWriteApiConfig, request: { readonly body
   if (read.archive === null) throw new Error('导入被拒：' + String(read.reason));
   const existing = readChatLines({}).lines.length;
   const plan = planImport({ existingTurns: existing, incomingTurns: read.turnCount });
+  /* 备份目录按「秒」命名，同一秒连点两次导入会覆盖上一次的备份 ⇒ 撞名就加序号（-2／-3…），不静默覆盖。 */
   const stamp = String(config.clock.now().epochSeconds);
-  const backupDir = join('product/state/history-backups', 'import-before-' + stamp);
+  const base = join('product/state/history-backups', 'import-before-' + stamp);
+  let backupDir = base;
+  for (let n = 2; existsSync(backupDir); n += 1) backupDir = `${base}-${String(n)}`;
   mkdirSync(backupDir, { recursive: true });
   if (existsSync(CHAT_LOG_FILE)) writeFileSync(join(backupDir, 'chat-log.json'), readFileSync(CHAT_LOG_FILE, 'utf8'), 'utf8');
   const lines: { at: number; who: 'user' | 'her'; text: string }[] = [];
@@ -50,8 +53,15 @@ function historyImportHandler(config: UiWriteApiConfig, request: { readonly body
     lines.push({ at: Math.floor(turn.at / 1000), who: 'user', text: turn.sentence });
     for (const reply of turn.replies) lines.push({ at: Math.floor(turn.at / 1000), who: 'her', text: reply });
   }
-  writeFileSync(CHAT_LOG_FILE, JSON.stringify({ schema: CHAT_LOG_SCHEMA, lines: lines.slice(-CHAT_LOG_MAX_LINES) }, null, 2), 'utf8');
-  return jsonOf({ plan, backupDir, written: lines.length });
+  /* 原子写：先写 `.tmp` 再 rename。改前是裸 `writeFileSync`（先截断再写），导入途中断电/被杀
+   * 会留下半份 JSON ⇒ `readChatLines` 解析失败按空库处理，整套聊天历史在界面和导出里变空。 */
+  const committed = lines.slice(-CHAT_LOG_MAX_LINES);
+  const text = JSON.stringify({ schema: CHAT_LOG_SCHEMA, lines: committed }, null, 2);
+  const tmp = `${CHAT_LOG_FILE}.tmp`;
+  writeFileSync(tmp, text, 'utf8');
+  renameSync(tmp, CHAT_LOG_FILE);
+  // 报的是**真正落盘**的条数（被 `CHAT_LOG_MAX_LINES` 截断后可能比 `lines.length` 少）。
+  return jsonOf({ plan, backupDir, written: committed.length });
 }
 
 // 〔③ 会话标题〕给一次小模型调用起个标题；模型不给就退回规则兜底（不编内容）。
