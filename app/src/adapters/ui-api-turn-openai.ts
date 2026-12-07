@@ -11,6 +11,7 @@ import { composeReplyFromReadings } from '../core/reply.js';
 import type { UiWriteApiConfig } from './ui-api-config.js';
 import { turnHandler } from './ui-api-turn-handler.js';
 import { runTurnRound } from './ui-api-turn-round.js';
+import { withTurnSlot } from './turn-slot.js';
 
 /**
  * `C1`／`R2`：**世界消息的出话体**——与 `POST /turn` 那条链**同一个实现**
@@ -69,7 +70,9 @@ export async function turnForOpenAi(
   config: UiWriteApiConfig,
   input: { readonly sentence: string; readonly deadlineEpochSeconds: number },
 ): Promise<OpenAiTurnReadout> {
-  const raw = await turnHandler(config, { body: { sentence: input.sentence, deadlineEpochSeconds: input.deadlineEpochSeconds } });
+  // 〔并发〕与 `POST /turn` 共用同一道前台串行闸（两条都新建 main、都读改写断面）。
+  const raw = await withTurnSlot(config.log ?? (() => undefined), () =>
+    turnHandler(config, { body: { sentence: input.sentence, deadlineEpochSeconds: input.deadlineEpochSeconds } }));
   const body = raw as {
     readonly messageId?: unknown;
     readonly duplicate?: unknown;

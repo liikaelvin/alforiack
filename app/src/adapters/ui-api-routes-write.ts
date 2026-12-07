@@ -11,6 +11,7 @@ import { jsonOf } from './ui-api-route-json.js';
 import type { UiWriteApiConfig } from './ui-api-config.js';
 import { feedbackHandler } from './ui-api-feedback.js';
 import { turnHandler } from './ui-api-turn-handler.js';
+import { withTurnSlot } from './turn-slot.js';
 import { historyWriteRoutesOf } from './ui-api-history-write.js';
 import { initWriteRoutesOf } from './ui-api-init-routes.js';
 
@@ -23,7 +24,8 @@ export function buildWriteRoutes(config: UiWriteApiConfig): readonly ServiceRout
 /** `/turn`（一轮对话）＋ `/feedback`（采集口）＋ `/turn/steer`（插队一句话）的装配。 */
 function turnWriteRoutesOf(config: UiWriteApiConfig): readonly ServiceRoute[] {
   return [
-    { method: 'POST', path: '/turn', handler: (request) => turnHandler(config, request) },
+    // 〔并发〕前台一轮走进程级串行闸：两条 /turn 同时读改写断面会丢更新（详见 `turn-slot.ts`）。
+    { method: 'POST', path: '/turn', handler: (request) => withTurnSlot(config.log ?? (() => undefined), () => turnHandler(config, request)) },
     { method: 'POST', path: '/feedback', handler: (request) => feedbackHandler(config, request) },
     {
       method: 'POST',
