@@ -29,6 +29,13 @@ import { DEFAULT_UTC_OFFSET_HOURS } from '../shared/daypart.js';
 /** 时段名（逐字、按表序；数据件 `app/data/dayparts.json` 的 `dayparts[].name`）。 */
 export const DAYPART_NAMES = ['凌晨', '清晨', '上午', '中午', '下午', '傍晚', '夜晚', '深夜'] as const;
 
+/**
+ * **已退役的时段名**（旧七段在 2026-12-05 统一成八段时退场：晚上／睡前／熬夜）。
+ * 只用于**读旧记忆块**：那时候写下的块里就是这些名字，读到时按历史事实认，不当篡改；
+ * 新块一律只用 {@link DAYPART_NAMES}。名单**以外**的名字仍然按「记忆被篡改」崩。
+ */
+export const RETIRED_DAYPART_NAMES = ['晚上', '睡前', '熬夜'] as const;
+
 /** 时段名联合（防 `string` 宽化）。 */
 export type DaypartName = (typeof DAYPART_NAMES)[number];
 

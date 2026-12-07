@@ -67,6 +67,23 @@ function executeTextBlockCalls(
   }));
 }
 
+
+/**
+ * 〔2026-12-07 实机〕**不许拿上一轮的产物当本轮**：片区里"有产物"只代表最后一条存在；
+ * 本轮模块没跑成（例如记忆校验崩了、信号被跳过）时，读回来的会是上一轮的 bundle——
+ * 改前会把上一轮的台词原样回放（实机现象：连发几句不同的话，回复全是同一句）。
+ * 判据只认 messageId：不是这一次 ⇒ 当场抛，不回放。
+ *
+ * 单独成函数：`turnHandler` 已在代码体检查的登记表里（258 行），就地加行会顶破棘轮。
+ */
+function bundleOfThisTurn(raw: unknown, messageId: string): TurnBundleData {
+  const bundle = raw as TurnBundleData;
+  if (bundle.messageId !== messageId) {
+    throw new Error(`统一装配没产出本轮产物（片区里是 ${String(bundle.messageId)} 那一轮，不是这次的 ${messageId}）⇒ 不回放上一轮`);
+  }
+  return bundle;
+}
+
 /**
  * **`POST /turn`**（既定动作：**对话一轮**；状态从既有 `readStateFile(config.statePath)` 来）。
  *
@@ -192,7 +209,7 @@ export async function turnHandler(config: UiWriteApiConfig, request: { readonly 
     log(`[turn-timing] bridge=${String(Date.now() - timingStart)}ms`);
     // 旧路已删：装配没产出＝这一轮没跑成（当场抛，带泵的原始错误；不静默回退第二条路）。
     if (run.data === null) throw new Error(`统一装配没产出本轮产物（${run.error ?? `片区 ${TURN_PARTITION} 无条目`}）`);
-    const bundle = run.data as unknown as TurnBundleData;
+    const bundle = bundleOfThisTurn(run.data, messageId);
     // 〔turn.post · 双泵 v2〕**整理交给后台**：出话之后立刻把它入**后台队列**并 `setImmediate` 起后台泵
     // （`startBackgroundPostTurn`：**不 await**）⇒ 本轮的 `total` 里不再有整理。
     // v1 的「存进进程内待办、等下一次 `/turn` 开跑前 await 一拍」已删：那让用户第二轮替上一轮买单。

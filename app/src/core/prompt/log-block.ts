@@ -15,7 +15,7 @@
  * - `LOG_RECALL_LINES`：折叠区那两句。
  */
 
-import { DAYPART_NAMES } from '../subconscious/daypart.js';
+import { DAYPART_NAMES, RETIRED_DAYPART_NAMES } from '../subconscious/daypart.js';
 
 /** 时段键的拆分（`YYYY-MM-DD#时段`）。 */
 function splitKeyOf(key: string): { readonly dayKey: string; readonly daypart: string } {
@@ -52,6 +52,9 @@ export const TAMPERED_MEMORY_PREFIX = '[记忆被篡改]';
 export function assertDaypartNameOfKey(key: string, where = '记忆块'): void {
   const { daypart } = splitKeyOf(key);
   if (daypart === '') throw new Error(`${TAMPERED_MEMORY_PREFIX} ${where} 的时段键没有时段名：${JSON.stringify(key)}`);
+  /* 退役名（旧七段：晚上／睡前／熬夜）是**表版本变更前写下的历史块**——认它，不当篡改。
+   * 名单以外的名字仍然崩（见 `RETIRED_DAYPART_NAMES` 的注释：真篡改照崩，不放宽）。 */
+  if ((RETIRED_DAYPART_NAMES as readonly string[]).includes(daypart)) return;
   if (!(DAYPART_NAMES as readonly string[]).includes(daypart)) {
     throw new Error(`${TAMPERED_MEMORY_PREFIX} ${where} 的时段名「${daypart}」不在档位表（=${DAYPART_NAMES.join('／')}）；时段名由代码定死，表外名字只可能是有人改了记忆：${JSON.stringify(key)}`);
   }
