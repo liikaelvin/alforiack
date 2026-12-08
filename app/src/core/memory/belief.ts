@@ -329,24 +329,50 @@ export function beliefMemoOf(input: {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** 一条信念（§1 `id, peg, text, at, replacedBy?`）。 */
+/** 信念的**核身份**（面内选举的三态；旧文件缺 ⇒ `standing`）。 */
+export type BeliefStatus = 'standing' | 'candidate' | 'superseded';
+
 export interface Belief {
   /** 信念 id（`bel:` ＋ 内容哈希前 16 位；同一份内容同一 id，幂等）。 */
   readonly id: string;
   /** 所属桩。 */
   readonly peg: string;
+  /**
+   * 〔所有者 #43／D5.4〕所属**面**（`app/data/motifs.json` 的 F01–F12）。
+   * 容量单位是**面**不是桩：一个面下三条桩，一个面只留**一条**当前核。旧文件没有这一格 ⇒ 空串（不参与面内唯一校验）。
+   */
+  readonly face: string;
   /** 结论（一句断言；非空）。 */
   readonly text: string;
   /** 产生时刻（epoch 秒）。 */
   readonly at: number;
+  /** 立住时刻＝征兆那一刻（D5.5「立得早者胜」比的就是它）。旧条缺 ⇒ 取 `at`。 */
+  readonly since: number;
+  /** 支撑这条结论的原文 ref（D5.5「支持−反对 高者胜」）。 */
+  readonly supports: readonly string[];
+  /** 反对这条结论的原文 ref（门槛要求 0）。 */
+  readonly counters: readonly string[];
+  /** 核身份：`standing`＝该面的当前核；`candidate`＝够格但同面已有更强的一条（留作候选，不删）。 */
+  readonly status: BeliefStatus;
   /** 被谁替换（`null`＝当前有效；替换后**留在历史里**，不删）。 */
   readonly replacedBy: string | null;
+  /** 〔沿革〕换核让位的时刻（原核被同面更强的信念顶掉时写；旧核原样留档）。 */
+  readonly supersededAt?: number;
+  /** 〔沿革〕让位给谁（顶掉它的那条信念 id）。 */
+  readonly supersededBy?: string;
+  /**
+   * 〔成长〕这条信念对 **13 根人格轴**的微调（轴 id `S1…S8／P1…P5` → 增量，绝对值 ≤ `maxPushAbs`）。
+   * 由「信念维护完成之后」的**一次**模型调用给出；轴值＝初始值＋Σ（当前核各自的 push）。
+   */
+  readonly push?: Readonly<Record<string, number>>;
 }
 
 /** 模型那一段交出的判定（`adapters/belief-wire.ts` 解析后交进来；本件不猜）。 */
 export type BeliefDecision =
-  /** `refs`＝支撑这句结论的原文 ref（create 可空；replace **必填**——换结论必须有证据）。 */
-  | { readonly action: 'create'; readonly text: string; readonly why: string; readonly refs?: readonly string[] }
-  | { readonly action: 'replace'; readonly text: string; readonly why: string; readonly refs: readonly string[] }
+  /** `refs`＝支撑这句结论的原文 ref（create 可空；replace **必填**——换结论必须有证据）。
+   *  `counters`＝与这句结论**相反**的原文 ref（D5.5 的「反对＝0」门槛靠它；不给＝空表，不是「反对为零」的证明）。 */
+  | { readonly action: 'create'; readonly text: string; readonly why: string; readonly refs?: readonly string[]; readonly counters?: readonly string[] }
+  | { readonly action: 'replace'; readonly text: string; readonly why: string; readonly refs: readonly string[]; readonly counters?: readonly string[] }
   | { readonly action: 'keep'; readonly why: string };
 
 /** 整份信念库＋门的备忘。 */
@@ -388,12 +414,48 @@ export function beliefOf(raw: Belief): Belief {
   if (raw.replacedBy !== null && (typeof raw.replacedBy !== 'string' || raw.replacedBy.trim() === '')) {
     fail(`信念 replacedBy 须为非空串或 null：${JSON.stringify(raw.replacedBy)}`);
   }
+  const status = raw.status ?? 'standing';
+  if (status !== 'standing' && status !== 'candidate' && status !== 'superseded') {
+    fail(`信念 status 须是 standing／candidate／superseded 之一：${JSON.stringify(raw.status)}`);
+  }
+  const refsOf = (value: unknown, key: string): readonly string[] => {
+    if (value === undefined) return Object.freeze([]) as readonly string[];
+    if (!Array.isArray(value)) fail(`信念 ${key} 须为数组：${JSON.stringify(value)}`);
+    for (const ref of value) {
+      if (typeof ref !== 'string' || ref.trim() === '') fail(`信念 ${key} 里有空串或非字符串：${JSON.stringify(value)}`);
+    }
+    return Object.freeze([...value]) as readonly string[];
+  };
+  const extra: { supersededAt?: number; supersededBy?: string; push?: Readonly<Record<string, number>> } = {};
+  if (raw.supersededAt !== undefined) {
+    if (!Number.isFinite(raw.supersededAt)) fail(`信念 supersededAt 须为有限数：${JSON.stringify(raw.supersededAt)}`);
+    extra.supersededAt = raw.supersededAt;
+  }
+  if (raw.supersededBy !== undefined) {
+    if (typeof raw.supersededBy !== 'string' || raw.supersededBy.trim() === '') {
+      fail(`信念 supersededBy 须为非空串：${JSON.stringify(raw.supersededBy)}`);
+    }
+    extra.supersededBy = raw.supersededBy;
+  }
+  if (raw.push !== undefined) {
+    if (!isRecord(raw.push)) fail(`信念 push 须为对象：${JSON.stringify(raw.push)}`);
+    for (const [axis, value] of Object.entries(raw.push)) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) fail(`信念 push.${axis} 须为有限数：${JSON.stringify(value)}`);
+    }
+    extra.push = Object.freeze({ ...raw.push }) as Readonly<Record<string, number>>;
+  }
   return Object.freeze({
     id: raw.id,
     peg: raw.peg,
+    face: typeof raw.face === 'string' ? raw.face : '',
     text: raw.text,
     at: raw.at,
+    since: Number.isFinite(raw.since) ? (raw.since as number) : raw.at,
+    supports: refsOf(raw.supports, 'supports'),
+    counters: refsOf(raw.counters, 'counters'),
+    status,
     replacedBy: raw.replacedBy,
+    ...extra,
   });
 }
 
@@ -436,6 +498,9 @@ export function beliefStoreOf(store: BeliefStore): BeliefStore {
   const beliefs = store.beliefs.map((belief) => beliefOf(belief));
   const ids = new Set<string>();
   const currentByPeg = new Map<string, string>();
+  /* 〔#43／D5.4〕**一个面只留一条当前核**：面下三桩，但面里只允许一条 `standing` 且未被替换。
+   * `candidate`（够格但同面已有更强的）与 `superseded`（让位）都不占这一格。 */
+  const standingByFace = new Map<string, string>();
   for (const belief of beliefs) {
     if (ids.has(belief.id)) fail(`信念 id 重复（两份真相）：${JSON.stringify(belief.id)}`);
     ids.add(belief.id);
@@ -450,6 +515,13 @@ export function beliefStoreOf(store: BeliefStore): BeliefStore {
       fail(`同一桩上出现两条当前信念（两份真相）：peg=${JSON.stringify(belief.peg)}，${existing} 与 ${belief.id}`);
     }
     currentByPeg.set(belief.peg, belief.id);
+    if (belief.face !== '' && belief.status === 'standing') {
+      const occupied = standingByFace.get(belief.face);
+      if (occupied !== undefined) {
+        fail(`面 ${belief.face} 上出现两条当前核（D5.4「每个面一条」）：${occupied} 与 ${belief.id}`);
+      }
+      standingByFace.set(belief.face, belief.id);
+    }
   }
   const memos = store.memos.map((memo) => beliefMemoShapeOf(memo));
   const seenPegs = new Set<string>();
@@ -498,6 +570,8 @@ export interface BeliefApplyReading {
 /** `applyBelief` 的入参。 */
 export interface BeliefApplyInput {
   readonly peg: string;
+  /** 〔#43／D5.4〕该桩所属的**面**（调用方用 `buildFaceTable` 从 `motifs.json` 反查后给；不给＝空串）。 */
+  readonly face?: string;
   readonly decision: BeliefDecision;
   readonly at: number;
   /** 这一次汇总的备忘（给了就一起写进库；门的下一拍比较基准）。 */
@@ -521,6 +595,41 @@ export interface BeliefApplyResult {
  *
  * 幂等：同一份内容（同 peg／text／at）再落一次 ⇒ 命中已有 id ⇒ `kind:'kept'`（`reason:'同一份内容已经落过'`）。
  */
+/**
+ * **造一条新信念**（create／replace 共用；`face` 由调用方按 peg 反查后给）。
+ *
+ * 形状口径：`since`＝征兆那一刻（此处取本次汇总时刻）、`supports`＝判定给的支撑 ref、`counters`＝判定给的反对 ref、
+ * `status`＝`standing`（先按当前核落，面内是否该让位由选举那一层判）。
+ */
+function createdBeliefOf(input: {
+  readonly id: string;
+  readonly peg: string;
+  readonly face: string;
+  readonly text: string;
+  readonly at: number;
+  readonly decision: BeliefDecision;
+}): Belief {
+  const refs = 'refs' in input.decision && Array.isArray(input.decision.refs) ? input.decision.refs : [];
+  const counters = 'counters' in input.decision && Array.isArray(input.decision.counters) ? input.decision.counters : [];
+  return beliefOf({
+    id: input.id,
+    peg: input.peg,
+    face: input.face,
+    text: input.text,
+    at: input.at,
+    since: input.at,
+    supports: [...refs],
+    counters: [...counters],
+    status: 'standing',
+    replacedBy: null,
+  });
+}
+
+/** **替换留痕**：旧核转 `superseded`（不删；`replacedBy`／`supersededAt`／`supersededBy` 三格留档）。 */
+function successionOf(old: Belief, newId: string, at: number): Belief {
+  return beliefOf({ ...old, status: 'superseded', replacedBy: newId, supersededAt: at, supersededBy: newId });
+}
+
 export function applyBelief(store: BeliefStore, input: BeliefApplyInput): BeliefApplyResult {
   const shaped = beliefStoreOf(store);
   if (typeof input.peg !== 'string' || input.peg.trim() === '') fail(`入参 peg 须为非空串：${JSON.stringify(input.peg)}`);
@@ -575,7 +684,7 @@ export function applyBelief(store: BeliefStore, input: BeliefApplyInput): Belief
     if (current !== null) {
       fail(`桩 ${input.peg} 已有当前信念（${current.text.slice(0, 20)}…）⇒ 只能「替换」，不许并列产生第二条（§3-R5）`);
     }
-    const belief = beliefOf({ id, peg: input.peg, text: text.trim(), at: input.at, replacedBy: null });
+    const belief = createdBeliefOf({ id, peg: input.peg, face: input.face ?? '', text: text.trim(), at: input.at, decision });
     return withMemo([...shaped.beliefs, belief], Object.freeze({
       kind: 'created' as const,
       belief,
@@ -593,10 +702,8 @@ export function applyBelief(store: BeliefStore, input: BeliefApplyInput): Belief
       reason: '同一结论，不重复留痕（旧信念原样保留）',
     }));
   }
-  const belief = beliefOf({ id, peg: input.peg, text: text.trim(), at: input.at, replacedBy: null });
-  const beliefs = shaped.beliefs.map((seen) => (seen.id === current.id
-    ? beliefOf({ ...seen, replacedBy: id })
-    : seen));
+  const belief = createdBeliefOf({ id, peg: input.peg, face: input.face ?? current.face, text: text.trim(), at: input.at, decision });
+  const beliefs = shaped.beliefs.map((seen) => (seen.id === current.id ? successionOf(seen, id, input.at) : seen));
   return withMemo([...beliefs, belief], Object.freeze({
     kind: 'replaced' as const,
     belief,
