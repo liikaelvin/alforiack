@@ -111,7 +111,9 @@ const state = {
   riskConfirmOpen: false,
   riskCountdown: 0,
   riskTimer: null,
-  booted: false
+  booted: false,
+  /** 设置页「同步天气与位置」正在进行（防连点）。 */
+  worldSyncing: false
 };
 
 /* ── 本机偏好（换窗口不丢；存的是这台机器上的这一个窗口） ── */
@@ -176,6 +178,25 @@ const RISK_CONFIRM_SECONDS = 5;
  * 取整：+1→33、+2→67、+3→100；负向对称（Math.round 对 −33.3→−33、−66.6→−67，实测过）。 */
 const backendAxisValue = (axisValue) => Math.round((axisValue * 100) / 3);
 const backendAxes = () => Object.fromEntries(Object.entries(state.axes).map(([id, value]) => [id, backendAxisValue(value)]));
+
+/* 现实同步读数 → 人话（建档第③步与设置页共用，避免两处各写一套格式化）。
+ * IP 定位只回区／市一级地名（实测见过只回一个区名：Kennedy Town）⇒ 有更上一级就带上。 */
+function weatherPlaceOf(now) {
+  if (!now) return '';
+  const city = typeof now.city === 'string' ? now.city : '';
+  const region = typeof now.region === 'string' ? now.region : '';
+  if (city === '' && region === '') return '本地';
+  const main = city || region;
+  return region !== '' && region !== city ? `${main}（${region}）` : main;
+}
+
+function weatherLineOf(now) {
+  if (!now) return '';
+  const weather = now.weatherUnavailable || !now.weather ? '天气暂不可用' : now.weather;
+  const temp = typeof now.temperatureC === 'number' ? ` ${Math.round(now.temperatureC)}℃` : '';
+  /* 走本地种子推算的天气要**如实标出来**，不冒充已联网 */
+  return `${weather}${temp}${now.source === '推算' ? '（推算）' : ''}`;
+}
 
 function toast(text) {
   const node = $('#toast');
@@ -528,15 +549,7 @@ function stepBody() {
   if (state.step === 3) {
     const disabled = state.world.sync ? 'disabled' : '';
     const now = state.world.syncNow;
-    /* 天气可能来自联网，也可能走保底链推算（source='推算'）——照实标出来，不冒充已联网 */
-    /* IP 定位给的是**区／市一级的地名**（实测见过只回一个区名：Kennedy Town），
-     * 所以有更上一级就带上，别只甩一个陌生地名。 */
-    const placeRaw = now ? [now.region, now.city].filter((x) => typeof x === 'string' && x.trim() !== '') : [];
-    const placeText = now ? (now.city || now.region || '本地') + (now.region && now.region !== now.city ? `（${now.region}）` : '') : '';
-    void placeRaw;
-    const nowText = now
-      ? `${placeText} · ${now.weatherUnavailable || !now.weather ? '天气暂不可用' : now.weather}${now.source === '推算' ? '（推算）' : ''}`
-      : '';
+    const nowText = now ? `${weatherPlaceOf(now)} · ${weatherLineOf(now)}` : '';
     const syncText = state.world.syncState === 'syncing'
       ? '<span class="spinner"></span> 正在同步城市级定位…'
       : state.world.syncState === 'synced'
@@ -1329,6 +1342,7 @@ function settingsModal() {
   return `<div class="modal"><div class="modal-head"><h3>设置</h3><button class="modal-close" data-close>×</button></div>
     <div class="option-list">
       <button class="option" id="open-model"><span>模型配置<span class="sub">${esc(modelLabel())}</span></span><span class="muted">${ICONS.arrow}</span></button>
+      <button class="option" id="sync-world"><span>同步天气与位置<span class="sub">${esc(state.worldSyncing ? '正在同步…' : (state.worldNow ? weatherPlaceOf(state.worldNow) + ' · ' + weatherLineOf(state.worldNow) : '手动重新定位并重取天气'))}</span></span><span class="muted">${ICONS.arrow}</span></button>
       <button class="option" id="open-dsh"><span>DSH 桥接 / 会话绑定<span class="sub">${bound ? '已绑定：' + esc(bound) : '未绑定'}</span></span><span class="muted">${ICONS.arrow}</span></button>
       <button class="option" id="toggle-experience"><span>用户体验改进计划<span class="sub">${state.experienceProgram ? '已加入：自动保留对话样本（原话＋系统判断），只在本机' : '未加入'}</span></span><span class="muted">${state.experienceProgram ? '开' : '关'}</span></button>
       <button class="option" id="open-delete"><span style="color:var(--danger)">删除档案</span><span class="muted">${ICONS.arrow}</span></button>
@@ -1385,6 +1399,24 @@ function bindModal(root) {
     state.screen = 'model';
     state.model.status = 'idle';
     render();
+  });
+  const syncWorld = $('#sync-world');
+  if (syncWorld) syncWorld.addEventListener('click', async () => {
+    /* 设置页的手动同步：**无视两个 TTL**（`?fresh=1`），重新 IP 定位并重取天气。
+     * 换网络、关掉 VPN、换城市之后用它纠正——不用等 1 小时的定位 TTL。 */
+    if (state.worldSyncing) return;
+    state.worldSyncing = true;
+    renderModal();
+    try {
+      const now = await api.worldNow({ fresh: '1' });
+      state.worldNow = now;
+      const line = now ? `${weatherPlaceOf(now)} · ${weatherLineOf(now)}` : '没有读数';
+      toast(`已同步：${line}`);
+    } catch (error) {
+      toast(error.reason || '同步没成');
+    }
+    state.worldSyncing = false;
+    renderModal();
   });
   const openDsh = $('#open-dsh');
   if (openDsh) openDsh.addEventListener('click', async () => {
