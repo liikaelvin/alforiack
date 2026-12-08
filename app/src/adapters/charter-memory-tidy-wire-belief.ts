@@ -72,7 +72,7 @@ function beliefReadsOf(
  * 回 `belief-round-failed:` 而不是拒收。
  */
 /** 读一次信念库的「变动前」快照（拿不到 ⇒ 空库；不让选举／成长因为读失败而抛）。 */
-function beforeOf(file: string): BeliefStore {
+function beliefSnapshotOf(file: string): BeliefStore {
   try {
     return readBeliefStore(file);
   } catch {
@@ -94,10 +94,11 @@ async function revalidateBeliefsOf(input: {
   readonly atEpochSeconds: number;
   readonly deadline: Timestamp;
   readonly beliefStoreFile: string;
+  readonly storeBefore: BeliefStore;
   readonly snapshotFile?: string;
   readonly archiveLayoutFile?: string;
 }): Promise<{ readonly election: Record<string, unknown> | null; readonly growth: Record<string, unknown> | null }> {
-  const before = beforeOf(input.beliefStoreFile);
+  const before = input.storeBefore;
   let election: Record<string, unknown> | null = null;
   let growth: Record<string, unknown> | null = null;
   try {
@@ -205,6 +206,8 @@ async function beliefRoundOf(
   } catch (error) {
     return { status: 'failed', outputs: [], errorCode: `inheritance-failed: ${(error as Error).message}`, retryable: true };
   }
+  /* 〔修〕「变动」的基准必须是**这一轮维护之前**的库：改前在维护之后才读，读到的已是结果 ⇒ 永远 0 条变动。 */
+  const storeBefore = beliefSnapshotOf(beliefStoreFile);
   let round;
   try {
     if (llm === undefined) fail('本步要调模型，但没注入 llm 端口（不假装成功）');
@@ -223,7 +226,7 @@ async function beliefRoundOf(
   } catch (error) {
     return { status: 'failed', outputs: [], errorCode: `belief-round-failed: ${(error as Error).message}`, retryable: true };
   }
-  const after = await revalidateBeliefsOf({ request, llm: llm as Llm, atEpochSeconds, deadline, beliefStoreFile });
+  const after = await revalidateBeliefsOf({ request, llm: llm as Llm, atEpochSeconds, deadline, beliefStoreFile, storeBefore });
 
   const beliefs = beliefCountOf(beliefStoreFile);
   try {
