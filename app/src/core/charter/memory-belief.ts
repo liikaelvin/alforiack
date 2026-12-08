@@ -91,6 +91,10 @@ export interface MemoryBeliefCharterInput {
   readonly paramsFile: string;
   /** 信念读数追加文件（`readings/beliefs.jsonl`；缺省由 wire 给产品路径）。 */
   readonly readingsFile: string;
+  /** 断面落点（成长写回基线用；缺省 `app/runtime/snapshot.json`）。 */
+  readonly snapshotFile?: string;
+  /** 档案身份标记（隔离闸用；缺省 `state/archive-layout.json`）。 */
+  readonly archiveLayoutFile?: string;
 }
 
 /** 一份章程实例用到的全部文件（`inputs`／`outputs` 的唯一出处）。 */

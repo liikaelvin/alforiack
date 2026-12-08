@@ -15,6 +15,14 @@ import type { MemoryIndex } from '../core/memory/index-store.js';
 import type { Llm } from '../ports/llm.js';
 import type { Timestamp } from '../types/time.js';
 import { loadBeliefParams, readBeliefStore, refsByPegOf, runBeliefRound } from './belief-wire.js';
+import { readFileSync } from 'node:fs';
+
+import { buildFaceTable } from '../core/memory/creed-face.js';
+import { loadTidyPegTable } from '../core/memory/topic-agent.js';
+import { electBeliefFaces, type FaceElectionParams } from '../core/memory/belief-face.js';
+import type { BeliefStore } from '../core/memory/belief.js';
+import { changedBeliefIdsOf, runBeliefGrowth } from './belief-growth.js';
+import { writeBeliefStore } from './belief-wire.js';
 import { createCharterWire, registerCharterCapability } from './charter-wire.js';
 import type { CharterWire } from './charter-wire.js';
 import {
@@ -63,6 +71,104 @@ function beliefReadsOf(
  * 没注入 llm 端口时，检查落在读盘之后、调模型之前的同一个 `try` 里（与改前一致）：
  * 回 `belief-round-failed:` 而不是拒收。
  */
+/** 读一次信念库的「变动前」快照（拿不到 ⇒ 空库；不让选举／成长因为读失败而抛）。 */
+function beforeOf(file: string): BeliefStore {
+  try {
+    return readBeliefStore(file);
+  } catch {
+    return Object.freeze({ kind: 'belief-store' as const, version: 'belief-store/v1', beliefs: Object.freeze([]) as readonly never[], memos: Object.freeze([]) as readonly never[] });
+  }
+}
+
+/**
+ * 〔D5.4／D5.5 ＋ 成长〕信念维护之后的两步：
+ * 1. **面内选举**：同面够格者按三条依据取一，原核让位转 `superseded`（沿革留痕），其余转 `candidate`；
+ * 2. **成长**：对本轮有变动的信念逐条调一次模型拿轴微调，走初始化链路重算基线，只写 `initParams`
+ *    （档案隔离闸在 `runBeliefGrowth` 里）。
+ *
+ * 两步都**不许把章程判死**：出错只记读数（`election.error`／`growth.errors`），信念库照常可读。
+ */
+async function revalidateBeliefsOf(input: {
+  readonly request: CharterRequest;
+  readonly llm: Llm;
+  readonly atEpochSeconds: number;
+  readonly deadline: Timestamp;
+  readonly beliefStoreFile: string;
+  readonly snapshotFile?: string;
+  readonly archiveLayoutFile?: string;
+}): Promise<{ readonly election: Record<string, unknown> | null; readonly growth: Record<string, unknown> | null }> {
+  const before = beforeOf(input.beliefStoreFile);
+  let election: Record<string, unknown> | null = null;
+  let growth: Record<string, unknown> | null = null;
+  try {
+    const store = readBeliefStore(input.beliefStoreFile);
+    const table = loadTidyPegTable();
+    const faceTable = buildFaceTable(table.faces);
+    const result = electBeliefFaces({
+      beliefs: store.beliefs,
+      store,
+      faceOfPeg: (peg: string) => {
+        try { return faceTable.faceOfPeg.get(peg) ?? ''; } catch { return ''; }
+      },
+      faceIds: table.faces.map((face) => face.id),
+      params: promoteParamsOf(),
+      now: input.atEpochSeconds,
+    });
+    if (result.changed) writeBeliefStore(input.beliefStoreFile, result.store as BeliefStore, input.atEpochSeconds);
+    election = {
+      changed: result.changed,
+      faces: result.faces.map((face) => ({ face: face.face, winners: face.winners, candidates: face.candidates, why: face.why })),
+      successions: result.successions,
+      superseded: result.superseded,
+    };
+  } catch (error) {
+    election = { error: error instanceof Error ? error.message : String(error) };
+  }
+  try {
+    const changed = changedBeliefIdsOf(before, readBeliefStore(input.beliefStoreFile));
+    growth = await runBeliefGrowth({
+      llm: input.llm,
+      at: input.atEpochSeconds,
+      deadline: input.deadline,
+      store: readBeliefStore(input.beliefStoreFile),
+      changedIds: changed,
+      storeFile: input.beliefStoreFile,
+      ...(input.snapshotFile === undefined ? {} : { snapshotFile: input.snapshotFile }),
+      ...(input.archiveLayoutFile === undefined ? {} : { archiveLayoutFile: input.archiveLayoutFile }),
+    }) as unknown as Record<string, unknown>;
+  } catch (error) {
+    growth = { written: 'error', errors: [error instanceof Error ? error.message : String(error)] };
+  }
+  return { election, growth };
+}
+
+/** 选举门槛（`app/data/creed.json:params.promote` 的原值；缺项抛，不补默认）。 */
+function promoteParamsOf(): FaceElectionParams {
+  const raw = JSON.parse(readFileSync('app/data/creed.json', 'utf8')) as { readonly params?: { readonly promote?: Record<string, { readonly value?: unknown }> } };
+  const promote = raw.params?.promote ?? {};
+  const valueOf = (key: string): number => {
+    const value = promote[key]?.value;
+    if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`app/data/creed.json:params.promote.${key} 缺值或类型不对：${JSON.stringify(value)}`);
+    return value;
+  };
+  return Object.freeze({
+    supportsLead: valueOf('supportsLead'),
+    countersMax: valueOf('countersMax'),
+    holdDays: valueOf('holdDays'),
+    daySeconds: valueOf('daySeconds'),
+    coresPerFace: valueOf('coresPerFace'),
+  });
+}
+
+/** 信念库里现在有几条（读失败 ⇒ `null`，不假装 0）。 */
+function beliefCountOf(file: string): number | null {
+  try {
+    return readBeliefStore(file).beliefs.length;
+  } catch {
+    return null;
+  }
+}
+
 async function beliefRoundOf(
   request: CharterRequest,
   io: CharterIo,
@@ -117,12 +223,9 @@ async function beliefRoundOf(
   } catch (error) {
     return { status: 'failed', outputs: [], errorCode: `belief-round-failed: ${(error as Error).message}`, retryable: true };
   }
-  let beliefs = null as number | null;
-  try {
-    beliefs = readBeliefStore(beliefStoreFile).beliefs.length;
-  } catch {
-    beliefs = null;
-  }
+  const after = await revalidateBeliefsOf({ request, llm: llm as Llm, atEpochSeconds, deadline, beliefStoreFile });
+
+  const beliefs = beliefCountOf(beliefStoreFile);
   try {
     writeCharterOutput(outputFile, charterOutputOf(request.runId, request.stepId, now(), null, {
       at: atEpochSeconds,
@@ -135,6 +238,8 @@ async function beliefRoundOf(
       storeFile: beliefStoreFile,
       beliefs,
       inheritance,
+      election: after.election,
+      growth: after.growth,
     }), io);
   } catch {
     return { status: 'failed', outputs: [], errorCode: 'output-write-failed', retryable: true };
