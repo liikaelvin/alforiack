@@ -39,8 +39,10 @@ import type { Timestamp } from '../types/time.js';
 
 /** 一轮最多做几条成长（防信念大洗牌时把模型打爆）。 */
 export const MAX_GROWTHS_PER_ROUND = 3;
-/** 单条信念任一轴的增量上限（绝对值）。 */
+/** 单条信念任一轴的增量上限（**归一化**，绝对值）：模型给的是「轴位 t∈[0,1]」的偏移。 */
 export const MAX_PUSH_ABS = 0.5;
+/** 轴滑条的量程（`initParams.axes` 的刻度：−100…+100）。 */
+export const AXIS_SLIDER_SPAN = 200;
 
 const SNAPSHOT_FILE = 'app/runtime/snapshot.json';
 const ARCHIVE_LAYOUT_FILE = 'state/archive-layout.json';
@@ -133,7 +135,7 @@ export function axisCatalogOf(file: string = AXIS_FILE): readonly AxisCatalogRow
  */
 export function rebaseBeliefBaseline(input: {
   readonly params: InitParams;
-  readonly creeds: readonly { readonly id: string; readonly status?: string; readonly push?: Readonly<Record<string, number>> }[];
+  readonly creeds: readonly { readonly id: string; readonly status?: string; readonly affectionPush?: Readonly<Record<string, number>> }[];
   readonly coreIds: readonly string[];
   readonly axisIds: readonly string[];
 }): { readonly axisValues: Readonly<Record<string, number>>; readonly personaAxes: Record<string, number>; readonly resting: Record<string, number>; readonly affectionBase: Record<string, number> } {
@@ -181,7 +183,8 @@ async function pushOfBelief(llm: Llm, belief: Belief, catalog: readonly AxisCata
     '你在做一件事：读一句「她刚刚立住的信念」，判断这句话**对这个人（她）**在**人格轴**上产生什么影响。',
     '给她看的是 13 根轴（每根一行：轴 id、问句、两端的意思）。',
     '只回一个 JSON 对象：{"push":{"<轴 id>":<增量>, …},"why":"<一句话，依据这句信念的哪个词>"}',
-    '- 增量是**微调**：绝对值 ≤ 0.5（超过会被拒）；只给真正被这句话推动的那几根轴，其余不给；',
+    '- 增量是**微调**，用**归一化偏移**：0 = 不动、±1 = 从轴的一头挪到另一头；绝对值 ≤ 0.5（超过会被拒）；',
+    '- 只给真正被这句话推动的那几根轴，其余不给；',
     '- 拿不准就不给（空对象 `"push":{}` 是合法答案），**不许凑数**；',
     '- 轴 id 必须逐字来自上面那张表，不许自造。',
   ].join('\n');
@@ -204,7 +207,9 @@ function checkedPushOf(push: Record<string, number>, axisIds: readonly string[])
   for (const [axis, value] of Object.entries(push)) {
     if (!axisIds.includes(axis)) throw new Error(`push 里有自造轴 id：${JSON.stringify(axis)}（须来自 preset-axis.json）`);
     if (Math.abs(value) > MAX_PUSH_ABS) throw new Error(`push.${axis} 超出微调上限 ${String(MAX_PUSH_ABS)}：${JSON.stringify(value)}`);
-    if (value !== 0) out[axis] = value;
+    /* 〔刻度对齐〕模型给的是归一化偏移，轴值是滑条刻度 ⇒ 乘量程折回滑条点（0.3 ⇒ 60 点）。 */
+    const scaled = value * AXIS_SLIDER_SPAN;
+    if (scaled !== 0) out[axis] = scaled;
   }
   return out;
 }
@@ -257,7 +262,8 @@ export async function runBeliefGrowth(input: BeliefGrowthInput): Promise<BeliefG
   const coreIds = store.beliefs.filter((row) => row.status === 'standing' && row.replacedBy === null).map((row) => row.id);
   const next = rebaseBeliefBaseline({
     params: before.params,
-    creeds: store.beliefs.map((row) => ({ id: row.id, status: row.status, ...(row.push === undefined ? {} : { push: row.push }) })),
+    /* 〔格名对齐〕`recomputeAxes` 读的是 `affectionPush` 这一格（键＝轴 id）；本库存的是 `push`（同义），按格名映射一次、值原样。 */
+    creeds: store.beliefs.map((row) => ({ id: row.id, status: row.status, ...(row.push === undefined ? {} : { affectionPush: row.push }) })),
     coreIds,
     axisIds,
   });
