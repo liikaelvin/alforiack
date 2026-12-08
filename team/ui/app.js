@@ -506,7 +506,7 @@ function stepBody() {
         <div class="field"><span class="field-label">创生日期（建档当天）</span><input class="input" value="${new Date().toISOString().slice(0, 10)}" disabled></div>
         <div class="field"><span class="field-label">创生年龄 <em>*</em></span><input class="input" type="number" min="0" data-field="age" placeholder="数字，例如：17" value="${esc(state.form.age)}"></div>
       </div>
-      <div class="field"><span class="field-label">你怎么称呼TA</span><div class="tagfield" id="call-ta-tags">${state.form.callTas.map((r, i) => `<span class="chip">${esc(r)}<button data-call-ta-del="${i}">×</button></span>`).join('')}<input id="call-ta-input" placeholder="输入后回车加入"></div><p class="hint">最多三个；都是你对她的叫法（连同你的名字，称呼候选合计不超过四条）。</p></div>
+      <div class="field"><span class="field-label">你怎么称呼TA</span><div class="tagfield" id="call-ta-tags">${state.form.callTas.map((r, i) => `<span class="chip">${esc(r)}<button data-call-ta-del="${i}">×</button></span>`).join('')}<input id="call-ta-input" placeholder="输入后回车加入"></div><p class="hint">最多三个；都是你叫她的叫法。</p></div>
       ${commonFoot()}</div>`;
   }
   if (state.step === 2) {
@@ -517,7 +517,7 @@ function stepBody() {
       </div>
       <div class="grid-2">
         <div class="field"><span class="field-label">生日</span><input class="input" type="date" data-field="userBirth" value="${esc(state.form.userBirth)}"></div>
-        <div class="field"><span class="field-label">TA怎么称呼你</span><div class="tagfield" id="call-tags">${state.form.callYous.map((r, i) => `<span class="chip">${esc(r)}<button data-call-del="${i}">×</button></span>`).join('')}<input id="call-input" placeholder="回车添加，比如 TA 会叫你什么"></div><p class="hint">最多三个；都是她对你的叫法。</p></div>
+        <div class="field"><span class="field-label">TA怎么称呼你</span><div class="tagfield" id="call-tags">${state.form.callYous.map((r, i) => `<span class="chip">${esc(r)}<button data-call-del="${i}">×</button></span>`).join('')}<input id="call-input" placeholder="回车添加，比如 TA 会叫你什么"></div><p class="hint">最多三个；都是她叫你的叫法。</p></div>
       </div>
       <div class="grid-2">
         <div class="field"><span class="field-label">TA是你的什么人</span><div class="tagfield" id="ta-is-who-tags">${state.form.taIsWho.map((r, i) => `<span class="chip">${esc(r)}<button data-ta-is-who-del="${i}">×</button></span>`).join('')}<input id="ta-is-who-input" placeholder="回车添加，例如：主人、朋友"></div><p class="hint">最多三个；是她对你的定位（可以不止一层）。</p></div>
