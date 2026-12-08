@@ -67,7 +67,7 @@ const TOOLS_TEXT = [
   '',
   `用法：在回复末尾放一个工具块——${TOOL_BLOCK_EXAMPLE}`,
   '只有确实附上了工具块，修改才会发生；未附而声称已记录，与事实不符。',
-  '记忆与期待不在眼前：要看就调 memory.recall／cognition.read／diary.read，给出关键词或日期窗口。',
+  '记忆与期待不在眼前：要用上面那三件「查」的工具去找，给出关键词或日期窗口。',
 ].join('\n');
 
 /**
@@ -364,21 +364,8 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     }
   }
 
-  /* 〔库存〕她手上直接管着的量（记忆与期待不在这里：那两条是检索/涌现走的，不写数量）。 */
-  {
-    const notes = isObject(cognitionSide) && Array.isArray(cognitionSide['notes']) ? cognitionSide['notes'].filter(isObject) : [];
-    const slotRows = (key: string): number => (isObject(cognition) && isObject(cognition['slots']) && Array.isArray(cognition['slots'][key]) ? (cognition['slots'][key] as unknown[]).length : 0);
-    const pinned = notes.filter((note) => note['pinned'] === true).length;
-    const counts = [
-      `便签：${String(notes.length)} 条${pinned > 0 ? `（置顶 ${String(pinned)}）` : ''}`,
-      `自我认知：${String(slotRows('self'))} 条`,
-      `对方认知：${String(slotRows('user'))} 条`,
-      `他的喜好：${String(slotRows('user_preference'))} 条`,
-      `他的习惯：${String(slotRows('user_habit'))} 条`,
-      `可改外貌：${String(slotRows('appearance'))} 条`,
-    ];
-    stateParts.push(counts.join('\n'));
-  }
+  /* 〔库存〕**不写条数**（2026-12-08 所有者：又一组数字进提示词，且「对方认知 0 条」与她实际有自我认知相矛盾）。
+   * 她要知道有什么，用「查认知层」那件工具读——数量不是状态，也不该占提示词。 */
   if (stateParts.length > 0) blocks.push({ id: 'state-now', layer: 'state', title: '当前状态', stability: 60, order: 0, text: stateParts.join('\n\n') });
   /* 〔表达建议〕独立一段、排在最后：它是「怎么说话」的提示，不是状态。 */
   if (input.adviceText !== undefined && input.adviceText.trim() !== '') {

@@ -242,21 +242,21 @@ function rangeLabel(from: string, to: string): string {
 /* ───────────────────────── 三条定义 ───────────────────────── */
 
 const MEMORY_RECALL_PROMPT = [
-  '查心云',
+  '查心云（memory.recall）',
   '  读    你经历过的事：说过的、发生过的',
   '  写    —',
   '  意思  过去的细节在它那里。按关键词找，找不到就是没有',
 ].join('\n');
 
 const COGNITION_READ_PROMPT = [
-  '查认知层',
+  '查认知层（cognition.read）',
   '  读    你怎么看自己 · 你怎么看他 · 你贴的便签',
   '  写    —',
   '  意思  这里放的是你自己的判断与私人的话，不是发生过的事',
 ].join('\n');
 
 const DIARY_READ_PROMPT = [
-  '查日记',
+  '查日记（diary.read）',
   '  读    你自己写下的过去，一条条带日期',
   '  写    —',
   '  意思  你写过的记述；过去的不改',
