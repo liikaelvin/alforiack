@@ -147,35 +147,11 @@ export interface CreedPromptEnv {
 }
 /** 一条既有信条（顺序＝入参顺序，本件不重排）。 */
 export interface CreedJudgeSide { readonly id: string; readonly text: string }
-/** 一次判定的输入：候选信条的一句话 ＋ 既有九条（两条都空 ⇒ 抛，不猜）。 */
-export interface CreedJudgeInput { readonly candidate: string; readonly existing: readonly CreedJudgeSide[] }
-/** 一次判定的产出：`id` 非空＝与那条是同一条；`id=null` ＝ `unchanged`（不是同一条）。 */
-export interface CreedJudgeResult { readonly verdict: string; readonly id: string | null; readonly system: string }
-
-/**
- * 材料 → 八段骨架的结构化输入：既有信条＝信条段（逐条，永不裁）；候选那条＝「用户刚说的话」那一段
- * （`kinds.ts` 的 `creed` 任务行就是「读材料与一条候选」——骨架没有「候选」专用段，**不私自加段**）。
+/*
+ * 〔2026-12-08 删·所有者〕「候选信条是否与既有九条同一条」这一判定随旧信条九条一起退场
+ * （memory-v2：信条 ≡ 概念级钩子，不再有单独信条层）。`judgeCreedDuplicate`／`creedJudgeMaterials`
+ * 与它们专用的 `CreedJudge*` 类型**全仓零调用**，提示词 `kind:'creed'` 也一并删除。
+ * 本件只剩**信念矛盾**那一段（`newConflict`／`conflictTick`／`tensionAt`／`creedFilter`），
+ * 供 `core/memory/growth.ts`（信念成长）使用。
  */
-export function creedJudgeMaterials(input: CreedJudgeInput): { readonly memory: { readonly long: readonly MaterialItem[]; readonly short: readonly MaterialItem[]; readonly creed: readonly MaterialItem[] }; readonly sentence: string } {
-  const creed = input.existing.map((row) => ({ id: row.id, text: row.text }));
-  return { memory: { long: [], short: [], creed }, sentence: input.candidate };
-}
 
-/**
- * 判「候选信条是否与既有九条中的某一条是同一条」（U2 统一层入口）。
- * 合规 ⇒ `{ verdict: id|'unchanged', id, system }`；不合规／模型不可达 ⇒ `callModel` 抛错（点名 `creed`），不重试。
- */
-export async function judgeCreedDuplicate(env: CreedPromptEnv, input: CreedJudgeInput): Promise<CreedJudgeResult> {
-  if (input.candidate.trim() === '') throw new Error('信条判定缺候选：candidate 为空（不猜）');
-  const ids = input.existing.map((row) => row.id);
-  const rendered = renderPrompt(env.cache ?? fixedMaterials(creedJudgeMaterials(input)), 'creed', {
-    model: env.model,
-    ...(env.tier === undefined ? {} : { tier: env.tier }),
-    ...(env.replyCapChars === undefined ? {} : { replyCapChars: env.replyCapChars }),
-    userMessage: input.candidate,
-  });
-  const call = await callModel('creed', rendered, {
-    llm: env.llm, clock: env.clock, writer: env.writer, deadline: env.deadline, creedIds: ids,
-  });
-  return { verdict: call.text, id: call.text === 'unchanged' ? null : call.text, system: rendered.system };
-}

@@ -29,7 +29,7 @@
  * | 心跳档到点 | `heartbeat` | `settle`（结算：区间回放） | `beat:<边界 epoch 秒>` |
  * | 跨天 | `day-rollover` | `diary`（写当日日记） | `diary:<YYYY-MM-DD>` |
  * | 跨周 | `week-rollover` | `compress`（压缩） | `compress:<周首 YYYY-MM-DD>` |
- * | 跨月 | `month-rollover` | `creed-rearrange`（信条重排） | `creed-rearrange:<YYYY-MM>` |
+ * | 跨月 | `month-rollover` | `settle`（结算跑一遍） | `settle:<YYYY-MM>` |
  * | 生日 | `birthday` | `settle`（区间回放里认这条时点） | `birthday:<名>:<YYYY>` |
  * | 年节 | `festival` | `settle` | `festival:<名>:<YYYY>` |
  * | 欠账到期 | `debt-due` | `settle` | `debt:<id>` |
@@ -51,7 +51,7 @@ import { stepHeartbeat, type HeartbeatConfig, type HeartbeatResult, type Heartbe
 export type DayCut = RefreshConfig['dayCut'];
 
 /** 后台作业清单（`main` 自己跑的四件；见文件头映射表）。 */
-export const JOB_IDS = ['settle', 'compress', 'diary', 'creed-rearrange'] as const;
+export const JOB_IDS = ['settle', 'compress', 'diary'] as const;
 export type JobId = (typeof JOB_IDS)[number];
 
 /** 触发原因（留档＋决定 `main` 把它当哪一类时点看；不改作业本身）。 */
@@ -63,7 +63,7 @@ export const JOB_OF_CAUSE: Readonly<Record<JobCause, JobId>> = {
   heartbeat: 'settle',
   'day-rollover': 'diary',
   'week-rollover': 'compress',
-  'month-rollover': 'creed-rearrange',
+  'month-rollover': 'settle',
   birthday: 'settle',
   festival: 'settle',
   'debt-due': 'settle',
@@ -321,9 +321,9 @@ export function timer(input: TimerInput): TimerResult {
       monthSeen.add(month);
       push(jobCallOf({
         cause: 'month-rollover',
-        idempotencyKey: `creed-rearrange:${month}`,
+        idempotencyKey: `settle:${month}`,
         dueAt: dayStartOf(`${month}-01`, input.cut),
-        detail: `跨月（进入 ${month}）⇒ 信条重排作业`,
+        detail: `跨月（进入 ${month}）⇒ 结算作业（信条重排已随 memory-v2 退场）`,
       }));
     }
   }

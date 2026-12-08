@@ -31,7 +31,7 @@ export const TIME_STEP_MODULE_ID = 'time-step';
 export const TIME_STEP_MISSING_INPUTS = [
   '心跳档一拍的能力：结算／开口／队列／交付／断面写口（归装配 `createWiredMain({ timeStep })` 注入；缺 ⇒ 本层只留回执，实现体见 core/modules/heartbeat-beat.ts）',
   '日历定时入参：dayCut／weekStartDay／calendar／debts／schedulerState（归 core/scheduler.ts:timer 的调用方）',
-  '作业执行体：triggers.jobRunners 里的 settle／compress／diary／creed-rearrange（仓内只有类型、无实现体）',
+  '作业执行体：triggers.jobRunners 里的 settle／compress／diary（仓内只有类型、无实现体）',
 ] as const;
 
 export function timeStepModule(): TriggerModuleSpec {

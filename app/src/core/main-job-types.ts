@@ -18,7 +18,7 @@ export interface JobReceipt {
  * 作业执行体（由调用方注入：结算／压缩／日记／信条重排各自的实现归他单，本层只调用）。
  *
  * ── `S2`（`h27`）追加：**键集与调用形状都放宽一格**，旧键一字未动 ─────────────────────────
- * 改前：只有调度器那四个 `JobId`（`settle`／`compress`／`diary`／`creed-rearrange`）；
+ * 改前：只有调度器那三个 `JobId`（`settle`／`compress`／`diary`）；
  * 到期结算的五个 runner（`diary-write`／`consolidate`／`merge`／`erosion`／`hibernate`，
  * 见 `core/modules/due-settlement.ts`）**无处登记** ⇒ 产品装配只能传空表，作业恒 `unrun`（`h26` P0-1）。
  * 改后：`JobRunnerKey = JobId | SettlementRunnerId`；调用形状取

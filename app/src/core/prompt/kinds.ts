@@ -3,7 +3,7 @@
  *
  * ## 出处
  * - 《提示词口径（原规格文件已删，以此处与 kinds.ts 为准）》 §3.6：「`kind` 六种：`appraisal`（评价六数）／`wall`（越界判定）／`speech`（说话）／
- *   `compress`（记忆压缩）／`diary`（日记）／`creed`（信条判断）」；「输出校验（schema／格式）由统一层做；
+ *   `compress`（记忆压缩）／`diary`（日记）」；「输出校验（schema／格式）由统一层做；
  *   失败**抛错并点名**，不许静默重试」。
  * - **`speech` 的骨架＝§2 逐字件**（头两段＋数值说明／写作规则一~七／输出要求三条），本件一字未改。
  *
@@ -15,7 +15,8 @@
  * 2. `wall` 的判定细则与 `compress` 的压缩要求**逐字搬自现有产品件**
  *    （`protection/dimension-wall.ts` 的 `buildSemanticRequest`／`memory/compress.ts` 的 `buildPrompt`）——
  *    **本件不改口径**；U2 迁移后那两处应改为引用本件，避免两份措辞分叉。
- * 3. `creed` 判什么未载：§3.6 只写「信条判断」＋回 **id 或 `unchanged`** ⇒ 本件定为
+ * 3. 〔2026-12-08 删〕`creed`（信条判断）随旧信条九条退场：memory-v2 把信条并成概念级钩子，
+ *    判定这一支零调用（`judgeCreedDuplicate` 无人调）。原文留给后续回看：
  *    「候选信条是否与既有九条之一是同一条」⇒ 回那条 id，否则 `unchanged`。**此判据＝团队构造，待裁**。
  * 4. `appraisal` 的六个 id 与逐维区间**读** `app/data/appraisal-schema.json`（唯一事实源），本件不写死。
  */
@@ -26,17 +27,17 @@ import { readFileSync } from 'node:fs';
 import { DIARY_SELF, DIARY_SENTENCE_MAX, DIARY_SENTENCE_MIN } from '../memory/diary-write.js';
 
 /**
- * 调用种数＝§3.6 原文的**六种**（`appraisal`／`wall`／`speech`／`compress`／`diary`／`creed`）
+ * 调用种数＝**五种**（`appraisal`／`wall`／`speech`／`compress`／`diary`）＋ `wake`
  * ＋〔H93·cw〕新增的**第七种** `wake`（睡着时的**单值**唤醒价值／梦的**两值**；措辞见下 `WAKE_*`）。
  * ⚠️ 六种既有 kind 的骨架与校验**一字未改**；`wake` 的措辞＝**团队构造 · 文档未载**
  * （`team/spec-clarity.md` L137 只裁定「**只给一个值**：唤醒价值 ∈ [0,1]」，没给提示词骨架；
  * `team/spec-dream.md` L40–L43 只裁定两值的**语义**：逻辑分管模糊度、唤醒价值管叫不叫得醒）。
  */
-export type PromptKind = 'appraisal' | 'wall' | 'speech' | 'compress' | 'diary' | 'creed' | 'wake';
-export const PROMPT_KINDS: readonly PromptKind[] = ['appraisal', 'wall', 'speech', 'compress', 'diary', 'creed', 'wake'];
+export type PromptKind = 'appraisal' | 'wall' | 'speech' | 'compress' | 'diary' | 'wake';
+export const PROMPT_KINDS: readonly PromptKind[] = ['appraisal', 'wall', 'speech', 'compress', 'diary', 'wake'];
 /** 每种 kind 干什么（§3.6 括号原文；`wake` 一行为 H93·cw 新增）。 */
 export const KIND_PURPOSE: Readonly<Record<PromptKind, string>> = {
-  appraisal: '评价六数', wall: '越界判定', speech: '说话', compress: '记忆压缩', diary: '日记', creed: '信条判断',
+  appraisal: '评价六数', wall: '越界判定', speech: '说话', compress: '记忆压缩', diary: '日记',
   wake: '睡着的唤醒价值（单值）／梦的两值（团队构造·文档未载）',
 };
 
@@ -206,8 +207,6 @@ export function kindParts(kind: PromptKind, opts: { readonly maxReplyChars: numb
       return Object.freeze({ header: COMPRESS_HEADER, rules: BOUNDARY_RULES, output: COMPRESS_OUTPUT });
     case 'diary':
       return Object.freeze({ header: DIARY_HEADER, rules: DIARY_RULES, output: DIARY_OUTPUT });
-    case 'creed':
-      return Object.freeze({ header: CREED_HEADER, rules: BOUNDARY_RULES, output: CREED_OUTPUT });
     case 'wake': {
       const form = opts.wakeForm;
       if (form !== 'asleep' && form !== 'dream') {
@@ -241,10 +240,9 @@ const fail = (kind: PromptKind, why: string): never => { throw new PromptOutputE
 /** 去掉可能的 ``` 围栏（兼容模型爱加代码块的毛病；不去内容）。 */
 const unfence = (raw: string): string => raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
 
-/** 校验上下文：说话类要字数上限；信条类要 id 名单；`wake` 可选形态（给了就只收那一形态）。 */
+/** 校验上下文：说话类要字数上限；`wake` 可选形态（给了就只收那一形态）。 */
 export interface ValidateContext {
   readonly maxReplyChars?: number;
-  readonly creedIds?: readonly string[];
   readonly wakeForm?: WakeForm;
 }
 
@@ -334,15 +332,6 @@ function validateDiary(raw: string): string {
   return text;
 }
 
-function validateCreed(raw: string, ctx: ValidateContext): string {
-  const text = raw.trim();
-  if (text === '' || text.includes('\n')) fail('creed', '必须是单行（id 或 unchanged）');
-  if (text === 'unchanged') return text;
-  const ids = ctx.creedIds;
-  if (ids === undefined) fail('creed', '缺信条 id 名单（creedIds）⇒ 判不出回的是哪一条；不补');
-  if (!(ids as readonly string[]).includes(text)) fail('creed', `回的不是 unchanged、也不是既有信条 id：${text}`);
-  return text;
-}
 
 /**
  * 〔H93·cw〕`wake` 的输出校验：**一行** JSON 对象，键集恰为
@@ -389,7 +378,6 @@ export function validateOutput(kind: PromptKind, raw: string, ctx: ValidateConte
     case 'speech': return validateSpeech(raw, ctx);
     case 'compress': return validateCompress(raw);
     case 'diary': return validateDiary(raw);
-    case 'creed': return validateCreed(raw, ctx);
     case 'wake': return validateWake(raw, ctx);
   }
 }

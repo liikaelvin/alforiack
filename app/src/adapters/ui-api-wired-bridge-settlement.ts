@@ -228,14 +228,14 @@ export function createSettlementAssemblyOf(
   });
   const diaryVault = createDiaryVault({ dir: PRODUCT_VAULT_DIR });
   const settlementRun = createDueSettlementOf(config, table, io.settlementIo, diaryVault);
-  // 调度器四个作业 id ⇒ **触发一次到期结算链**（不声称「等于某一步」：`settle`／`compress`／`creed-rearrange`
+  // 调度器三个作业 id ⇒ **触发一次到期结算链**（不声称「等于某一步」：`settle`／`compress`／`diary`
   // 与结算的五个 runner 不是同一套词汇，硬映射就会造假；这里只把「作业到点」变成「结算跑一遍」）。
+  // 〔2026-12-08〕`creed-rearrange`（信条重排）已删：memory-v2 把「信条」并进概念级钩子，不再单独重排。
   const chainRunner: JobRunner = (call) => { settlementRun.runChain(call.dueAt); };
   const jobRunners: Partial<Record<JobRunnerKey, JobRunner>> = {
     settle: chainRunner,
     compress: chainRunner,
     diary: chainRunner,
-    'creed-rearrange': chainRunner,
     ...settlementRun.jobRunners,
   };
   return { run: settlementRun, jobRunners, heartbeatPorts, io };

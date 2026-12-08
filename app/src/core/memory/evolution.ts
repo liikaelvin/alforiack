@@ -2,7 +2,6 @@
  * core/memory/evolution.ts —— 演化（S1 订正后口径：`team/spec-memory.md` §9 M-01..M-08／M-11 ＋ `team/spec-creed.md` §9）；纪律：阈值/系数全读 `app/data/evolution-params.json`（每键 source／gap），代码不写数值；纯函数（不写盘、不改入参），演化占位缺席即抛错点名；**模糊度是派生量**（M-05：1−exp(−Δt/S)，Δt 自 lastAt），落盘 `forgetting`(0–100) 只是投影。
  */
 import { readFileSync } from 'node:fs';
-import { hasStrongEvent } from './garble.js';
 /** 浮点比较容差＝IEEE754 机器精度×1000（≈2.2e-13），只让「≥0.90／≤0.15」在数学边界成立；非规格阈值，不进参数件。 */ const FUZZ_EPS = Number.EPSILON * 1000;
 export const EVOLUTION_PARAMS_FILE = 'app/data/evolution-params.json';
 export interface Who { readonly speaker: string; readonly kind: string }
@@ -106,78 +105,14 @@ export function consolidateOnDiary(entries: readonly RecallEntry[], dayKey: stri
   const anchor = dayAnchorOf(dayKey);
   return entries.map((entry) => onRecall(entry, anchor, params));
 }
-/** 强事件词判定＝E2 `core/memory/garble.ts` 的 `hasStrongEvent`（默认接线，词表 `app/data/word-class.json`）；调用方可注入替身覆盖。 */ export type StrongEventJudge = (tokensA: readonly string[], tokensB: readonly string[]) => boolean;
-/** 词元重合（Jaccard，去重）；任一条无词元 ⇒ null＝判不了。 */
-function tokenOverlap(a: readonly string[], b: readonly string[]): number | null {
-  const left = new Set(a), right = new Set(b); if (left.size === 0 || right.size === 0) return null;
-  let inter = 0; for (const token of left) if (right.has(token)) inter += 1;
-  return inter / (left.size + right.size - inter);
-}
-/** ④ 相近判定（M-11）：重合 ≥0.6（Jaccard）∧ tag 有交集 ∧ **强事件词至少重合一**（E2）∧ who 相同（待裁，原样保留）。 */
-export function nearDuplicate(a: RecallEntry, b: RecallEntry, judge: StrongEventJudge = hasStrongEvent, params: EvolutionParams = loadEvolutionParams()): boolean {
-  const overlap = tokenOverlap(a.tokens, b.tokens);
-  if (overlap === null) return false;
-  const sameWho = a.who.speaker === b.who.speaker && a.who.kind === b.who.kind;
-  const sameKind = a.tag.some((tag) => b.tag.includes(tag));
-  return overlap >= params.duplicate.tokenOverlap - FUZZ_EPS && sameWho && sameKind && judge(a.tokens, b.tokens);
-}
-const unionOf = (a: readonly string[], b: readonly string[]): string[] => Array.from(new Set([...a, ...b]));
-/** ⑤ 合并：事件取更完整（码点更长）、感受取 arousal 更高那条、weight／arousal 取大、词元／tag 并集、记次数与跨度。 */
-export function merge(a: RecallEntry, b: RecallEntry, params: EvolutionParams = loadEvolutionParams()): RecallEntry {
-  return {
-    ...a, at: Math.min(a.at, b.at), shock: a.shock || b.shock,
-    event: Array.from(a.event).length >= Array.from(b.event).length ? a.event : b.event,
-    feeling: a.arousal >= b.arousal ? a.feeling : b.feeling,
-    weight: Math.max(a.weight, b.weight), arousal: Math.max(a.arousal, b.arousal),
-    tag: unionOf(a.tag, b.tag), tokens: unionOf(a.tokens, b.tokens),
-    forgetting: Math.min(fieldNum(a, 'forgetting'), fieldNum(b, 'forgetting')),
-    activation: Math.max(fieldNum(a, 'activation'), fieldNum(b, 'activation')),
-    recallCount: fieldNum(a, 'recallCount') + fieldNum(b, 'recallCount'),
-    firstAt: Math.min(a.firstAt ?? a.at, b.firstAt ?? b.at), lastAt: Math.max(lastAtOf(a), lastAtOf(b)),
-    occurrences: (a.occurrences ?? params.merge.singleOccurrences) + (b.occurrences ?? params.merge.singleOccurrences),
-    tier: a.tier === 'creed' || b.tier === 'creed' ? 'creed' : a.tier ?? b.tier,
-  };
-}
-export interface CreedEligibility { readonly spanDays: number; readonly recallCount: number; readonly fuzz: number; readonly spanOk: boolean; readonly countOk: boolean; readonly fuzzOk: boolean; readonly ok: boolean }
-/** ⑥ 信条资格（M-02）＝跨度 ≥30 天 ∧ 想起 ≥3 次 ∧ 模糊度 ≤0.15；旧「相邻间隔 ≤15 天」「重合 <0.8」已删（M-01）。 */
-export function creedEligibility(entry: RecallEntry, nowSeconds: number, params: EvolutionParams = loadEvolutionParams()): CreedEligibility {
-  const p = params.creed, spanDays = ((entry.lastAt ?? entry.at) - (entry.firstAt ?? entry.at)) / params.daySeconds;
-  const recallCount = fieldNum(entry, 'recallCount'), fuzz = fuzzOf(entry, nowSeconds, params);
-  const spanOk = spanDays >= p.spanDays, countOk = recallCount >= p.minRecallCount, fuzzOk = fuzz <= p.maxFuzz + FUZZ_EPS;
-  return { spanDays, recallCount, fuzz, spanOk, countOk, fuzzOk, ok: spanOk && countOk && fuzzOk };
-}
-export function shouldCreedship(entry: RecallEntry, nowSeconds: number, params: EvolutionParams = loadEvolutionParams()): boolean {
-  return creedEligibility(entry, nowSeconds, params).ok;
-}
-/** ⑦ 强度（M-03）＝weight × arousal（写入时值，不重算）× (1 + min(出现次数÷10, 1))；旧综合分已取代，导出名沿用 `scoreOf`。 */
-export function scoreOf(entry: RecallEntry, params: EvolutionParams = loadEvolutionParams()): number {
-  const p = params.creed, occurrences = entry.occurrences ?? params.merge.singleOccurrences;
-  return entry.weight * entry.arousal * (1 + Math.min(occurrences / p.occurrenceDivisor, p.occurrenceCap));
-}
-/** ⑧ 前九名＋末位淘汰（M-03）：够格者按强度降序取前 `cap` 名升 `creed`，其余（含被挤下的旧信条）降回 fallback（不删）；归档者出局（M-05），信条不归档（M-04）。 */
-export function rankCreeds(entries: readonly RecallEntry[], nowSeconds: number, params: EvolutionParams = loadEvolutionParams()): RecallEntry[] {
-  const winners = new Set(entries
-    .filter((entry) => !isArchived(entry, nowSeconds, params) && creedEligibility(entry, nowSeconds, params).ok)
-    .map((entry) => ({ entry, score: scoreOf(entry, params) }))
-    .sort((x, y) => y.score - x.score).slice(0, params.creed.cap)
-    .map(({ entry }) => entry.id));
-  return entries.map((entry) => {
-    const tier: Tier = winners.has(entry.id) ? 'creed' : params.rearrange.creedFallbackTier;
-    return entry.tier === tier ? entry : { ...entry, tier };
-  });
-}
-/** 与已有信条重合 ≥ creedOverlap（0.8）⇒ 合并进那条（不占新位，M-03）；无从判定重合 ⇒ null（不默认合并）。 */
-export function creedMergeTarget(entry: RecallEntry, creeds: readonly RecallEntry[], params: EvolutionParams = loadEvolutionParams()): string | null {
-  for (const creed of creeds) { const overlap = tokenOverlap(entry.tokens, creed.tokens); if (overlap !== null && overlap >= params.merge.creedOverlap - FUZZ_EPS) return creed.id; }
-  return null;
-}
-/** ⑨ 重排（时机由调用方定，§6「每 30 天」）：归档者先摘出（不删、不合并、不进信条）；其余合并相近（M-11）→ 前九名（M-03）。 */
-export function rearrange(entries: readonly RecallEntry[], nowSeconds: number, judge: StrongEventJudge = hasStrongEvent, params: EvolutionParams = loadEvolutionParams()): RecallEntry[] {
-  const kept = entries.filter((entry) => !isArchived(entry, nowSeconds, params)), merged: RecallEntry[] = [], slot = new Map<string, number>();
-  for (const entry of kept) {
-    const at = merged.findIndex((other) => nearDuplicate(other, entry, judge, params));
-    if (at < 0) { slot.set(entry.id, merged.length); merged.push(entry); } else { slot.set(entry.id, at); merged[at] = merge(merged[at], entry, params); }
-  }
-  const ranked = rankCreeds(merged, nowSeconds, params);
-  return [...entries.filter((entry) => !slot.has(entry.id)), ...ranked];
-}
+/*
+ * 〔2026-12-08 删·所有者〕**旧信条九条**这一层整段退场：memory-v2 把「信条」并成**概念级钩子**
+ * （`team/memory-v2-structure.md:85`「信条 ≡ 概念级钩子…不设单独信条层」）。
+ * 这里的 `rearrange`（唯一把条目写成 `tier:'creed'` 的写入方）**全仓零调用**，
+ * 所以 `tier:'creed'` 的条目从来没产生过、提示词「信条九条」也从来是空的 ——
+ * 改设计时断线了。随它一起删掉的死件：`StrongEventJudge`／`tokenOverlap`／
+ * `nearDuplicate`／`merge`／`creedEligibility`／`shouldCreedship`／`scoreOf`／
+ * `rankCreeds`／`creedMergeTarget`（外部调用均为 0；`merge`/`scoreOf` 的同名引用来自别的模块）。
+ * 保留：`tier` 字段（旧数据兼容）、`consolidateOnDiary`/`onRecall`/`sOf`/`fuzzOf`（日记巩固与检索侧在用）。
+ */
+

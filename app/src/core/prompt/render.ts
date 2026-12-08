@@ -59,14 +59,14 @@ const SECTION_PURPOSES: Readonly<Record<SectionId, string>> = {
 
 /** 一条材料（`text` 原样搬入，不改写、不补全；`rank`＝名次／`when`＝时刻，只用于**定裁剪次序**）。 */
 export interface MaterialItem { readonly id: string; readonly text: string; readonly rank?: number; readonly when?: number }
-/** 记忆三段（§3.5 职责 2）。`creed`＝九条，**永不裁**。 */
+/** 记忆三段（§3.5 职责 2）。
+ *  〔2026-12-08〕「信条九条」子块已删：memory-v2 把信条并进概念级钩子，不再有单独信条层
+ *  （`tier:'creed'` 的唯一写入方 `evolution.rearrange` 早已零调用，提示词里那一格从来是空的）。 */
 export interface PromptMemory {
   /** 检索命中的长期记忆：**名次升序**（末位＝名次最末）。 */
   readonly long: readonly MaterialItem[];
   /** 短期小抄：**时间升序**（首位＝最早）。 */
   readonly short: readonly MaterialItem[];
-  /** 信条九条（顺序＝入参顺序）。 */
-  readonly creed: readonly MaterialItem[];
   /**
    * **〔H90·rw〕涌现材料**（潜意识层当轮产物，`core/subconscious/emergent-material.ts` 的 `text`；原样搬入）。
    * 位置＝记忆段的**第 4 个子块**（在 `【最近】`／`【命中】`／`【信条】` 之后）——**不新增第 9 段**
@@ -260,7 +260,6 @@ function memoryText(memory: PromptMemory | undefined, trimNote: string): string 
   };
   push(SEGMENT_TITLES.recent, memory.short);
   push(SEGMENT_TITLES.hits, memory.long);
-  push(SEGMENT_TITLES.creeds, memory.creed);
   // 〔H90·rw〕第 4 子块：涌现材料（原样字面；**不裁**、不重排、不加标题）。空窗口时这里就是「（本轮无涌现）」。
   const emergent = memory.emergent?.trim() ?? '';
   if (emergent !== '') blocks.push(emergent);
@@ -430,7 +429,7 @@ const sectionCharsOf = (bodies: Readonly<Record<SectionId, string>>, memory: Pro
   derived: charsOf(bodies.derived), expression: charsOf(bodies.expression), world: charsOf(bodies.world),
   sentence: charsOf(bodies.sentence),
   memoryShort: charsOf(itemsText(memory?.short ?? [])), memoryLong: charsOf(itemsText(memory?.long ?? [])),
-  memoryCreed: charsOf(itemsText(memory?.creed ?? [])), memoryNote: charsOf(trimNote),
+  memoryCreed: 0, memoryNote: charsOf(trimNote),
   total: totalOf(bodies),
   tools: charsOf(toolsText),
 });
@@ -456,7 +455,7 @@ function trimToBudget(materials: PromptMaterials, memory: PromptMemory | undefin
     const note = noteOf(longDropped, shortDropped);
     // 〔H90·rw〕涌现子块随材料带上（**不进裁剪候选**：裁的是长期/短期条目，不是它）。
     const memoryBody = memory === undefined ? orEmpty(undefined)
-      : memoryText({ long: keepLong, short: keepShort, creed: memory.creed, ...(memory.emergent === undefined ? {} : { emergent: memory.emergent }), ...(memory.cognition === undefined ? {} : { cognition: memory.cognition }) }, note);
+      : memoryText({ long: keepLong, short: keepShort, ...(memory.emergent === undefined ? {} : { emergent: memory.emergent }), ...(memory.cognition === undefined ? {} : { cognition: memory.cognition }) }, note);
     const bodies = bodiesOf(materials, memoryBody);
     return { bodies, chars: totalOf(bodies), note };
   };
@@ -477,7 +476,7 @@ function trimToBudget(materials: PromptMaterials, memory: PromptMemory | undefin
 export function fixedMaterials(materials: PromptMaterials): PromptMaterialsSource {
   const frozen = materials.memory === undefined ? materials : Object.freeze({
     ...materials, memory: Object.freeze({
-      long: Object.freeze([...materials.memory.long]), short: Object.freeze([...materials.memory.short]), creed: Object.freeze([...materials.memory.creed]),
+      long: Object.freeze([...materials.memory.long]), short: Object.freeze([...materials.memory.short]),
       // 〔H90·rw〕涌现子块原样冻一份（不丢：`fixedMaterials` 是说话那条路的给料口）。
       ...(materials.memory.emergent === undefined ? {} : { emergent: materials.memory.emergent }),
       // 〔H94·cw2〕认知子块同样原样冻一份（同一条给料口）。
@@ -523,10 +522,11 @@ export function renderPrompt(cache: PromptMaterialsSource, kind: PromptKind, ctx
     kind, model: resolved.model, tier: resolved.tier, system, messages,
     inputChars: trimmedParts.chars, budget, trimmed: Object.freeze(trimmed), trimNote: trimmedParts.note,
     maxReplyChars, overBudget, gaps: Object.freeze(gaps),
-    sections: sectionCharsOf(trimmedParts.bodies, materials.memory === undefined ? undefined : Object.freeze({ long: trimmedParts.long, short: trimmedParts.short, creed: materials.memory.creed }), trimmedParts.note, ''),
+    sections: sectionCharsOf(trimmedParts.bodies, materials.memory === undefined ? undefined : Object.freeze({ long: trimmedParts.long, short: trimmedParts.short }), trimmedParts.note, ''),
     memory: Object.freeze({
       keptLong: trimmedParts.long.map((item) => item.id), keptShort: trimmedParts.short.map((item) => item.id),
-      keptCreed: (materials.memory?.creed ?? []).map((item) => item.id),
+      /* 〔2026-12-08〕信条九条已删：这一格保留成空表，**记录形状不变**（持久化 schema 不动）。 */
+      keptCreed: [],
       droppedLong: Object.freeze([...trimmedParts.droppedLongIds]), droppedShort: Object.freeze([...trimmedParts.droppedShortIds]),
     }),
   });

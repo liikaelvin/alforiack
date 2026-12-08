@@ -86,8 +86,6 @@ export interface CallOptions {
   readonly deadline: Timestamp;
   /** 覆盖渲染产物里的 user 消息（缺省＝产物自带的那条）。 */
   readonly messages?: readonly LlmMessage[];
-  /** 信条类校验要的既有 id 名单（只有 `creed` 用得上）。 */
-  readonly creedIds?: readonly string[];
   /** 〔H93·cw〕`wake` 的形态（`asleep` 只收单值／`dream` 只收两值；不给＝两形态皆可）。 */
   readonly wakeForm?: WakeForm;
 }
@@ -133,7 +131,6 @@ export async function callModel(kind: PromptKind, rendered: RenderedPrompt, opts
   try {
     const ctx = {
       maxReplyChars: rendered.maxReplyChars,
-      ...(opts.creedIds === undefined ? {} : { creedIds: opts.creedIds }),
       // 〔H93·cw〕形态决定「只收一个值／两个值」：不给 ⇒ 校验层两形态皆可（调用点自己再判）。
       ...(opts.wakeForm === undefined ? {} : { wakeForm: opts.wakeForm }),
     };

@@ -65,8 +65,6 @@ export function readSideMaterialOf(sentence: string, now: number, files: Pipelin
     if (typeof entry['id'] !== 'string' || entry['id'] === '' || text === null) throw new Error(`读侧材料：${file} 的 entries 里有条目缺 id／text（也不带 §2.2 的 event ⇒ 不代拟）`);
     return { ...entry, text } as unknown as LibraryEntryView;
   });
-  // 信条＝`tier:'creed'` 的条目（M-03：信条走信条段，不进检索池）；冲突状态库内暂无落点 ⇒ 本件不传（不猜测）。
-  const creeds = entries.filter((entry) => entry.tier === 'creed').map((entry) => ({ id: entry.id, text: entry.text }));
   // 〔H94·cw2〕认知材料：**只读**视图（`get`／`ids`，签名上没有写入口）建在本轮这份 entries 上——
   // 不另读一次记忆库、不新增记忆读口。空集 ⇒ `null`（本轮没有这段材料，不写占位）。
   const cognitionText = cognition === undefined ? null : buildCognitionMaterial({
@@ -84,7 +82,7 @@ export function readSideMaterialOf(sentence: string, now: number, files: Pipelin
   const triggers = typeof triggersBag === 'object' && triggersBag !== null && Array.isArray((triggersBag as Record<string, unknown>)['triggers'])
     ? ((triggersBag as Record<string, unknown>)['triggers'] as readonly unknown[]).filter((word): word is string => typeof word === 'string') : undefined;
   return assembleMemoryMaterial({
-    sentence, now, entries, slips: rows('atoms').map(slipOfAtom), creeds,
+    sentence, now, entries, slips: rows('atoms').map(slipOfAtom),
     ...(triggers === undefined ? {} : { backgroundTriggers: triggers }),
     ...(currentArousal === undefined ? {} : { currentArousal }),
     ...(emergent === null || emergent === undefined ? {} : { emergent: emergent.text }),

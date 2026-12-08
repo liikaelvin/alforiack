@@ -152,13 +152,12 @@ function appraisalMemory(materials: Materials): PromptMemory | undefined {
   if (material !== undefined) {
     const short = itemsOfBlock(material.recent, material.recentIds, { reverse: true });
     const long = itemsOfBlock(material.hits, [...material.hitIds, ...material.backgroundIds], { rankBase: 1 });
-    const creed = itemsOfBlock(material.creeds, material.creedIds);
-    if (short.length + long.length + creed.length === 0) return undefined;
-    return { long, short, creed };
+    if (short.length + long.length === 0) return undefined;
+    return { long, short };
   }
   const rows = typeof materials.memories === 'string' ? materials.memories.split('\n') : materials.memories ?? [];
   const long = rows.map((row) => row.trim()).filter((row) => row !== '').map((text, index) => ({ id: `memory-${String(index + 1)}`, text, rank: index + 1 }));
-  return long.length === 0 ? undefined : { long, short: [], creed: [] };
+  return long.length === 0 ? undefined : { long, short: [] };
 }
 
 /** 评价材料（八段骨架的结构化输入；**只给料、不拼提示词**）。 */
