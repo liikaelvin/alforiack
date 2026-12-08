@@ -159,6 +159,19 @@ export function taIsWhoOfBlocks(blocks: unknown): readonly string[] {
   return (list as readonly unknown[]).map((item) => (typeof item === 'string' ? item.trim() : '')).filter((item) => item !== '');
 }
 
+const PERSONA_BLOCKS_PATH = 'app/runtime/persona-blocks.json';
+
+/** `persona-blocks.json` 的 `blocks` 段（缺文件／坏 JSON ⇒ `{}`：读不到当没填，不抛）。 */
+function personaBlocksOf(file = PERSONA_BLOCKS_PATH): Record<string, unknown> {
+  try {
+    const raw: unknown = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/u, ''));
+    const blocks = isRecord(raw) ? raw['blocks'] : undefined;
+    return isRecord(blocks) ? blocks : {};
+  } catch {
+    return {};
+  }
+}
+
 /**
  * 真轮次取四样：关系两侧读**档案区块**＋**认知层条目原文**（`text` 形如「他认为我是女仆」）；
  * 另两样读**已有字段**（用户的名字＝`archive.user_name`；希望她怎么称呼＝`blocks.identity` 的「你怎么称呼TA：」行）。
@@ -167,10 +180,19 @@ export function taIsWhoOfBlocks(blocks: unknown): readonly string[] {
 export function addressFrameOf(archive: unknown, path = COGNITION_STORE_FILE): AddressFrameReading {
   const notes: string[] = [];
   const blocks = isRecord(archive) ? archive['blocks'] : undefined;
-  const taIsWho = taIsWhoOfBlocks(blocks);
+  /* 〔重启后的退路〕真轮次拿到的 `session.archive` 是**六字段断面**（没有 blocks），
+   * 于是「TA是你的什么人」与「你怎么称呼TA」在重启后读不到。建档时这两样都随 `persona-blocks.json` 落了一份
+   * （`relation_anchor` / `desired_addresses`）⇒ 这里退回它，不新增库、不新增写口。 */
+  const persona = personaBlocksOf();
+  const taIsWho = ((): readonly string[] => {
+    const fromBlocks = taIsWhoOfBlocks(blocks);
+    if (fromBlocks.length > 0) return fromBlocks;
+    const fallback = persona['relation_anchor'];
+    return Array.isArray(fallback) ? fallback.filter((row): row is string => typeof row === 'string' && row.trim() !== '') : [];
+  })();
   notes.push(taIsWho.length === 0
     ? `档案区块 ${RELATION_ANCHOR_BLOCK}：没有（或空）⇒ 关系句只写认知层那一侧／「你们还不认识」`
-    : `档案区块 ${RELATION_ANCHOR_BLOCK}：${String(taIsWho.length)} 条（${taIsWho.join('、')}）`);
+    : `档案区块 ${RELATION_ANCHOR_BLOCK}：${String(taIsWho.length)} 条（${taIsWho.join('、')}）${taIsWhoOfBlocks(blocks).length === 0 ? '（来自 persona-blocks）' : ''}`);
   const file = readCognitionFile(path);
   const row = (file.slots[IAM_WHO_SLOT] ?? []).find((entry) => entry.id.startsWith(IAM_WHO_ENTRY_PREFIX));
   const iAmWho = row === undefined ? null : iAmWhoOfCognitionText(row.text);
@@ -179,7 +201,15 @@ export function addressFrameOf(archive: unknown, path = COGNITION_STORE_FILE): A
     : `认知层条目：id=${row.id} text=「${row.text}」⇒ 关系句那一侧的词＝「${iAmWho ?? '（句式不符，取不出）'}」`);
   const nameReading = userNameOfArchive(archive);
   notes.push(nameReading.note);
-  const desired = desiredAddressesOfBlocks(blocks);
+  const desired = ((): { readonly addresses?: readonly string[]; readonly note: string } => {
+    const fromBlocks = desiredAddressesOfBlocks(blocks);
+    if (fromBlocks.addresses !== undefined) return fromBlocks;
+    const fallback = persona['desired_addresses'];
+    const list = Array.isArray(fallback) ? fallback.filter((row): row is string => typeof row === 'string' && row.trim() !== '') : [];
+    return list.length === 0
+      ? { note: `${fromBlocks.note}；persona-blocks.desired_addresses 也没有` }
+      : { addresses: Object.freeze(list), note: `「你怎么称呼TA」读不到档案区块 ⇒ 退回 persona-blocks.desired_addresses（${list.join('、')}）` };
+  })();
   notes.push(desired.note);
   return {
     taIsWho,

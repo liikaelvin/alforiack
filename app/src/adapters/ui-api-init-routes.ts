@@ -8,7 +8,7 @@
 // 〔权限〕用户直写窗口：建档完成（断面落盘）即关闭（`/init/archive`、`/init/render*`）。
 import { assertUserWriteOpen } from '../core/init/write-window.js';
 // 〔R56〕称呼两栏的接线（建档写／真轮次读）：前者进档案区块 `relation_anchor`，后者进认知层。
-import { RELATION_ANCHOR_BLOCK, archiveWithFrame, writeIAmWhoAtArchive } from './address-frame-wire.js';
+import { RELATION_ANCHOR_BLOCK, archiveWithFrame, desiredAddressesOfBlocks, writeIAmWhoAtArchive } from './address-frame-wire.js';
 import { readAddressFields } from '../core/init/address-fields.js';
 // `w2`（初始化接线）：`/init` 族＝`presetOf(bits)`＋`applyGain` 产草稿、预览给 26 实值＋3 待定、「确认」＝`confirmDraft` 一次原子提升
 //   （实现在 `./init-preset.ts`，只为行数；**不新增写入口**——草稿写／丢、提升寄在既有 archive／restart／confirm 上）。
@@ -58,6 +58,10 @@ function initArchiveHandler(config: UiWriteApiConfig, request: { readonly body?:
     }
     /* 〔两栏归属·落点〕「TA是你的什么人」由 `archiveWithFrame` 并进 `blocksWithFrame.relation_anchor`，
      * 上面这张键表把它带上 ⇒ 随人格区块一起落盘（同一份既有文件、不新增库）。 */
+    /* 〔称呼候选·落点〕「你怎么称呼TA」只在 `blocks.identity` 那一行里，而真轮次拿的是**六字段断面**
+     *（没有 blocks）⇒ 重启后候选行会消失。这里把解析结果一并落一份，读侧缺区块时退回它。 */
+    const desired = desiredAddressesOfBlocks(blocksWithFrame).addresses;
+    if (desired !== undefined && desired.length > 0) personaRows['desired_addresses'] = [...desired];
     if (Object.keys(personaRows).length > 0) {
       writeDocument({
         file: 'app/runtime/persona-blocks.json',

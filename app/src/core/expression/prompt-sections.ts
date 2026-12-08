@@ -260,5 +260,5 @@ export function expressionSectionsOf(input: ExpressionSectionsInput): Expression
   else if (!rendered.resting) notes.push('第二段：非静息但第二族一句都没报（四项都在静默档／中档），也没有处境句 ⇒ 只写第一段');
 
   const text = assertCleanSection('两段', blocks.join('\n\n'), { allowSolidus: frameText !== '' });
-  return Object.freeze({ text, first, second, advice: translated.relationAdvice.trim(), resting: rendered.resting, notes: Object.freeze(notes), skipped: Object.freeze(skipped) });
+  return Object.freeze({ text, first, second: secondWithFrame, advice: translated.relationAdvice.trim(), resting: rendered.resting, notes: Object.freeze(notes), skipped: Object.freeze(skipped) });
 }
