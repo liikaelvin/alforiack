@@ -253,11 +253,52 @@ function splashView() {
   return `<div class="view splash"><div class="splash-inner"><div class="brand">方寸心云</div><div class="brand-sub">XINYUN</div><div class="progress"><i></i></div><div class="splash-text">正在同步时间与记忆…</div></div></div>`;
 }
 
+const LEGAL_TEXT = {
+  user: [
+    '<h4>这是什么</h4>',
+    '<p>方寸心云是跑在你自己电脑上的虚构角色引擎，不是在线服务，作者没有你的数据。角色是虚构人物：她的情绪、记忆、日记由规则与模型生成，不是真人，也没有意识。本软件不内置模型，不是陪伴、心理咨询、医疗、法律或投资服务。</p>',
+    '<h4>使用前提</h4>',
+    '<p>你需要自备模型服务（API Key 或本机模型），并自负费用与合规责任。当前是上线前测试版，功能与数据格式可能变化；升级前请自行备份 product/ 目录。</p>',
+    '<h4>你不得利用本软件</h4>',
+    '<p>从事违法活动或生成法律法规禁止的信息；侵害他人的名誉、隐私、肖像、知识产权；冒充真人实施欺骗、诈骗、情感操纵或骚扰；未经同意输入或传播他人个人信息；规避模型服务商的安全机制；把生成内容冒充为人工创作、专业意见或事实报道。</p>',
+    '<h4>内容提示</h4>',
+    '<p>角色可能说出冒犯、偏激、露骨或令你不适的话，这不代表作者立场。长期使用可能产生情感投入——请记住她是虚构的；若影响现实生活、情绪或判断，请暂停使用，必要时寻求专业帮助。请勿向角色输入你不希望被模型服务商看到的秘密或他人隐私。</p>',
+    '<h4>人工智能生成内容</h4>',
+    '<p>输出属于人工智能生成合成内容。你对外发布、传播时，应依《人工智能生成合成内容标识办法》等规定添加标识，不得删除或篡改。你若以本软件向公众提供生成式人工智能服务，应自行履行备案、安全评估与内容安全义务。</p>',
+    '<h4>未成年人</h4>',
+    '<p>本软件含成人向的情感与角色模拟内容，不建议未成年人独立使用。未满 18 周岁的，应在监护人知情并同意下使用，由监护人承担监督责任。</p>',
+    '<h4>开源许可</h4>',
+    '<p>著作权归作者所有；具体许可条款以仓库内 LICENSE 文件为准。许可证发布前，本软件为预发布测试版，作者保留全部权利。第三方组件（如 flexsearch，Apache-2.0）依其自身许可。</p>',
+    '<h4>免责</h4>',
+    '<p>本软件按「现状」提供，不附带任何明示或默示担保。在法律允许的最大范围内，作者不对因使用或无法使用本软件产生的间接、附带、特殊或惩罚性损失承担责任（法律强制规定不得排除的除外）。第三方服务的中断、收费与数据处理行为由该第三方负责。</p>',
+    '<p>勾选并继续，即表示你已阅读、理解并同意本文；不同意的请停止使用并删除本软件。完整文本见开源仓库 docs/legal/ 目录。</p>'
+  ].join(''),
+  privacy: [
+    '<h4>一句话</h4>',
+    '<p>本软件跑在你自己电脑上，作者不设服务器、不建账号、不接收你的数据；没有遥测、埋点、崩溃上报或广告 SDK；不读取剪贴板、麦克风、摄像头、屏幕或通讯录。</p>',
+    '<h4>本机保存了什么</h4>',
+    '<p>state/preferences.json：声明同意、体验计划开关、模型配置与 API Key（明文保存，页面不回显）。archives/&lt;档案编号&gt;/app/runtime/：对话记录（最近 500 行）、记忆、日记、断面、期待与信念、角色设定。state/logs/：请求路径、档案编号与接口报错。state/ui-profile/：软件专用浏览器配置的缓存与 Cookie。app/runtime/experience.jsonl 仅在你加入「用户体验改进计划」后写入（原话、回复、当时判断）；feedback.jsonl 仅在你点「这句不对」时写入。</p>',
+    '<h4>会联网的情形</h4>',
+    '<p>1）模型调用：每轮对话把系统提示词（角色设定、记忆、日记摘要、信念、期待）与最近对话发给你配置的模型服务商，未配置时用本机 DSH 已有配置指向的地址（缺省 DeepSeek 官方）。2）获取模型列表：向同一地址的 /models 发送你的 Key。3）现实同步（可在建档第③步关闭）：ip-api.com 收到你的公网 IP（HTTP 明文），open-meteo.com 收到城市级经纬度；开启后定位每小时、天气每 15 分钟检查一次。4）DSH 会话绑定（可选）：她的发言会发到本机 127.0.0.1:19390 的 DSH。5）页面与后端：仅 127.0.0.1 的 8099／8100／8101。</p>',
+    '<h4>凭据</h4>',
+    '<p>未在页面配置模型时，软件会读取本机 DSH 的配置与凭据（~/.dsh 下的 cordis.yml 与 .credentials.yaml），只读、不写、不改。请勿把 preferences.json、日志或整个 product/ 目录上传到公开仓库或网盘。能登录这台电脑的人可以读到全部数据与明文 Key。</p>',
+    '<h4>删除</h4>',
+    '<p>设置 → 删除档案（输入档案名确认）会把档案目录移入 archives/.trash-&lt;编号&gt;-&lt;时间&gt;/，仍可用文件管理器找回；彻底删除需手动删掉该目录。清空全部数据：退出软件后删除 product/archives/、product/state/ 与 product/app/runtime/。删除不可恢复，作者没有你的数据，无法代为恢复或代为查询。</p>',
+    '<h4>第三方与跨境</h4>',
+    '<p>模型服务商、ip-api.com 与 open-meteo.com 可能位于境外，数据由它们按所在地法律处理；其隐私政策适用于你与它们之间。不希望数据出境，请改用本机模型并关闭现实同步。完整文本与实现依据见开源仓库 docs/legal/ 目录。</p>'
+  ].join('')
+};
+
+/** 屏幕版正文：'user' 或 'privacy'。 */
+function legalText(kind) {
+  return LEGAL_TEXT[kind] || '';
+}
+
 function legalView() {
   return `<div class="view center-page"><div class="sheet narrow">
     <h1>开始之前</h1>
-    <div class="legal-title">用户须知</div><div class="legal-block"></div>
-    <div class="legal-title">隐私声明</div><div class="legal-block"></div>
+    <div class="legal-title">用户须知</div><div class="legal-block">${legalText('user')}</div>
+    <div class="legal-title">隐私声明</div><div class="legal-block">${legalText('privacy')}</div>
     <label class="checkline"><input type="checkbox" id="legal-check"><span>我已阅读并同意《用户须知》和《隐私声明》</span></label>
     <div class="sheet-actions"><button class="btn primary" id="legal-next" disabled>我已了解，继续</button></div>
   </div></div>`;
