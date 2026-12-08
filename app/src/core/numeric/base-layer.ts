@@ -28,7 +28,10 @@
 import type { SnapshotBaseBlocks } from '../../types/base-layer.js';
 
 /** 被允许改基线的来路（其余一律拒绝）。 */
-export const BASE_WRITE_SOURCES = ['init', 'ascension', 'core-swap'] as const;
+/* 〔2026-12-08 所有者〕成长这条新来路：信念变动 ⇒ 单次模型给轴微调 ⇒ 走初始化链路重算基线。
+ * 它和 `ascension`／`core-swap` 同性质（改**基线**，不改当前状态），所以进同一张白名单；
+ * 抖动类（`JITTER_SOURCES`）仍在表外。 */
+export const BASE_WRITE_SOURCES = ['init', 'ascension', 'core-swap', 'belief-adjust'] as const;
 /** 允许的来路（字符串并集）。 */
 export type BaseWriteSource = (typeof BASE_WRITE_SOURCES)[number];
 /** 抖动的来路名（**永远不在允许表里**；只用于读数与拒绝原文）。 */
