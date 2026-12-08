@@ -64,8 +64,12 @@ import {
 import { loadWxRefreshTtl } from './wx-refresh-config.js';
 import { WX_RECORD_FILE, readWxRecord, writeWxRecord } from './weather-reality-store.js';
 
-/** 入口一次取数的在途超时（毫秒）。**此处缺依据**：简报未给数，取值为团队暂定，见文件头与报告 §五。 */
-export const PRODUCT_HTTP_TIMEOUT_MS = 4000;
+/**
+ * 入口一次取数的在途超时（毫秒）。**此处缺依据**：简报未给数，取值为团队暂定。
+ * 〔2026-12-08〕4s → 8s：实测冷 TLS 握手＋换网络（关 VPN 后重连）常常超过 4s，
+ * 会让天气那一次被判「断网」⇒ 界面显示「（推算）」。天气不是实时交互，等久一点比误报推算好。
+ */
+export const PRODUCT_HTTP_TIMEOUT_MS = 8000;
 
 /** 读数口需要的配置（端点／取件／超时都可注入 ⇒ 判据不依赖真网络）。 */
 export interface WeatherRealityConfig {
@@ -267,7 +271,8 @@ function adjudicateInertia(
       weather: chainWeather,
       code: null,
       temperatureC: null,
-      reason: `${offlinePrefix}：${stepNote}；${anchorNote}${seedNote}；团队构造·文档未载·保底`,
+      /* 原始原因原样带上（改前被覆盖掉 ⇒ 只看到「断网回退」，看不出是超时、HTTP 几、还是 DNS） */
+      reason: `${offlinePrefix}：${stepNote}；${anchorNote}${seedNote}；团队构造·文档未载·保底${record.reason === null ? '' : `；原始原因：${record.reason}`}`,
     },
     state: next,
     recovery: null,
