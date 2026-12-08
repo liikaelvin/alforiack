@@ -1159,8 +1159,17 @@ function clearDraft() {
   try { localStorage.removeItem(DRAFT_KEY); } catch { /* 清不掉也不拦 */ }
 }
 
+/* 标签栏一律是数组：旧草稿／旧 localStorage 里可能是字符串（`iAmWho` 曾是一个输入框），
+ * 不归一会让 `state.form.iAmWho.map` 直接抛 ⇒ 启动时卡在 splash（2026-12-08 实测）。 */
+const asTags = (value) => {
+  if (Array.isArray(value)) return value.filter((x) => typeof x === 'string' && x.trim() !== '');
+  if (typeof value === 'string') return value.split(/[、,，;；]\s*/u).map((x) => x.trim()).filter((x) => x !== '');
+  return [];
+};
+
 function restoreDraft(draft) {
   if (draft.form) state.form = { ...state.form, ...draft.form };
+  for (const key of ['callTas', 'callYous', 'taIsWho', 'iAmWho']) state.form[key] = asTags(state.form[key]);
   if (draft.axes) state.axes = { ...state.axes, ...draft.axes };
   if (draft.axesTouched) state.axesTouched = { ...state.axesTouched, ...draft.axesTouched };
   if (typeof draft.prose === 'string') state.prose = draft.prose;
@@ -1633,7 +1642,17 @@ function boot() {
     else if (!prefGet(PREF.welcomed, false) && !state.resumedDraft) state.screen = 'welcome';
     else state.screen = 'onboard';
     state.saving = false;
-    render();
+    try {
+      render();
+    } catch (error) {
+      /* 任何渲染异常都不许把人留在启动进度条上：落到引导页并说一句（细节进控制台）。 */
+      console.error('[boot] render 失败：', error);
+      resetForm();
+      state.screen = 'onboard';
+      state.step = 1;
+      render();
+      toast('恢复上次内容时出错，已重开一份空白建档（原内容还在本机草稿里）');
+    }
     /* 草稿接回来了：直接落在原来那一步，并说一句 */
     if (state.resumedDraft && state.screen === 'onboard') toast('已接回上次没填完的建档内容（第 ' + state.step + ' 步）');
   });
