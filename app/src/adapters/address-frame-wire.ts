@@ -90,7 +90,6 @@ const DESIRED_ADDRESS_LINE = /^[\s\-*]*你怎么称呼TA\s*[=:：]\s*(.+)$/u;
 const DESIRED_ADDRESS_SPLIT = /[、／,，;；]/u;
 
 /** 上限（spec §七：「你怎么称呼TA」标签 ≤3 条，保留）。 */
-export const DESIRED_ADDRESS_MAX = 3;
 
 /**
  * 档案里的「希望她怎么称呼」：读 `blocks.identity` 的「你怎么称呼TA：A、B、C」那一行
@@ -107,12 +106,10 @@ export function desiredAddressesOfBlocks(blocks: unknown): { readonly addresses?
     if (hit === null) continue;
     const all = hit[1].split(DESIRED_ADDRESS_SPLIT).map((name) => name.trim()).filter((name) => name !== '');
     if (all.length === 0) return { note: '「你怎么称呼TA」那一行有行首但正文为空 ⇒ 当没填（不编）' };
-    const addresses = all.slice(0, DESIRED_ADDRESS_MAX);
+    const addresses = all; /* 〔2026-12-08〕不设条数上限（原先只取前 3 条） */
     return {
       addresses,
-      note: all.length > DESIRED_ADDRESS_MAX
-        ? `「你怎么称呼TA」读到 ${String(all.length)} 条 > 上限 ${String(DESIRED_ADDRESS_MAX)} ⇒ 取前 ${String(DESIRED_ADDRESS_MAX)} 条（${addresses.join('、')}）；页面侧上限 3 条，读侧点名不抛`
-        : `「你怎么称呼TA」：${String(addresses.length)} 条（${addresses.join('、')}）`,
+      note: `「你怎么称呼TA」：${String(addresses.length)} 条（${addresses.join('、')}；不设上限，全收）`,
     };
   }
   return { note: '区块 identity 里没有「你怎么称呼TA：」那一行 ⇒ 当没填（不编）' };

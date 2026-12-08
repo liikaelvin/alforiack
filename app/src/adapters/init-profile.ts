@@ -353,12 +353,11 @@ export function profileOf(raw: unknown): ProfileResponse {
      ⇒ 情绪档必然是「很低」（当前＝静息，偏离 0）；落盘后的真轮次用断面当前值与上一次落盘的档案／认知。 */
   const previewUserName = isRecord(identity.user) && typeof identity.user['name'] === 'string' ? (identity.user['name'] as string).trim() : '';
   const previewDesired = (identity.callTags as readonly string[]).map((name: string) => name.trim()).filter((name: string) => name !== '');
-  if (previewDesired.length > 3) gaps.push(`称呼候选｜「你怎么称呼TA」给了 ${String(previewDesired.length)} 条 ⇒ 预览取前 3 条（≤3 条，保留）`);
   const addressFrameInput = {
     ...(addressFields.taIsWho.length === 0 ? {} : { taIsWho: addressFields.taIsWho }),
     ...(addressFields.iAmWho === null ? {} : { iAmWho: addressFields.iAmWho }),
     ...(previewUserName === '' ? {} : { userName: previewUserName }),
-    ...(previewDesired.length === 0 ? {} : { desiredAddresses: previewDesired.slice(0, 3) }),
+    ...(previewDesired.length === 0 ? {} : { desiredAddresses: previewDesired }),
     affection: affectionValues,
     levels: restingValues,
     restingLevels: restingValues,
@@ -389,7 +388,7 @@ export function profileOf(raw: unknown): ProfileResponse {
     addressFrame: {
       fields: addressFields,
       belongs: { taIsWho: '档案（区块 relation_anchor）', iAmWho: '认知层（条目「他认为我是…」；不进档案、不进心云、不进桩）' },
-      candidates: { userName: previewUserName, desiredAddresses: previewDesired.slice(0, 3) },
+      candidates: { userName: previewUserName, desiredAddresses: previewDesired },
       rendered: addressFrameTexts,
     },
     sources,

@@ -53,7 +53,6 @@ export interface AddressFrameData {
     readonly meOnly: string;
     readonly none: string;
     readonly tagJoiner: string;
-    readonly maxTags: number;
   };
   readonly candidates: {
     readonly label: string;
@@ -62,7 +61,6 @@ export interface AddressFrameData {
     readonly item: string;
     readonly joiner: string;
     readonly caveat: string;
-    readonly maxItems: number;
   };
   readonly fixed: string;
   readonly intimacy: {
@@ -117,13 +115,9 @@ function load(): AddressFrameData {
 
   const relation = raw['relation'];
   if (!isRecord(relation)) fail('relation', '整段缺省');
-  const maxTags = relation['maxTags'];
-  if (typeof maxTags !== 'number' || !Number.isInteger(maxTags) || maxTags < 1) fail('relation.maxTags', `必须是正整数，实得 ${JSON.stringify(maxTags) ?? 'undefined'}`);
 
   const candidates = raw['candidates'];
   if (!isRecord(candidates)) fail('candidates', '整段缺省');
-  const maxItems = candidates['maxItems'];
-  if (typeof maxItems !== 'number' || !Number.isInteger(maxItems) || maxItems < 1) fail('candidates.maxItems', `必须是正整数，实得 ${JSON.stringify(maxItems) ?? 'undefined'}`);
   const item = needText(candidates, 'item', 'candidates');
   if (!item.includes('{name}') || !item.includes('{tag}')) fail('candidates.item', `必须同时含 {name} 与 {tag} 占位，实得 ${JSON.stringify(item)}`);
   const caveat = needText(candidates, 'caveat', 'candidates');
@@ -151,7 +145,6 @@ function load(): AddressFrameData {
       meOnly: needText(relation, 'meOnly', 'relation'),
       none: needText(relation, 'none', 'relation'),
       tagJoiner: needText(relation, 'tagJoiner', 'relation'),
-      maxTags,
     }),
     candidates: Object.freeze({
       label: needText(candidates, 'label', 'candidates'),
@@ -160,7 +153,6 @@ function load(): AddressFrameData {
       item,
       joiner: needText(candidates, 'joiner', 'candidates'),
       caveat,
-      maxItems,
     }),
     fixed,
     intimacy: Object.freeze({
@@ -297,9 +289,6 @@ function candidatesLineOf(userName: string, desired: readonly string[]): { reado
   const names: string[] = [];
   if (userName !== '') names.push(userName);
   for (const name of desired) if (!names.includes(name)) names.push(name);
-  if (names.length > data.maxItems) {
-    throw new Error(`address-frame：候选给了 ${String(names.length)} 条，上限 ${String(data.maxItems)} 条（用户名＋「你怎么称呼TA」≤3）`);
-  }
   if (names.length === 0) return { line: '', labels: [] };
   const labels = names.map((name) => ({ name, tag: candidateTagOf(name, userName) }));
   const items = labels.map(({ name, tag }) => data.item.replace('{name}', name).replace('{tag}', tag)).join(data.joiner);
@@ -316,9 +305,6 @@ function candidatesLineOf(userName: string, desired: readonly string[]): { reado
 export function addressFrameTextsOf(input: AddressFrameInput): AddressFrameTexts {
   const data = ADDRESS_FRAME;
   const taTags = (input.taIsWho ?? []).map((tag) => cleanTag(tag, 'TA是你的什么人')).filter((tag) => tag !== '');
-  if (taTags.length > data.relation.maxTags) {
-    throw new Error(`address-frame：「TA是你的什么人」给了 ${String(taTags.length)} 条，上限 ${String(data.relation.maxTags)} 条（标签式 ≤3）`);
-  }
   const meRaw = typeof input.iAmWho === 'string' ? input.iAmWho.trim() : '';
   const me = meRaw === '' ? '' : cleanTag(meRaw, '你是TA的什么人');
   const ta = taTags.join(data.relation.tagJoiner);
@@ -333,9 +319,6 @@ export function addressFrameTextsOf(input: AddressFrameInput): AddressFrameTexts
   const userNameRaw = typeof input.userName === 'string' ? input.userName.trim() : '';
   const userName = userNameRaw === '' ? '' : cleanTag(userNameRaw, '用户的名字');
   const desired = (input.desiredAddresses ?? []).map((name) => cleanTag(name, '希望她怎么称呼')).filter((name) => name !== '');
-  if (desired.length > data.candidates.maxItems) {
-    throw new Error(`address-frame：「希望她怎么称呼」给了 ${String(desired.length)} 条，上限 ${String(data.candidates.maxItems)} 条（「你怎么称呼TA」≤3 条，保留）`);
-  }
   const candidates = candidatesLineOf(userName, desired).line;
 
   /* 固定句：两个档名都算得出才写（缺值不拿默认档顶）。 */

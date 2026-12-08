@@ -80,7 +80,7 @@ const state = {
   currentId: null,
   step: 1,
   coach: 0,
-  form: { name: '', sex: '', raceMode: '', raceSystem: 'arknights', raceName: '', raceCustom: '', race: '', age: '', appearance: '', habit: '', callTas: [], userName: '', userSex: '', userBirth: '', callYous: [], taIsWho: [], iAmWho: '' },
+  form: { name: '', sex: '', raceMode: '', raceSystem: 'arknights', raceName: '', raceCustom: '', race: '', age: '', appearance: '', habit: '', callTas: [], userName: '', userSex: '', userBirth: '', callYous: [], taIsWho: [], iAmWho: [] },
   world: { sync: false, syncState: 'off', syncNow: null, nature: '', culture: '', locked: false },
   axes: Object.fromEntries(AXES.map((a) => [a.id, 0])),
   axesTouched: Object.fromEntries(AXES.map((a) => [a.id, false])),
@@ -267,11 +267,11 @@ const LEGAL_TEXT = {
     '<p>输出属于人工智能生成合成内容。你对外发布、传播时，应依《人工智能生成合成内容标识办法》等规定添加标识，不得删除或篡改。你若以本软件向公众提供生成式人工智能服务，应自行履行备案、安全评估与内容安全义务。</p>',
     '<h4>未成年人</h4>',
     '<p>本软件含成人向的情感与角色模拟内容，不建议未成年人独立使用。未满 18 周岁的，应在监护人知情并同意下使用，由监护人承担监督责任。</p>',
-    '<h4>开源许可</h4>',
-    '<p>著作权归作者所有；具体许可条款以仓库内 LICENSE 文件为准。许可证发布前，本软件为预发布测试版，作者保留全部权利。第三方组件（如 flexsearch，Apache-2.0）依其自身许可。</p>',
+    '<h4>许可（源码公开，非开源）</h4>',
+    '<p>著作权归作者所有。本软件以源码公开（source-available）方式发布，不是 OSI 定义的开源软件：可阅读、修改源码，但不得用于商业用途（收费产品、企业内部商业运营、商业分发等），商业使用须事先取得作者书面许可。具体条款以仓库根目录 LICENSE（PolyForm Noncommercial 1.0.0）为准。第三方组件（如 flexsearch，Apache-2.0）依其自身许可。</p>',
     '<h4>免责</h4>',
     '<p>本软件按「现状」提供，不附带任何明示或默示担保。在法律允许的最大范围内，作者不对因使用或无法使用本软件产生的间接、附带、特殊或惩罚性损失承担责任（法律强制规定不得排除的除外）。第三方服务的中断、收费与数据处理行为由该第三方负责。</p>',
-    '<p>勾选并继续，即表示你已阅读、理解并同意本文；不同意的请停止使用并删除本软件。完整文本见开源仓库 docs/legal/ 目录。</p>'
+    '<p>勾选并继续，即表示你已阅读、理解并同意本文；不同意的请停止使用并删除本软件。完整文本见源码仓库 docs/legal/ 目录。</p>'
   ].join(''),
   privacy: [
     '<h4>一句话</h4>',
@@ -285,7 +285,7 @@ const LEGAL_TEXT = {
     '<h4>删除</h4>',
     '<p>设置 → 删除档案（输入档案名确认）会把档案目录移入 archives/.trash-&lt;编号&gt;-&lt;时间&gt;/，仍可用文件管理器找回；彻底删除需手动删掉该目录。清空全部数据：退出软件后删除 product/archives/、product/state/ 与 product/app/runtime/。删除不可恢复，作者没有你的数据，无法代为恢复或代为查询。</p>',
     '<h4>第三方与跨境</h4>',
-    '<p>模型服务商、ip-api.com 与 open-meteo.com 可能位于境外，数据由它们按所在地法律处理；其隐私政策适用于你与它们之间。不希望数据出境，请改用本机模型并关闭现实同步。完整文本与实现依据见开源仓库 docs/legal/ 目录。</p>'
+    '<p>模型服务商、ip-api.com 与 open-meteo.com 可能位于境外，数据由它们按所在地法律处理；其隐私政策适用于你与它们之间。不希望数据出境，请改用本机模型并关闭现实同步。完整文本与实现依据见源码仓库 docs/legal/ 目录。</p>'
   ].join('')
 };
 
@@ -506,7 +506,7 @@ function stepBody() {
         <div class="field"><span class="field-label">创生日期（建档当天）</span><input class="input" value="${new Date().toISOString().slice(0, 10)}" disabled></div>
         <div class="field"><span class="field-label">创生年龄 <em>*</em></span><input class="input" type="number" min="0" data-field="age" placeholder="数字，例如：17" value="${esc(state.form.age)}"></div>
       </div>
-      <div class="field"><span class="field-label">你怎么称呼TA</span><div class="tagfield" id="call-ta-tags">${state.form.callTas.map((r, i) => `<span class="chip">${esc(r)}<button data-call-ta-del="${i}">×</button></span>`).join('')}<input id="call-ta-input" placeholder="输入后回车加入"></div><p class="hint">最多三个；都是你叫她的叫法。</p></div>
+      <div class="field"><span class="field-label">你怎么称呼TA</span><div class="tagfield" id="call-ta-tags">${state.form.callTas.map((r, i) => `<span class="chip">${esc(r)}<button data-call-ta-del="${i}">×</button></span>`).join('')}<input id="call-ta-input" placeholder="输入后回车加入"></div><p class="hint">你叫她什么？可以有多个。</p></div>
       ${commonFoot()}</div>`;
   }
   if (state.step === 2) {
@@ -517,11 +517,11 @@ function stepBody() {
       </div>
       <div class="grid-2">
         <div class="field"><span class="field-label">生日</span><input class="input" type="date" data-field="userBirth" value="${esc(state.form.userBirth)}"></div>
-        <div class="field"><span class="field-label">TA怎么称呼你</span><div class="tagfield" id="call-tags">${state.form.callYous.map((r, i) => `<span class="chip">${esc(r)}<button data-call-del="${i}">×</button></span>`).join('')}<input id="call-input" placeholder="回车添加，比如 TA 会叫你什么"></div><p class="hint">最多三个；都是她叫你的叫法。</p></div>
+        <div class="field"><span class="field-label">TA怎么称呼你</span><div class="tagfield" id="call-tags">${state.form.callYous.map((r, i) => `<span class="chip">${esc(r)}<button data-call-del="${i}">×</button></span>`).join('')}<input id="call-input" placeholder="回车添加，比如 TA 会叫你什么"></div><p class="hint">她叫你什么？可以有多个。</p></div>
       </div>
       <div class="grid-2">
-        <div class="field"><span class="field-label">TA是你的什么人</span><div class="tagfield" id="ta-is-who-tags">${state.form.taIsWho.map((r, i) => `<span class="chip">${esc(r)}<button data-ta-is-who-del="${i}">×</button></span>`).join('')}<input id="ta-is-who-input" placeholder="回车添加，例如：主人、朋友"></div><p class="hint">最多三个；是她对你的定位（可以不止一层）。</p></div>
-        <div class="field"><span class="field-label">你是TA的什么人</span><input class="input" data-field="iAmWho" maxlength="20" placeholder="例如：女仆、恋人" value="${esc(state.form.iAmWho)}"></div>
+        <div class="field"><span class="field-label">TA是你的什么人</span><div class="tagfield" id="ta-is-who-tags">${state.form.taIsWho.map((r, i) => `<span class="chip">${esc(r)}<button data-ta-is-who-del="${i}">×</button></span>`).join('')}<input id="ta-is-who-input" placeholder="回车添加，例如：主人、朋友"></div><p class="hint">在你眼里她是什么；可以不止一个。</p></div>
+        <div class="field"><span class="field-label">你是TA的什么人</span><div class="tagfield" id="i-am-who-tags">${state.form.iAmWho.map((r, i) => `<span class="chip">${esc(r)}<button data-i-am-who-del="${i}">×</button></span>`).join('')}<input id="i-am-who-input" placeholder="回车添加，例如：女仆、恋人"></div><p class="hint">她认为你是什么；可以不止一个。</p></div>
       </div>
       ${commonFoot()}</div>`;
   }
@@ -627,7 +627,6 @@ function bindOnboard() {
     e.preventDefault();
     const value = callTaInput.value.trim();
     if (!value) return;
-    if (state.form.callTas.length >= 3) { toast('最多三个'); return; }
     state.form.callTas.push(value);
     renderOnboardContent();
   });
@@ -638,7 +637,6 @@ function bindOnboard() {
     e.preventDefault();
     const value = callInput.value.trim();
     if (!value) return;
-    if (state.form.callYous.length >= 3) { toast('最多三个称呼'); return; }
     state.form.callYous.push(value);
     renderOnboardContent();
   });
@@ -649,11 +647,20 @@ function bindOnboard() {
     e.preventDefault();
     const value = taIsWhoInput.value.trim();
     if (!value) return;
-    if (state.form.taIsWho.length >= 3) { toast('最多三个'); return; }
     state.form.taIsWho.push(value);
     renderOnboardContent();
   });
   $$('[data-ta-is-who-del]').forEach((btn) => btn.addEventListener('click', () => { state.form.taIsWho.splice(Number(btn.dataset.taIsWhoDel), 1); renderOnboardContent(); }));
+  const iAmWhoInput = $('#i-am-who-input');
+  if (iAmWhoInput) iAmWhoInput.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const value = iAmWhoInput.value.trim();
+    if (!value) return;
+    state.form.iAmWho.push(value);
+    renderOnboardContent();
+  });
+  $$('[data-i-am-who-del]').forEach((btn) => btn.addEventListener('click', () => { state.form.iAmWho.splice(Number(btn.dataset.iAmWhoDel), 1); renderOnboardContent(); }));
   const nature = $('#nature-select');
   if (nature) nature.addEventListener('change', () => { state.world.nature = nature.value; refreshDots(); });
   const culture = $('#culture-select');
@@ -886,7 +893,7 @@ async function createArchive() {
       /* 〔两栏归属〕「TA是你的什么人」进档案区块 relation_anchor；「你是TA的什么人」写成认知层条目。 */
       relation: {
         taIsWho: state.form.taIsWho.slice(),
-        ...(state.form.iAmWho.trim() === '' ? {} : { iAmWho: state.form.iAmWho.trim() })
+        ...(state.form.iAmWho.length === 0 ? {} : { iAmWho: state.form.iAmWho.join('、') })
       }
     });
     if (state.memos.length) {
@@ -1104,7 +1111,7 @@ async function cancelOnboarding() {
 }
 
 function resetForm() {
-  state.form = { name: '', sex: '', raceMode: '', raceSystem: 'arknights', raceName: '', raceCustom: '', race: '', age: '', callTas: [], userName: '', userSex: '', userBirth: '', callYous: [], taIsWho: [], iAmWho: '' };
+  state.form = { name: '', sex: '', raceMode: '', raceSystem: 'arknights', raceName: '', raceCustom: '', race: '', age: '', callTas: [], userName: '', userSex: '', userBirth: '', callYous: [], taIsWho: [], iAmWho: [] };
   state.world = { sync: false, syncState: 'off', nature: '', culture: '', locked: false };
   state.axes = Object.fromEntries(AXES.map((a) => [a.id, 0]));
   state.axesTouched = Object.fromEntries(AXES.map((a) => [a.id, false]));

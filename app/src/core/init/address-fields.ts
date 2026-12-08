@@ -28,8 +28,8 @@ export interface AddressFields {
   readonly iAmWho: string | null;
 }
 
-/** 一栏的条数上限（spec：「标签式 ≤3 条」）。 */
-export const TA_IS_WHO_MAX_TAGS = 3;
+/* 〔2026-12-08 所有者〕这几栏标签**不设数量上限**（免得将来模型想加几个外号就出 bug）；
+ * 原 `TA_IS_WHO_MAX_TAGS = 3` 已删。空标签仍不许（`tagsOf` 里照旧过滤）。 */
 
 /** 认知层条目的 id 前缀（作用：认得出「这条是 R56 建档时写的那一栏」，不是靠文案猜）。 */
 export const IAM_WHO_ENTRY_PREFIX = 'cog-r56-iam-who-';
@@ -57,7 +57,6 @@ function tagsOf(raw: unknown, where: string): readonly string[] {
     if (text === '') continue;
     out.push(assertClean(text, `${where}[${String(index)}]`));
   }
-  if (out.length > TA_IS_WHO_MAX_TAGS) fail(`${where} 给了 ${String(out.length)} 条，上限 ${String(TA_IS_WHO_MAX_TAGS)} 条（标签式 ≤3）`);
   return out;
 }
 
