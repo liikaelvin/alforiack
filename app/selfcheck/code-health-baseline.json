@@ -997,10 +997,10 @@
       "reason": "既有超线（81 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
     },
     {
-      "file": "core/memory/belief.ts",
+      "file": "core/memory/belief-material.ts",
       "name": "beliefMaterialOf",
       "lines": 81,
-      "reason": "81 行；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
+      "reason": "81 行；材料组装从 belief.ts 整块搬到本件（2026-12-08，为加面／选举腾行数）；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
     },
     {
       "file": "core/memory/inject.ts",
