@@ -37,7 +37,9 @@ function storeWith(segs) {
 /* 用真库当模板，只换 blocks/rawRecords。
  * 〔2026-12-07〕当前档案可能是**刚建、还没建档**的空档案（product/app/runtime 里没有 topic-store.json）；
  * 改前直接读当前档案 ⇒ 门禁在这里崩。现在：当前档案没有就退到任意一个档案的真库当模板；
- * 一个都没有才用空对象（模板只用来套形状，blocks/rawRecords 反正会被替换）。 */
+ * 一个都没有才用空对象（模板只用来套形状，blocks/rawRecords 反正会被替换）。
+ * 〔2026-12-08〕所有档案都删空之后这里真的会落到空模板 ⇒ `base` 里缺 `pegs`／`unpegged` 等形状键，
+ * 下面的写盘会把坏形状带下去。补一条**最小形状**兜底（仍是「套形状」，不是真数据）。 */
 const storeCandidates = [join(ROOT, 'product/app/runtime/topic-store.json')];
 try {
   for (const entry of readdirSync(join(ROOT, 'product/archives'), { withFileTypes: true })) {
@@ -47,6 +49,25 @@ try {
 let base = {};
 for (const file of storeCandidates) {
   try { base = JSON.parse(readFileSync(file, 'utf8')); break; } catch { /* 试下一个 */ }
+}
+/* 最小形状兜底（一个真库都没有时）：值全空、只保证键在场，version 用本代码认的那一个。 */
+const MINIMAL_STORE = {
+  kind: 'topic-store',
+  version: 'topic-store/v8',
+  pegs: [],
+  unpegged: { items: [], expireAt: 0 },
+  tooGenericPool: { items: [] },
+  core: { creedIds: [], pegIds: [], entryIds: [], updatedAt: 0 },
+  creeds: { items: [], guesses: [], successions: [], updatedAt: 0 },
+  blocks: [],
+  rawRecords: [],
+};
+if (typeof base !== 'object' || base === null || Array.isArray(base) || base['kind'] === undefined
+  || base['version'] !== MINIMAL_STORE.version
+  || !Array.isArray(base['pegs']) || !Array.isArray(base['blocks'])
+  || !Array.isArray(base['rawRecords']) || !Array.isArray(base['tooGenericPool']?.['items'])
+  || !Array.isArray(base['unpegged']?.['items']) || !Array.isArray(base['creeds']?.['guesses'])) {
+  base = MINIMAL_STORE;
 }
 
 const writeStore = (segs) => {
