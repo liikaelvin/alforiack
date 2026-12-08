@@ -50,7 +50,7 @@ import { buildAllRoutes } from '../adapters/ui-api-all.js';
 import { PRODUCT_HTTP_TIMEOUT_MS } from '../adapters/ui-api-wx.js';
 import { createProductModel } from './product-model.js';
 import { preferencesForPage, readPreferences, writePreferences } from '../adapters/product-preferences.js';
-import { createWeatherRealityReadout } from '../adapters/ui-api-wx.js';
+import { createWeatherRealityRelocate, createWeatherRealityReadout } from '../adapters/ui-api-wx.js';
 import { resolveSharedModelClient } from '../adapters/model/shared-client.js';
 import { productSalienceWithKeyframes } from '../adapters/salience-product.js';
 import { writeDshModelReading } from '../adapters/model/dsh-config.js';
@@ -307,13 +307,16 @@ try {
   //   - `POST /v1/chat/completions` ⇒ OpenAI 形状的 `{error:{code,message}}`（内部就是同一个 `turnHandler`）。
   //   两处每轮**现读断面**：建档完成后同一进程直接放行（不缓存成 null）。
   /** 〔一个软件〕现实同步读数口（与 `/app/open`／`/tick` 同一实现；进程里建一次，按 TTL 自己决定抓不抓）。 */
-  const weatherReality = createWeatherRealityReadout({
+  const weatherRealityArgs = {
     clock: config.clock,
     cacheRoot: MAIN_CACHE_ROOT,
     statePath: PRODUCT_STATE_FILE,
     weatherSync: true,
     timeoutMs: envNumber('PRODUCT_WX_TIMEOUT_MS', PRODUCT_HTTP_TIMEOUT_MS),
-  });
+  } as const;
+  const weatherReality = createWeatherRealityReadout(weatherRealityArgs);
+  /** 〔2026-12-08〕「重新定位」那一下：无视 TTL 重来（建档页的手动钮）。 */
+  const weatherRealityRelocate = createWeatherRealityRelocate(weatherRealityArgs);
   const allRoutes = [
     ...routed.map((route) => {
       if (route.method === 'POST' && route.path === '/turn') return guardTurnRoute(route, session);
@@ -344,8 +347,9 @@ try {
     {
       method: 'GET' as const,
       path: '/ui/world-now',
-      handler: async () => {
-        const readout = await weatherReality();
+      handler: async (request: { readonly query: Readonly<Record<string, string>> }) => {
+        /* `?fresh=1` ⇒ 用户手点「重新定位」：无视两个 TTL，重新定位＋重抓天气。 */
+        const readout = await (request.query['fresh'] === '1' ? weatherRealityRelocate() : weatherReality());
         return {
           city: readout.location === null ? '' : readout.location.city,
           region: readout.location === null ? '' : readout.location.regionName,

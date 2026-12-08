@@ -529,8 +529,13 @@ function stepBody() {
     const disabled = state.world.sync ? 'disabled' : '';
     const now = state.world.syncNow;
     /* 天气可能来自联网，也可能走保底链推算（source='推算'）——照实标出来，不冒充已联网 */
+    /* IP 定位给的是**区／市一级的地名**（实测见过只回一个区名：Kennedy Town），
+     * 所以有更上一级就带上，别只甩一个陌生地名。 */
+    const placeRaw = now ? [now.region, now.city].filter((x) => typeof x === 'string' && x.trim() !== '') : [];
+    const placeText = now ? (now.city || now.region || '本地') + (now.region && now.region !== now.city ? `（${now.region}）` : '') : '';
+    void placeRaw;
     const nowText = now
-      ? `${now.city || now.region || '本地'} · ${now.weatherUnavailable || !now.weather ? '天气暂不可用' : now.weather}${now.source === '推算' ? '（推算）' : ''}`
+      ? `${placeText} · ${now.weatherUnavailable || !now.weather ? '天气暂不可用' : now.weather}${now.source === '推算' ? '（推算）' : ''}`
       : '';
     const syncText = state.world.syncState === 'syncing'
       ? '<span class="spinner"></span> 正在同步城市级定位…'
@@ -545,7 +550,7 @@ function stepBody() {
         <div class="field ${state.world.sync ? 'disabled' : ''}"><span class="field-label">人文 <em>*</em></span><select class="select" id="culture-select" ${disabled}><option value="">未选</option>${['孤居', '乡镇', '城市', '府邸'].map((x) => `<option ${state.world.culture === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
       </div>
       <div class="field"><span class="field-label">时段</span><input class="input" value="夜（本地时钟）" disabled></div>
-      <div class="sync-status ${state.world.syncState === 'synced' ? 'ok' : ''}">${syncText}</div>
+      <div class="sync-status ${state.world.syncState === 'synced' ? 'ok' : ''}">${syncText}${state.world.sync ? '<button class="link-btn" id="relocate">重新定位</button>' : ''}</div>
       ${commonFoot()}</div>`;
   }
   if (state.step === 4) {
@@ -666,6 +671,22 @@ function bindOnboard() {
   const culture = $('#culture-select');
   if (culture) culture.addEventListener('change', () => { state.world.culture = culture.value; refreshDots(); });
   $$('[data-sync]').forEach((btn) => btn.addEventListener('click', () => setSync(btn.dataset.sync === 'on')));
+  const relocate = $('#relocate');
+  if (relocate) relocate.addEventListener('click', async () => {
+    /* 手点「重新定位」：绕过 1 小时定位 TTL 重来一次（换网络／关掉 VPN 之后用它纠正城市）。
+     * 现场：开着 VPN 点了同步 ⇒ 定位成香港；VPN 关掉后一小时内改不回来。 */
+    if (!state.world.sync || state.world.syncState === 'syncing') return;
+    state.world.syncState = 'syncing';
+    renderOnboardContent();
+    try {
+      state.world.syncNow = await api.worldNow({ fresh: '1' });
+      state.world.syncState = 'synced';
+    } catch (error) {
+      state.world.syncState = 'synced';
+      toast(error.reason || '重新定位没成');
+    }
+    renderOnboardContent();
+  });
   $$('[data-range]').forEach((range) => range.addEventListener('input', () => {
     const id = range.dataset.range;
     /* 后端 `readAxes` 拒 0（页面硬规矩①「中线不可选」）⇒ 滑条不许停在 0：

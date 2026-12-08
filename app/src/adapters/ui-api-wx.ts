@@ -37,6 +37,8 @@
 import { initialWeather, weatherStaticWeights } from '../core/shared/weather.js';
 import type { WeatherName } from '../core/shared/weather.js';
 import type { ClockSource } from '../ports/clock.js';
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { readWorldShape } from './world-store.js';
 import {
   absorbRealFetch,
@@ -60,7 +62,7 @@ import {
   type WxSource,
 } from './weather-reality.js';
 import { loadWxRefreshTtl } from './wx-refresh-config.js';
-import { readWxRecord, writeWxRecord } from './weather-reality-store.js';
+import { WX_RECORD_FILE, readWxRecord, writeWxRecord } from './weather-reality-store.js';
 
 /** 入口一次取数的在途超时（毫秒）。**此处缺依据**：简报未给数，取值为团队暂定，见文件头与报告 §五。 */
 export const PRODUCT_HTTP_TIMEOUT_MS = 4000;
@@ -351,4 +353,20 @@ export async function readWeatherReality(config: WeatherRealityConfig): Promise<
 /** 造一个可注入 `buildSignalRoutes` 的读数口（`/app/open`／`/tick` 的 `weatherReality` 块）。 */
 export function createWeatherRealityReadout(config: WeatherRealityConfig): () => Promise<WeatherRealityReadout> {
   return async () => readWeatherReality(config);
+}
+
+/**
+ * 〔2026-12-08 所有者〕**重新定位一次**：无视两个 TTL，重新 IP 定位并重抓天气。
+ *
+ * 为什么需要：定位记录被 `locationTtlSeconds`（1 小时）锁住，而「IP 从哪来」取决于用户此刻走哪条网络
+ * （实测踩过：开着 VPN 点了同步 ⇒ 定位成香港 Kennedy Town；VPN 关掉后一小时内改不回来）。
+ * 做法＝先删掉那条**派生缓存**（`wx-reality.json`）再走同一条读数链 ⇐ 不新增存储、不改 TTL 口径。
+ */
+export function createWeatherRealityRelocate(config: WeatherRealityConfig): () => Promise<WeatherRealityReadout> {
+  return async () => {
+    try {
+      rmSync(join(config.cacheRoot, WX_RECORD_FILE), { force: true });
+    } catch { /* 删不掉就让 TTL 照旧；读数里会带 stale／reason */ }
+    return readWeatherReality(config);
+  };
 }

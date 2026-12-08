@@ -107,7 +107,7 @@
     savePrefs: (patch) => api.post('/ui/prefs', patch),
     providerModels: () => api.get('/ui/models'),
     modelStatus: () => api.get('/ui/model-status'),
-    worldNow: () => api.get('/ui/world-now'),
+    worldNow: (query) => api.get('/ui/world-now', query),
   };
 
   window.api = api;
