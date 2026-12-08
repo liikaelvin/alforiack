@@ -50,8 +50,10 @@ export function renderBeliefPromptOf(material: BeliefMaterial, current: { readon
     '',
     '# 输出',
     '只输出一个 JSON 对象，不要别的话：',
-    '{"action":"create|replace|keep","text":"<一句断言，replace／create 时必填>","refs":["<原文 ref>"],"why":"<一句话理由>"}',
-    '- refs：**replace 必填**——矛盾的那几条原文 ref（必须逐字来自上面的条目列表）；create 可空。',
+    '{"action":"create|replace|keep","text":"<一句断言，replace／create 时必填>","refs":["<支持的原文 ref>"],"counters":["<反对的原文 ref>"],"why":"<一句话理由>"}',
+    '- refs：支撑这句结论的原文 ref（必须逐字来自上面的条目列表）；replace 时必填（换结论要有证据）。',
+    '- counters：与这句结论**相反**的原文 ref（同样必须逐字来自条目列表）；一条都没有就给空数组。',
+    '  说明：一面只留一条核，同面的信念会按「支持−反对」比较；所以 counters 不许凑数，也不许把「没读懂」写成反对。',
     currentLine,
     '判定纪律：只依据上面给的条目与五路输入，不编造条目、不推测没有的数据；证据不足就 action="keep"。',
   ].join('\n');

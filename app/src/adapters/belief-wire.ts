@@ -306,9 +306,14 @@ export function parseBeliefDecisionOf(raw: string): BeliefDecision {
   if (action === 'replace' && refs.length === 0) {
     fail(`模型回复是 replace 但没给 refs（换信念必须有原文证据：矛盾的那几条 ref）`);
   }
+  /* `counters`：**与结论相反**的原文 ref（D5.5 的「反对＝0」门槛靠它）；不给＝空表（不是「反对为零」的证明）。 */
+  const countersRaw = parsed.counters;
+  const counters = Array.isArray(countersRaw)
+    ? countersRaw.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map((item) => item.trim())
+    : [];
   return action === 'create'
-    ? Object.freeze({ action: 'create' as const, text: conclusion.trim(), why, ...(refs.length === 0 ? {} : { refs: Object.freeze(refs) }) })
-    : Object.freeze({ action: 'replace' as const, text: conclusion.trim(), why, refs: Object.freeze(refs) });
+    ? Object.freeze({ action: 'create' as const, text: conclusion.trim(), why, ...(refs.length === 0 ? {} : { refs: Object.freeze(refs) }), ...(counters.length === 0 ? {} : { counters: Object.freeze(counters) }) })
+    : Object.freeze({ action: 'replace' as const, text: conclusion.trim(), why, refs: Object.freeze(refs), ...(counters.length === 0 ? {} : { counters: Object.freeze(counters) }) });
 }
 
 /** 剥 ```json 围栏（只剥围栏；语义一个字不改）。 */
