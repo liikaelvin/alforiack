@@ -51,11 +51,13 @@ function initArchiveHandler(config: UiWriteApiConfig, request: { readonly body?:
    * 这里原样落一份，提示词从它读（换行一条一行，不概括、不改写）。 */
   try {
     const personaRows: Record<string, unknown> = {};
-    for (const key of ['trait', 'drive', 'self_concept_seed', 'safe_rules', 'notice_whitelist', 'address_terms']) {
+    for (const key of ['trait', 'drive', 'self_concept_seed', 'safe_rules', 'notice_whitelist', 'address_terms', 'relation_anchor']) {
       const value = blocksWithFrame[key];
       if (typeof value === 'string' && value.trim() !== '') personaRows[key] = value.trim();
       else if (Array.isArray(value) && value.length > 0) personaRows[key] = value.filter((row): row is string => typeof row === 'string' && row.trim() !== '');
     }
+    /* 〔两栏归属·落点〕「TA是你的什么人」由 `archiveWithFrame` 并进 `blocksWithFrame.relation_anchor`，
+     * 上面这张键表把它带上 ⇒ 随人格区块一起落盘（同一份既有文件、不新增库）。 */
     if (Object.keys(personaRows).length > 0) {
       writeDocument({
         file: 'app/runtime/persona-blocks.json',

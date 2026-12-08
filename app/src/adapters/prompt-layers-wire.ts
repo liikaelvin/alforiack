@@ -6,6 +6,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { relationAnchorOf, userFactsOf } from './prompt-user-facts.js';
 import type { PromptBlock } from '../core/prompt/layers.js';
 import { intimacyBandNameOf } from '../core/expression/address-frame.js';
 // 〔TASK-PROMPT-LEGACY-RETIRE〕l0 退役后，岁数仍要进提示词（口径原样搬来：周年口径，中文年月日）。
@@ -265,10 +266,10 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
    * 对方的名字从没被读到 ⇒ 她一开口就只能问「怎么称呼你」，像不认识人。
    * 这里把它接到**状态层**（不写稳定身份卡：对方信息会随关系变化，不是不可变生理事实）。
    */
-  const draftUser = draftArchive;
-  const userName = textOf(draftUser?.['user_name']);
-  const userGender = textOf(draftUser?.['user_gender']);
-  const userBirthMonth = textOf(draftUser?.['user_birth_month']);
+  const userFacts = userFactsOf(draft, deadArchive);
+  const userName = userFacts.userName;
+  const userGender = userFacts.userGender;
+  const userBirthMonth = userFacts.userBirthMonth;
   const userParts = [
     userName === '' ? '' : `名字：${userName}`,
     userGender === '' ? '' : `性别：${userGender}`,
@@ -345,7 +346,7 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
       ? (cognition['slots']['relation'] as unknown[]).filter(isObject)
       : [];
     const relationFromCognition = relationRows.map((row) => textOf(row['text'])).filter((text) => text !== '').join('；');
-    const relationAnchor = isObject(draft) && isObject(draft['archive']) ? textOf(draft['archive']['relation_anchor']) : '';
+    const relationAnchor = relationAnchorOf(personaBlocks, draft);
     const relationFromFrame = textOf((isObject(draft) && isObject(draft['archive']) ? draft['archive']['taIsWho'] : '') as unknown as string);
     const relation = relationFromCognition !== '' ? relationFromCognition : (relationAnchor !== '' ? relationAnchor : relationFromFrame);
     if (relation !== '') stateParts.push(`你们之间的人际关系层面：${relation}（可能不止一层；属于认知，可改，这也是双方保留的修改权）`);
@@ -465,6 +466,5 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
   }).filter((text) => text !== '');
   if (openTexts.length > 0) blocks.push({ id: 'emergent-expectation', layer: 'emergent', title: '期待浮现', stability: 20, order: 0, text: openTexts.join('\n\n') });
   gaps.push('涌现：记忆按块原文重合；认知仅信念沿革；期待仅 open 链');
-
   return { blocks, gaps };
 }

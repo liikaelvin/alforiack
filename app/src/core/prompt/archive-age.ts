@@ -68,9 +68,12 @@ export function archiveIdentityLinesOf(fields: Readonly<Record<string, unknown>>
   const bornAt = textOf(fields['bornAt']);
   const ageAtBirth = textOf(fields['ageAtBirth']);
   const hasDate = /^\d{4}-\d{2}-\d{2}$/u.test(bornAt);
-  const ageLine = bornAt === '' || ageAtBirth === '' || !hasDate || nowSeconds === undefined || !Number.isFinite(nowSeconds)
+  /* 〔2026-12-08 修〕年龄那一格可能是「20 岁」这种写法（建档页写进 identity 的就是它），
+   * `Number('20 岁')` ＝ NaN ⇒ 提示词里出现过「现在是NaN岁」。这里先取数字：取不到就不写这一行。 */
+  const ageNumber = /^\d+(?:\.\d+)?$/u.test(ageAtBirth) ? Number(ageAtBirth) : Number(/\d+(?:\.\d+)?/u.exec(ageAtBirth)?.[0] ?? '');
+  const ageLine = bornAt === '' || ageAtBirth === '' || !hasDate || !Number.isFinite(ageNumber) || nowSeconds === undefined || !Number.isFinite(nowSeconds)
     ? ''
-    : ((): string => { try { return `现在是${String(nowAgeAt(bornAt, Number(ageAtBirth), nowSeconds))}岁`; } catch { return ''; } })();
+    : ((): string => { try { const age = nowAgeAt(bornAt, ageNumber, nowSeconds); return Number.isFinite(age) ? `现在是${String(age)}岁` : ''; } catch { return ''; } })();
   return [
     textOf(fields['sex']) ? `生理性别：${textOf(fields['sex'])}` : '',
     textOf(fields['race']) ? `种族：${textOf(fields['race'])}` : '',

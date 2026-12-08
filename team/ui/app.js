@@ -80,7 +80,7 @@ const state = {
   currentId: null,
   step: 1,
   coach: 0,
-  form: { name: '', sex: '', raceMode: '', raceSystem: 'arknights', raceName: '', raceCustom: '', race: '', age: '', appearance: '', habit: '', callTas: [], userName: '', userSex: '', userBirth: '', callYous: [] },
+  form: { name: '', sex: '', raceMode: '', raceSystem: 'arknights', raceName: '', raceCustom: '', race: '', age: '', appearance: '', habit: '', callTas: [], userName: '', userSex: '', userBirth: '', callYous: [], taIsWho: [], iAmWho: '' },
   world: { sync: false, syncState: 'off', syncNow: null, nature: '', culture: '', locked: false },
   axes: Object.fromEntries(AXES.map((a) => [a.id, 0])),
   axesTouched: Object.fromEntries(AXES.map((a) => [a.id, false])),
@@ -506,7 +506,7 @@ function stepBody() {
         <div class="field"><span class="field-label">创生日期（建档当天）</span><input class="input" value="${new Date().toISOString().slice(0, 10)}" disabled></div>
         <div class="field"><span class="field-label">创生年龄 <em>*</em></span><input class="input" type="number" min="0" data-field="age" placeholder="数字，例如：17" value="${esc(state.form.age)}"></div>
       </div>
-      <div class="field"><span class="field-label">你怎么称呼TA</span><div class="tagfield" id="call-ta-tags">${state.form.callTas.map((r, i) => `<span class="chip">${esc(r)}<button data-call-ta-del="${i}">×</button></span>`).join('')}<input id="call-ta-input" placeholder="输入后回车加入"></div><p class="hint">最多三个，几个叫法都是你。</p></div>
+      <div class="field"><span class="field-label">你怎么称呼TA</span><div class="tagfield" id="call-ta-tags">${state.form.callTas.map((r, i) => `<span class="chip">${esc(r)}<button data-call-ta-del="${i}">×</button></span>`).join('')}<input id="call-ta-input" placeholder="输入后回车加入"></div><p class="hint">最多三个；都是你对她的叫法（连同你的名字，称呼候选合计不超过四条）。</p></div>
       ${commonFoot()}</div>`;
   }
   if (state.step === 2) {
@@ -517,7 +517,11 @@ function stepBody() {
       </div>
       <div class="grid-2">
         <div class="field"><span class="field-label">生日</span><input class="input" type="date" data-field="userBirth" value="${esc(state.form.userBirth)}"></div>
-        <div class="field"><span class="field-label">TA怎么称呼你</span><div class="tagfield" id="call-tags">${state.form.callYous.map((r, i) => `<span class="chip">${esc(r)}<button data-call-del="${i}">×</button></span>`).join('')}<input id="call-input" placeholder="回车添加，比如 TA 会叫你什么"></div><p class="hint">最多三个。</p></div>
+        <div class="field"><span class="field-label">TA怎么称呼你</span><div class="tagfield" id="call-tags">${state.form.callYous.map((r, i) => `<span class="chip">${esc(r)}<button data-call-del="${i}">×</button></span>`).join('')}<input id="call-input" placeholder="回车添加，比如 TA 会叫你什么"></div><p class="hint">最多三个；都是她对你的叫法。</p></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><span class="field-label">TA是你的什么人</span><div class="tagfield" id="ta-is-who-tags">${state.form.taIsWho.map((r, i) => `<span class="chip">${esc(r)}<button data-ta-is-who-del="${i}">×</button></span>`).join('')}<input id="ta-is-who-input" placeholder="回车添加，例如：主人、朋友"></div><p class="hint">最多三个；是她对你的定位（可以不止一层）。</p></div>
+        <div class="field"><span class="field-label">你是TA的什么人</span><input class="input" data-field="iAmWho" maxlength="20" placeholder="例如：女仆、恋人" value="${esc(state.form.iAmWho)}"></div>
       </div>
       ${commonFoot()}</div>`;
   }
@@ -639,6 +643,17 @@ function bindOnboard() {
     renderOnboardContent();
   });
   $$('[data-call-del]').forEach((btn) => btn.addEventListener('click', () => { state.form.callYous.splice(Number(btn.dataset.callDel), 1); renderOnboardContent(); }));
+  const taIsWhoInput = $('#ta-is-who-input');
+  if (taIsWhoInput) taIsWhoInput.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const value = taIsWhoInput.value.trim();
+    if (!value) return;
+    if (state.form.taIsWho.length >= 3) { toast('最多三个'); return; }
+    state.form.taIsWho.push(value);
+    renderOnboardContent();
+  });
+  $$('[data-ta-is-who-del]').forEach((btn) => btn.addEventListener('click', () => { state.form.taIsWho.splice(Number(btn.dataset.taIsWhoDel), 1); renderOnboardContent(); }));
   const nature = $('#nature-select');
   if (nature) nature.addEventListener('change', () => { state.world.nature = nature.value; refreshDots(); });
   const culture = $('#culture-select');
@@ -778,14 +793,18 @@ function archiveBlocksOf() {
     /* trait ＝ 13 根轴生成的性格文字 ＋ 三栏里的「行为习惯」（合并，不互相覆盖）。 */
     trait: [poleTexts().join('\n'), state.form.habit.trim()].filter((part) => part !== '').join('\n'),
     notice_whitelist: ['日常起居', '情绪起伏', '关系变化'],
-    /* 校验要恰好 3 条：她怎么叫你／你怎么叫她／她自称 */
+    /* 校验要恰好 3 条，**顺序由读侧定义**（`prompt-layers-wire.ts`）：他怎么叫你／你怎么叫他／你自称。
+     * - 他怎么叫你 ＝「TA怎么称呼你」（callYous）
+     * - 你怎么叫他 ＝「你怎么称呼TA」（callTas）
+     * 2026-12-08 修：原先这两路写反了（提示词里成了「他叫你主人；你叫他安安」）。 */
     address_terms: [
-      state.form.callYous[0] || state.form.userName || '你',
+      state.form.callYous[0] || name || '你',
       state.form.callTas[0] || name || '你',
       name || '你'
     ]
   };
   const userLines = [];
+  /* 用户的名字／性别／生日要进提示词：`blocks.user` 与死档案 `user_name` 两处都写（同一份表单）。 */
   if (state.form.userName) userLines.push('名字：' + state.form.userName);
   if (state.form.userSex) userLines.push('生理性别：' + state.form.userSex);
   if (state.form.userBirth) userLines.push('生日：' + state.form.userBirth);
@@ -863,7 +882,12 @@ async function createArchive() {
       world: worldPayload,
       preset: { bits },
       archive: deadArchiveOf(),
-      prose: state.prose
+      prose: state.prose,
+      /* 〔两栏归属〕「TA是你的什么人」进档案区块 relation_anchor；「你是TA的什么人」写成认知层条目。 */
+      relation: {
+        taIsWho: state.form.taIsWho.slice(),
+        ...(state.form.iAmWho.trim() === '' ? {} : { iAmWho: state.form.iAmWho.trim() })
+      }
     });
     if (state.memos.length) {
       try {
@@ -1080,7 +1104,7 @@ async function cancelOnboarding() {
 }
 
 function resetForm() {
-  state.form = { name: '', sex: '', raceMode: '', raceSystem: 'arknights', raceName: '', raceCustom: '', race: '', age: '', callTas: [], userName: '', userSex: '', userBirth: '', callYous: [] };
+  state.form = { name: '', sex: '', raceMode: '', raceSystem: 'arknights', raceName: '', raceCustom: '', race: '', age: '', callTas: [], userName: '', userSex: '', userBirth: '', callYous: [], taIsWho: [], iAmWho: '' };
   state.world = { sync: false, syncState: 'off', nature: '', culture: '', locked: false };
   state.axes = Object.fromEntries(AXES.map((a) => [a.id, 0]));
   state.axesTouched = Object.fromEntries(AXES.map((a) => [a.id, false]));
