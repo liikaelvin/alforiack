@@ -84,7 +84,13 @@ export interface AddressFrameReading {
 }
 
 /** 「你怎么称呼TA」在 `blocks.identity` 里的行首（与 `archive-view.ts:appearanceOf` 同一做法：识行不猜）。 */
-const DESIRED_ADDRESS_LINE = /^[\s\-*]*你怎么称呼TA\s*[=:：]\s*(.+)$/u;
+/**
+ * 候选句的来源行：**「她怎么称呼你：」**（她是「他：X（姓名）／Y（昵称）」里那个「他」可以用的名字）。
+ * 旧行「你怎么称呼TA：」是反方向（用户→她），只作兼容兜底，不再当候选（2026-12-08 所有者：
+ * 「你确定她不会管我叫宝宝小安？」——会，因为候选句读的正是她对自己的称呼）。
+ */
+const DESIRED_ADDRESS_LINE = /^[\s\-*]*她怎么称呼你\s*[=:：]\s*(.+)$/u;
+const DESIRED_ADDRESS_LEGACY_LINE = /^[\s\-*]*你怎么称呼TA\s*[=:：]\s*(.+)$/u;
 
 /** 一条标签里不许夹带的分隔符（标签式输入：一条一个名，别把整句塞进来）。 */
 const DESIRED_ADDRESS_SPLIT = /[、／,，;；]/u;
@@ -92,27 +98,35 @@ const DESIRED_ADDRESS_SPLIT = /[、／,，;；]/u;
 /** 上限（spec §七：「你怎么称呼TA」标签 ≤3 条，保留）。 */
 
 /**
- * 档案里的「希望她怎么称呼」：读 `blocks.identity` 的「你怎么称呼TA：A、B、C」那一行
- * （**已有字段的既有落点**，`team/ui/create.html:archiveBlocksOf` 就写这一行；不另建库、不另存一份）。
- * 缺行／空 ⇒ `undefined`。多于 3 条 ⇒ **取前 3 条并在读数里点名**（页面侧本来最多 3 条；读侧不因此让整轮抛）。
+ * 档案里的「她可以怎么叫你」：读 `blocks.identity` 的 **「她怎么称呼你：A、B、C」** 那一行
+ * （`team/ui/app.js:archiveBlocksOf` 写它；不另建库、不另存一份）。
+ * 缺行／空 ⇒ `undefined`。条数**不设上限**（2026-12-08）。
+ * 旧行「你怎么称呼TA：」方向相反（用户→她），只作兼容兜底，读数里点名。
  */
 export function desiredAddressesOfBlocks(blocks: unknown): { readonly addresses?: readonly string[]; readonly note: string } {
   if (!isRecord(blocks)) return { note: '档案没有 blocks ⇒ 取不到「你怎么称呼TA」那一行' };
   const identity = blocks['identity'];
   const text = typeof identity === 'string' ? identity : Array.isArray(identity) ? (identity as readonly unknown[]).filter((line): line is string => typeof line === 'string').join('\n') : '';
   if (text === '') return { note: '区块 identity 缺失或为空 ⇒ 取不到「你怎么称呼TA」那一行' };
-  for (const line of text.split(/\r?\n/u)) {
-    const hit = DESIRED_ADDRESS_LINE.exec(line);
-    if (hit === null) continue;
-    const all = hit[1].split(DESIRED_ADDRESS_SPLIT).map((name) => name.trim()).filter((name) => name !== '');
-    if (all.length === 0) return { note: '「你怎么称呼TA」那一行有行首但正文为空 ⇒ 当没填（不编）' };
-    const addresses = all; /* 〔2026-12-08〕不设条数上限（原先只取前 3 条） */
-    return {
-      addresses,
-      note: `「你怎么称呼TA」：${String(addresses.length)} 条（${addresses.join('、')}；不设上限，全收）`,
-    };
-  }
-  return { note: '区块 identity 里没有「你怎么称呼TA：」那一行 ⇒ 当没填（不编）' };
+  const rows = text.split(/\r?\n/u);
+  /* 两遍扫：先认新行（她怎么称呼你），整块都没有才退回旧行（你怎么称呼TA，方向相反）。 */
+  const pick = (re: RegExp): { readonly raw: string } | null => {
+    for (const line of rows) {
+      const hit = re.exec(line);
+      if (hit !== null) return { raw: hit[1] };
+    }
+    return null;
+  };
+  const fresh = pick(DESIRED_ADDRESS_LINE);
+  const legacyHit = fresh === null ? pick(DESIRED_ADDRESS_LEGACY_LINE) : null;
+  const chosen = fresh ?? legacyHit;
+  if (chosen === null) return { note: '区块 identity 里没有「她怎么称呼你：」那一行 ⇒ 当没填（不编）' };
+  const all = chosen.raw.split(DESIRED_ADDRESS_SPLIT).map((name) => name.trim()).filter((name) => name !== '');
+  if (all.length === 0) return { note: '「她怎么称呼你」那一行有行首但正文为空 ⇒ 当没填（不编）' };
+  return {
+    addresses: all, /* 〔2026-12-08〕不设条数上限（原先只取前 3 条） */
+    note: `${fresh === null ? '「你怎么称呼TA」（旧行·方向相反，仅兼容）' : '「她怎么称呼你」'}：${String(all.length)} 条（${all.join('、')}；不设上限，全收）`,
+  };
 }
 
 /** 死档案落点（`draft-store.ts:DEAD_ARCHIVE_NAME` 的默认兄弟位置；确认那一步写，之后只读）。 */

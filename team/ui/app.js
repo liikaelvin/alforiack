@@ -260,7 +260,7 @@ const LEGAL_TEXT = {
     '<h4>使用前提</h4>',
     '<p>你需要自备模型服务（API Key 或本机模型），并自负费用与合规责任。当前是上线前测试版，功能与数据格式可能变化；升级前请自行备份 product/ 目录。</p>',
     '<h4>你不得利用本软件</h4>',
-    '<p>从事违法活动或生成法律法规禁止的信息；侵害他人的名誉、隐私、肖像、知识产权；冒充真人实施欺骗、诈骗、情感操纵或骚扰；未经同意输入或传播他人个人信息；规避模型服务商的安全机制；把生成内容冒充为人工创作、专业意见或事实报道。</p>',
+    '<p>从事违法活动或生成法律法规禁止的信息；侵害他人的名誉、隐私、肖像、知识产权；生成涉及未成年人的性化内容、非自愿的性内容或未经同意使用他人肖像与声音；制作仇恨、歧视、骚扰、暴力或自伤诱导内容；冒充真人实施欺骗、诈骗、情感操纵或骚扰；未经同意输入或传播他人个人信息；规避模型服务商的安全机制；把生成内容冒充为人工创作、专业意见或事实报道。</p>',
     '<h4>内容提示</h4>',
     '<p>角色可能说出冒犯、偏激、露骨或令你不适的话，这不代表作者立场。长期使用可能产生情感投入——请记住她是虚构的；若影响现实生活、情绪或判断，请暂停使用，必要时寻求专业帮助。请勿向角色输入你不希望被模型服务商看到的秘密或他人隐私。</p>',
     '<h4>人工智能生成内容</h4>',
@@ -520,8 +520,8 @@ function stepBody() {
         <div class="field"><span class="field-label">TA怎么称呼你</span><div class="tagfield" id="call-tags">${state.form.callYous.map((r, i) => `<span class="chip">${esc(r)}<button data-call-del="${i}">×</button></span>`).join('')}<input id="call-input" placeholder="回车添加，比如 TA 会叫你什么"></div><p class="hint">她叫你什么？可以有多个。</p></div>
       </div>
       <div class="grid-2">
-        <div class="field"><span class="field-label">TA是你的什么人</span><div class="tagfield" id="ta-is-who-tags">${state.form.taIsWho.map((r, i) => `<span class="chip">${esc(r)}<button data-ta-is-who-del="${i}">×</button></span>`).join('')}<input id="ta-is-who-input" placeholder="回车添加，例如：主人、朋友"></div><p class="hint">在你眼里她是什么；可以不止一个。</p></div>
-        <div class="field"><span class="field-label">你是TA的什么人</span><div class="tagfield" id="i-am-who-tags">${state.form.iAmWho.map((r, i) => `<span class="chip">${esc(r)}<button data-i-am-who-del="${i}">×</button></span>`).join('')}<input id="i-am-who-input" placeholder="回车添加，例如：女仆、恋人"></div><p class="hint">她认为你是什么；可以不止一个。</p></div>
+        <div class="field"><span class="field-label">她把你当成什么人</span><div class="tagfield" id="ta-is-who-tags">${state.form.taIsWho.map((r, i) => `<span class="chip">${esc(r)}<button data-ta-is-who-del="${i}">×</button></span>`).join('')}<input id="ta-is-who-input" placeholder="回车添加，例如：主人、朋友"></div><p class="hint">她眼里你是什么，例如：主人、爱人。可以不止一个。</p></div>
+        <div class="field"><span class="field-label">你把她当成什么人</span><div class="tagfield" id="i-am-who-tags">${state.form.iAmWho.map((r, i) => `<span class="chip">${esc(r)}<button data-i-am-who-del="${i}">×</button></span>`).join('')}<input id="i-am-who-input" placeholder="回车添加，例如：女仆、恋人"></div><p class="hint">你眼里她是什么，例如：女仆、恋人。可以不止一个。</p></div>
       </div>
       ${commonFoot()}</div>`;
   }
@@ -795,18 +795,21 @@ function archiveBlocksOf() {
   const appearanceText = [raceNoteOf(), state.form.appearance.trim()].filter((part) => part !== '').join('；');
   if (appearanceText) identity.push('生理外貌：' + appearanceText);
   if (state.form.callTas.length) identity.push('你怎么称呼TA：' + state.form.callTas.join('、'));
+  /* 反向那一句：她怎么称呼你 —— 候选句（「他：Kaelvin（姓名）／宝贝（昵称）」）只认这一行。 */
+  if (state.form.callYous.length) identity.push('她怎么称呼你：' + state.form.callYous.join('、'));
   const blocks = {
     identity: identity.join('\n'),
     /* trait ＝ 13 根轴生成的性格文字 ＋ 三栏里的「行为习惯」（合并，不互相覆盖）。 */
     trait: [poleTexts().join('\n'), state.form.habit.trim()].filter((part) => part !== '').join('\n'),
     notice_whitelist: ['日常起居', '情绪起伏', '关系变化'],
-    /* 校验要恰好 3 条，**顺序由读侧定义**（`prompt-layers-wire.ts`）：他怎么叫你／你怎么叫他／你自称。
-     * - 他怎么叫你 ＝「TA怎么称呼你」（callYous）
-     * - 你怎么叫他 ＝「你怎么称呼TA」（callTas）
-     * 2026-12-08 修：原先这两路写反了（提示词里成了「他叫你主人；你叫他安安」）。 */
+    /* 校验要恰好 3 条，**顺序由读侧定**（`prompt-layers-wire.ts` 的 `称呼：他叫你「A」；你叫他「B」；你自称「C」`）：
+     *   A 他叫你 ＝「你怎么称呼TA」（callTas，用户→她）
+     *   B 你叫他 ＝「TA怎么称呼你」（callYous，她→用户）
+     *   C 你自称 ＝ 她的名字
+     * 2026-12-08 修：这两路先后接反两次（先是 A/B 互换，后是只换了兜底）⇒ 提示词里曾出现「他叫你主人；你叫他安安」。 */
     address_terms: [
-      state.form.callYous[0] || name || '你',
       state.form.callTas[0] || name || '你',
+      state.form.callYous[0] || name || '你',
       name || '你'
     ]
   };
