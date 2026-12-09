@@ -110,6 +110,46 @@ function weekStartDayOf(): number | undefined {
   }
 }
 
+/**
+ * 〔工具直通车＋台词兜底〕她这一轮的 `[[tool]]…[[/tool]]`：解析 → 执行（只认便签那四个动作）→ 从话里剥掉。
+ *
+ * 〔2026-12-09 修〕**她说出口的话不能因为「整份 reply 是空串」而丢**：真机复现——她调了工具（成功），
+ * 这一跳只产出工具块与分条台词，`bundle.reply.text` 是空串、`bundle.messages` 里有话 ⇒ 接口回空、
+ * 下一轮才见到那句。现在以「分条台词」兜底（反之亦然）。抽成函数只为把 `turnHandler` 留在棘轮线内。
+ */
+function runTextToolBlocksOf(
+  config: UiWriteApiConfig,
+  log: (line: string) => void,
+  bundle: TurnBundleData,
+): { readonly messages: readonly string[]; readonly response: string; readonly reading: Record<string, unknown> } {
+  const at = config.clock.now().epochSeconds;
+  /* 只解析**完整回复**这一份：`bundle.messages` 是它拆出来的几条，两份都解会把同一次调用执行两遍 */
+  const parsed = parseToolCalls(bundle.reply.text);
+  const calls = [...parsed.calls];
+  const rejected = [...parsed.rejected];
+  const results = calls.length === 0 ? [] : executeTextBlockCalls(config, at, calls);
+  const messages = bundle.messages.map((text) => stripToolBlocks(text)).filter((text) => text !== '');
+  const joined = messages.join('\n');
+  const stripped = stripToolBlocks(bundle.reply.text).trim();
+  const response = stripped !== '' ? stripped : joined;
+  const finalMessages = messages.length > 0 ? messages : (response === '' ? [] : [response]);
+  if (calls.length > 0) {
+    log(`[tools] 调用 ${String(calls.length)} 条；成功 ${String(results.filter((row) => row.ok).length)} 条；拒绝 ${String(results.filter((row) => !row.ok).length + rejected.length)} 条`);
+    /* 〔块头取料〕成功的那几条在剧本里落一行（带 type，块头才能区分写便签/写日记）。 */
+    results.forEach((row, index) => {
+      if (!row.ok) return;
+      const args = calls[index]?.args ?? {};
+      const kind = typeof args['type'] === 'string' ? args['type'] : '';
+      emitToolBlockAndRecord({ tool: kind === '' ? row.tool : `${row.tool}:${kind}`, status: 'started', atEpochSeconds: at, log });
+    });
+  }
+  return {
+    messages: finalMessages,
+    response,
+    reading: { calls: calls.length, rejected, results: results.map((row) => ({ tool: row.tool, ok: row.ok, reason: row.reason })) },
+  };
+}
+
 export async function turnHandler(config: UiWriteApiConfig, request: { readonly body?: unknown }): Promise<unknown> {
   if (config.session.archive === null) throw new Error('尚未写档案');
   const body = request.body as TurnBodyInput;
@@ -313,50 +353,7 @@ export async function turnHandler(config: UiWriteApiConfig, request: { readonly 
         '回合末写盘后（抖动轮：13 轴当前值一格不许变）',
       );
     }
-    /**
-     * 〔工具直通车〕她这一轮回复里可以带工具块（`[[tool]]{json}[[/tool]]`）。
-     * 顺序＝解析 → 先读后写执行（写者 model:character，只认便签四个动作）→ 从她的话里剥掉工具块。
-     * 执行失败只影响那一条（结果逐条进读数），不让整轮 500：她的话照旧说出口。
-     */
-    const toolRun = ((): { readonly messages: readonly string[]; readonly response: string; readonly reading: Record<string, unknown> } => {
-      const at = config.clock.now().epochSeconds;
-      /* 只解析**完整回复**这一份：`bundle.messages` 是它拆出来的几条，两份都解会把同一次调用执行两遍 */
-      const parts = [bundle.reply.text];
-      const calls: { tool: string; args: Readonly<Record<string, unknown>> }[] = [];
-      const rejected: string[] = [];
-      for (const part of parts) {
-        const parsed = parseToolCalls(part);
-        calls.push(...parsed.calls);
-        rejected.push(...parsed.rejected);
-      }
-      const results = calls.length === 0 ? [] : executeTextBlockCalls(config, at, calls);
-      const messages = bundle.messages.map((text) => stripToolBlocks(text)).filter((text) => text !== '');
-      const response = stripToolBlocks(bundle.reply.text);
-      if (calls.length > 0) {
-        log(`[tools] 调用 ${String(calls.length)} 条；成功 ${String(results.filter((row) => row.ok).length)} 条；拒绝 ${String(results.filter((row) => !row.ok).length + rejected.length)} 条`);
-        /* 〔块头取料〕成功的那几条在剧本里落一行（带 type，块头才能区分写便签/写日记）。 */
-        results.forEach((row, index) => {
-          if (!row.ok) return;
-          const args = calls[index]?.args ?? {};
-          const kind = typeof args['type'] === 'string' ? args['type'] : '';
-          emitToolBlockAndRecord({
-            tool: kind === '' ? row.tool : `${row.tool}:${kind}`,
-            status: 'started',
-            atEpochSeconds: at,
-            log,
-          });
-        });
-      }
-      return {
-        messages,
-        response,
-        reading: {
-          calls: calls.length,
-          rejected,
-          results: results.map((row) => ({ tool: row.tool, ok: row.ok, reason: row.reason })),
-        },
-      };
-    })();
+    const toolRun = runTextToolBlocksOf(config, log, bundle);
 
     return await turnResponseOf({ config, log, bundle, toolRun, turnStartedAt, messageId, who, message, run, fromTeacher, sentence, wxRefresh, baseWriteback, axesWriteback, boundaryApplied, tidyBoundaryRead, boundaryInitParams });
   } catch (error) {

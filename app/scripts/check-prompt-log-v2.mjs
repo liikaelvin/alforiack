@@ -37,7 +37,14 @@ const duplicate = v2LogBlockOf({ nowSeconds: at }, {
 assert.ok(!duplicate.includes('｜时段｜'));
 assert.ok(!/｜\s*想不起来了。/u.test(duplicate));
 
-// 无 blocks ⇒ 交给旧路，不在本函数里编
-assert.equal(v2LogBlockOf({ nowSeconds: at }, { blocks: [] }, rows, '2026-12-02 22:57:43'), null);
+/* 〔2026-12-09 改判〕**无 blocks 也要给「未整理原文」**（所有者在真机上撞到：新建档还没整理过时
+ * 她看不到任何对话历史 ⇒ 同一句开场白反复出现、追问往事答不出）。现在没有块只是没有「块头」，
+ * 正文照给；只有「一条聊天记录都没有」才返回 null。 */
+const noBlocks = v2LogBlockOf({ nowSeconds: at }, { blocks: [] }, rows, '2026-12-02 22:57:43');
+assert.ok(noBlocks !== null && noBlocks.includes('你：今天有点累，想你了'), String(noBlocks));
+assert.ok(!noBlocks.includes('｜'), '没有块就不该有块头');
+/* 一条聊天行都没有：正文里不该出现对话行（`buildPromptLogBlock` 那一层在更早处就返回 null）。 */
+const emptyRows = v2LogBlockOf({ nowSeconds: at }, { blocks: [] }, [], '2026-12-02 22:57:43');
+assert.ok(emptyRows === null || !emptyRows.includes('你：'), String(emptyRows));
 
 console.log('check-prompt-log-v2: PASS');
