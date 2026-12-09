@@ -188,7 +188,11 @@ export function translateEmotions(items: readonly TranslateItem[], state: Emotio
   } else if (distance !== undefined) {
     adviceParts.push(withYou(`${noun(distance)}。`));
   }
-  const relationState = acceptance === undefined ? '' : withYou(`${noun(acceptance)}。`);
+  /* 〔2026-12-09 所有者裁定〕**删掉「关系状态」这一句**（「你完全不能接受眼前的相处」这类）：
+   * 「生理趋近／疏离保留；剩下的、由外部道德与规矩管理的**边界感**，用认知层的二人关系来界定。」
+   * ⇒ 接纳度不再单独出一句人话（它与「表达建议」两根轴同时施压，会让她把每句闲聊都读成「你在躲我」）。
+   * 边界感改由提示词里那句「你们之间的人际关系层面」承担。 */
+  const relationState = '';
 
   return {
     mood: moodLines.join('\n'),
