@@ -2,10 +2,10 @@
  * product/desktop/control-origin.mjs —— **启动器控制口的跨源闸**（纯函数，零 I/O）
  *
  * ## 为什么要有
- * 控制口（`__new`／`__switch`／`__delete`／`__rename`／`__sessions`）能改档案目录，地址在
+ * 控制口（`__new`／`__switch`／`__delete`／`__restore`／`__rename`／`__sessions`）能改档案目录，地址在
  * `127.0.0.1:<控制端口>`。改前它对所有来源回 `access-control-allow-origin: *`，且预检在业务之前
  * 无条件 204 ⇒ 用户开着心云时，**任意网页**都能 `fetch('http://127.0.0.1:<控制口>/__archives')`
- * 读到档案列表，再 `POST /__delete` 把档案删掉（移到 `.trash-*`，但人已经吓一跳）。
+ * 读到档案列表，再 `POST /__delete` 把档案删掉（现在先留 30 分钟可恢复，见 `archive-trash.mjs`，但人已经吓一跳）。
  *
  * ## 口径
  * - 页面本身只有一个源：窗口开的是后端地址（`http://127.0.0.1:<后端端口>/`），控制口是跨源调用；

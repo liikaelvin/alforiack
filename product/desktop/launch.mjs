@@ -31,6 +31,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { withHandoffSessionId } from './archive-index.mjs';
+import { moveToTrash, purgeExpired, restoreFromTrash, trashView } from './archive-trash.mjs';
 import { archiveRuntimeOf, isMigrated, migrateToArchiveRoots, setCurrentArchive, switchRuntimeLink } from './archive-switch.mjs';
 import { readRecentSessions, sessionKnownOf, sessionTitleOf } from './dsh-sessions.mjs';
 import { allowedOriginsOf, blockedByOrigin, corsHeadersFor } from './control-origin.mjs';
@@ -104,6 +105,9 @@ const runPowerShell = (command, env = {}) => new Promise((resolve) => {
 
 /** 档案名：第一个叫「她」，往后「她 2」「她 3」……（改名是后续的事，这里不发明花名）。 */
 const nameOf = (n) => (n <= 1 ? '她' : `她 ${n}`);
+/** 回收站口径用 unix 秒（与 `archive-trash.mjs` 一致）。 */
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+
 const newId = () => `a-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 function readIndex() {
@@ -387,6 +391,8 @@ const archivesView = () => {
   const index = readIndex() ?? ensureIndex();
   return {
     current: index.current,
+    /* 〔所有者 2026-12-09〕删掉的档案先留 30 分钟：这里把它们连同「还剩几秒」一起交给页面。 */
+    trash: trashView(ARCHIVES, nowSeconds()),
     list: index.list.map((item) => {
       const names = namesOf(runtimeDirOf(item.id, index));
       return {
@@ -448,7 +454,11 @@ const staticServer = createHttpServer(async (req, res) => {
     });
     return;
   }
-  if (clean === '__archives') { sendJson(req, res, 200, archivesView()); return; }
+  if (clean === '__archives') {
+    purgeExpired({ archivesDir: ARCHIVES, nowSeconds: nowSeconds() });
+    sendJson(req, res, 200, archivesView());
+    return;
+  }
   if (clean === '__switch') {
     if (req.method !== 'POST') { sendJson(req, res, 405, { ok: false, error: '只用 POST' }); return; }
     const body = await readJsonBody(req);
@@ -474,7 +484,8 @@ const staticServer = createHttpServer(async (req, res) => {
   /**
    * 〔所有者 2026-11-29：「再加上一个删除的选项」〕删档案。
    *
-   * - 只从**列表里摘掉**、目录改名进 `archives/.trash-<id>-<时间>/`（可人工找回，不做不可逆删除）；
+   * - 只从**列表里摘掉**、目录搬进 `archives/.trash/<id>/` 并记账：**保留 30 分钟可恢复**（`archive-trash.mjs`），
+   *   过期才真删；旧实现那套 `.trash-<id>-<时间>` 只能人工挖，已废；
    * - 删的是当前档案 ⇒ 先切到另一个再摘（不重启，走 D 的联接切换）；
    * - **最后一个档案不许删**（删了产品连开机都没档案），回 400 说人话；
    * - 她问过的那位（`handoffSessionId`）跟着档案走，不在这里动。
@@ -493,14 +504,38 @@ const staticServer = createHttpServer(async (req, res) => {
         await serial(() => switchTo(next.id));
       }
       const fresh = readIndex() ?? index;
+      const removedName = (fresh.list.find((item) => item.id === id) ?? {}).name ?? '';
       writeIndex({ ...fresh, list: fresh.list.filter((item) => item.id !== id) });
-      const from = path.join(ARCHIVES, id);
-      if (existsSync(from)) {
-        const stamp = new Date().toISOString().replace(/[:.]/gu, '-').slice(0, 19);
-        const to = path.join(ARCHIVES, `.trash-${id}-${stamp}`);
-        try { renameSync(from, to); } catch { /* 目录搬不动也不拦“从列表消失” */ }
+      /* 〔2026-12-09〕不再改名进 `.trash-<id>-<时间>`（那等于不可恢复）：搬进 `.trash/<id>` 并记账，
+       * 30 分钟内页面能一键恢复；过期由 `purgeExpired` 真删。 */
+      purgeExpired({ archivesDir: ARCHIVES, nowSeconds: nowSeconds() });
+      moveToTrash({ archivesDir: ARCHIVES, id, name: removedName, nowSeconds: nowSeconds() });
+      log(`/__delete ⇒ ${id}（从列表摘掉；目录移入 archives/.trash/${id}，保留 30 分钟可恢复）`);
+      sendJson(req, res, 200, { ok: true, ...archivesView() });
+    } catch (error) { sendJson(req, res, 500, { ok: false, error: String(error?.message ?? error) }); }
+    return;
+  }
+  /**
+   * 〔所有者 2026-12-09〕**恢复刚删掉的档案**（30 分钟内）。
+   * 目录从 `archives/.trash/<id>` 搬回 `archives/<id>`，索引按原名字重新登记；当前位空着就指过去。
+   * 过期了 ⇒ 404 说人话。
+   */
+  if (clean === '__restore') {
+    if (req.method !== 'POST') { sendJson(req, res, 405, { ok: false, error: '只用 POST' }); return; }
+    const body = await readJsonBody(req);
+    const id = typeof body?.id === 'string' ? body.id : '';
+    if (id === '') { sendJson(req, res, 400, { ok: false, error: '缺 id' }); return; }
+    purgeExpired({ archivesDir: ARCHIVES, nowSeconds: nowSeconds() });
+    try {
+      const restored = restoreFromTrash({ archivesDir: ARCHIVES, id });
+      if (restored === null) { sendJson(req, res, 404, { ok: false, error: '这条已经过期或不在回收站里了' }); return; }
+      const index = readIndex() ?? ensureIndex();
+      if (!index.list.some((item) => item.id === id)) {
+        writeIndex({ ...index, list: [...index.list, { id, name: restored.name || '', createdAt: new Date(restored.deletedAtEpochSeconds * 1000).toISOString() }] });
       }
-      log(`/__delete ⇒ ${id}（从列表摘掉；目录移入 archives/.trash-…）`);
+      const fresh = readIndex() ?? index;
+      if (!fresh.current) writeIndex({ ...fresh, current: id });
+      log(`/__restore ⇒ ${id}（从 archives/.trash 搬回，重新登记）`);
       sendJson(req, res, 200, { ok: true, ...archivesView() });
     } catch (error) { sendJson(req, res, 500, { ok: false, error: String(error?.message ?? error) }); }
     return;
@@ -588,6 +623,9 @@ log(`后端：${base}（node=${NODE}）`);
  * 启动器只剩「档案的建／切／删」这一个控制口（要动运行目录，只能它做），地址经 `XINYUN_CONTROL`
  * 交给后端注入页面 —— 页面本身只有一个源，不再有 `?api=` 第二端口。
  */
+/* 〔2026-12-09 所有者〕删掉的档案只留 30 分钟：**开机先清一次过期回收站**（不必等页面来读列表）。 */
+purgeExpired({ archivesDir: ARCHIVES, nowSeconds: nowSeconds() });
+
 const UI_PORT = await freePort(PORT + 1);
 // 本机只读调试口：用于自动化验收（DOM 层驱动），只绑 127.0.0.1、不对外开放
 const DEBUG_PORT = await freePort(UI_PORT + 1);

@@ -74,6 +74,8 @@
     switchArchive: (id) => api.control('/__switch', 'POST', { id }),
     renameArchive: (id, name) => api.control('/__rename', 'POST', { id, name }),
     deleteArchive: (id) => api.control('/__delete', 'POST', { id }),
+    /* 〔2026-12-09〕删掉 30 分钟内的档案可以恢复 */
+    restoreArchive: (id) => api.control('/__restore', 'POST', { id }),
     sessions: () => api.control('/__sessions'),
 
     /* ── 后端接口 ── */

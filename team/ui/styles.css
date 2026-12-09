@@ -357,3 +357,10 @@ input[type=range]{width:100%;accent-color:var(--accent);background:transparent}
 /* 行内文字按钮（建档页「重新定位」这类小动作） */
 .link-btn{margin-left:10px;background:none;border:0;padding:0;font:inherit;color:var(--accent,#8a6f4a);text-decoration:underline;cursor:pointer}
 .link-btn:hover{opacity:.8}
+
+/* 设置页「最近删除」（2026-12-09：删掉的档案留 30 分钟可恢复） */
+.trash-block{margin-top:10px;padding:10px 12px;border:1px dashed rgba(0,0,0,.14);border-radius:10px}
+.trash-title{font-size:12px;opacity:.7;margin-bottom:6px}
+.trash-row{display:flex;align-items:center;gap:10px;padding:4px 0;font-size:13px}
+.trash-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trash-left{opacity:.6;font-size:12px}

@@ -112,6 +112,8 @@ const state = {
   riskCountdown: 0,
   riskTimer: null,
   booted: false,
+  /** 最近删除的档案（30 分钟内可恢复）：`{id,name,remainingSeconds}`。 */
+  trash: [],
   /** 设置页「同步天气与位置」正在进行（防连点）。 */
   worldSyncing: false
 };
@@ -1367,6 +1369,7 @@ function settingsModal() {
       <button class="option" id="open-dsh"><span>DSH 桥接 / 会话绑定<span class="sub">${bound ? '已绑定：' + esc(bound) : '未绑定'}</span></span><span class="muted">${ICONS.arrow}</span></button>
       <button class="option" id="toggle-experience"><span>用户体验改进计划<span class="sub">${state.experienceProgram ? '已加入：自动保留对话样本（原话＋系统判断），只在本机' : '未加入'}</span></span><span class="muted">${state.experienceProgram ? '开' : '关'}</span></button>
       <button class="option" id="open-delete"><span style="color:var(--danger)">删除档案</span><span class="muted">${ICONS.arrow}</span></button>
+      ${(state.trash || []).length === 0 ? '' : `<div class="trash-block"><div class="trash-title">最近删除（30 分钟内可恢复）</div>${state.trash.map((row) => `<div class="trash-row"><span class="trash-name">${esc(row.name || row.id)}</span><span class="trash-left">剩 ${Math.max(1, Math.ceil((row.remainingSeconds || 0) / 60))} 分钟</span><button class="link-btn" data-restore="${esc(row.id)}">恢复</button></div>`).join('')}</div>`}
     </div>
     <div class="modal-actions"><button class="btn primary" data-close>完成</button></div></div>`;
 }
@@ -1386,7 +1389,7 @@ function deleteModal() {
   const archive = currentArchive();
   const expected = archive ? displayName(archive) : '';
   return `<div class="modal"><div class="modal-head"><h3>删除档案</h3><button class="modal-close" data-close>×</button></div>
-    <div class="modal-alert">这会删掉「${esc(expected)}」的全部档案、对话和记忆，且不可恢复。</div>
+    <div class="modal-alert">这会删掉「${esc(expected)}」的全部档案、对话和记忆。<b>30 分钟内可以恢复</b>（设置页「最近删除」），过了就真删。</div>
     <div class="field" style="margin-top:14px"><span class="field-label">输入档案名确认</span><input class="input" id="delete-name" placeholder="输入档案名" value="${esc(state.deleteInput)}"></div>
     <div class="modal-actions"><button class="btn" data-back>取消</button><button class="btn danger" id="confirm-delete" ${state.deleteInput === expected ? '' : 'disabled'}>确认删除</button></div></div>`;
 }
@@ -1439,6 +1442,18 @@ function bindModal(root) {
     state.worldSyncing = false;
     renderModal();
   });
+  $$('[data-restore]').forEach((btn) => btn.addEventListener('click', async () => {
+    /* 恢复刚删掉的档案：接口把人话原因带回来（过期／不在回收站） */
+    btn.disabled = true;
+    try {
+      await api.restoreArchive(btn.dataset.restore);
+      await loadArchives();
+      toast('已恢复');
+    } catch (error) {
+      toast(error.reason || '恢复没成');
+    }
+    renderModal();
+  }));
   const openDsh = $('#open-dsh');
   if (openDsh) openDsh.addEventListener('click', async () => {
     state.dshOpen = true;
@@ -1496,6 +1511,7 @@ async function deleteArchive() {
   try {
     /* 真删：启动器把目录移进 archives/.trash-…，从列表摘掉（可人工找回，不销毁） */
     await api.deleteArchive(archive.id);
+    await loadArchives();
     closeModal();
     await loadArchives();
     /* 删的是当前档案 ⇒ 按设计文档：有下一个已完成档案就切过去，没有就回引导 */
@@ -1619,6 +1635,8 @@ async function loadArchives() {  if (!api.hasControl) return;
       messages: prev ? prev.messages : []
     };
   });
+  /* 〔2026-12-09〕删掉的档案（30 分钟内可恢复）：启动器把「还剩几秒」一起给过来 */
+  state.trash = Array.isArray(view.trash) ? view.trash : [];
   if (view.current) state.currentId = view.current;
   void refreshSessions();
 }

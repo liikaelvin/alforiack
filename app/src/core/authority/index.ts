@@ -21,23 +21,17 @@
 export { GATE_TIER_REQUIREMENT, TIER_ORDER, TIER_STATE, ascensionStateOf, attemptDirectArchiveWrite, requireState, requireTier, verifyMark, withGate } from './permissions.js';
 export type { GateWriteResult } from './permissions.js';
 export { ascend, tombstoneHash } from './ascension.js';
-// impl-ascension：飞升三闸门＋冷静期＋权限＝扫墓（`team/spec-admin-ascension.md` §8）
+// impl-ascension：**「管理员」口令已删（2026-12-09 所有者）**；下面只剩冷静期／确认／权限面的既有类型与函数
 export {
   ASCENSION_COOLDOWN_PARAM,
   ASCENSION_GATE_COUNT,
-  ASCENSION_TRIGGER,
-  GATE1_TEXT,
-  GATE2_TEXT,
-  GATE3_TEXT,
   REFUSAL_DETAIL,
   REFUSAL_NOTICE,
   ascensionCooldownComplete,
-  beginAscension,
   cancelAscension,
   canStillRun,
   checkAscendedAction,
   confirmAscension,
-  detectAscensionTrigger,
 } from './ascension-flow.js';
 export type { AscensionAttempt, AscensionAttemptPhase, AscensionGrant, Decision as AscensionDecision, TombView } from './ascension-flow.js';
 // miss-safety①：受保护侧的**归属表＋写入裁定**（`理论总纲.md` L475／L476／L506–L507）

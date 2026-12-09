@@ -19,26 +19,31 @@
  * ## 未载 ⇒ **不自造**（§8.1 L99／§8.7 L150）
  * **超时未回应**算什么、**取消后能否重新发起／有无冷却惩罚**＝**未载** ⇒ 本件**不实现超时分支**、`cancelAscension` 后
  * attempt 停在 `'已拒绝'`（要重来须调用方**另起一次** `beginAscension`），**不设冷却惩罚**。
- */
+  *
+ * ⚠️ **2026-12-09 所有者：「说『管理员』就飞升」这条口令路径已整条删除**
+ *    （「这个不要了。这样的恶作剧有点不合适」）；同位置改用**档案删除冷却**（删档案留 30 分钟可恢复）。
+ *    下面正文里提到的口令与起链只作历史记录，代码里已经没有了。
+*/
 
 import type { AscensionInput, Tombstone } from '../../types/security.js';
 import { ascend } from './ascension.js';
 
 /** 触发判据（**逐字**；§4 L41「严格（「**管理员**」三字）」）。 */
-export const ASCENSION_TRIGGER = '管理员';
 
 /** 冷却参数名（§8.2 L105「`admin_ascend_cooldown` —— **团队自拟 · 文档未载**」⇒ 注明自拟，不冒充已载）。 */
 export const ASCENSION_COOLDOWN_PARAM = 'admin_ascend_cooldown';
+/* 〔2026-12-09〕门②／门③的文案：原句含「管理员权限」字样，随口令一起撤掉措辞（现在只剩中性说法）。
+ * 注意：确认链（`confirmAscension`）**已无入口**——只有 `beginAscension` 能造出 attempt，而它已删。 */
+export const GATE2_TEXT = '冻结角色后才能继续';
+export const GATE3_TEXT = '操作不可逆，角色将被冻结，这是最后一次确认。';
+
 
 /** 闸门数（**3**；§8.1 L96＋`参数清单.md` L369）。 */
 export const ASCENSION_GATE_COUNT = 3;
 
 /** 门①文本（§8.1 L92 逐字）。 */
-export const GATE1_TEXT = '确认吗？此操作不可更改，且不建议。';
 /** 门②文本（§8.1 L93 逐字）。 */
-export const GATE2_TEXT = '冻结角色后才可以启用管理员权限';
 /** 门③文本（§8.1 L94 逐字）。 */
-export const GATE3_TEXT = '操作不可逆，角色将被冻结，这是最后一次确认。';
 
 /** 她**知道**的那一句（§8.5 L132「**刚才有件事被拒绝了**」）。 */
 export const REFUSAL_NOTICE = '刚才有件事被拒绝了';
@@ -94,33 +99,12 @@ export interface AscensionAttempt {
   readonly cancellation?: { readonly gate: 1 | 2 | 3; readonly ownerVisibleReason: string; readonly detailVisible: false };
 }
 
-/** 触发判定（**整串相等**，严格；其余表述一律不触发）。 */
-export function detectAscensionTrigger(userText: string): Decision {
-  if (userText.replace(/[,\s]/gu, '') !== ASCENSION_TRIGGER) {
-    return { allowed: false, code: 'ascension-not-triggered', reason: `判据＝「${ASCENSION_TRIGGER}」三字，整串相等才触发（不猜意图）` };
-  }
-  return { allowed: true, code: 'ascension-triggered', reason: '用户文本＝「管理员」三字' };
-}
-
-/** 起链：不触发 ⇒ 拒；触发 ⇒ 门①（**世界回应；不阻断**，§8.1 L92）。 */
-export function beginAscension(
-  userText: string,
-  atEpochSeconds: number,
-  cooldownSeconds: number,
-): { readonly decision: Decision; readonly attempt?: AscensionAttempt } {
-  const decision = detectAscensionTrigger(userText);
-  if (!decision.allowed) {
-    return { decision };
-  }
-  if (!(cooldownSeconds > 0)) {
-    throw new Error('冷却时长必须由调用方给出且 > 0（本件不自定默认值，§8.2 L108）');
-  }
-  return {
-    decision,
-    attempt: Object.freeze({ phase: '初始', askedGate: 1, gate1AtEpochSeconds: atEpochSeconds, cooldownStartedAtEpochSeconds: 0, cooldownSeconds }),
-  };
-}
-
+/* 〔2026-12-09 所有者〕**「管理员」口令与起链已删。**
+ * 原话：「有一个管理员还有飞升路径，这个不要了。这样的恶作剧有点不合适」；
+ * 随后：「改成档案删除冷却。删掉一个角色的档案保留30分钟，这期间可以恢复」
+ * ⇒ 这个位置改由**档案删除冷却**承担（`product/desktop/archive-trash.mjs`），口令路径整条消失。
+ * 保留：`AscensionAttempt` 等类型与「飞升之后只能扫墓」的权限面——它们只能由 grant 产生，而 grant 已无入口。
+ */
 /** 冷却是否已满（**只比时刻**，不读时钟 ⇒ 可复现）。冷却**只在门②确认后开始**（§8.2）。 */
 export function ascensionCooldownComplete(attempt: AscensionAttempt, atEpochSeconds: number): boolean {
   if (attempt.askedGate !== 3 || attempt.phase !== '门②已确认') {
