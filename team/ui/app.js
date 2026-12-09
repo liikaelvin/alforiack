@@ -802,7 +802,13 @@ async function renderMemos() {
     ].filter((column) => column.text !== '');
     const merged = [];
     for (const column of columns) {
-      const result = await api.render(`${column.label}：${column.text}`, nowSeconds() + 600);
+      /* 〔2026-12-09〕把**角色本人**的档案摘要一起交过去：渲染提示词按 `profile.sex` 决定第三人称
+       * （女→她／男→他／其他→TA）。改前不传 ⇒ 模型只能照提示词示例写成「她」。 */
+      const result = await api.render(`${column.label}：${column.text}`, nowSeconds() + 600, {
+        name: displayNameOf(),
+        sex: state.form.sex,
+        race: raceValue()
+      });
       for (const item of result.items || []) {
         merged.push({
           text: item.text,

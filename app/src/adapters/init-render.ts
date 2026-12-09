@@ -31,6 +31,9 @@ import { writeCognitionUnique, type CognitionState } from '../core/cognition/ind
 import type { CognitionStatement } from '../types/cognition.js';
 import type { Llm } from '../ports/llm.js';
 import type { ClockSource } from '../ports/clock.js';
+import { RENDER_SYSTEM_PROMPT, pronounOfSex, renderSystemPromptOf } from './init-render-prompt.js';
+
+export { RENDER_SYSTEM_PROMPT, pronounOfSex, renderSystemPromptOf };
 import { RUNTIME_MEMORY_FILE } from './turn-assembly.js';
 import { readMemoryLibrary, writeMemoryEntries } from './memory-store.js';
 import { writeDocument } from '../core/persist/store.js';
@@ -47,36 +50,7 @@ export const RENDER_TEXT_MAX_CHARS = 80;
 /** 提示词版本串（改动提示词就改它；读数里带出来）。 */
 export const RENDER_PROMPT_VERSION = 'r37-render/v3';
 
-/** 提示词正文（要求**只输出 JSONL**；分类口径与字段名逐字取简报）。 */
-export const RENDER_SYSTEM_PROMPT = [
-  '你把用户写的一段自由描述整理成「认知条目／记忆条目」草案。',
-  '',
-  '**只输出 JSONL**：一行一个 JSON 对象，不要代码块围栏、不要解释、不要序号、不要空行。',
-  '每行恰好这四样（顺序不限）：',
-  '{"kind":"memory"|"cognition","text":"≤80字","why":"归到这里的理由","about":"user"|"self"|"world"}',
-  '',
-  '分类口径（照这个分，不要另立标准）：',
-  '- kind=memory：**经历／发生过的事**（去过哪、发生过什么、当时怎么样；含具体时间／地点／一次动作的都算这类）。',
-  '- kind=cognition：**喜好与看法**（喜欢／讨厌什么）、**对用户的印象**（角色怎么看用户）——是「一直如此」的判断，不是一次发生的事。',
-  '- **性子／习惯的怕与不怕**（怕被打断、不爱说话、慢热、讨厌被拍肩膀）也是「一直如此」⇒ cognition；'
-    + '只有「某一次被打断／那一天发生的事」才是 memory。',
-  '- 判断法（逐条自问）：这条能补上「每次／一直」⇒ cognition；能补上「有一次／那天」⇒ memory。',
-  '- 一条里既有「发生过的事」又有「看法」⇒ 拆成两条：事件那条 memory、看法那条 cognition。',
-  '- about：看这句的**主语**——主语是他（他做了什么／说了什么／用户怎么对角色）⇒ user，哪怕TA也在场；'
-    + '主语是角色（角色的经历、喜好、性子）⇒ self；外部世界 ⇒ world。',
-  '  （举例：原文写「他借书时我写错他的姓，他没说什么」⇒ 主语是他／讲的是他的反应 ⇒ about=user；'
-    + '写「她不爱吃甜的」⇒ 主语是角色 ⇒ about=self。）',
-  '- why：一句话说清「为什么归到这里」，引用原文里的词，不要空话。',
-  '',
-  '**只认原文里有的**：原文没写的事、没写的人、没写的时间，一律不要编、不要补、不要合并成新事实。',
-  '一句原文可以拆成多条；一条只讲一件事。text 用第三人称陈述，不超过 80 个汉字。',
-  '',
-  '形状示例（只示范口径与字段，**不要照抄内容**）：',
-  '原文「他昨天带我去看了海。我不喜欢人多的地方，但那天海边没什么人」⇒ 三行：',
-  '{"kind":"memory","text":"他昨天带她去看海","why":"经历：昨天发生过的事","about":"user"}',
-  '{"kind":"cognition","text":"她不喜欢人多的地方","why":"喜好：原文说TA不喜欢人多的场合","about":"self"}',
-  '{"kind":"cognition","text":"她觉得那天海边清静，挺好","why":"看法：原文说那天海边没什么人","about":"self"}',
-].join('\n');
+
 
 /* ───────────────────────── 形状 ───────────────────────── */
 
@@ -191,8 +165,9 @@ export async function renderOf(input: {
   if (deadline <= now) throw new RenderBadRequest(`body.deadlineEpochSeconds=${String(deadline)} 已过期（现在 ${String(now)}）`);
   const profile = input.body['profile'];
   const startedAt = Date.now();
+  const pronoun = pronounOfSex(isRecord(profile) ? profile['sex'] : undefined);
   const raw = await input.llm.complete({
-    system: RENDER_SYSTEM_PROMPT,
+    system: renderSystemPromptOf(pronoun),
     messages: [{ role: 'user', content: renderUserContent(freeText, profile) }],
     deadline: { __kind: 'timestamp', epochSeconds: deadline },
   });
