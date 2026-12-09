@@ -276,6 +276,12 @@ function createDueSettlementOf(
 /** 〔H39·FA〕心跳档的驱动入参：唤醒取断面派生量、率取 `core/proactive-rate.ts`、档位取数据件（缺就抛）。 */
 function beatDriverOf(config: SignalBridgeConfig) {
   return (now: number, settlementState: SettlementState) => {
+    /* 〔2026-12-09 所有者〕自主开口＝后续更新（不阻塞第一阶段）⇒ 数据件里关着就整拍不跑，
+     * 读数记「未放出」而不是每轮刷一条 error（缺的是断面 `initParams.expressionAxes.E1`，见 _meta.gaps B-39）。 */
+    const gate = readDataFile(PROACTIVE_CONFIG_FILE);
+    if (gate['enabled'] === false) {
+      return { skipReason: '自主开口未放出（后续更新）：app/data/proactive-config.json 的 enabled=false ⇒ 本拍不调 jobs.beat，也不读人格轴（缺 E1 的报错因此不再出现）' };
+    }
     const read = readDerivedSnapshot(SNAPSHOT_FILE);
     const arousal = read.snapshot.character.derived?.['arousal'];
     if (typeof arousal !== 'number' || !Number.isFinite(arousal)) {

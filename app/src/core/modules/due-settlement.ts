@@ -151,6 +151,7 @@ import type { Timestamp } from '../../types/time.js';
 import { requireClockSource } from '../clock-holder.js';
 import { GAP_TRACE, inferGaps } from '../diary/library.js';
 import { previousDay } from '../diary/trigger-ledger.js';
+import { isDriverSkip, type DriverSkip } from '../driver-skip.js';
 import {
   LIFECYCLE_MODULE_ID,
   readLifecycleState,
@@ -364,9 +365,9 @@ export const EMPTY_SETTLEMENT_STATE: SettlementState = {
 };
 
 /** 驱动入参的装配（由调用方给；缺一项就**不调**那一个 job，并在读数里点名缺什么——不发明数值）。 */
-export interface SettlementDriverInputs {
-  readonly timer?: (now: number, state: SettlementState) => TimerInput;
-  readonly beat?: (now: number, state: SettlementState) => BeatInput;
+export interface SettlementDriverInputs { /* 给不了入参回 DriverSkip（../driver-skip.ts）：读数记 missing，不记 error */
+  readonly timer?: (now: number, state: SettlementState) => TimerInput | DriverSkip;
+  readonly beat?: (now: number, state: SettlementState) => BeatInput | DriverSkip;
 }
 
 /** `WiredMain.jobs` 的结构面（本件只按这个面调，不 import main 避免循环）。 */
@@ -749,7 +750,6 @@ export function createDueSettlement(options: DueSettlementOptions = {}): DueSett
   const appendStep = (step: SettlementStep): void => {
     ioOf().writeText('step', stepsFile, `${JSON.stringify(step)}\n`, 'append');
   };
-
   /* ── 五个 runner 的执行体 ─────────────────────────────────────────────────────── */
 
   /**
@@ -1104,7 +1104,6 @@ export function createDueSettlement(options: DueSettlementOptions = {}): DueSett
     };
   };
 
-
   /** 入睡／复苏（判定归 `hibernate.ts`；世界提示归 `hibernate` 模块，本 runner 只记账）。 */
   const hibernate = (input: { readonly now: number }): RunnerOutcome => {
     // 〔H33·A2〕两份依赖用完即取：缺注入 ⇒ 抛并点名（由 `stepRunner` 折成该步 gaps 里那句原话）。
@@ -1273,6 +1272,7 @@ export function createDueSettlement(options: DueSettlementOptions = {}): DueSett
     }
     try {
       const input = kind === 'timer' ? options.drivers!.timer!(now, state) : options.drivers!.beat!(now, state);
+      if (isDriverSkip(input)) return { at: now, driver: kind, status: 'missing', calls: [], receipts: [], reason: input.skipReason, ms: msSince(started) };
       const result = kind === 'timer' ? jobs.timer(input as TimerInput) : jobs.beat(input as BeatInput);
       const calls = result.calls.map((call) => `${call.job}@${call.cause}/${call.idempotencyKey}`);
       const receipts = result.receipts.map((receipt) => `${receipt.job}:${receipt.status}`);

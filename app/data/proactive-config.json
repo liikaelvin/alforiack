@@ -27,7 +27,8 @@
       "〔B-39〕`memory.entries[].arousal` 作 `s_i`（情感强度）：`memory-schema.json` 的 `blocks.recall.arousal` 是 0–1 的「当时情绪强度」，与资产 `记忆系统.md` L210 的「情感强度 0–10」不是同一刻度（换算未载，见 schema 的 gapNote）。本单只用 0–1 那套，不做换算。"
     ],
     "b39Ruling": "〔B-39〕按 docs/proposal/proactive.md 定稿实现；裁定 DECISIONS #72（① τ 只挪门槛、由性格定、界 1–3、中位人仍 2；② span 固定为常数、不许跟 τ 走；③ 「想起的难易」另由关系强度给；④ 归一化形状不改）＋ #73（`per_recovery` 不许伸进记忆衰减）。第一判据：中位人（anx=avo=v=ex=0.5）逐位等于改前的值。",
-    "b39ShapeNote": "每个派生量拆成「锚 ＋ 形状」：`base`（或 nMin/nMax）＝中点值＝改前的数；`shape.formula` 是人读式子（与代码同形）；`shape.derivedFrom` 点名由哪根轴／哪个记忆分量派生；`shape.constructor` 一律「团队构造值」；`shape.midpointValue` 须与锚逐位相同（装载口比对）。半衰期是**唯一不从人格轴派生**的一个（结论：记忆的分量由这条记忆自己给，人格只从 τ 与复述频率进——方案 §0 问题一）。"
+    "b39ShapeNote": "每个派生量拆成「锚 ＋ 形状」：`base`（或 nMin/nMax）＝中点值＝改前的数；`shape.formula` 是人读式子（与代码同形）；`shape.derivedFrom` 点名由哪根轴／哪个记忆分量派生；`shape.constructor` 一律「团队构造值」；`shape.midpointValue` 须与锚逐位相同（装载口比对）。半衰期是**唯一不从人格轴派生**的一个（结论：记忆的分量由这条记忆自己给，人格只从 τ 与复述频率进——方案 §0 问题一）。",
+    "enabled": "〔2026-12-09 所有者〕「自主说话算作后续更新。不阻塞第一阶段发布。第一阶段仅上线聊天和完整内核。」⇒ 心跳驱动整拍不跑（读数记「未放出」，不记 error）。放开时把本键改成 true，同时补上断面 `initParams.expressionAxes.E1` 的写入方（B-39）。"
   },
   "recallThreshold": {
     "base": 2,
@@ -194,5 +195,6 @@
       "constructor": "团队构造值",
       "shapeNote": "焦虑为主（急是焦虑的直接表现）、表达性为辅（不压的人顶多不拖延）。下界 1s 是语义（g=0 ⇒ 同批各条时刻全等 ⇒ 「一批」概念消失）；上界 5s 是团队构造（超过 5s 用户会读成两轮）。"
     }
-  }
+  },
+  "enabled": false
 }
