@@ -150,3 +150,39 @@ export function retireInputOf(payload: Readonly<Record<string, unknown>>, nowSec
   const why = typeof payload['why'] === 'string' ? payload['why'] : undefined;
   return { form: String(payload['form'] ?? ''), ...(why === undefined ? {} : { why }), nowSeconds };
 }
+
+/**
+ * 〔2026-12-09 所有者〕**写域闸**：人名与「发生过的事」不属于语言经验表（它们归记忆）。
+ *
+ * 改前只靠提示词自律，实测它照收不误（「蓝安安」「Kaelvin」「围巾的事」「孤儿院门口那三个小时」
+ * 全被标成「私人约定」）⇒ 表被事实污染，「认得出这是梗／暗号」的判据随之变糊。
+ * 这里给两条**确定性**判据（宁可少收，不给假阳性）：
+ * 1. **人名**：某个说法与档案里的 `name`／`self_claim`／`user_name` **归一化后全等** ⇒ 拒；
+ * 2. **事件句**：说法或读法里出现「时间／次数／那一次」这类**事件标记** ⇒ 拒。
+ *    只在「说法本身像一件事」时拒（读法里偶尔出现「的时候」不算）。
+ */
+export interface EntryGateInput {
+  readonly forms: readonly string[];
+  readonly read: string;
+  /** 档案里的人名（她自己的名字／自称／对方的名字）；空数组＝没有可比的。 */
+  readonly names: readonly string[];
+}
+
+/** 事件标记：说法里出现这些，基本就是在讲「某一件事」而不是「一种说法」。 */
+const EVENT_MARKERS = ['那天', '那次', '那次起', '昨天', '今天', '去年', '前年', '小时候', '小时', '分钟', '那年', '第一次', '后来那', '门口'] as const;
+
+/** 归一化（去空白与标点），只用于人名全等比较。 */
+const bareOf = (text: string): string => text.replace(/[\s\p{P}]/gu, '');
+
+/** 返回拒收原因（null＝放行）。 */
+export function entryGateOf(input: EntryGateInput): string | null {
+  const names = input.names.map(bareOf).filter((name) => name !== '');
+  for (const form of input.forms) {
+    const bare = bareOf(form);
+    if (bare === '') continue;
+    if (names.includes(bare)) return `「${form}」是人名（档案里的名字／自称／对方名字）⇒ 人名归记忆，不进语言经验表`;
+    const marker = EVENT_MARKERS.find((token) => form.includes(token));
+    if (marker !== undefined) return `「${form}」像一件发生过的事（含「${marker}」）⇒ 事件归记忆，不进语言经验表`;
+  }
+  return null;
+}

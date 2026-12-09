@@ -23,7 +23,7 @@
  *   否则 `externalWrite:true`（防"子智能体直写文件绕过校验"，S 节 R5）。
  */
 
-import { correctionInputOf, correctionOf, retireInputOf, retireOf, type Finder } from '../core/memory/lexicon-maintain.js';
+import { correctionInputOf, correctionOf, entryGateOf, retireInputOf, retireOf, type Finder } from '../core/memory/lexicon-maintain.js';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 
@@ -408,6 +408,17 @@ export function applyScribeRequests(
   readonly written: { readonly chars: number; readonly entries: number } | null;
 } {
   let next = state;
+  /* 〔2026-12-09〕写域闸要用的人名：只读档案（`draft.json` 的 archive 段），读不到就空表（不猜）。 */
+  const archiveNames = ((): readonly string[] => {
+    try {
+      const raw: unknown = JSON.parse(readFileSync('app/runtime/draft.json', 'utf8').replace(/^\uFEFF/u, ''));
+      const archive = isRecord(raw) && isRecord(raw['archive']) ? raw['archive'] : null;
+      if (archive === null) return [];
+      return [archive['name'], archive['self_claim'], archive['user_name']].filter((value): value is string => typeof value === 'string' && value.trim() !== '');
+    } catch {
+      return [];
+    }
+  })();
   const entries: string[] = [];
   const revisions: string[] = [];
   const corrections: string[] = [];
@@ -425,12 +436,18 @@ export function applyScribeRequests(
         if (existing !== null) {
           throw new Error(`表里已有说得出「${first}」的条目（id=${existing.id}）⇒ 应走 propose_revision，不另开一条`);
         }
-        const entry = planEntry(entryOfPayload(request.payload, options.nowSeconds), `propose_entry（第 ${String(request.line)} 行）`);
+        const planned = entryOfPayload(request.payload, options.nowSeconds);
+        const gate = entryGateOf({ forms, read: typeof planned['read'] === 'string' ? planned['read'] : '', names: archiveNames });
+        if (gate !== null) throw new Error(`propose_entry 被写域闸拒：${gate}`);
+        const entry = planEntry(planned, `propose_entry（第 ${String(request.line)} 行）`);
         next = patch(next, entry).state;
         entries.push(entry.id);
         appliedTools.add('propose_entry');
       } else if (request.tool === 'propose_correction') {
-        const done = correctionOf(next, correctionInputOf(request.payload, options.nowSeconds), findSpeaking);
+        const input = correctionInputOf(request.payload, options.nowSeconds);
+        const gate = entryGateOf({ forms: input.forms ?? [], read: input.read ?? '', names: archiveNames });
+        if (gate !== null) throw new Error(`propose_correction 被写域闸拒：${gate}`);
+        const done = correctionOf(next, input, findSpeaking);
         next = done.state; corrections.push(done.entry.id); appliedTools.add('propose_correction');
       } else if (request.tool === 'propose_retire') {
         const done = retireOf(next, retireInputOf(request.payload, options.nowSeconds), findSpeaking);
