@@ -16,11 +16,11 @@
 
 正文里用【待填】标出，共五处：
 
-1. **作者／维护者名称**（`用户须知.md` 第一条）
-2. **管辖法院**（`用户须知.md` 第十三条）
-3. **联系邮箱／仓库 Issues 地址**（两份文件的第十四条）
+1. ~~作者／维护者名称~~ **已填：KaElvin Lii**（2026-12-09）
+2. ~~管辖法院~~ **已用通用表述：作者住所地有管辖权的人民法院**（2026-12-09；要写具体法院名可改）
+3. ~~联系邮箱~~ **已填：873388746@qq.com**（2026-12-09）
 4. **LICENSE**：已确定用 **PolyForm Noncommercial 1.0.0**（`LICENSE` 在仓库根目录，著作权人：KaElvin Lii）。它不是 OSI 开源许可，所以对外措辞是「源码公开／source-available」，不要写「开源」。作者保留另行授予商业许可的权利。
-5. **生效日期**：现填 2026-12-08（起草日）。正式发布时改成发布日。
+5. ~~生效日期~~ **已填 2026-12-09**（第一阶段发布日）。
 
 > 说明：这两份是**技术性草稿**，不是法律意见。正式对外发布前，建议请执业律师按发布地法律审一遍，尤其「未成年人」「生成式 AI 标识」「责任限制」「跨境」四处——不同法域差异很大。
 
@@ -36,7 +36,7 @@
 | 反馈只写本机 `feedback.jsonl` | `app/src/adapters/ui-api-feedback.ts` | 隐私声明 3 |
 | API Key 明文存 `state/preferences.json` | `app/src/adapters/product-preferences.ts` | 隐私声明 3、5 |
 | 未配置时读 `~/.dsh` 的配置与凭据 | `app/src/adapters/model/dsh-config.ts` | 隐私声明 5.2 |
-| 档案删除是改名进 `.trash-*`（不是物理删除） | `product/desktop/launch.mjs` 的 `__delete` | 隐私声明 8.2 |
+| 删档案 → `.trash/<编号>/` 留 30 分钟可恢复，过期真删 | `product/desktop/archive-trash.mjs`、`launch.mjs` 的 `__delete`／`__restore` | 隐私声明 8.2 |
 | 无遥测／无自动更新 | 全树无统计 SDK、无 updater（`clipboard`／`getUserMedia`／`autoUpdater` 均零命中） | 隐私声明 2 |
 
 **维护规则**：新增联网端点、新增落盘文件、改变默认值（TTL、端口、截断行数）、改变删除方式——这四类改动必须同时更新声明，否则文本就变成假话。
