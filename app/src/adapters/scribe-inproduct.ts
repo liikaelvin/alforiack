@@ -12,6 +12,9 @@ import { readFileSync, existsSync } from 'node:fs';
 import type { Llm } from '../ports/llm.js';
 import { applyScribeRequests, parseScribeLines, type ScribeRequest } from './scribe-wire.js';
 
+/** 出生自带的语言经验（表文件不在时以它为初始内容；与 `lexicon-store.LEXICON_SEED_FILE` 同值）。 */
+export const SEED_FILE = 'app/data/cognition-seed.json';
+
 /** 轮次上限（与规格一致：3 轮，防打转）。 */
 export const SCRIBE_INPRODUCT_MAX_ROUNDS = 3;
 
@@ -32,9 +35,24 @@ export interface ScribeInProductReading {
   readonly gap: string | null;
 }
 
-/** 读当前表（坏文件 ⇒ 空表 + 原因，不吞错地说）。 */
+/**
+ * 读当前表（坏文件 ⇒ 空表 + 原因，不吞错地说）。
+ *
+ * 〔2026-12-09 修〕**表文件不在时从 seed 起**：`lexicon-store.readLexiconTable` 的读法是
+ * 「表在 ⇒ 读表；表不在 ⇒ 读 seed」，而抄写原来从**空表**起步 ⇒ 第一次落盘写出的表只含新提案，
+ * 出生自带的 `app/data/cognition-seed.json`（10 条：今晚月色真美、鸡你太美…）从此读不到
+ * （表文件一旦存在，seed 就再也不会被读了）。改成与读侧同一口径。
+ */
 function readEntries(tableFile: string): { readonly entries: readonly unknown[]; readonly gap: string | null } {
-  if (!existsSync(tableFile)) return { entries: [], gap: null };
+  if (!existsSync(tableFile)) {
+    try {
+      const seed = JSON.parse(readFileSync(SEED_FILE, 'utf8')) as { entries?: unknown };
+      const entries = Array.isArray(seed.entries) ? seed.entries : [];
+      return { entries, gap: null };
+    } catch (error) {
+      return { entries: [], gap: `出生自带的语言经验读不出：${error instanceof Error ? error.message : String(error)}` };
+    }
+  }
   try {
     const parsed = JSON.parse(readFileSync(tableFile, 'utf8')) as { entries?: unknown };
     const entries = Array.isArray(parsed.entries) ? parsed.entries : [];
