@@ -125,17 +125,38 @@ function unknownToolReason(id: string, ids: readonly string[]): string {
 }
 
 /** 造注册表：条目按传入顺序进 `specs()`；`promptLines()` 按 `promptOrder` 稳定排序。 */
+/**
+ * **线名**（发给模型的那个名字）：只许 `^[a-zA-Z0-9_-]+$`。
+ *
+ * 〔2026-12-09 事故〕改前直接把内部 id（`memory.recall`／`cognition.read`／`diary.read`）发给模型，
+ * DeepSeek 回 400：`Invalid 'tools[1].function.name': string does not match pattern '^[a-zA-Z0-9_-]+$'`
+ * ⇒ 每一轮的工具决策整条失败（`[tool-action] 调用 0 条`），**四件工具从来没被真正调用过**。
+ * 现在线名＝点换下划线；解析时两种写法都认，内部 id 与提示词文案不动。
+ */
+export const wireNameOf = (id: string): string => id.replace(/\./gu, '_');
+
+/** 注册表（缺省实现）里的名字归一：线名也能落到同一个条目。 */
+const canonicalNameOf = (name: string, ids: readonly string[]): string => {
+  if (ids.includes(name)) return name;
+  const dotted = name.replace(/_/gu, '.');
+  return ids.includes(dotted) ? dotted : name;
+};
+
 export function createToolRegistry(defs: readonly ToolDefinition[]): ToolRegistry {
   const byId = new Map(defs.map((def) => [def.id, def]));
   const ids = Object.freeze(defs.map((def) => def.id));
-  const specs = Object.freeze(defs.map((def) => def.schema));
+  /* 发给模型的 spec 一律用**线名**（见 `wireNameOf`）：内部 id 带点号，OpenAI 兼容端点拒收。 */
+  const specs = Object.freeze(defs.map((def) => ({
+    ...def.schema,
+    function: { ...def.schema.function, name: wireNameOf(def.id) },
+  })));
   const promptLines = Object.freeze(
     [...defs]
       .sort((left, right) => (left.promptOrder ?? 0) - (right.promptOrder ?? 0))
       .map((def) => def.promptLine),
   );
   const executeOne = (call: ToolCall, context: ToolContext): ToolResult => {
-    const def = byId.get(call.tool);
+    const def = byId.get(canonicalNameOf(call.tool, ids));
     if (def === undefined) return { ok: false, tool: call.tool, reason: unknownToolReason(call.tool, ids), result: null };
     try {
       return def.execute(call, context);
