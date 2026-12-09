@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { relationAnchorOf, userFactsOf } from './prompt-user-facts.js';
 import type { PromptBlock } from '../core/prompt/layers.js';
+import { extraBlocksOf } from './prompt-layer-extra.js';
 import { intimacyBandNameOf } from '../core/expression/address-frame.js';
 // 〔TASK-PROMPT-LEGACY-RETIRE〕l0 退役后，岁数仍要进提示词（口径原样搬来：周年口径，中文年月日）。
 import { archiveIdentityLinesOf } from '../core/prompt/archive-age.js';
@@ -438,20 +439,10 @@ export function buildPromptBlocksFromRuntime(input: PromptLayersWireInput = {}):
     }
   }
 
-  // 涌现层：只镜像开着的期待链事件；记忆/认知涌现没有稳定读口，缺口如实记。
-  const chainList = isObject(chains) && Array.isArray(chains['chains']) ? chains['chains'] : [];
-  const open = chainList.filter((chain) => isObject(chain) && textOf(chain['status']) === 'open');
-  const openTexts = open.map((chain) => {
-    const topicText = textOf(chain['topic']);
-    /* 段点里的 event 常与 topic 同句（整理时把同一句既当主题又当事件）⇒ 同句只留一份，
-     * 否则【期待浮现】会写成「期待：X\nX」这种重复。 */
-    const points = (Array.isArray(chain['points']) ? chain['points'] : [])
-      .filter(isObject)
-      .map((point) => textOf(point['event']))
-      .filter((text) => text !== '' && text !== topicText);
-    return [topicText === '' ? '' : `期待：${topicText}`, ...points].filter((line) => line !== '').join('\n');
-  }).filter((text) => text !== '');
-  if (openTexts.length > 0) blocks.push({ id: 'emergent-expectation', layer: 'emergent', title: '期待浮现', stability: 20, order: 0, text: openTexts.join('\n\n') });
+  /* 〔2026-12-09〕期待浮现改成**触发式**（只报这句话对得上的 open 链），与说法浮现、表明存在一起
+   * 由 `prompt-layer-extra.ts` 算（那三块都在本件之外，免得本件再长）。 */
+  blocks.push(...extraBlocksOf({ runtimeDir, queryText: input.queryText, gaps }));
+  gaps.push('涌现：记忆按块原文重合；认知仅信念沿革；期待仅在话题对得上时浮现');
   gaps.push('涌现：记忆按块原文重合；认知仅信念沿革；期待仅 open 链');
   return { blocks, gaps };
 }

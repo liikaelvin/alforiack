@@ -62,7 +62,12 @@ assert.ok(system.includes('旧结论'));
 assert.ok(system.includes('12月2日·睡前 ｜ 聊天'));
 assert.ok(!system.includes('｜时段｜'));
 assert.ok(system.includes('你：今天有点累'));
-assert.ok(system.includes('期待：他会不会回来'));
+/* 〔2026-12-09〕期待浮现改成**触发式**：这句话跟期待链对不上就不报（改前是 open 就每轮贴）。 */
+assert.ok(!system.includes('期待：他会不会回来'), 'query 与期待链无关时不该浮现');
+{
+  const expectSystem = buildTurnBase(buildPromptBlocksFromRuntime({ runtimeDir: runtime, dataDir: data, queryText: '他今天会不会回来', logBlock }).blocks).system;
+  assert.ok(expectSystem.includes('期待：他会不会回来'), 'query 与期待链对得上时应浮现一轮');
+}
 {
   const memory = buildPromptBlocksFromRuntime({ runtimeDir: runtime, dataDir: data, queryText: '今天有点累', logBlock });
   const memorySystem = buildTurnBase(memory.blocks).system;
