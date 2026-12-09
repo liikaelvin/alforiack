@@ -776,15 +776,27 @@ function setSync(on) {
   });
 }
 
+/* 模型偶尔会自己写一条「生理外貌：…」：与固定条目同义、措辞不同 ⇒ 会变成两个条目。
+ * 就地剔掉（只剔这一种前缀，别的认知条目不动）。 */
+function dropAppearanceClaims(rows) {
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    const row = rows[i];
+    if (row && row.kind === '认知层' && typeof row.text === 'string' && /^\s*生理外貌\s*[：:]/u.test(row.text)) rows.splice(i, 1);
+  }
+}
+
 async function renderMemos() {
   if (state.rendering) return;
   if (!state.prose.trim() && !state.form.appearance.trim() && !state.form.habit.trim() && !raceNoteOf()) { toast('三栏至少写一栏，再让模型整理'); return; }
   state.rendering = true;
   renderOnboardContent();
   try {
-    /* 真渲染：**三栏各自独立整理**（各调一次），结果合并；条目带来源栏，便于分辨。 */
+    /* 真渲染：**三栏各自独立整理**（各调一次），结果合并；条目带来源栏，便于分辨。
+     * 〔2026-12-09 修〕外貌这一栏**只喂用户自己写的**：种族描述由下面那条固定条目承担。
+     * 改前把种族描述也塞给模型 ⇒ 模型回一条（「她有一对鲸鱼耳鳍」），再置顶一条「生理外貌：…」
+     * ⇒ 同一个外貌出现两个条目（所有者在明日方舟体系上实测到）。 */
     const columns = [
-      { key: 'appearance', label: '外貌', text: [raceNoteOf(), state.form.appearance.trim()].filter((part) => part !== '').join('；') },
+      { key: 'appearance', label: '外貌', text: state.form.appearance.trim() },
       { key: 'habit', label: '行为习惯', text: state.form.habit.trim() },
       { key: 'memory', label: '初始记忆', text: state.prose.trim() },
     ].filter((column) => column.text !== '');
@@ -801,9 +813,12 @@ async function renderMemos() {
         });
       }
     }
-    /* 〔2026-12-07〕种族描述**先展示**：不管模型怎么整理，认知层第一条固定是「生理外貌：<种族>」。 */
+    /* 〔2026-12-07〕种族描述**先展示**：不管模型怎么整理，认知层第一条固定是「生理外貌：<种族>」。
+     * 〔2026-12-09〕它现在是种族外貌的**唯一**来源（不再喂给模型）⇒ 恒置顶；
+     * 模型若自己写了「生理外貌：」开头的条目，先丢掉避免撞车。 */
     const note = raceNoteOf();
-    if (note !== '' && !merged.some((m) => m.kind === '认知层' && m.text.includes('生理外貌'))) {
+    if (note !== '') {
+      dropAppearanceClaims(merged);
       merged.unshift({ text: '生理外貌：' + note, kind: '认知层', source: '外貌', checked: true, id: 'race-appearance' });
     }
     state.memos = merged;
