@@ -164,6 +164,8 @@ export function retireInputOf(payload: Readonly<Record<string, unknown>>, nowSec
 export interface EntryGateInput {
   readonly forms: readonly string[];
   readonly read: string;
+  /** `私人约定` 才算「约定」；别的 kind 不受这条约束（梗／方言／谐音本来就该在表里）。 */
+  readonly kind?: string;
   /** 档案里的人名（她自己的名字／自称／对方的名字）；空数组＝没有可比的。 */
   readonly names: readonly string[];
 }
@@ -176,14 +178,37 @@ const EVENT_MARKERS = [
 ] as const;
 
 /** 说法太长（像一句话）也不收：这里只收能整句复现的短说法（触发形式）。 */
+/** `口语省略/倒装` 的字数上限（超过就是在收整句）。 */
+const MAX_INVERSION_CHARS = 6;
 const MAX_FORM_CHARS = 20;
 
 /** 归一化（去空白与标点），只用于人名全等比较。 */
 const bareOf = (text: string): string => text.replace(/[\s\p{P}]/gu, '');
 
+/**
+ * 「约定」的痕迹：`私人约定` 条目的读法里至少要有其中一种说法，否则它多半不是约定，
+ * 而是把一句普通话／一件事塞进了表里（真机实测：「写进自己的认知里」「凯尔西」都被标成私人约定）。
+ */
+const CONVENTION_MARKERS = ['约定', '说好', '以后', '叫我', '叫你', '记得', '记住', '哄', '暗号', '别当真', '不是嫌弃'] as const;
+
 /** 返回拒收原因（null＝放行）。 */
 export function entryGateOf(input: EntryGateInput): string | null {
   const names = input.names.map(bareOf).filter((name) => name !== '');
+  const read = input.read ?? '';
+  /**
+   * 〔2026-12-09 所有者裁定收紧〕`口语省略/倒装` 只收**省略/倒装本身**，不收一整句：
+   * 判据＝每条说法 ≤ 6 字，且不以人称代词开头（「你问得这么轻」这种是整句，不是省略）。
+   */
+  if (input.kind === '口语省略/倒装') {
+    for (const form of input.forms) {
+      const chars = Array.from(form).length;
+      if (chars > MAX_INVERSION_CHARS) return `「${form}」${String(chars)} 字，不像省略/倒装（上限 ${String(MAX_INVERSION_CHARS)} 字）⇒ 那是一整句，不是说法`;
+      if (/^[我你他她它您]/u.test(form)) return `「${form}」以人称代词开头（像一整句）⇒ 这里只收省略/倒装本身`;
+    }
+  }
+  if (input.kind === '私人约定' && !CONVENTION_MARKERS.some((token) => read.includes(token))) {
+    return `这是「私人约定」但读法里没有一处约定（${CONVENTION_MARKERS.join('／')}）⇒ 它不是约定，更像普通话或一件事`;
+  }
   for (const form of input.forms) {
     const bare = bareOf(form);
     if (bare === '') continue;
@@ -194,4 +219,51 @@ export function entryGateOf(input: EntryGateInput): string | null {
     if (/[，。！？；]/u.test(form)) return `「${form}」里有句读，像一句话而不是一个说法`;
   }
   return null;
+}
+
+/**
+ * 〔2026-12-09 所有者〕**一次维护就要干净**：
+ * 「每一次整理完，这个库都要等到下一个时段。所以，应该保证维护一次是干净的。」
+ *
+ * 写域闸是**确定性**的（人名／事件／太长／带句读），所以不必等模型确认——这一拍直接把它们撤掉：
+ * - 标 `retiredAt`／`retiredWhy`（**留痕不删**，检索侧已跳过）；
+ * - 返回撤了哪几条＋各自原因（进读数）。
+ * 模型只负责它擅长的那半：这一段有什么**新**说法要收、已收的说法要不要更正。
+ */
+export function sweptOf(
+  state: CognitionState,
+  input: { readonly names: readonly string[]; readonly nowSeconds: number },
+): { readonly state: CognitionState; readonly retired: readonly { readonly id: string; readonly forms: readonly string[]; readonly why: string }[] } {
+  const retired: { id: string; forms: readonly string[]; why: string }[] = [];
+  const entries = state.entries.map((entry) => {
+    if (isRetired(entry)) return entry;
+    const forms = formsGroupOf(entry);
+    if (forms.length === 0) return entry;
+    const read = typeof (entry as unknown as { read?: unknown }).read === 'string' ? String((entry as unknown as { read: string }).read) : '';
+    const kind = typeof (entry as unknown as { kind?: unknown }).kind === 'string' ? String((entry as unknown as { kind: string }).kind) : '';
+    const why = entryGateOf({ forms, read, kind, names: input.names });
+    if (why === null) return entry;
+    retired.push({ id: entry.id, forms, why });
+    return { ...entry, retiredAt: input.nowSeconds, retiredWhy: why } as unknown as DictionaryEntry;
+  });
+  return { state: retired.length === 0 ? state : { ...state, entries }, retired };
+}
+
+/**
+ * 人名清单（写域闸要比对的那些）：档案里的 `name`／`self_claim`／`user_name`
+ * ＋ 她**自己改过的名字**（`cognition.json` 的 `self` 里 `id＝name:<新名>` 那几条）。
+ * 两处都读不到 ⇒ 空表（不猜）。**读盘在适配层**：本件只做纯函数，入参由调用方给。
+ */
+export function namesOfSources(input: {
+  readonly archive: { readonly name?: unknown; readonly self_claim?: unknown; readonly user_name?: unknown } | null;
+  readonly selfRows: readonly unknown[];
+}): readonly string[] {
+  const fromArchive = [
+    input.archive?.name, input.archive?.self_claim, input.archive?.user_name,
+  ].filter((value): value is string => typeof value === 'string' && value.trim() !== '');
+  const fromCognition = input.selfRows
+    .filter((row): row is Record<string, unknown> => typeof row === 'object' && row !== null)
+    .map((row) => (typeof row['id'] === 'string' && row['id'].startsWith('name:') ? row['id'].slice('name:'.length).trim() : ''))
+    .filter((value) => value !== '');
+  return [...new Set([...fromArchive, ...fromCognition])];
 }

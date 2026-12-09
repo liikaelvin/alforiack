@@ -23,7 +23,7 @@
  *   否则 `externalWrite:true`（防"子智能体直写文件绕过校验"，S 节 R5）。
  */
 
-import { correctionInputOf, correctionOf, entryGateOf, retireInputOf, retireOf, type Finder } from '../core/memory/lexicon-maintain.js';
+import { correctionInputOf, correctionOf, entryGateOf, namesOfSources, retireInputOf, retireOf, sweptOf, type Finder } from '../core/memory/lexicon-maintain.js';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 
@@ -304,6 +304,26 @@ export function scribeEntryIdOf(form: string): string {
 }
 
 /** 表里是否已有说得出这个说法的条目（归一化全等；不做子串模糊匹配）。 */
+/**
+ * 写域闸要的人名：档案 + 她自己改过的名字。读盘只在本函数里（`namesOfSources` 只做纯计算）。
+ * 读不到 ⇒ 空表（不猜）。
+ */
+function archiveNamesOfNow(): readonly string[] {
+  const readJson = (file: string): unknown => {
+    try {
+      return JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/u, ''));
+    } catch {
+      return null;
+    }
+  };
+  const draft = readJson('app/runtime/draft.json');
+  const archive = isRecord(draft) && isRecord(draft['archive']) ? draft['archive'] : null;
+  const cog = readJson('app/runtime/cognition.json');
+  const slots = isRecord(cog) && isRecord(cog['slots']) ? cog['slots'] : null;
+  const selfRows = slots !== null && Array.isArray(slots['self']) ? (slots['self'] as unknown[]) : [];
+  return namesOfSources({ archive: archive === null ? null : archive as { name?: unknown; self_claim?: unknown; user_name?: unknown }, selfRows });
+}
+
 /** 给 `lexicon-maintain` 用的定位器（同一套归一化匹配，不复制规则）。 */
 const findSpeaking: Finder = (state: CognitionState, form: string) => {
   const hit = entrySpeakingOf(state, form);
@@ -408,21 +428,15 @@ export function applyScribeRequests(
   readonly written: { readonly chars: number; readonly entries: number } | null;
 } {
   let next = state;
-  /* 〔2026-12-09〕写域闸要用的人名：只读档案（`draft.json` 的 archive 段），读不到就空表（不猜）。 */
-  const archiveNames = ((): readonly string[] => {
-    try {
-      const raw: unknown = JSON.parse(readFileSync('app/runtime/draft.json', 'utf8').replace(/^\uFEFF/u, ''));
-      const archive = isRecord(raw) && isRecord(raw['archive']) ? raw['archive'] : null;
-      if (archive === null) return [];
-      return [archive['name'], archive['self_claim'], archive['user_name']].filter((value): value is string => typeof value === 'string' && value.trim() !== '');
-    } catch {
-      return [];
-    }
-  })();
+  const archiveNames = archiveNamesOfNow();
   const entries: string[] = [];
   const revisions: string[] = [];
   const corrections: string[] = [];
   const retired: string[] = [];
+  /* 〔2026-12-09 所有者〕**一次维护就要干净**：不符合写域的旧条目直接撤（确定性判据，不必等模型确认）。 */
+  const swept = sweptOf(next, { names: archiveNames, nowSeconds: options.nowSeconds });
+  next = swept.state;
+  for (const row of swept.retired) retired.push(row.id);
   const rejected: ScribeRejection[] = [];
   // 〔memory-v2·R7〕这一批**真落了库**的工具标识（去重后整批只写一行，见函数末尾）。
   const appliedTools = new Set<string>();
@@ -437,7 +451,7 @@ export function applyScribeRequests(
           throw new Error(`表里已有说得出「${first}」的条目（id=${existing.id}）⇒ 应走 propose_revision，不另开一条`);
         }
         const planned = entryOfPayload(request.payload, options.nowSeconds);
-        const gate = entryGateOf({ forms, read: typeof planned['read'] === 'string' ? planned['read'] : '', names: archiveNames });
+        const gate = entryGateOf({ forms, read: typeof planned['read'] === 'string' ? planned['read'] : '', kind: typeof planned['kind'] === 'string' ? planned['kind'] : '', names: archiveNames });
         if (gate !== null) throw new Error(`propose_entry 被写域闸拒：${gate}`);
         const entry = planEntry(planned, `propose_entry（第 ${String(request.line)} 行）`);
         next = patch(next, entry).state;

@@ -63,34 +63,6 @@ function readEntries(tableFile: string): { readonly entries: readonly unknown[];
   }
 }
 
-/** 人名／事件这类「不该进表」的候选（用写域闸同一套判据，口径只一处）。 */
-function suspectRowsOf(rows: readonly unknown[]): readonly string[] {
-  const names = archiveNamesOf();
-  const out: string[] = [];
-  for (const raw of rows) {
-    const row = raw as { forms?: unknown; kind?: unknown; read?: unknown; retiredAt?: unknown };
-    if (typeof row.retiredAt === 'number') continue;
-    const forms = Array.isArray(row.forms) ? row.forms.filter((f): f is string => typeof f === 'string') : [];
-    if (forms.length === 0) continue;
-    const why = entryGateOf({ forms, read: typeof row.read === 'string' ? row.read : '', names });
-    if (why !== null) out.push(`${forms.join('／')}（${String(row.kind ?? '?')}）—— ${why}`);
-  }
-  return out;
-}
-
-/** 档案里的人名（她／自称／对方）；读不到 ⇒ 空表（不猜）。 */
-function archiveNamesOf(): readonly string[] {
-  try {
-    const raw: unknown = JSON.parse(readFileSync('app/runtime/draft.json', 'utf8').replace(/^\uFEFF/u, ''));
-    const archive = (raw as { archive?: unknown }).archive;
-    if (typeof archive !== 'object' || archive === null) return [];
-    const box = archive as Record<string, unknown>;
-    return [box['name'], box['self_claim'], box['user_name']].filter((value): value is string => typeof value === 'string' && value.trim() !== '');
-  } catch {
-    return [];
-  }
-}
-
 /** 把表压成"可对照的最小面"（子智能体只需要看到有哪些对象、各有几条读法）。 */
 function tableForPrompt(entries: readonly unknown[]): string {
   const rows = entries.map((raw) => {
@@ -146,10 +118,8 @@ export async function runScribeInProduct(
   let written = 0;
   let rows = read.entries;
   for (let round = 1; round <= SCRIBE_INPRODUCT_MAX_ROUNDS; round += 1) {
-    const suspects = suspectRowsOf(rows);
     const prompt = [
       `【现有表】\n${tableForPrompt(rows)}`,
-      suspects.length === 0 ? '' : `【疑似不该在这张表里的条目（请核对，确认是就 propose_retire；不是就留一句 why 不用管）】\n${suspects.join('\n')}`,
       `【这一段对话】\n${materials.dialogue.join('\n')}`,
       `【这一段摘要】\n${materials.summary ?? '（没有）'}`,
       rejectedAll.length === 0 ? '' : `【上一轮被拒的原因】\n${rejectedAll.join('\n')}`,
