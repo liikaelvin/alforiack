@@ -385,6 +385,15 @@ function namesOf(runtimeDir) {
   return { herName, userName };
 }
 
+/** 顶层读 JSON（不在／坏 ⇒ null）：`__rename` 同步身份文件时用。 */
+const readJsonOrNull = (file) => {
+  try {
+    return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/u, '')) : null;
+  } catch {
+    return null;
+  }
+};
+
 const snapshotPathOf = (id, index) => path.join(runtimeDirOf(id, index), 'snapshot.json');
 
 const archivesView = () => {
@@ -548,6 +557,26 @@ const staticServer = createHttpServer(async (req, res) => {
     if (id === '' || name === '') { sendJson(req, res, 400, { ok: false, error: '缺 id 或 name' }); return; }
     const index = readIndex() ?? ensureIndex();
     writeIndex({ ...index, list: index.list.map((item) => (item.id === id ? { ...item, name } : item)) });
+    /* 〔2026-12-09 所有者〕「名字这样的改的要她同意，但是她同意了就要**立马动手同步**。」
+     * 改前这里只动了列表标签（`archives/index.json`）：她自己的身份来源在
+     * `draft.json:archive.name/self_claim` 与 `snapshot.json:character.archive` 上，
+     * 提示词的【当前身份】正是从那两处读 ⇒ 只改标签，她下一轮还是旧名字（等于改了不生效）。
+     * 这里把两处一起改掉；文件不在／坏了就照实记一行，不拦改名本身。 */
+    try {
+      const runtimeDir = runtimeDirOf(id, index);
+      for (const [file, pick] of [['draft.json', (doc) => doc], ['snapshot.json', (doc) => (doc && typeof doc === 'object' ? doc.character : null)]]) {
+        const full = path.join(runtimeDir, file);
+        const doc = readJsonOrNull(full);
+        const holder = doc === null ? null : pick(doc);
+        if (holder === null || typeof holder !== 'object' || typeof holder.archive !== 'object' || holder.archive === null) continue;
+        holder.archive.name = name;
+        if (typeof holder.archive.self_claim === 'string' && holder.archive.self_claim !== '') holder.archive.self_claim = name;
+        writeFileSync(full, `${JSON.stringify(doc, null, 2)}\n`, 'utf8');
+      }
+      log(`/__rename ⇒ ${id} 的档案名同步写进 draft/snapshot（她下一轮就知道自己叫什么）`);
+    } catch (error) {
+      log(`/__rename ⇒ ${id}（列表已改；身份文件同步失败：${String(error?.message ?? error)}）`);
+    }
     sendJson(req, res, 200, { ok: true, ...archivesView() });
     return;
   }
