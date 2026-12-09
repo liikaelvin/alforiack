@@ -86,14 +86,18 @@ function actionsBySegOf(input: PromptLogBlockInput): Map<string, Set<string>> {
  */
 export function v2LogBlockOf(input: PromptLogBlockInput, store: ReturnType<typeof readTopicStore>['store'], rows: ReturnType<typeof readChatLines>['lines'], startedAtText: string): string | null {
   const raw = (store as unknown as Record<string, unknown>)['blocks'];
-  if (!Array.isArray(raw)) return null;
-  const blocks = raw.filter((item): item is Record<string, unknown> => item !== null && typeof item === 'object' && !Array.isArray(item));
-  if (blocks.length === 0) return null;
+  const blocks = Array.isArray(raw)
+    ? raw.filter((item): item is Record<string, unknown> => item !== null && typeof item === 'object' && !Array.isArray(item))
+    : [];
+  /* 〔2026-12-09 修〕**没有块链也要给「未整理原文」**：改前 blocks 为空就整块不出现，
+   * 于是新建档（还没整理过）的每一轮她**看不到任何对话历史** —— 真机现象：同一句开场白反复出现、
+   * 追问往事答不出、偶尔整轮空台词。现在只是没有「块头」那几行，正文（当前原文镜像）照给。 */
 
   // 折叠＝有块落在最近 7 天窗口之外；只给一句“有记忆被折叠”，不再逐块摆块头。
   const windowStart = input.nowSeconds - 7 * 86400;
   const hasFolded = blocks.some((block) => entryAtOf(block) > 0 && entryAtOf(block) < windowStart);
-  const lastAt = Math.max(0, ...blocks.map((block) => entryAtOf(block)));
+  /* 没有块 ⇒ 全部聊天行都算「未整理」（lastAt=0），正文从第一条顺到现在。 */
+  const lastAt = blocks.length === 0 ? 0 : Math.max(0, ...blocks.map((block) => entryAtOf(block)));
 
   const nowKey = daypartKeyOf(input.nowSeconds).key;
 

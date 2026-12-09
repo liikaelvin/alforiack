@@ -32,10 +32,28 @@ import type { TurnRoundState3 } from './ui-api-turn-core.js';
 import { UI_API_INSTANCE } from './ui-api-turn-shared.js';
 import { LEGACY_TURN_BYPASS } from './ui-api-config.js';
 import { MemoryV2EmergenceWireReading, applyCharterEmergenceRecallOf, memoryV2EmergenceWireOf } from './ui-api-memory-v2-emergence.js';
+import { readFileSync } from 'node:fs';
 import { buildPromptLogBlock } from './ui-api-prompt-log.js';
 import type { PromptLayersReading } from './ui-api-turn-types.js';
 
 /** 阶段 4／8：提示词分层（`PRODUCT_LAYERS_V1`）＋ 旧链旁路 + 出话前的材料（检索／日志块／找人／插队窗口）。 */
+/**
+ * 〔2026-12-09 修〕末尾那行「（当前对话者：X）」：改前读 `config.session.archive`（启动时缓存的六字段断面），
+ * 建档后才开聊时它是空的 ⇒ 出现「【对方档案】名字：Kaelvin」＋「（当前对话者尚未告知姓名）」自相矛盾。
+ * 现在与【对方档案】同源：先读草稿 `archive.user_name`，再退断面 `character.archive.user_name`。
+ */
+function callerNameLineOf(config: { readonly snapshotPath?: string }): string {
+  const textOf = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+  const draft = (() => {
+    try { return JSON.parse(readFileSync('app/runtime/draft.json', 'utf8').replace(/^\uFEFF/u, '')) as unknown; } catch { return null; }
+  })();
+  const draftName = textOf((draft as { archive?: { user_name?: unknown } } | null)?.archive?.user_name);
+  const snapshot = readSnapshotRaw(config.snapshotPath ?? SNAPSHOT_FILE);
+  const snapName = textOf((snapshot as { character?: { archive?: { user_name?: unknown } } } | null)?.character?.archive?.user_name);
+  const name = draftName !== '' ? draftName : snapName;
+  return name === '' ? '（当前对话者尚未告知姓名）' : `（当前对话者：${name}）`;
+}
+
 export async function turnRoundPromptLayers(args: { readonly state: TurnRoundState3 }) {
   let { config, sentence, body, turnReminder, markPhase, turnLlm, feed, turnInput, expressionState, addressFrameReading, nowSeconds, pipeline } = args.state;
   // 〔① 时间快照〕按轮存档：把这一行写进本轮回合文件（回放历史时用它，而不是"现在"）。
@@ -82,12 +100,7 @@ export async function turnRoundPromptLayers(args: { readonly state: TurnRoundSta
     return typeof prev === 'number' ? prev + 1 : undefined;
   })();
   /* 最后一条消息的「当前用户信息」：名字从会话档案取（没有就如实说没告诉名字）。 */
-  const logUserLine = (() => {
-    const archive = config.session.archive as { readonly user_name?: unknown } | null | undefined;
-    const raw = archive === null || archive === undefined ? undefined : archive.user_name;
-    const name = typeof raw === 'string' ? raw.trim() : '';
-    return name === '' ? '（当前对话者尚未告知姓名）' : `（当前对话者：${name}）`;
-  })();
+  const logUserLine = callerNameLineOf(config);
   const logBlock = buildPromptLogBlock({
     nowSeconds: feed.readings.atEpochSeconds,
     ...(logTurn === undefined ? {} : { turn: logTurn }),

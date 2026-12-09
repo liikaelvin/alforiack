@@ -864,7 +864,7 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llmPort:
     /* 〔T2 收口·B5〕步数到顶**且这一跳拿不出台词**（空串／台词校验不过）⇒ 不再带工具再要一次：
      * 工具路不能把她变成「这一轮没说话」；用尽的事实已经记进 gaps／读数（不静默）。 */
     const retryWithoutTools = async (): Promise<Awaited<ReturnType<typeof callOnce>>> => {
-      gaps.push('toolSteps:retry-without-tools：步数用尽且最后一跳没有台词 ⇒ 不带工具再要一次');
+      gaps.push('empty-speech:retry-without-tools：最后一跳没有台词 ⇒ 不带工具再要一次（不许这一轮不说话）');
       return await callOnce(llmPort);
     };
     let call: Awaited<ReturnType<typeof callOnce>>;
@@ -874,7 +874,9 @@ export async function composeReplyFromReadings(readings: ReplyReadings, llmPort:
       if (toolState.exhaustedPending === null) throw error;
       call = await retryWithoutTools();
     }
-    if (toolState.exhaustedPending !== null && call.text.trim() === '') call = await retryWithoutTools();
+    /* 〔2026-12-09 修〕**只要最后没台词就再要一次**：改前只在「工具步数用尽」时重问，
+     * 实测她调了工具（成功）之后仍可能回来一个空串 ⇒ 这一轮一个字都不说（真机复现过两次）。 */
+    if (call.text.trim() === '') call = await retryWithoutTools();
     // 〔留档〕最终 system 交给装配层做读数（只读、不写盘）。
     options.onPrompt?.(rendered.system);
     // 〔DECISIONS #81〕**找人**：所有出话路同一条口径——在这里送（没端口 ⇒ 原样，一个字都不动）。
