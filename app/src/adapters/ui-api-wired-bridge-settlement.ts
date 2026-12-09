@@ -312,20 +312,38 @@ function beatDriverOf(config: SignalBridgeConfig) {
 }
 
 /** 〔H39·FA〕日历档的驱动入参：`weekStartDay` 必须由宿主给（数据件无此登记，本层不发明）。 */
+/**
+ * 周起始：宿主没给就读数据件（`app/data/calendar-config.json`）。
+ *
+ * 〔2026-12-09〕改前只有 `/turn` 那条装配读它，`/app/open` 那条**一格都没给** ⇒ 每拍 `jobs.timer=error`
+ * 「缺 weekStartDay」——日历档（日切／周／生日／年节／欠账）因此永不触发。两条入口现在同一口径；
+ * 数据件也读不到才照旧报缺（不发明默认值）。
+ */
+function weekStartDayOfDataFile(): number | undefined {
+  try {
+    const raw = readDataFile('app/data/calendar-config.json');
+    const value = isPlainObject(raw) ? raw['weekStartDay'] : undefined;
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6 ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function timerDriverOf(config: SignalBridgeConfig, dayCut: DayCut) {
   return (now: number, settlementState: SettlementState) => {
-    if (config.weekStartDay === undefined) {
-      throw new Error('缺 weekStartDay（周起始 0–6）：宿主经查询参数 ?weekStartDay=… 给；数据件无此登记，本层不发明');
+    const weekStartDay = config.weekStartDay ?? weekStartDayOfDataFile();
+    if (weekStartDay === undefined) {
+      throw new Error('缺 weekStartDay（周起始 0–6）：宿主没给，数据件 app/data/calendar-config.json 也读不到 ⇒ 本层不发明');
     }
-    if (!Number.isInteger(config.weekStartDay) || config.weekStartDay < 0 || config.weekStartDay > 6) {
-      throw new Error(`weekStartDay 必须是 0–6 的整数（收到 ${String(config.weekStartDay)}）`);
+    if (!Number.isInteger(weekStartDay) || weekStartDay < 0 || weekStartDay > 6) {
+      throw new Error(`weekStartDay 必须是 0–6 的整数（收到 ${String(weekStartDay)}）`);
     }
     return {
       now,
       // 〔H39·FA〕日历档的「上次跑点」＝`TimerInput.lastTimerAt`（原字段名 `lastTickAt`，与本档语义不合已改）。
       lastTimerAt: settlementState.lastTimerAt,
       cut: dayCut,
-      weekStartDay: config.weekStartDay,
+      weekStartDay,
       // 生日／年节表：数据件里**没有条目** ⇒ 传空表并在读数里记 gap（不假装「确实没有生日」）。
       calendar: { birthdays: [], festivals: [] },
       debts: [],
