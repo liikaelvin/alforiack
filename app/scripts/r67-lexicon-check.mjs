@@ -113,8 +113,11 @@ check('W1 装配点真在（/turn 读表 + 传 deps.cognitionLayer + import 装�
 const realLayer = lexStore.loadLexiconLayer(ROOT);
 const seed = DATA('cognition-seed.json');
 const realTable = path.join(ROOT, lexStore.LEXICON_TABLE_FILE);
-check('W2 真仓装载给出非空层（表文件不在 ⇒ 用 seed，不造条目）',
-  realLayer.entries.length === (fs.existsSync(realTable) ? realLayer.entries.length : seed.entries.length) && realLayer.entries.length > 0,
+/* 〔2026-12-09〕出生自带可为空（所有者：原 seed 里是测试数据，已清空）⇒ 断言改成「与来源逐条相等」，
+ * 不再要求非空；表在就必须非空（表是抄写长出来的，空表说明写过又清了）。 */
+check('W2 真仓装载与来源一致（表在 ⇒ 读表且非空；表不在 ⇒ 读 seed，可为空）',
+  realLayer.entries.length === (fs.existsSync(realTable) ? realLayer.entries.length : seed.entries.length)
+    && (fs.existsSync(realTable) ? realLayer.entries.length > 0 : true),
   { entries: realLayer.entries.length, seedEntries: seed.entries.length, tableExists: fs.existsSync(realTable), readFrom: fs.existsSync(realTable) ? 'table' : 'seed' });
 
 // 空层：临时根里造一个空表，装配口读出来必须是 {entries: []}，跑 s5 不抛、推动量逐位不变、只多「查了没中」那一格。

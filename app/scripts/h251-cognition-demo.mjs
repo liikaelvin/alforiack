@@ -52,7 +52,8 @@ const writeJsonl = (name, rows) => {
 };
 
 /* ─────────────────── C1 seed 形状 ─────────────────── */
-const seedFile = DATA('cognition-seed.json');
+/* 〔2026-12-09〕生产 seed 已清空（所有者：里面原先是测试数据）⇒ 形状演示改读夹具。 */
+const seedFile = JSON.parse(fs.readFileSync(path.join(ROOT, 'app', 'selfcheck', 'fixtures', 'cognition-seed-demo.json'), 'utf8'));
 const seedState = { entries: seedFile.entries };
 const KINDS = [...store.COGNITION_KINDS];
 const shapeOk = (e) => typeof e.id === 'string' && e.id !== ''
