@@ -62,6 +62,35 @@ const MEMORY_RECALL_SPEC: LlmToolSpec = {
   },
 };
 
+/**
+ * **字面兜底**（2026-12-09）：检索靠词元表，而词元表是有限的——「孤儿院」「女仆」这类词
+ * 抽不出词元 ⇒ `searchMemory` 直接回「无从检索」，可条目明明就在库里。
+ * 这里在**这种情况发生时**按原文子串扫一遍（最多 5 条、每条 ≤200 字），并在回执里说明是字面兜底。
+ * 只在「抽不出词元／零命中」时启用：有词元且零命中 = 库里确实没有，不拿子串硬凑。
+ */
+function literalRecallOf(keyword: string, entries: readonly { readonly id: string; readonly text: string }[]): RetrievalResult | null {
+  const terms = keyword.split(/\s+/u).map((term) => term.trim()).filter((term) => term.length >= 2);
+  if (terms.length === 0) return null;
+  const hits: RetrievalHit[] = [];
+  for (const entry of entries) {
+    const text = typeof entry.text === 'string' ? entry.text : '';
+    if (text === '') continue;
+    if (!terms.every((term) => text.includes(term))) continue;
+    hits.push({ id: entry.id, text: text.slice(0, 200), meta: { match: 'literal' } });
+    if (hits.length >= 5) break;
+  }
+  if (hits.length === 0) return null;
+  return {
+    tool: 'memory',
+    query: keyword,
+    hits,
+    empty: false,
+    emptyReason: null,
+    code: null,
+    note: `词元表里没有「${terms.join('／')}」⇒ 改按原文子串匹配（${String(hits.length)} 条）`,
+  } as unknown as RetrievalResult;
+}
+
 /** 查心云：复用 `searchMemory`（六路配分、命中只看关键词）；多跳＝多次调用；时段键走按块开窗。 */
 function executeMemoryRecall(call: { readonly args: Readonly<Record<string, unknown>> }, context: ToolContext): ToolResult {
   const tool = 'memory.recall';
@@ -92,12 +121,21 @@ function executeMemoryRecall(call: { readonly args: Readonly<Record<string, unkn
       content: blockReceiptOf(keyword, reading, budget),
     };
   }
-  const result = searchMemory(keyword, context.retrieval.memories(), context.retrieval.memoryOptions?.() ?? {});
+  const memories = context.retrieval.memories();
+  const searched = searchMemory(keyword, memories, context.retrieval.memoryOptions?.() ?? {});
+  /* 〔字面兜底〕词元表未收录这个词（`query-empty`）⇒ 按原文子串再扫一次；扫到就用它，扫不到照旧如实空。 */
+  const literal = searched.empty && searched.code === 'query-empty' ? literalRecallOf(keyword, memories) : null;
+  /* 字面也扫不到 ⇒ 把「也找过」写进空原因（诚实：不是没查，是查了两次都没有）。 */
+  const result = literal !== null
+    ? literal
+    : (searched.empty && searched.code === 'query-empty'
+      ? { ...searched, emptyReason: `${searched.emptyReason ?? ''}（也按原文子串找过一遍：没有）` }
+      : searched);
   return {
     ok: true,
     tool,
     reason: null,
-    result: { keyword, hits: result.hits, empty: result.empty, emptyReason: result.emptyReason, code: result.code },
+    result: { keyword, hits: result.hits, empty: result.empty, emptyReason: result.emptyReason, code: result.code, ...(((result as { note?: string }).note === undefined) ? {} : { note: (result as { note?: string }).note }) },
     content: receiptOf('心云', result, budget),
   };
 }
