@@ -192,7 +192,7 @@ function applyFaceOf(ranking: FaceRanking, marks: Map<string, FaceStatusMark>, n
       continue;
     }
     if (row.status === 'standing') {
-      marks.set(row.id, { status: 'superseded', supersededAt: now, supersededBy: winner.id });
+      marks.set(row.id, { status: 'superseded', supersededAt: now, supersededBy: winner.id, replacedBy: winner.id });
       changed = true;
       superseded.push(Object.freeze({ beliefId: row.id, by: winner.id, face }));
       const pushing = winner.supports.filter((ref) => !row.supports.includes(ref));
@@ -238,6 +238,12 @@ interface FaceStatusMark {
   readonly status: BeliefStatus;
   readonly supersededAt?: number;
   readonly supersededBy?: string;
+  /**
+   * 〔2026-12-09〕被顶掉时**同时写 `replacedBy`**：`core/memory/belief.ts` 的「替换留痕」与多处读侧
+   *（`prompt-layers-wire.ts` 的「当前信念」块、`standingBeliefOf`）都按 `replacedBy === null` 认「当前」。
+   * 只写 `status`＋`supersededBy` 会让被顶掉的旧核心仍被当成当前 ⇒ 她的提示词里新旧两条并存。
+   */
+  readonly replacedBy?: string;
 }
 
 /**
@@ -278,6 +284,7 @@ export function electBeliefFaces(request: {
       status: mark.status,
       ...(mark.supersededAt === undefined ? {} : { supersededAt: mark.supersededAt }),
       ...(mark.supersededBy === undefined ? {} : { supersededBy: mark.supersededBy }),
+      ...(mark.replacedBy === undefined ? {} : { replacedBy: mark.replacedBy }),
     } satisfies Belief);
   });
   return Object.freeze({
