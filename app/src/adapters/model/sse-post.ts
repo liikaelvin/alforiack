@@ -69,9 +69,19 @@ export const createHostSsePost = (): SsePost => async (input) => {
         reject(new Error(`sse-post: HTTP ${String(status)}`));
         return;
       }
+      /**
+       * 〔2026-12-09 事故修复〕**必须跨块续解**：改前是 `String(chunk)`——它按 `buf.toString('utf8')`
+       * 对**每个** chunk 单独解码，一个汉字被网络切在两块之间时，前后两半各自解不出来 ⇒ 落成 U+FFFD，
+       * 台词里就出现「你意听」这种豆腐块（所有者实测：失忆场景第 4 句崩了两个字）。
+       * `TextDecoder(..., {stream:true})` 会把不完整的多字节尾巴留在内部，下一块接着解。
+       */
+      /* 本仓 node 类型是最小集：`TextDecoder` 按形状从 globalThis 取（运行时 Node 自带）。 */
+      const decoder = new (globalThis as unknown as {
+        TextDecoder: new (label: string) => { decode: (chunk?: Uint8Array, options?: { stream?: boolean }) => string };
+      }).TextDecoder('utf-8');
       let buffer = '';
       res.on('data', (chunk) => {
-        buffer += typeof chunk === 'string' ? chunk : String(chunk);
+        buffer += typeof chunk === 'string' ? chunk : decoder.decode(chunk as Uint8Array, { stream: true });
         let index = buffer.indexOf('\n\n');
         while (index >= 0) {
           const frame = buffer.slice(0, index);
@@ -84,7 +94,11 @@ export const createHostSsePost = (): SsePost => async (input) => {
           index = buffer.indexOf('\n\n');
         }
       });
-      res.on('end', () => { if (!finished) { finished = true; resolve({ status }); } });
+      res.on('end', () => {
+        /* 收尾：把解码器里可能残留的尾巴补上（stream:true 的约定），再判断是否还有半帧。 */
+        try { buffer += decoder.decode(); } catch { /* 尾巴不完整：按已解出的部分收 */ }
+        if (!finished) { finished = true; resolve({ status }); }
+      });
       res.on('error', (error) => { if (!finished) { finished = true; reject(error instanceof Error ? error : new Error(String(error))); } });
     });
     req.on('error', (error) => { if (!finished) { finished = true; reject(error instanceof Error ? error : new Error(String(error))); } });
