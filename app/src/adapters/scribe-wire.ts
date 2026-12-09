@@ -23,6 +23,7 @@
  *   否则 `externalWrite:true`（防"子智能体直写文件绕过校验"，S 节 R5）。
  */
 
+import { correctionInputOf, correctionOf, retireInputOf, retireOf, type Finder } from '../core/memory/lexicon-maintain.js';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 
@@ -46,11 +47,9 @@ import {
 } from './lexicon-store.js';
 
 /** 抄写轮的默认端口（`cordis.patch.yml` 的第二实例 `dsh-xinyun-scribe`；产品侧现走产品内驱动，本端口未启用）。 */
-export const SCRIBE_DEFAULT_BASE_URL = 'http://127.0.0.1:19389';
 /** 轮次上限（规格 v2 §七「建议 3，防打转」）。 */
 export const SCRIBE_MAX_ROUNDS = 3;
 /** 一轮里两次取读数的间隔（毫秒；只为给子智能体的那一轮留时间，不是超时）。 */
-export const SCRIBE_POLL_INTERVAL_MS = 1500;
 /** 材料里带多少行对话（副本快照，不读活的运行文件）。 */
 export const SCRIBE_DIALOGUE_LIMIT = 24;
 /** 材料里带多少条摘要（记忆库末尾几条）。 */
@@ -61,40 +60,10 @@ export const SCRIBE_SUMMARY_FILE = 'app/runtime/memory.json';
 /** 思维链缺席的原因（**不编**：本仓 turn 档没有 thinking／reasoning 字段）。 */
 export const SCRIBE_THINKING_GAP = '本仓无思维链落盘（turn 档无 thinking／reasoning 字段）⇒ 材料里 thinking 恒 null，不编';
 
-export type HttpGet = (url: string, headers?: Readonly<Record<string, string>>) => Promise<{ readonly status: number; readonly body: string }>;
-
 /**
  * 插件回执（`GET /worker/job/<taskId>`）里本件关心的那几格。
  * `lines` 是子智能体的**原始逐行文本**——本件自己解析，不采信插件侧解析结论（形状归产品）。
  */
-export interface ScribeJobReading {
-  readonly state: 'queued' | 'running' | 'done' | 'failed';
-  readonly lines: string;
-  readonly blocker: string | null;
-}
-
-/** 依赖（全注入：本件不读环境、不看时钟）。 */
-export interface ScribeDeps {
-  readonly post: HttpPost;
-  readonly get: HttpGet;
-  readonly baseUrl: string;
-  readonly token?: string;
-  /** 毫秒源（入口的钟）。 */
-  readonly nowMilliseconds: () => number;
-  /** 轮间隔（缺省 {@link SCRIBE_POLL_INTERVAL_MS}）。 */
-  readonly pollIntervalMs?: number;
-  /** 轮次上限（缺省 {@link SCRIBE_MAX_ROUNDS}）。 */
-  readonly maxRounds?: number;
-  /** 表文件／seed（缺省 `app/runtime/cognition-lexicon.json`／`app/data/cognition-seed.json`）。 */
-  readonly tableFile?: string;
-  readonly seedFile?: string;
-  /** 读数出口（缺省不进任何地方；调用方传日志）。 */
-  readonly log?: (line: string) => void;
-}
-
-/* ───────────────────────────── 材料（副本快照） ───────────────────────────── */
-
-/** 一条对话（材料用：谁说的、说了什么）。 */
 export interface ScribeDialogueLine {
   readonly who: 'user' | 'her';
   readonly text: string;
@@ -198,9 +167,15 @@ export function buildScribeMaterials(input: BuildScribeMaterialsInput = {}): Scr
 
 /* ───────────────────────────── 收活解析（严格） ───────────────────────────── */
 
+/** 空的应用读数（几处「没跑到」的返回共用一份，免得逐个补字段）。 */
+const EMPTY_APPLIED = Object.freeze({ entries: [] as readonly string[], revisions: [] as readonly string[], corrections: [] as readonly string[], retired: [] as readonly string[] });
+
+/** 认的四种请求：建、沿革、改（更正已有一条）、撤（不该在表里的）。 */
+const SCRIBE_REQUEST_TOOLS = ['propose_entry', 'propose_revision', 'propose_correction', 'propose_retire'] as const;
+
 /** 一个工具请求（子智能体出的那一行）。 */
 export interface ScribeRequest {
-  readonly tool: 'propose_entry' | 'propose_revision';
+  readonly tool: 'propose_entry' | 'propose_revision' | 'propose_correction' | 'propose_retire';
   readonly payload: Readonly<Record<string, unknown>>;
   readonly line: number;
 }
@@ -274,15 +249,15 @@ export function parseScribeLines(text: string): ScribeParseReading {
       done = true;
       return;
     }
-    if (key !== 'propose_entry' && key !== 'propose_revision') {
-      errors.push({ line: index + 1, reason: `顶层键「${key}」不是工具请求（只认 propose_entry／propose_revision 与 done）`, raw: rawSlice });
+    if (!(SCRIBE_REQUEST_TOOLS as readonly string[]).includes(key)) {
+      errors.push({ line: index + 1, reason: `顶层键「${key}」不是工具请求（只认 ${SCRIBE_REQUEST_TOOLS.join('／')} 与 done）`, raw: rawSlice });
       return;
     }
     const payload = parsed[key];
     if (!isRecord(payload)) { errors.push({ line: index + 1, reason: `${key} 的值不是对象`, raw: rawSlice }); return; }
     const timeKey = findTimeKey(payload);
     if (timeKey !== null) { errors.push({ line: index + 1, reason: `${key} 里带了时间键「${timeKey}」（子智能体不许吐时间，at 由产品给）`, raw: rawSlice }); return; }
-    requests.push({ tool: key, payload, line: index + 1 });
+    requests.push({ tool: key as ScribeRequest['tool'], payload, line: index + 1 });
   });
   return { requests, done, errors };
 }
@@ -302,7 +277,7 @@ export interface ScribeRoundReading {
   readonly startedAt: number;
   readonly rounds: number;
   readonly stopped: '完成' | '上限' | '失败' | '表坏';
-  readonly applied: { readonly entries: readonly string[]; readonly revisions: readonly string[] };
+  readonly applied: { readonly entries: readonly string[]; readonly revisions: readonly string[]; readonly corrections: readonly string[]; readonly retired: readonly string[] };
   readonly rejected: readonly ScribeRejection[];
   readonly lineErrors: readonly ScribeLineError[];
   readonly write: { readonly file: string; readonly chars: number; readonly entries: number } | null;
@@ -329,6 +304,12 @@ export function scribeEntryIdOf(form: string): string {
 }
 
 /** 表里是否已有说得出这个说法的条目（归一化全等；不做子串模糊匹配）。 */
+/** 给 `lexicon-maintain` 用的定位器（同一套归一化匹配，不复制规则）。 */
+const findSpeaking: Finder = (state: CognitionState, form: string) => {
+  const hit = entrySpeakingOf(state, form);
+  return hit === null ? null : { entry: hit as unknown as DictionaryEntry };
+};
+
 function entrySpeakingOf(state: CognitionState, form: string): CognitionEntry | null {
   const target = normalize(form, true);
   for (const entry of state.entries) {
@@ -421,7 +402,7 @@ export function applyScribeRequests(
   options: { readonly nowSeconds: number; readonly tableFile: string },
 ): {
   readonly next: CognitionState;
-  readonly applied: { readonly entries: readonly string[]; readonly revisions: readonly string[] };
+  readonly applied: { readonly entries: readonly string[]; readonly revisions: readonly string[]; readonly corrections: readonly string[]; readonly retired: readonly string[] };
   readonly rejected: readonly ScribeRejection[];
   readonly wrote: boolean;
   readonly written: { readonly chars: number; readonly entries: number } | null;
@@ -429,6 +410,8 @@ export function applyScribeRequests(
   let next = state;
   const entries: string[] = [];
   const revisions: string[] = [];
+  const corrections: string[] = [];
+  const retired: string[] = [];
   const rejected: ScribeRejection[] = [];
   // 〔memory-v2·R7〕这一批**真落了库**的工具标识（去重后整批只写一行，见函数末尾）。
   const appliedTools = new Set<string>();
@@ -446,6 +429,12 @@ export function applyScribeRequests(
         next = patch(next, entry).state;
         entries.push(entry.id);
         appliedTools.add('propose_entry');
+      } else if (request.tool === 'propose_correction') {
+        const done = correctionOf(next, correctionInputOf(request.payload, options.nowSeconds), findSpeaking);
+        next = done.state; corrections.push(done.entry.id); appliedTools.add('propose_correction');
+      } else if (request.tool === 'propose_retire') {
+        const done = retireOf(next, retireInputOf(request.payload, options.nowSeconds), findSpeaking);
+        next = done.state; retired.push(done.entry.id); appliedTools.add('propose_retire');
       } else {
         const form = request.payload['form'];
         if (typeof form !== 'string' || form.trim() === '') throw new Error('propose_revision 缺 form（要指出表里已有的哪个说法）');
@@ -459,193 +448,16 @@ export function applyScribeRequests(
       rejected.push({ line: request.line, tool: request.tool, reason: error instanceof Error ? error.message : String(error) });
     }
   }
-  const wrote = entries.length > 0 || revisions.length > 0;
+  const wrote = entries.length > 0 || revisions.length > 0 || corrections.length > 0 || retired.length > 0;
   const written = wrote ? writeLexiconTable(options.tableFile, next) : null;
   // 〔memory-v2·R7〕一批只写一行／每个工具：10 条 propose_entry ＝ 一次「工作」，不是十次。
   if (appliedTools.size > 0) {
     tryRecordToolLines({ tools: [...appliedTools], atEpochSeconds: options.nowSeconds });
   }
-  return { next, applied: { entries, revisions }, rejected, wrote, written: written === null ? null : { chars: written.chars, entries: next.entries.length } };
+  return { next, applied: { entries, revisions, corrections, retired }, rejected, wrote, written: written === null ? null : { chars: written.chars, entries: next.entries.length } };
 }
 
 /* ───────────────────────────── 一轮（并发起跑、不 await） ───────────────────────────── */
-
-/** `startScribeRound` 的返回：**同步**拿到 `settled`（调用方不 await 在整理链里）。 */
-export interface ScribeRoundHandle {
-  readonly taskId: string;
-  readonly settled: Promise<ScribeRoundReading>;
-}
-
-const headersOf = (deps: ScribeDeps): Record<string, string> => ({
-  'content-type': 'application/json',
-  ...(deps.token === undefined || deps.token === '' ? {} : { authorization: `Bearer ${deps.token}` }),
-});
-const baseOf = (deps: ScribeDeps): string => deps.baseUrl.replace(/\/+$/u, '');
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(() => { resolve(); }, ms); });
-
-/** 取一次读数（插件回执；读不到如实返回 failed，不抛给调用方）。 */
-async function readingOf(deps: ScribeDeps, taskId: string): Promise<ScribeJobReading> {
-  try {
-    const response = await deps.get(`${baseOf(deps)}/worker/job/${encodeURIComponent(taskId)}`, headersOf(deps));
-    if (response.status !== 200) return { state: 'failed', lines: '', blocker: `scribe 回执 HTTP ${String(response.status)}` };
-    const payload: unknown = JSON.parse(response.body);
-    if (!isRecord(payload)) return { state: 'failed', lines: '', blocker: 'scribe 回执不是对象' };
-    const state = payload['state'];
-    if (state !== 'queued' && state !== 'running' && state !== 'done' && state !== 'failed') {
-      return { state: 'failed', lines: '', blocker: `scribe 回执的 state 不认识：${JSON.stringify(state ?? null)}` };
-    }
-    return {
-      state,
-      lines: typeof payload['lines'] === 'string' ? payload['lines'] : '',
-      blocker: typeof payload['blocker'] === 'string' ? payload['blocker'] : null,
-    };
-  } catch (error) {
-    return { state: 'failed', lines: '', blocker: `scribe 没回应：${error instanceof Error ? error.message : String(error)}` };
-  }
-}
-
-/**
- * **起一轮抄写**（同步返回 `{settled}`）：
- * ① `POST /worker/job`（独立 `taskId: scribe-<ms>`、独立端口 ⇒ 独立闸位）；
- * ② 逐轮取读数，**每轮**解析＋校验＋应用（新出现的请求，按行号去重）；
- * ③ 说 done ⇒ `stopped:'完成'`；到 {@link SCRIBE_MAX_ROUNDS} 还没完 ⇒ `stopped:'上限'`；
- * ④ 任何失败只写进读数（`reason`），**不抛**——整理那一拍不受影响。
- *
- * 材料是**副本**：起跑那一刻打包好，之后子智能体看到的永远是这份快照。
- */
-export function startScribeRound(deps: ScribeDeps, materials: ScribeMaterials): ScribeRoundHandle {
-  const startedAt = deps.nowMilliseconds();
-  const taskId = `scribe-${String(startedAt)}`;
-  const tableFile = deps.tableFile ?? lexiconTableFile('.');
-  const seedFile = deps.seedFile ?? lexiconSeedFile('.');
-  const maxRounds = deps.maxRounds ?? SCRIBE_MAX_ROUNDS;
-  const interval = deps.pollIntervalMs ?? SCRIBE_POLL_INTERVAL_MS;
-  const log = deps.log ?? (() => {});
-
-  const settled = (async (): Promise<ScribeRoundReading> => {
-    const material = {
-      dialogue: materials.dialogue.length,
-      summary: materials.summary !== null,
-      thinking: materials.thinking !== null,
-    };
-    const base = { taskId, startedAt, material } as const;
-    if (materials.tableGap !== null) {
-      log(`[scribe.post] 这一轮不跑：${materials.tableGap}`);
-      return { ...base, rounds: 0, stopped: '表坏', applied: { entries: [], revisions: [] }, rejected: [], lineErrors: [], write: null, externalWrite: false, reason: materials.tableGap };
-    }
-
-    // ① 派活：材料整包随活一起交（副本）。
-    try {
-      const response = await deps.post({
-        url: `${baseOf(deps)}/worker/job`,
-        headers: headersOf(deps),
-        body: JSON.stringify({
-          taskId,
-          what: `抄写这一段：读全表 → 对照材料 → 只出 propose_entry／propose_revision 工具请求（${String(materials.dialogue.length)} 行对话）`,
-          why: '认知层抄写轮（与时段整理并发；只提案，落盘由产品校验）',
-          materials: {
-            table: materials.table,
-            dialogue: materials.dialogue,
-            summary: materials.summary,
-            summaryGap: materials.summaryGap,
-            thinking: materials.thinking,
-            thinkingGap: materials.thinkingGap,
-            plan: materials.plan,
-          },
-        }),
-      });
-      if (response.status !== 202 && response.status !== 200) {
-        const reason = `scribe 拒收（HTTP ${String(response.status)}）`;
-        log(`[scribe.post] ${reason}`);
-        return { ...base, rounds: 0, stopped: '失败', applied: { entries: [], revisions: [] }, rejected: [], lineErrors: [], write: null, externalWrite: false, reason };
-      }
-    } catch (error) {
-      const reason = `连不上 scribe：${error instanceof Error ? error.message : String(error)}`;
-      log(`[scribe.post] ${reason}`);
-      return { ...base, rounds: 0, stopped: '失败', applied: { entries: [], revisions: [] }, rejected: [], lineErrors: [], write: null, externalWrite: false, reason };
-    }
-
-    // ② 逐轮取读数 → 解析 → 校验 → 应用。
-    let state: CognitionState;
-    try {
-      state = readLexiconTable(tableFile, seedFile);
-    } catch (error) {
-      const reason = `表读不到（${error instanceof Error ? error.message : String(error)}）`;
-      log(`[scribe.post] ${reason}`);
-      return { ...base, rounds: 0, stopped: '表坏', applied: { entries: [], revisions: [] }, rejected: [], lineErrors: [], write: null, externalWrite: false, reason };
-    }
-    const hashBefore = existsSync(tableFile) ? createHash('sha256').update(readFileSync(tableFile, 'utf8'), 'utf8').digest('hex') : null;
-
-    const seen = new Set<number>();
-    const appliedEntries: string[] = [];
-    const appliedRevisions: string[] = [];
-    const rejected: ScribeRejection[] = [];
-    const lineErrors: ScribeLineError[] = [];
-    let write: { file: string; chars: number; entries: number } | null = null;
-    let rounds = 0;
-    let stopped: ScribeRoundReading['stopped'] = '上限';
-    let reason: string | null = null;
-
-    while (rounds < maxRounds) {
-      rounds += 1;
-      const reading = await readingOf(deps, taskId);
-      if (reading.state === 'failed') {
-        stopped = '失败';
-        reason = reading.blocker ?? 'scribe 读数失败（没有原因）';
-        break;
-      }
-      const parsed = parseScribeLines(reading.lines);
-      for (const error of parsed.errors) if (!lineErrors.some((known) => known.line === error.line)) lineErrors.push(error);
-      const fresh = parsed.requests.filter((request) => !seen.has(request.line));
-      for (const request of fresh) seen.add(request.line);
-      if (fresh.length > 0) {
-        const outcome = applyScribeRequests(state, fresh, { nowSeconds: Math.floor(deps.nowMilliseconds() / 1000), tableFile });
-        state = outcome.next;
-        appliedEntries.push(...outcome.applied.entries);
-        appliedRevisions.push(...outcome.applied.revisions);
-        rejected.push(...outcome.rejected);
-        if (outcome.wrote && outcome.written !== null) {
-          write = { file: tableFile, chars: outcome.written.chars, entries: outcome.written.entries };
-        }
-      }
-      if (parsed.done) { stopped = '完成'; break; }
-      if (rounds < maxRounds) await sleep(interval);
-    }
-    if (stopped === '上限') reason = reason ?? `到轮次上限 ${String(maxRounds)} 轮还没说 done ⇒ 停（防打转）`;
-
-    // ③ 写路径核查：盘上内容必须与本件算出的整表逐字一致（有人绕过校验直写 ⇒ 判红）。
-    let externalWrite = false;
-    try {
-      const onDisk = readLexiconTable(tableFile, seedFile);
-      const expected = JSON.stringify({ schema: 'cognition-lexicon/v1', entries: state.entries }, null, 2);
-      const actual = JSON.stringify({ schema: 'cognition-lexicon/v1', entries: onDisk.entries }, null, 2);
-      externalWrite = actual !== expected;
-      if (externalWrite) log('[scribe.post] 表文件与本次抄写的预期不一致（有别的写者 ⇒ 判红，不静默）');
-    } catch (error) {
-      externalWrite = true;
-      log(`[scribe.post] 写后回读失败：${error instanceof Error ? error.message : String(error)}`);
-    }
-    const hashAfter = existsSync(tableFile) ? createHash('sha256').update(readFileSync(tableFile, 'utf8'), 'utf8').digest('hex') : null;
-    if ((hashBefore !== hashAfter) !== (write !== null)) {
-      externalWrite = true;
-      log('[scribe.post] 表文件的哈希变化与本次写回执不符（判红）');
-    }
-
-    const result: ScribeRoundReading = {
-      ...base, rounds, stopped,
-      applied: { entries: appliedEntries, revisions: appliedRevisions },
-      rejected, lineErrors, write, externalWrite, reason,
-    };
-    log(`[scribe.post] 收：task=${taskId} rounds=${String(rounds)} stopped=${stopped}`
-      + ` 新条目=${String(appliedEntries.length)} 沿革=${String(appliedRevisions.length)}`
-      + ` 拒=${String(rejected.length)} 坏行=${String(lineErrors.length)}`
-      + `${reason === null ? '' : ` 原因=${reason}`}`);
-    return result;
-  })();
-
-  // 调用方拿 `{settled}` 就走：**不 await 在整理链里**（失败已经收在读数里，不会 reject）。
-  return { taskId, settled };
-}
 
 /** 一条整表 id 清单（读数用；`findById` 的反向：给调用方核"这条在不在"）。 */
 export function entryIn(state: CognitionState, id: string): boolean {

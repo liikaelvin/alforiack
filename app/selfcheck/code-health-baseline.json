@@ -613,12 +613,6 @@
       "reason": "137 行；被其他文件引用 24 处；本轮不拆（拆它要同批改调用点）"
     },
     {
-      "file": "adapters/scribe-wire.ts",
-      "name": "startScribeRound",
-      "lines": 133,
-      "reason": "133 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
-    },
-    {
       "file": "core/memory/recall-window.ts",
       "name": "readFromStore",
       "lines": 131,

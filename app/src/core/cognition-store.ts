@@ -210,6 +210,9 @@ export function lookup(
   const tiers: Candidate[][] = [[], []];
   if (sentence !== '') {
     for (const entry of state.entries) {
+      /* 〔2026-12-09〕**撤掉的条目一律不认**：抄写轮用 `propose_retire` 把它标成 `retiredAt`（留痕、不删文件），
+       * 检索侧必须跳过，否则"撤了还照样命中"——那就不是撤。 */
+      if (typeof (entry as unknown as { retiredAt?: unknown }).retiredAt === 'number') continue;
       if (entry.kind === '私人约定' && (options?.audience === undefined || entry.privateWith !== options.audience)) {
         privateSkipped.push(entry.id);
         continue;
