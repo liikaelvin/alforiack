@@ -169,7 +169,14 @@ export interface EntryGateInput {
 }
 
 /** 事件标记：说法里出现这些，基本就是在讲「某一件事」而不是「一种说法」。 */
-const EVENT_MARKERS = ['那天', '那次', '那次起', '昨天', '今天', '去年', '前年', '小时候', '小时', '分钟', '那年', '第一次', '后来那', '门口'] as const;
+const EVENT_MARKERS = [
+  '那天', '那次', '那次起', '昨天', '今天', '去年', '前年', '小时候', '小时', '分钟', '那年', '第一次', '后来那', '门口',
+  /* 〔2026-12-09 加：真机跑完抄写后从表里捞出来的那几类「事件句」〕 */
+  '的事', '这件事', '那件事', '一遍一遍', '一笔一笔', '认下的', '自己认的', '我没忘', '开春的',
+] as const;
+
+/** 说法太长（像一句话）也不收：这里只收能整句复现的短说法（触发形式）。 */
+const MAX_FORM_CHARS = 20;
 
 /** 归一化（去空白与标点），只用于人名全等比较。 */
 const bareOf = (text: string): string => text.replace(/[\s\p{P}]/gu, '');
@@ -183,6 +190,8 @@ export function entryGateOf(input: EntryGateInput): string | null {
     if (names.includes(bare)) return `「${form}」是人名（档案里的名字／自称／对方名字）⇒ 人名归记忆，不进语言经验表`;
     const marker = EVENT_MARKERS.find((token) => form.includes(token));
     if (marker !== undefined) return `「${form}」像一件发生过的事（含「${marker}」）⇒ 事件归记忆，不进语言经验表`;
+    if (Array.from(form).length > MAX_FORM_CHARS) return `「${form}」太长了（${String(Array.from(form).length)} 字 > ${String(MAX_FORM_CHARS)}）：这里只收能整句复现的短说法`;
+    if (/[，。！？；]/u.test(form)) return `「${form}」里有句读，像一句话而不是一个说法`;
   }
   return null;
 }

@@ -7,9 +7,10 @@
  * 循环：模型回工具请求行 → 产品解析＋校验＋落盘 → 把拒收原因回给模型 → 最多 3 轮。
  */
 
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 import type { Llm } from '../ports/llm.js';
+import { entryGateOf } from '../core/memory/lexicon-maintain.js';
 import { applyScribeRequests, parseScribeLines, type ScribeRequest } from './scribe-wire.js';
 
 /** 出生自带的语言经验（表文件不在时以它为初始内容；与 `lexicon-store.LEXICON_SEED_FILE` 同值）。 */
@@ -59,6 +60,34 @@ function readEntries(tableFile: string): { readonly entries: readonly unknown[];
     return { entries, gap: null };
   } catch (error) {
     return { entries: [], gap: `字典读不出：${error instanceof Error ? error.message : String(error)}` };
+  }
+}
+
+/** 人名／事件这类「不该进表」的候选（用写域闸同一套判据，口径只一处）。 */
+function suspectRowsOf(rows: readonly unknown[]): readonly string[] {
+  const names = archiveNamesOf();
+  const out: string[] = [];
+  for (const raw of rows) {
+    const row = raw as { forms?: unknown; kind?: unknown; read?: unknown; retiredAt?: unknown };
+    if (typeof row.retiredAt === 'number') continue;
+    const forms = Array.isArray(row.forms) ? row.forms.filter((f): f is string => typeof f === 'string') : [];
+    if (forms.length === 0) continue;
+    const why = entryGateOf({ forms, read: typeof row.read === 'string' ? row.read : '', names });
+    if (why !== null) out.push(`${forms.join('／')}（${String(row.kind ?? '?')}）—— ${why}`);
+  }
+  return out;
+}
+
+/** 档案里的人名（她／自称／对方）；读不到 ⇒ 空表（不猜）。 */
+function archiveNamesOf(): readonly string[] {
+  try {
+    const raw: unknown = JSON.parse(readFileSync('app/runtime/draft.json', 'utf8').replace(/^\uFEFF/u, ''));
+    const archive = (raw as { archive?: unknown }).archive;
+    if (typeof archive !== 'object' || archive === null) return [];
+    const box = archive as Record<string, unknown>;
+    return [box['name'], box['self_claim'], box['user_name']].filter((value): value is string => typeof value === 'string' && value.trim() !== '');
+  } catch {
+    return [];
   }
 }
 
@@ -117,8 +146,10 @@ export async function runScribeInProduct(
   let written = 0;
   let rows = read.entries;
   for (let round = 1; round <= SCRIBE_INPRODUCT_MAX_ROUNDS; round += 1) {
+    const suspects = suspectRowsOf(rows);
     const prompt = [
       `【现有表】\n${tableForPrompt(rows)}`,
+      suspects.length === 0 ? '' : `【疑似不该在这张表里的条目（请核对，确认是就 propose_retire；不是就留一句 why 不用管）】\n${suspects.join('\n')}`,
       `【这一段对话】\n${materials.dialogue.join('\n')}`,
       `【这一段摘要】\n${materials.summary ?? '（没有）'}`,
       rejectedAll.length === 0 ? '' : `【上一轮被拒的原因】\n${rejectedAll.join('\n')}`,
@@ -146,7 +177,7 @@ export async function runScribeInProduct(
     written += applied.applied.entries.length + applied.applied.revisions.length;
     rejectedAll.push(...applied.rejected.map((row) => row.reason));
     rows = readEntries(deps.tableFile).entries;
-    if (applied.wrote) deps.log?.(`[scribe] 第 ${String(round)} 轮落盘：新增 ${String(applied.applied.entries.length)}／沿革 ${String(applied.applied.revisions.length)}`);
+    if (applied.wrote) deps.log?.(`[scribe] 第 ${String(round)} 轮落盘：新增 ${String(applied.applied.entries.length)}／沿革 ${String(applied.applied.revisions.length)}／改 ${String(applied.applied.corrections.length)}／撤 ${String(applied.applied.retired.length)}`);
     if (applied.rejected.length === 0) return { rounds: round, written, rejected: rejectedAll, gap: null };
   }
   return { rounds: SCRIBE_INPRODUCT_MAX_ROUNDS, written, rejected: rejectedAll, gap: rejectedAll.length === 0 ? null : '达到轮次上限仍有被拒请求' };
