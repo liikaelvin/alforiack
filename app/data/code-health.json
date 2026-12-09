@@ -1,31 +1,31 @@
 {
-  "takeDate": "2026-10-13",
+  "takeDate": "2026-12-06",
   "scope": "app/src/**/*.ts (excl .d.ts)",
   "readings": [
     {
-      "name": "① 单文件 ≤ 400 行（例外表可读）",
-      "detail": "文件=727;越线=[\"adapters/creed-induction-wire.ts:608\",\"adapters/entry-pipeline.ts:622\",\"adapters/expectation-wire.ts:446\",\"adapters/memory-store.ts:659\",\"adapters/model/dsh-config.ts:693\",\"adapters/snapshot-entry.ts:832\",\"adapters/topic-store-file.ts:596\",\"adapters/ui-api-wired.ts:1379\",\"adapters/ui-api.ts:1739\",\"adapters/weather-inertia.ts:434\",\"adapters/wx-refresh.ts:428\",\"cli/main.ts:604\",\"cli/ui-shell.ts:434\",\"core/act-feel.ts:567\",\"core/cognition/work-notes.ts:527\",\"core/expression/family2.ts:501\",\"core/expression/sentence-table.ts:405\",\"core/expression/state-matrix.ts:1026\",\"core/hibernate.ts:806\",\"core/index.ts:432\",\"core/init/runtime-params.ts:450\",\"core/lifecycle.ts:483\",\"core/main.ts:2652\",\"core/memory/creed-face.ts:499\",\"core/memory/creed-growth.ts:580\",\"core/memory/creed-store.ts:753\",\"core/memory/daypart-close-tidy.ts:1254\",\"core/memory/diary-write.ts:505\",\"core/memory/entry-ddl.ts:440\",\"core/memory/expectation-window.ts:707\",\"core/memory/fact-check.ts:698\",\"core/memory/inject.ts:413\",\"core/memory/schema.ts:443\",\"core/memory/tidy-vote.ts:673\",\"core/memory/token-two-tier.ts:594\",\"core/memory/topic-agent.ts:3324\",\"core/memory/topic-motif.ts:905\",\"core/memory/topic-store.ts:940\",\"core/memory/topic-tree.ts:967\",\"core/memory/unpegged-expiry.ts:509\",\"core/model/routes.ts:421\",\"core/modules/due-settlement.ts:1480\",\"core/modules/turn-chain.ts:407\",\"core/numeric/awareness.ts:613\",\"core/numeric/eight-steps.ts:410\",\"core/numeric/emotion-dynamics.ts:611\",\"core/numeric/retention-curve.ts:514\",\"core/numeric/window-lines.ts:521\",\"core/pipeline.ts:1959\",\"core/prompt/render.ts:431\",\"core/reply.ts:725\",\"core/subconscious/dream.ts:456\",\"core/subconscious/erode-settle.ts:422\",\"core/subconscious/erode.ts:451\",\"core/subconscious/event-points.ts:752\",\"core/subconscious/event-segmenter.ts:554\",\"core/subconscious/ingest.ts:458\",\"core/subconscious/layers.ts:1771\",\"core/subconscious/merge.ts:1510\",\"core/subconscious/model.ts:1038\",\"core/subconscious/point.ts:1019\",\"core/subconscious/prune.ts:550\",\"core/subconscious/readability.ts:482\",\"core/subconscious/recall.ts:1103\",\"core/subconscious/sense-group.ts:1291\",\"core/subconscious/shadow-read.ts:755\",\"core/subconscious/turn-write.ts:1079\",\"core/support-catalog.ts:731\",\"core/support-consumers.ts:507\",\"core/world/world.ts:538\"];例外表可读=true",
-      "parsed": 727
+      "name": "① 单文件 ≤ 400 行（棘轮：新超线／变长／陈旧登记 ⇒ FAIL；登记表可读）",
+      "detail": "文件=1032;越线=77;新超线=[];变长=[];陈旧登记=[];登记表可读=true",
+      "parsed": 1032
     },
     {
-      "name": "② 单函数 ≤ 80 行 ＋ 棘轮（新超线⇒FAIL／陈旧例外⇒FAIL；债额只许减）",
-      "detail": "函数=3510;**债额=77**;新超线=[\"adapters/cognition-api.ts:buildCognitionRoutes:89\",\"adapters/creed-config.ts:loadCreedConfig:89\",\"adapters/creed-induction-wire.ts:runCreedInduction:355\",\"adapters/init-profile.ts:profileOf:97\",\"adapters/local-service.ts:startLocalService:98\",\"adapters/openai-api.ts:buildOpenAiRoutes:93\",\"adapters/snapshot-entry.ts:runSnapshotTurn:111\",\"adapters/ui-api-all.ts:buildAllRoutes:126\",\"adapters/ui-api-wired.ts:turnChainWiringOf:124\",\"adapters/ui-api-wired.ts:createSignalBridge:341\",\"adapters/ui-api-wired.ts:buildSignalRoutes:88\",\"adapters/ui-api.ts:buildWriteRoutes:87\",\"adapters/wx-refresh.ts:refreshWxIfStale:126\",\"cli/init-first.ts:runFirstInit:88\",\"core/expectation-relapse.ts:judgeRelapse:123\",\"core/expression/address-frame.ts:load:87\",\"core/expression/state-matrix.ts:expressionViolations:99\",\"core/expression/state-matrix.ts:renderMatrix:212\",\"core/init/persona-endpoints.ts:loadPersonaTable:86\",\"core/main.ts:createMain:509\",\"core/memory/compound-tier.ts:resolveCompoundTier:94\",\"core/memory/creed-face.ts:electCoresByFace:130\",\"core/memory/daypart-close-tidy.ts:tidyDaypartNow:192\",\"core/memory/daypart-close-tidy.ts:tidyDaypartSegments:261\",\"core/memory/entry-ddl.ts:sweepExpiredEntries:89\",\"core/memory/expectation-window.ts:requireExpectationConfig:84\",\"core/memory/fact-check.ts:numberOf:98\",\"core/memory/fact-check.ts:checkFactFaithfulness:136\",\"core/memory/inject.ts:assembleMemoryMaterial:81\",\"core/memory/omen.ts:detectOmen:84\",\"core/memory/segment-clauses.ts:splitClauses:120\",\"core/memory/tidy-vote.ts:voteTidy:106\",\"core/memory/token-two-tier.ts:buildKeyframeLexicon:95\",\"core/memory/topic-agent.ts:validateTopicAction:196\",\"core/memory/topic-agent.ts:applyTopicAction:101\",\"core/memory/topic-agent.ts:mergeTopicLines:179\",\"core/memory/topic-agent.ts:validateTidySummaries:310\",\"core/memory/topic-agent.ts:tidySegment:172\",\"core/memory/topic-motif.ts:validateMotifDecision:155\",\"core/memory/topic-motif.ts:mergeMotifLines:109\",\"core/memory/topic-store.ts:toDiskShape:95\",\"core/memory/topic-store.ts:fromDiskShape:102\",\"core/memory/topic-stream.ts:mergeThemeStream:110\",\"core/memory/topic-trace.ts:traceLine:81\",\"core/memory/topic-tree.ts:validateTreeDecision:151\",\"core/memory/topic-tree.ts:mergeTreeLines:112\",\"core/model/stream.ts:runStream:89\",\"core/numeric/affection-impact.ts:affectionStep:126\",\"core/numeric/emotion-round.ts:emotionRound:90\",\"core/pipeline.ts:runPipeline:947\",\"core/scheduler.ts:timer:103\",\"core/subconscious/activation-stack.ts:appendActivationDetail:103\",\"core/subconscious/dream.ts:dreamPass:105\",\"core/subconscious/event-points.ts:describeSceneEvents:183\",\"core/subconscious/event-points.ts:growSceneEvents:130\",\"core/subconscious/ingest.ts:ingestSentence:119\",\"core/subconscious/layers.ts:growLayers:99\",\"core/subconscious/layers.ts:layerWindows:84\",\"core/subconscious/layers.ts:growCrossSceneConcepts:189\",\"core/subconscious/merge.ts:mergeInterruptedScenes:137\",\"core/subconscious/point.ts:growPoints:232\",\"core/subconscious/prune.ts:applyPrunePlan:81\",\"core/subconscious/recall.ts:recall:282\",\"core/subconscious/recall.ts:assertRecallResult:234\",\"core/subconscious/sense-importance.ts:senseImportanceEntriesOf:111\",\"core/subconscious/shadow-read.ts:shadowRead:143\",\"core/subconscious/sleep-settle.ts:settleSleep:150\",\"core/subconscious/sleep-third-layer.ts:condenseThirdLayer:113\",\"core/subconscious/thinking-memory.ts:storeThinkingConclusion:102\",\"core/subconscious/token-dictionary.ts:parseTokenDictionary:85\",\"core/subconscious/topic-index.ts:indexTopics:161\",\"core/subconscious/topic-sleep.ts:consolidateTopics:119\",\"core/subconscious/turn-write.ts:wireTurnEnd:380\",\"core/workbench/foreground.ts:checkPromptLayers:92\"];陈旧例外=[];债表=[\"core/compile/chain.ts:compileChain\",\"cli/stage5.ts:main\",\"cli/main.ts:main\"]",
-      "parsed": 3510
+      "name": "② 单函数 ≤ 80 行 ＋ 棘轮（新超线⇒FAIL／变长⇒FAIL／陈旧登记⇒FAIL；债额只许减）",
+      "detail": "函数=6206;**债额=105**;新超线=[];变长=[];陈旧登记=[];登记表条数=105",
+      "parsed": 6206
     },
     {
       "name": "③ 显式 any = 0",
-      "detail": "文件=727;命中=[]",
-      "parsed": 727
+      "detail": "文件=1032;命中=[]",
+      "parsed": 1032
     },
     {
       "name": "④ TODO/FIXME/HACK = 0",
-      "detail": "文件=727;命中=[]",
-      "parsed": 727
+      "detail": "文件=1032;命中=[]",
+      "parsed": 1032
     },
     {
       "name": "⑤ 依赖方向单向（core/** 不 import cli/adapters/selfcheck/verify）",
-      "detail": "core 文件=565;违例=[\"core/derive/expression-baseline.ts→../../adapters/vad-loads.js\",\"core/derive/live-derived.ts→../../adapters/vad-loads.js\",\"core/derive/snapshot-view.ts→../../adapters/vad-loads.js\",\"core/init/init-product-memory.ts→../../adapters/memory-store.js\",\"core/init/init-product-memory.ts→../../adapters/draft-store.js\",\"core/init/init-product-memory.ts→../../adapters/turn-assembly.js\",\"core/init/init-snapshot-complete.ts→../../adapters/memory-store.js\",\"core/init/init-snapshot-complete.ts→../../adapters/draft-store.js\",\"core/init/snapshot-selfcheck.ts→../../adapters/memory-store.js\",\"core/init/snapshot-selfcheck.ts→../../adapters/draft-store.js\",\"core/init/snapshot-selfcheck.ts→../../adapters/init-preset.js\",\"core/memory/diary-write.ts→../../adapters/diary-write-fs.js\"]",
-      "parsed": 565
+      "detail": "core 文件=749;违例=[]",
+      "parsed": 749
     },
     {
       "name": "⑥ 写入口恰 5 条",
@@ -34,23 +34,47 @@
     },
     {
       "name": "⑦ app/src/** 不得 import testkit",
-      "detail": "文件=727;命中=[]",
-      "parsed": 727
+      "detail": "文件=1032;命中=[]",
+      "parsed": 1032
     },
     {
       "name": "⑧ 生产代码无拨钟 API（setClock/useTestClock/overrideClock = 0）",
-      "detail": "文件=727;命中=[]",
-      "parsed": 727
+      "detail": "文件=1032;命中=[]",
+      "parsed": 1032
     }
   ],
   "negativeControl": {
     "bigFile": {
       "failed": true,
-      "note": "临时 500 行文件 ⇒ ① 必须 FAIL"
+      "note": "临时 500 行文件（空登记表）⇒ ① 新超线必须 FAIL"
+    },
+    "fileGrew": {
+      "failed": true,
+      "note": "登记 400 行、当前 500 行 ⇒ ① 变长必须 FAIL"
+    },
+    "fileStale": {
+      "failed": true,
+      "note": "登记项已回到线内 ⇒ ① 陈旧登记必须 FAIL"
+    },
+    "fnGrew": {
+      "failed": true,
+      "note": "登记 90 行、当前 100 行 ⇒ ② 变长必须 FAIL"
     },
     "longFunction": {
       "failed": true,
       "note": "临时 100 行函数（空债表）⇒ ② 新超线必须 FAIL"
+    },
+    "defaultObjParam": {
+      "failed": true,
+      "note": "参数默认值 `{}` 的 100 行函数 ⇒ AST 必须量到（旧朴素解析会漏）"
+    },
+    "destructuredParam": {
+      "failed": true,
+      "note": "解构参数的 100 行函数 ⇒ AST 必须量到"
+    },
+    "declArrowSame": {
+      "failed": true,
+      "note": "同一函数体的声明写法与箭头写法 ⇒ 行数必须一致且都 >80"
     },
     "staleException": {
       "failed": true,
@@ -78,14 +102,14 @@
     "testkitImport": {
       "failed": true,
       "hits": [
-        "app/data/health-nc/clock-case/uses-testkit.ts→../../testkit/test-clock.js"
+        "C:/Users/lenovo/Documents/deepseek-harness/default-workspace/app/data/health-nc/clock-case/uses-testkit.ts→../../testkit/test-clock.js"
       ],
       "note": "src 里 import testkit ⇒ ⑦ 必须 FAIL"
     },
     "clockSetter": {
       "failed": true,
       "hits": [
-        "app/data/health-nc/clock-case/clock-api.ts→setClock"
+        "C:/Users/lenovo/Documents/deepseek-harness/default-workspace/app/data/health-nc/clock-case/clock-api.ts→setClock"
       ],
       "note": "src 里出现 setClock ⇒ ⑧ 必须 FAIL"
     },
