@@ -226,3 +226,17 @@ export function assertBeliefMaterialShape(material: BeliefMaterial): void {
     fail(`材料的 complete 与 missing 不自洽：${JSON.stringify({ complete: material.complete, missing: material.missing })}`);
   }
 }
+
+/**
+ * 〔2026-12-09〕**引用闸**：判定里的 `supports`／`counters` 必须落在本桩材料的 ref 里。
+ * 返回「材料里不存在的 ref」（空数组＝全都在）。面内选举按 `supports − counters` 排序 ⇒
+ * 不挡的话，模型凭空写几个 ref 就能把一条信念顶成核心。
+ */
+export function unknownRefsOf(
+  decision: { readonly refs?: readonly string[]; readonly counters?: readonly string[] },
+  material: { readonly entries: readonly { readonly ref: string }[] },
+): readonly string[] {
+  const known = new Set(material.entries.map((entry) => entry.ref));
+  const refs = [...(decision.refs ?? []), ...(decision.counters ?? [])];
+  return [...new Set(refs.filter((ref) => !known.has(ref)))];
+}

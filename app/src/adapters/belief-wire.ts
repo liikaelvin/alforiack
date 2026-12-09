@@ -29,6 +29,7 @@
 
 import { loadTidyPegTable } from '../core/memory/topic-agent.js';
 import { renderBeliefPromptOf } from './belief-prompt.js';
+import { decideBeliefOf } from './belief-decide.js';
 
 export { renderBeliefPromptOf };
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -438,31 +439,24 @@ export async function runBeliefRound(input: BeliefRoundInput): Promise<BeliefRou
   const errors: { peg: string; error: string }[] = [];
   const promptSizes: { peg: string; systemChars: number; userChars: number }[] = [];
   const settle = new Set<string>();
+  const faceOf = faceResolverOf(input.faceTable ?? loadTidyPegTable().faces);
   for (const request of possible) {
-    const prompt = renderBeliefPromptOf(request.material, request.current);
-    promptSizes.push({ peg: request.peg, systemChars: prompt.system.length, userChars: prompt.messages.map((message) => message.content).join('').length });
-    let raw: string;
-    calls += 1;
-    try {
-      raw = await input.llm.complete({ system: prompt.system, messages: prompt.messages, deadline: input.deadline });
-    } catch (error) {
-      errors.push({ peg: request.peg, error: `模型调用失败：${error instanceof Error ? error.message : String(error)}` });
-      continue;
+    const decided = await decideBeliefOf({
+      llm: input.llm, request, store, params, at: input.at, deadline: input.deadline,
+      faceOf, parse: parseBeliefDecisionOf,
+    });
+    store = decided.store;
+    calls += decided.calls;
+    promptSizes.push({ peg: request.peg, ...decided.promptSize });
+    if (decided.error !== null) { errors.push({ peg: request.peg, error: decided.error }); continue; }
+    const applied = decided.applied;
+    if (applied === null) continue;
+    if (applied.kind === 'created') created.push(request.peg);
+    if (applied.kind === 'kept') kept.push(request.peg);
+    if (applied.kind === 'replaced' && applied.replacedId !== null && applied.belief !== null) {
+      replaced.push({ peg: request.peg, id: applied.belief.id, replacedId: applied.replacedId });
     }
-    try {
-      const decision = parseBeliefDecisionOf(raw);
-      const memo: BeliefMemo = beliefMemoOf({ pegId: request.peg, entries: request.material.entries, chains: request.material.chains, params, at: input.at });
-      const applied = applyBelief(store, { peg: request.peg, face: faceResolverOf(input.faceTable ?? loadTidyPegTable().faces)(request.peg), decision, at: input.at, memo });
-      store = applied.store;
-      if (applied.reading.kind === 'created') created.push(request.peg);
-      if (applied.reading.kind === 'kept') kept.push(request.peg);
-      if (applied.reading.kind === 'replaced' && applied.reading.replacedId !== null && applied.reading.belief !== null) {
-        replaced.push({ peg: request.peg, id: applied.reading.belief.id, replacedId: applied.reading.replacedId });
-      }
-      for (const chain of request.material.chains) if (chain.status === 'closed') settle.add(chain.id);
-    } catch (error) {
-      errors.push({ peg: request.peg, error: `判定落地失败：${error instanceof Error ? error.message : String(error)}` });
-    }
+    for (const chain of request.material.chains) if (chain.status === 'closed') settle.add(chain.id);
   }
   const advanced = created.length + replaced.length + kept.length;
   if (advanced > 0) store = writeBeliefStore(resolvedStoreFile, store, input.at);

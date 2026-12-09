@@ -184,10 +184,13 @@ function fakeLlmOf(log) {
         });
       }
       const peg = /桩：(\S+)/u.exec(user)?.[1] ?? '未知';
+      const lastMaterialRefs = [...user.matchAll(/raw#[^\s，、）()\[\]"']*/gu)].map((hit) => hit[0].trim());
       if (log !== null) log.push({ kind: 'belief', peg, user });
       // 这个桩上已有信念 ⇒ 只能 replace（否则 create 会被 `applyBelief` 拒掉，那是夹具写错不是代码错）。
       if (system.includes('现在的信念是')) {
-        return JSON.stringify({ action: 'replace', text: `夹具信念（替换）：${peg}这件事有了结论`, why: '夹具：替换', refs: ['raw#fixture#1'] });
+        /* 〔2026-12-09〕refs 现在过**引用闸**（材料里没有的 ref 会被拒）⇒ 夹具用材料里真有的 ref。 */
+        if (lastMaterialRefs.length === 0) throw new Error('夹具：看不到材料里的 ref（提示词里应有 ref）');
+        return JSON.stringify({ action: 'replace', text: `夹具信念（替换）：${peg}这件事有了结论`, why: '夹具：替换', refs: [lastMaterialRefs[0]] });
       }
       return JSON.stringify({ action: 'create', text: `夹具信念：${peg}这件事他放在心上`, why: '夹具' });
     },
