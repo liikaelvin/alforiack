@@ -29,6 +29,7 @@
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { askContinuationOf } from './expectation-continuation-ask.js';
 
 import {
   chainParamsOf,
@@ -191,6 +192,12 @@ export interface ContinuationRoundReading {
  * - 这一段没有条目 ⇒ 不调模型（没有可读的材料，`llmCalls:0`、`answer:null`）；
  * - 失败（模型／解析／证据对不上）一律抛：不吞、不降级成「什么也没判」。
  */
+/** 材料里出现过的 ref（证据闸用）：从渲染出来的材料正文里抓 `raw#…`。 */
+function materialRefsOf(material: unknown): readonly string[] {
+  const text = typeof material === 'string' ? material : JSON.stringify(material ?? '');
+  return [...text.matchAll(/raw#[^\s，、）()\[\]"']*/gu)].map((hit) => hit[0].trim());
+}
+
 export async function judgeContinuationSegment(input: ContinuationJudgeInput): Promise<ContinuationRoundReading> {
   const params = chainParamsOf(input.params);
   const segment = continuationSegmentOf(input.segment);
@@ -224,12 +231,17 @@ export async function judgeContinuationSegment(input: ContinuationJudgeInput): P
   }
   const promptBody = input.promptBody ?? loadContinuationPromptBody();
   const prompt = renderContinuationPromptOf({ promptBody, material });
-  const raw = await input.llm.complete({
+  /* 〔2026-12-09〕带原因重问（≤3 次）：拒了就把「哪条不合法／ref 不在材料里」带回给她，只改那一条。 */
+  const asked = await askContinuationOf({
+    llm: input.llm,
     system: prompt.system,
     messages: prompt.messages as readonly LlmMessage[],
     deadline: input.deadline,
+    allowedRefs: materialRefsOf(material),
   });
-  const answer = parseContinuationAnswerOf(raw);
+  if (asked.answer === null) throw new Error(`期待续判没拿到可用答案：${asked.error ?? '未知原因'}`);
+  const raw = asked.raw;
+  const answer = asked.answer;
   const applied = applyContinuationAnswerOf({ answer, chains: input.chains, segment, library, params });
   return Object.freeze({
     seg: segment.seg,
@@ -247,7 +259,7 @@ export async function judgeContinuationSegment(input: ContinuationJudgeInput): P
     answer,
     material,
     promptChars: promptBody.length,
-    llmCalls: 1,
+    llmCalls: asked.calls,
   });
 }
 
