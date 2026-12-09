@@ -110,6 +110,7 @@ const REQUIRED_PROMPT_FILES = [
 /** `team/ui` → product/ui 的**白名单**（新壳 4 件 + 2 tokens css + 组件稿 + 开发页）。 */
 const UI_FILES = [
   'index.html',
+  'favicon.ico',
   'app.js',
   'api.js',
   'styles.css',

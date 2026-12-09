@@ -62,6 +62,8 @@ product/desktop/*
 !product/desktop/*.mjs
 !product/desktop/_check/
 !product/desktop/handoff-plugin/
+!product/desktop/start-hidden.vbs
+!product/desktop/install-shortcut.ps1
 !product/启动.bat
 
 # ── 大文件 / 日志 / 备份 ──
