@@ -38,6 +38,7 @@ import { RUNTIME_MEMORY_FILE } from './turn-assembly.js';
 import { readMemoryLibrary, writeMemoryEntries } from './memory-store.js';
 import { writeDocument } from '../core/persist/store.js';
 import type { MemorySeedEntry } from '../core/init/memory-seed.js';
+import { SEED_ID_PREFIX } from '../core/init/memory-seed.js';
 import { PROFILE_AXIS_IDS } from './init-profile.js';
 
 /* ───────────────────────── 常量（路径／上限都点名出处，不写死数值） ───────────────────────── */
@@ -48,7 +49,7 @@ export const COGNITION_STORE_SCHEMA = 'cognition-store/v1';
 /** 条目 `text` 的上限（**逐字取简报**：「≤80字」）。超了**截断并标记**（`truncated:true`），不静默。 */
 export const RENDER_TEXT_MAX_CHARS = 80;
 /** 提示词版本串（改动提示词就改它；读数里带出来）。 */
-export const RENDER_PROMPT_VERSION = 'r37-render/v3';
+export const RENDER_PROMPT_VERSION = 'r37-render/v4';
 
 
 
@@ -94,9 +95,20 @@ export class RenderBadRequest extends Error {
 }
 
 const sha12 = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 12);
-/** 条目身份键：`kind|about|text` 的 sha256 前 12 位（同一内容 ⇒ 同一 id ⇒ 重跑幂等）。 */
+/**
+ * 条目身份键：`kind|about|text` 的 sha256 前 12 位（同一内容 ⇒ 同一 id ⇒ 重跑幂等）。
+ *
+ * 〔2026-12-09 所有者〕**记忆条目用种子前缀**（`mem-seed-r37-…`）：
+ * 建档写下的「初始记忆」与 `core/init/memory-seed.ts` 产出的种子是同一类东西，
+ * 而检索侧只对 `mem-seed-` 起头的条目启用 §5.2 那套「第一次被想起时现算 weight／arousal／at」
+ * （`core/memory/inject.ts:seedCellsOf`）。
+ * 改前这里用 `mem-r37-…` ⇒ 那些条目恒缺 `weight`／`at` ⇒ 被检索判「缺检索依据」整库半数不可用
+ * ⇒ 用户写进「初始记忆」的东西**永远想不起来**，看起来就像「全都进了认知层」。
+ */
 export function itemIdOf(kind: string, about: string, text: string): string {
-  return `${kind === 'memory' ? 'mem' : 'cog'}-r37-${sha12(`${kind}|${about}|${text}`)}`;
+  return kind === 'memory'
+    ? `${SEED_ID_PREFIX}r37-${sha12(`memory|${about}|${text}`)}`
+    : `cog-r37-${sha12(`cognition|${about}|${text}`)}`;
 }
 
 const charCount = (text: string): number => Array.from(text).length;
