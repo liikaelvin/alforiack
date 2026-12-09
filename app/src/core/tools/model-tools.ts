@@ -110,6 +110,12 @@ export interface CognitionSlotPort {
   /** 改一条已有的（先读后写：id 读不到就不动）。 */
   readonly edit: (slot: CognitionSlot, id: string, text: string) => { readonly ok: boolean; readonly reason?: string };
   readonly delete: (slot: CognitionSlot, id: string) => { readonly ok: boolean; readonly reason?: string };
+  /**
+   * 〔2026-12-09 所有者〕**改自己的名字**：结构化的一格（不靠措辞猜）。
+   * 写进 `self` 槽位、id 用既有约定 `name:<新名>`（提示词取名逻辑认这个前缀）⇒ 下一轮就叫新名字。
+   * 旧名字条目会被摘掉（一格只留一个名字）。
+   */
+  readonly writeName?: (name: string) => { readonly ok: boolean; readonly reason?: string };
 }
 
 /** 认知槽位（只有这两个可改；`world` 不在表里）。 */
@@ -166,6 +172,8 @@ export const EDIT_COGNITION_TYPES = [
   'self_preference', 'self_habit', 'user_preference', 'user_habit',
   /* 可改的外貌（外观、穿着、发型…）；生理结构外貌在 `identity.json` 里，不可改、不在这里 */
   'appearance',
+  /* 〔2026-12-09〕**名字**：结构化的一格。她同意改名时用它写一次 ⇒ 提示词的名字立刻同步。 */
+  'name',
 ] as const;
 export type EditCognitionType = (typeof EDIT_COGNITION_TYPES)[number];
 
@@ -183,6 +191,7 @@ const ALLOWED_ACTIONS: Readonly<Record<EditCognitionType, readonly string[]>> = 
   user_preference: ['list', 'write', 'edit', 'delete'],
   user_habit: ['list', 'write', 'edit', 'delete'],
   appearance: ['list', 'write', 'edit', 'delete'],
+  name: ['write', 'delete'],
 };
 
 /**
@@ -205,6 +214,20 @@ export function executeTool(call: ToolCall, deps: ToolDeps): ToolResult {
   const allowed = ALLOWED_ACTIONS[type as EditCognitionType];
   if (!allowed.includes(action)) {
     return refuse(`type=${type} 不允许 action=${action}（允许 ${allowed.join('／')}）`);
+  }
+
+  /* 名字：结构化写一格（`name:<新名>`）；删＝恢复建档时那个名字（摘掉 name: 条目即可） */
+  if (type === 'name') {
+    const text = textOf(args['text']).replace(/^我叫/u, '').trim();
+    if (action === 'delete') {
+      if (deps.cognition.writeName === undefined) return refuse('认知端口没接 writeName ⇒ 这个名字改不了');
+      const cleared = deps.cognition.writeName('');
+      return cleared.ok ? { ok: true, tool: call.tool, reason: null, result: { type, action } } : refuse(cleared.reason ?? '清名字被拒');
+    }
+    if (text === '') return refuse('type=name 缺 text（新名字）');
+    if (deps.cognition.writeName === undefined) return refuse('认知端口没接 writeName ⇒ 这个名字改不了');
+    const done = deps.cognition.writeName(text);
+    return done.ok ? { ok: true, tool: call.tool, reason: null, result: { type, action, name: text } } : refuse(done.reason ?? '改名字被拒');
   }
 
   /* 日记：只写（读走检索/涌现） */

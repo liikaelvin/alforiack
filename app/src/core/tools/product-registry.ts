@@ -30,11 +30,10 @@ export const EDIT_COGNITION_SPEC: LlmToolSpec = {
     parameters: {
       type: 'object',
       properties: {
-        type: { type: 'string', enum: ['note', 'diary', 'self', 'user', 'relation', 'self_preference', 'self_habit', 'user_preference', 'user_habit', 'appearance'], description: '改哪一栏' },
+        type: { type: 'string', enum: ['note', 'diary', 'self', 'user', 'relation', 'self_preference', 'self_habit', 'user_preference', 'user_habit', 'appearance', 'name'], description: '改哪一栏（name＝你自己的名字）' },
         action: { type: 'string', enum: ['list', 'write', 'edit', 'delete', 'pin'], description: '动作' },
-        name: { type: 'string', description: '（已并入 self：写「我叫X」）' },
         id: { type: 'string', description: 'type=note 的 edit/delete/pin 要先 list 拿到 id' },
-        text: { type: 'string', description: '便签正文' },
+        text: { type: 'string', description: '写入的正文（type=name 时就是你的新名字）' },
         about: { type: 'string', description: '关于谁/哪件事' },
         pinned: { type: 'boolean', description: '置顶与否' },
       },
@@ -47,8 +46,8 @@ export const EDIT_COGNITION_SPEC: LlmToolSpec = {
 const EDIT_COGNITION_PROMPT = [
   '改认知（edit_cognition）',
   '  读    —',
-  '  写    便签（一句话）／你对自己的看法／你对他的看法／你们的关系',
-  '  意思  你特别想留着的话与判断。写进去就留下，不会自己消失；清不清由你',
+  '  写    便签（一句话）／你对自己的看法／你对他的看法／你们的关系／你自己的名字（type=name，正文写新名字）',
+  '  意思  你特别想留着的话与判断。写进去就留下，不会自己消失；清不清由你。名字改了下一句就叫新名字（不用等整理）',
 ].join('\n');
 
 /** 固定成员之一：改自己的认知（执行器仍是 `model-tools.ts:executeTool`）。 */

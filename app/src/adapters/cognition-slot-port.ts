@@ -80,6 +80,16 @@ export function createCognitionSlotPort(at: number, file: string): CognitionSlot
       const done = writeSlots({ [slot]: rows });
       return done.ok ? { ok: true } : { ok: false, ...(done.reason === undefined ? {} : { reason: done.reason }) };
     },
+    /* 〔2026-12-09〕名字：`self` 槽位里 id＝`name:<新名>` 的那一条（提示词认这个前缀）。
+     * 空串＝清掉（回到建档名）。一格只留一个名字：先摘旧的，再写新的。 */
+    writeName: (name: string) => {
+      const trimmed = name.trim();
+      const doc = readDoc(file);
+      const rows = (doc.slots['self'] ?? []).filter((row) => !rowIdOf(row).startsWith('name:'));
+      const next = trimmed === '' ? rows : [...rows, { id: `name:${trimmed}`, text: `我叫${trimmed}`, mutability: 'stance', basis: [] }];
+      const done = writeSlots({ self: next });
+      return done.ok ? { ok: true } : { ok: false, ...(done.reason === undefined ? {} : { reason: done.reason }) };
+    },
     delete: (slot: CognitionSlot, id: string) => {
       const doc = readDoc(file);
       const rows = (doc.slots[slot] ?? []).filter((row) => rowIdOf(row) !== id);

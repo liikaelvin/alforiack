@@ -31,7 +31,7 @@ ok('坏块逐条进 rejected', bad.calls.length === 0 && bad.rejected.length ===
 /* 2. 工具表 */
 ok('产品注册表恰四件（固定成员）', PRODUCT_TOOL_REGISTRY.ids().join(',') === 'edit_cognition,memory.recall,cognition.read,diary.read', PRODUCT_TOOL_REGISTRY.ids().join(','));
 ok('edit 执行器只认 edit_cognition（按 id 分派在产品注册表）', MODEL_TOOL_NAMES.length === 1 && MODEL_TOOL_NAMES[0] === 'edit_cognition', MODEL_TOOL_NAMES.join(','));
-ok('可改十类：便签/日记/认知四类/行为习惯四类/可改外貌（记忆不在）', EDIT_COGNITION_TYPES.join(',') === 'note,diary,self,user,relation,self_preference,self_habit,user_preference,user_habit,appearance', EDIT_COGNITION_TYPES.join(','));
+ok('可改十一类：便签/日记/认知四类/行为习惯四类/可改外貌/名字（记忆不在）', EDIT_COGNITION_TYPES.join(',') === 'note,diary,self,user,relation,self_preference,self_habit,user_preference,user_habit,appearance,name', EDIT_COGNITION_TYPES.join(','));
 
 /* 假 port */
 const notes = new Map();
@@ -52,6 +52,13 @@ const deps = {
     write: (slot, text) => { const id = `cog-${slot}-${slots[slot].length}`; slots[slot].push({ id, text }); return { ok: true, id }; },
     edit: (slot, id, text) => { const row = slots[slot].find((item) => item.id === id); if (!row) return { ok: false, reason: '没有' }; row.text = text; return { ok: true }; },
     delete: (slot, id) => { const i = slots[slot].findIndex((item) => item.id === id); if (i < 0) return { ok: false, reason: '没有' }; slots[slot].splice(i, 1); return { ok: true }; },
+    /* 〔2026-12-09〕名字：`self` 里 id＝`name:<新名>` 的那一条；空串＝清掉。 */
+    writeName: (name) => {
+      const trimmed = String(name ?? '').trim();
+      slots.self = slots.self.filter((row) => !String(row.id).startsWith('name:'));
+      if (trimmed !== '') slots.self.push({ id: `name:${trimmed}`, text: `我叫${trimmed}` });
+      return { ok: true };
+    },
   },
   diary: {
     write: (text) => { diaryText = text; return { ok: true, file: 'fake-diary.md' }; },
@@ -106,6 +113,12 @@ r = run({ type: 'user_habit', action: 'write', text: '他累了会揉眼睛。' 
 ok('user_habit write 成功', r.ok === true && slots.user_habit.length === 1, JSON.stringify(r));
 r = run({ type: 'appearance', action: 'write', text: '今天把头发扎起来了。' });
 ok('appearance write 成功（可改外貌）', r.ok === true && slots.appearance.length === 1, JSON.stringify(r));
+
+/* 〔2026-12-09〕名字：结构化写一格（`name:<新名>`），再写一次旧条目要被摘掉 */
+r = run({ type: 'name', action: 'write', text: '澜安安' });
+ok('name write 成功（结构化改自己的名字）', r.ok === true && slots.self.some((row) => row.id === 'name:澜安安'), JSON.stringify(r));
+r = run({ type: 'name', action: 'write', text: '澜' });
+ok('name 再写一次 ⇒ 只留一个名字', r.ok === true && slots.self.filter((row) => String(row.id).startsWith('name:')).length === 1, JSON.stringify(slots.self.filter((row) => String(row.id).startsWith('name:'))));
 
 r = run({ type: 'diary', action: 'write', text: '今天他来看我，我有点高兴。' });
 ok('diary write 成功', r.ok === true && diaryText !== '', JSON.stringify(r));
