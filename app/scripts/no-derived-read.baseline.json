@@ -1,0 +1,73 @@
+{
+  "note": "F3 基線：已存在的派生字段直读（债）。默认口径是「命中即红」；只有显式 --baseline 指向本表才按债判定，且基线外的键（含同链多出现一次、换函数再读）仍退出 1。键＝`<文件> :: <声明链> :: <访问链> ×<次数>`。",
+  "generatedBy": "app/scripts/check-no-derived-read.ts --write-baseline",
+  "scanSurface": {
+    "src": "app/src",
+    "files": 508,
+    "blocks": [
+      "preset.values(slim)",
+      "character.emotionResting(slim)",
+      "character.affectionBase(slim)",
+      "character.expression(slim)",
+      "world.weather(slim)",
+      "world.daypart(slim)",
+      "world.section(slim)",
+      "world.description(slim)",
+      "world.weatherWeights(slim)",
+      "gaps(slim)",
+      "pending(slim)",
+      "archive.persona(supplementary)"
+    ],
+    "derivationEntries": [
+      "deriveSnapshotView",
+      "applySnapshotView",
+      "personaOfArchive",
+      "withSnapshotView"
+    ],
+    "derivationLayerHitsNotJudged": 25,
+    "exemptions": {
+      "E1": 1,
+      "E2": 27,
+      "E3": 0
+    }
+  },
+  "count": 36,
+  "keys": [
+    "app/src/adapters/draft-store.ts :: confirmDraft :: init.archive.persona ×1",
+    "app/src/adapters/draft-store.ts :: promotable :: preset.values ×1",
+    "app/src/adapters/init-preset.ts :: counted :: preset.values ×3",
+    "app/src/adapters/init-preset.ts :: presetPreview :: preset.values ×1",
+    "app/src/adapters/preset-feed.ts :: readSnapshotPreset :: preset.values ×1",
+    "app/src/adapters/proactive-open.ts :: generateOpenings :: materials.snapshot.world.section ×1",
+    "app/src/adapters/snapshot-entry.ts :: presetOfSnapshot :: preset.values ×1",
+    "app/src/adapters/snapshot-entry.ts :: readingsToSnapshot :: before.gaps ×1",
+    "app/src/adapters/snapshot-entry.ts :: readingsToSnapshot :: character.expression ×1",
+    "app/src/adapters/snapshot-entry.ts :: withSnapshotView :: s.gaps ×1",
+    "app/src/adapters/turn-assembly.ts :: turnContextOf :: after.world.daypart ×1",
+    "app/src/adapters/turn-assembly.ts :: turnContextOf :: after.world.weather ×1",
+    "app/src/adapters/ui-api-debug.ts :: renderSnapshotSection :: s.gaps ×1",
+    "app/src/adapters/ui-api.ts :: runTurnRound :: legacy.world.daypart ×1",
+    "app/src/adapters/ui-api.ts :: runTurnRound :: legacy.world.section ×1",
+    "app/src/adapters/ui-api.ts :: runTurnRound :: legacy.world.weather ×1",
+    "app/src/cli/init-first.ts :: birthBaselineOf :: parts.preset.values ×1",
+    "app/src/cli/main.ts :: main :: archive.persona ×1",
+    "app/src/core/hibernate.ts :: readState :: raw.gaps ×1",
+    "app/src/core/init/snapshot-selfcheck.ts :: snapshotSelfcheck :: preset.values ×1",
+    "app/src/core/init/snapshot-selfcheck.ts :: snapshotSelfcheck :: raw.pending ×1",
+    "app/src/core/init/snapshot-selfcheck.ts :: snapshotSelfcheck :: world.description ×2",
+    "app/src/core/init/snapshot-selfcheck.ts :: snapshotSelfcheck :: world.weatherWeights ×1",
+    "app/src/core/injection.ts :: assembleInjection :: archive.persona ×1",
+    "app/src/core/perception/perceive.ts :: describe :: world.daypart ×1",
+    "app/src/core/perception/perceive.ts :: describe :: world.weather ×1",
+    "app/src/core/perception/perceive.ts :: perceive :: world.daypart ×1",
+    "app/src/core/perception/perceive.ts :: perceive :: world.weather ×1",
+    "app/src/core/perception/perceive.ts :: salienceOf :: world.daypart ×1",
+    "app/src/core/perception/perceive.ts :: salienceOf :: world.weather ×1",
+    "app/src/core/perception/section-world.ts :: s4ArgsOf :: world.section ×1",
+    "app/src/core/perception/section-world.ts :: s4ArgsOf :: world.weather ×1",
+    "app/src/core/pipeline.ts :: runPipeline :: snap.archive.persona ×1",
+    "app/src/core/snapshot.ts :: ordered :: s.gaps ×1",
+    "app/src/core/snapshot.ts :: withGaps :: raw.gaps ×1",
+    "app/src/core/turn.ts :: runTurn :: world.section ×1"
+  ]
+}

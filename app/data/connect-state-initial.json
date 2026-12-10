@@ -1,0 +1,13 @@
+{
+  "expression": {
+    "sentenceLength": {
+      "min": 0.2,
+      "max": 0.4
+    },
+    "actionDensity": 0.4,
+    "metaphorTemperature": 0.6,
+    "selfDisclosure": 0.3,
+    "initiative": 0.5,
+    "addressForm": "默认"
+  }
+}

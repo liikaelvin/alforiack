@@ -1,0 +1,642 @@
+{
+  "_meta": {
+    "what": "〔R60〕期待（expectation）参数件：识别「她表达了想让他做什么／等他回什么」的词表、到期窗口词表、兑现判定的重合阈值、渴望的两阶段形状参数。`app/src/core/memory/expectation-window.ts` 不写任何数值与词表常量，全部从本件读（装载口＝`app/src/adapters/expectation-wire.ts:loadExpectationConfig`）；核心件保持零 I/O。",
+    "writer": "dev-core（R60 单）",
+    "writtenAt": "2026-11-25",
+    "primarySources": [
+      "team/spec-longing-origin.md §一（§1.3「窗口里『亲近被满足』的样本比例」；§四「持续被满足 ⇒ 渴望 ↑」「持续未被满足 ⇒ 渴望 ↓（习得性无助）」）",
+      "team/spec-longing-origin.md §四注（「抗议 → 绝望的两阶段反应：短期未被满足 → 渴望升高；长期未被满足 → 渴望崩溃」；「这个形状必须在实现里保留，不能写成单调递增」）",
+      "team/spec-longing-origin.md §二（驱动源＝窗口统计「亲近被满足的比例」；位置在心云，由事件建立）",
+      "team/spec-forgetting-ddl.md §二（时段＝六段；本件把期待窗口按「样本条数」取，不另造时基）"
+    ],
+    "discipline": "每键写 `value` ＋ `source`；规格没写的写 `gap`，标「团队构造·可调·待所有者裁」。判据（识别／兑现／两阶段形状）只在本件调参数，不在代码里写数。",
+    "gapsAtAGlance": [
+      "wantWords（「她在要」的词表）：规格只写「想让他做什么／等他回什么」，没给词表 ⇒ 团队从中文日常表达取 24 个词构造（见该键 gap）。",
+      "dueWords（到期窗口）：规格只写「含到期时刻」，没给时间词⇒秒的对照 ⇒ 团队按中文时间词构造，**取命中词里最晚的一个**（与 `core/expectation-relapse.ts:WINDOW_TABLE` 同一口径）。",
+      "fulfillOverlap（兑现判定的字二元组包含度）：规格没给数 ⇒ 团队构造 0.34（比事实校验的 0.5 松：兑现不必逐字复述，只要「同一件事」露头）。",
+      "longing 的六个形状参数（base／gainSatisfied／gainProtest／lossDespair／protestSpan／despairSpan）：规格只给**形状**（先升后降）、没给数 ⇒ 团队构造；`protestSpan=3` 与 `despairSpan=3` 使「3 次全未兑现＝顶点」、第 4 次起转降（见 _tmp/r60/longing.md 的曲线）。",
+      "windowSamples（窗口条数）：规格写「窗口」，未给条数 ⇒ 团队构造 12（与 `感情更新机制.md` L112 的「N＝20–30 或 24 小时」同量级但更短：期待是稀疏事件，取 12 条够判两阶段）。",
+      "〔R87〕promiseWords（承诺性措辞词表）：规格只写「有承诺性措辞」，没给词表 ⇒ 团队构造 19 条（见该键 gap）。",
+      "〔R87〕kind 的六个数（habitCount／explicitBase／explicitWordStep／explicitRepeatStep／implicitFloor／implicitCeil）：规格只给形状（重复 N 次升格、weight 随次数长），没给数 ⇒ 团队构造。",
+      "〔R87〕trust 的三个系数（fulfillGain／missedLossExplicit／missedLossImplicit）：规格只给方向（兑现微升、失约按分量降、明示重隐形轻），没给数 ⇒ 团队构造。"
+    ],
+    "lineage": "**R87（期待链两种）**：增 `params.promiseWords`／`params.kind`／`params.trust` 三段（全部「团队构造·待确认」）；既有 `wantWords`／`dueWords`／`defaultDueSeconds`／`maxWhatChars`／`fulfillOverlap`／`longing` 一个字没动。来路：所有者裁定「渴望就是没被收的期待」＋「答案丙：承诺不止表面的一层，所以期待链两种」（`team/DECISIONS-xinyun.md` #42）。",
+    "tag": "团队构造·可调·待确认",
+    "status": "团队构造值",
+    "statusWhy": "团队构造值（承诺词表／权重曲线／结账系数）—— 所有者裁定 #70⑦「都标构造值」"
+  },
+  "kind": "expectation",
+  "version": "expectation/v1",
+  "runtimeCloud": false,
+  "tag": "团队构造·可调",
+  "adjustable": true,
+  "params": {
+    "wantWords": {
+      "value": [
+        "等你",
+        "等我",
+        "希望",
+        "早点",
+        "记得",
+        "答应",
+        "回来",
+        "陪我",
+        "想让你",
+        "想听你",
+        "要你",
+        "别忘",
+        "说好",
+        "下次",
+        "改天",
+        "一会儿",
+        "待会",
+        "回头",
+        "给我",
+        "告诉",
+        "跟我说",
+        "带我去",
+        "带回来",
+        "留给我"
+      ],
+      "unit": "词",
+      "adjustable": true,
+      "gap": "spec-longing-origin 只写「她表达了想让他做什么／等他回什么」，没给词表 ⇒ 团队从中文日常表达构造（24 条）。可调；待所有者裁。",
+      "source": "team/spec-longing-origin.md §二「通过事件来建立」＋ 本单 ①「她表达了想让他做什么／等他回什么」"
+    },
+    "dueWords": {
+      "value": [
+        {
+          "word": "一会儿",
+          "seconds": 1800
+        },
+        {
+          "word": "待会",
+          "seconds": 1800
+        },
+        {
+          "word": "等会",
+          "seconds": 1800
+        },
+        {
+          "word": "马上",
+          "seconds": 900
+        },
+        {
+          "word": "今晚",
+          "seconds": 21600
+        },
+        {
+          "word": "今天",
+          "seconds": 43200
+        },
+        {
+          "word": "明天",
+          "seconds": 86400
+        },
+        {
+          "word": "后天",
+          "seconds": 172800
+        },
+        {
+          "word": "这周",
+          "seconds": 604800
+        },
+        {
+          "word": "下周",
+          "seconds": 1209600
+        },
+        {
+          "word": "改天",
+          "seconds": 259200
+        },
+        {
+          "word": "回头",
+          "seconds": 86400
+        },
+        {
+          "word": "下次",
+          "seconds": 604800
+        }
+      ],
+      "unit": "词 → 秒",
+      "adjustable": true,
+      "gap": "spec 没给「时间词 → 期限」的对照表 ⇒ 团队构造（13 条）；一条文本命中多个词时取**最晚**那个＝这条期待最晚该兑现的时点（与 core/expectation-relapse.ts:WINDOW_TABLE 同一口径）。",
+      "source": "team/spec-longing-origin.md §二；本单 ①「记一条期待（含到期时刻）」"
+    },
+    "defaultDueSeconds": {
+      "value": 3600,
+      "unit": "秒",
+      "adjustable": true,
+      "gap": "文本里一个时间词都没有 ⇒ 团队构造 1 小时（与 core/expectation-relapse.ts 的缺省窗口同值：不发明期限，取最短档）。",
+      "source": "本单 ①「含到期时刻」＋ 最短时间档（team/spec-forgetting-ddl.md §二「1 小时」）"
+    },
+    "maxWhatChars": {
+      "value": 40,
+      "unit": "字",
+      "adjustable": true,
+      "gap": "一条期待原文的长度上限（超了截断留档），规格没给 ⇒ 团队构造 40（与 omen.json:sentenceMaxChars 同档）。",
+      "source": "本单 ①；长度口径沿用 app/data/omen.json:params.sentenceMaxChars"
+    },
+    "fulfillOverlap": {
+      "base": 0.34,
+      "value": 0.34,
+      "shape": {
+        "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+        "formula": "θ = clamp(0.15, 0.50, base + 0.10·(0.5−t) + 0.10·(0.5−anx))；t=(aff_trust+1)/2；信任↑⇒尺子松、焦虑↑⇒尺子松（反向两股把门槛往下压）",
+        "derivedFrom": [
+          "aff_trust",
+          "aff_attach_anx"
+        ],
+        "midpointValue": 0.34,
+        "bounds": [
+          0.24,
+          0.44
+        ]
+      },
+      "bounds": [
+        0.24,
+        0.44
+      ],
+      "unit": "字二元组包含度（期待原文的二元组被「他这一轮的话」覆盖的比例）",
+      "adjustable": true,
+      "gap": "兑现判定「他做了」的判法规格没给 ⇒ 团队用字二元组包含度 0.34 构造（比事实校验 0.5 松：不必逐字复述）。可调；待所有者裁。",
+      "source": "本单 ②「到期前他做了 ⇒ 满足；没做 ⇒ 未满足」"
+    },
+    "longing": {
+      "base": {
+        "base": 0.3,
+        "value": 0.3,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "base = 0.30·N(亲密)·N(承诺)·M(1−avo)；亲密=(aff_intimacy+1)/2，承诺=(aff_commitment+1)/2 —— 读**关系位置**（静息值：没新事件时停在哪儿）",
+          "derivedFrom": [
+            "aff_intimacy",
+            "aff_commitment",
+            "aff_attach_avo"
+          ],
+          "midpointValue": 0.3,
+          "bounds": [
+            0.1625625,
+            0.4959375
+          ]
+        },
+        "bounds": [
+          0.1625625,
+          0.4959375
+        ],
+        "unit": "渴望（0..1 归一化）",
+        "adjustable": true,
+        "gap": "形状参数；规格只给方向 ⇒ 团队构造基座 0.30。"
+      },
+      "gainSatisfied": {
+        "base": 0.45,
+        "value": 0.45,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "gainSatisfied = 0.45·M(per_volatility)·M(1−per_recovery)·M(anx) —— 读**反应性**（边际效应：一次好对待把想要推多快），与底噪**不许同形状**（DECISIONS #71）",
+          "derivedFrom": [
+            "per_volatility",
+            "per_recovery",
+            "aff_attach_anx"
+          ],
+          "midpointValue": 0.45,
+          "bounds": [
+            0.18984375,
+            0.87890625
+          ]
+        },
+        "bounds": [
+          0.18984375,
+          0.87890625
+        ],
+        "unit": "渴望",
+        "adjustable": true,
+        "gap": "「持续被满足 ⇒ 渴望 ↑」的增益；团队构造 0.45（顶点不越过 1）。"
+      },
+      "gainProtest": {
+        "base": 0.35,
+        "value": 0.35,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "gainProtest = 0.35·M(anx) —— 抗议段的油门，只由焦虑抬",
+          "derivedFrom": [
+            "aff_attach_anx"
+          ],
+          "midpointValue": 0.35,
+          "bounds": [
+            0.2625,
+            0.4375
+          ]
+        },
+        "bounds": [
+          0.2625,
+          0.4375
+        ],
+        "unit": "渴望",
+        "adjustable": true,
+        "gap": "「短期未被满足 ⇒ 渴望升高」的增益；团队构造 0.35。"
+      },
+      "lossDespair": {
+        "base": 0.75,
+        "value": 0.75,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "lossDespair = gainProtest·despairGain（**倍率语义**）；despairGain = 1.5+(9/7)·avo ∈[1.5, 2.7857142857]；锚 0.75＝avo=0.5 的中点值；消费点（longingOf）钳到 [0,1] 再乘绝望段",
+          "derivedFrom": [
+            "aff_attach_anx",
+            "aff_attach_avo"
+          ],
+          "midpointValue": 0.75,
+          "bounds": [
+            0.39375,
+            1.21875
+          ]
+        },
+        "bounds": [
+          0.39375,
+          1.21875
+        ],
+        "unit": "渴望",
+        "adjustable": true,
+        "gap": "「长期未被满足 ⇒ 渴望崩溃」的损失；团队构造 0.75（必须 > gainProtest，两阶段才真的转降）。"
+      },
+      "protestSpan": {
+        "base": 3,
+        "value": 3,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "protestSpan = clamp(1, 6, roundHalfUp(base + 5·(anx−0.5)))；中点**必须＝3**（取舍 2：审计式 round(1+5·anx) 会把中位人改成 4 次）",
+          "derivedFrom": [
+            "aff_attach_anx"
+          ],
+          "midpointValue": 3,
+          "bounds": [
+            1,
+            6
+          ]
+        },
+        "bounds": [
+          1,
+          6
+        ],
+        "unit": "次连续未兑现",
+        "adjustable": true,
+        "gap": "抗议段长度：连续未兑现 1..3 次仍在升（顶点在第 3 次）；团队构造，使验收「3 次全未兑现 ⇒ 先升」成立。"
+      },
+      "despairSpan": {
+        "base": 3,
+        "value": 3,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "despairSpan = clamp(1, 6, roundHalfUp(base + 5·(0.5−avo)))；中点＝3",
+          "derivedFrom": [
+            "aff_attach_avo"
+          ],
+          "midpointValue": 3,
+          "bounds": [
+            1,
+            6
+          ]
+        },
+        "bounds": [
+          1,
+          6
+        ],
+        "unit": "次连续未兑现",
+        "adjustable": true,
+        "gap": "绝望段长度：第 protestSpan+1..protestSpan+despairSpan 次之间线性掉到地板；团队构造 3。"
+      },
+      "floor": {
+        "base": 0.05,
+        "value": 0.05,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "floor = 0.05·(1.5−avo) —— 「还想要」的余量；回避越高余量越薄",
+          "derivedFrom": [
+            "aff_attach_avo"
+          ],
+          "midpointValue": 0.05,
+          "bounds": [
+            0.025,
+            0.075
+          ]
+        },
+        "bounds": [
+          0.025,
+          0.075
+        ],
+        "unit": "渴望下限",
+        "adjustable": true,
+        "gap": "两阶段曲线不许越出 0；团队构造 0.05（留一丝「还想要」的余量，不归零）。"
+      },
+      "ceil": {
+        "base": 0.95,
+        "value": 0.95,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "ceil = 0.95·(0.95+0.10·anx) —— 顶由焦虑抬一点（斜率只能 ±0.05，否则破「不到 1」）",
+          "derivedFrom": [
+            "aff_attach_anx"
+          ],
+          "midpointValue": 0.95,
+          "bounds": [
+            0.9025,
+            0.9975
+          ]
+        },
+        "bounds": [
+          0.9025,
+          0.9975
+        ],
+        "unit": "渴望上限",
+        "adjustable": true,
+        "gap": "上限；团队构造 0.95。"
+      },
+      "windowSamples": {
+        "value": 12,
+        "unit": "条",
+        "adjustable": true,
+        "gap": "窗口条数；团队构造 12。"
+      },
+      "satisfiedHalfWeight": {
+        "base": 0.5,
+        "value": 0.5,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "satisfiedHalfWeight = clamp(0.05, 0.95, base + 0.3·(anx−0.5) − 0.3·(per_recovery−0.5)) —— 近况 vs 长期谁说话更大声",
+          "derivedFrom": [
+            "aff_attach_anx",
+            "per_recovery"
+          ],
+          "midpointValue": 0.5,
+          "bounds": [
+            0.2,
+            0.8
+          ]
+        },
+        "bounds": [
+          0.2,
+          0.8
+        ],
+        "unit": "权重",
+        "adjustable": true,
+        "gap": "「满足项」由两半组成：连续满足的饱和曲线与窗口被满足比例的**等权平均**；团队构造 0.5/0.5。"
+      }
+    },
+    "promiseWords": {
+      "value": [
+        "我答应",
+        "答应你",
+        "我会",
+        "我保证",
+        "保证",
+        "说好了",
+        "说好",
+        "一定",
+        "准",
+        "绝不",
+        "不骗你",
+        "说到做到",
+        "等我",
+        "等我回来",
+        "带给你",
+        "带你去",
+        "给你带",
+        "我会改",
+        "回头"
+      ],
+      "unit": "词",
+      "adjustable": true,
+      "gap": "规格（本单 ②）只写「他那句话有承诺性措辞 ⇒ explicit」，没给词表 ⇒ 团队从中文日常承诺表达构造 19 条；判法＝分句里至少命中一条即算一次「明示承诺」（命中条数进权重曲线）。可调；**待所有者裁**。",
+      "source": "R87 简报 二②「明示：他那句话有承诺性措辞 ⇒ explicit」；team/DECISIONS-xinyun.md #42"
+    },
+    "kind": {
+      "_note": "〔R87〕两种期待链的**分量曲线**（团队构造·待确认）：明示按措辞强度给；隐形按惯例次数给。",
+      "habitCount": {
+        "base": 3,
+        "value": 3,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "habitCount = clamp(2, 6, roundHalfUp(base + 5·(0.5−anx) + 2·(per_conscientiousness−0.5))) —— 焦虑等不起确认、尽责只认说清的事",
+          "derivedFrom": [
+            "aff_attach_anx",
+            "per_conscientiousness"
+          ],
+          "midpointValue": 3,
+          "bounds": [
+            2,
+            6
+          ]
+        },
+        "bounds": [
+          2,
+          6
+        ],
+        "unit": "次（同一期待）",
+        "adjustable": true,
+        "gap": "规格（本单 ③）写「同一期待重复 N 次 ⇒ 升 implicit」，N 没给 ⇒ 团队构造 3（与 longing.protestSpan 同档：第 3 次起才叫「惯例」，一次两次仍只是「说出口的期待」）。可调；**待所有者裁**。",
+        "source": "R87 简报 二③"
+      },
+      "explicitBase": {
+        "base": 0.6,
+        "value": 0.6,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "explicitBase = 0.60·N(承诺)·N(per_conscientiousness) —— 说出口的话默认分量",
+          "derivedFrom": [
+            "aff_commitment",
+            "per_conscientiousness"
+          ],
+          "midpointValue": 0.6,
+          "bounds": [
+            0.4335,
+            0.7935
+          ]
+        },
+        "bounds": [
+          0.4335,
+          0.7935
+        ],
+        "unit": "权重（0..1）",
+        "adjustable": true,
+        "gap": "明示分量的基座：说出口的承诺，默认分量不轻（0.6 起）。团队构造；**待所有者裁**。",
+        "source": "R87 简报 二②「措辞词表与权重曲线进 expectation.json」"
+      },
+      "explicitWordStep": {
+        "base": 0.15,
+        "value": 0.15,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "explicitWordStep = 0.15·N(承诺) —— 多一个承诺词加多少价，只由把话当真的人抬",
+          "derivedFrom": [
+            "aff_commitment"
+          ],
+          "midpointValue": 0.15,
+          "bounds": [
+            0.1275,
+            0.1725
+          ]
+        },
+        "bounds": [
+          0.1275,
+          0.1725
+        ],
+        "unit": "权重/每多命中一个承诺词",
+        "adjustable": true,
+        "gap": "措辞越明确（命中承诺词越多）分量越重的斜率；团队构造 0.15，封顶 1。**待所有者裁**。",
+        "source": "R87 简报 二②；「承诺不止表面的一层，这就是所谓承诺的分量」"
+      },
+      "explicitRepeatStep": {
+        "base": 0.05,
+        "value": 0.05,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "explicitRepeatStep = 0.05·M(1−t)，t=(aff_trust+1)/2 —— 只有不信任的人把「又说一遍」读成加码",
+          "derivedFrom": [
+            "aff_trust"
+          ],
+          "midpointValue": 0.05,
+          "bounds": [
+            0.0375,
+            0.0625
+          ]
+        },
+        "bounds": [
+          0.0375,
+          0.0625
+        ],
+        "unit": "权重/同一条明示期待第 n 次",
+        "adjustable": true,
+        "gap": "同一条明示期待被反复说出，分量随次数小幅加（不改成隐形：承诺每次都得说出口）。团队构造 0.05。**待所有者裁**。",
+        "source": "R87 简报 二②；与 ③ 的惯例曲线分开：隐形是「不必再说」，明示是「又说了一遍」"
+      },
+      "implicitFloor": {
+        "base": 0.5,
+        "value": 0.5,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "implicitFloor = 0.50·N(anx) —— 升格那一刻就有多重",
+          "derivedFrom": [
+            "aff_attach_anx"
+          ],
+          "midpointValue": 0.5,
+          "bounds": [
+            0.425,
+            0.575
+          ]
+        },
+        "bounds": [
+          0.425,
+          0.575
+        ],
+        "unit": "权重（0..1）",
+        "adjustable": true,
+        "gap": "升格那一刻（第 N 次）的隐形分量地板；团队构造 0.5 ⇒ 升格时 weight 不低于「明示基座」。**待所有者裁**。",
+        "source": "R87 简报 二③「weight 随次数长」"
+      },
+      "implicitCeil": {
+        "base": 0.95,
+        "value": 0.95,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "implicitCeil = 0.95·(0.95+0.10·anx) —— 惯例的顶，永不到 1（惯例是「没被收的期待」，不是铁律）",
+          "derivedFrom": [
+            "aff_attach_anx"
+          ],
+          "midpointValue": 0.95,
+          "bounds": [
+            0.9025,
+            0.9975
+          ]
+        },
+        "bounds": [
+          0.9025,
+          0.9975
+        ],
+        "unit": "权重（0..1）",
+        "adjustable": true,
+        "gap": "隐形分量天花板（惯例再久也不到 1：惯例是「没被收的期待」，不是铁律）。团队构造 0.95。**待所有者裁**。",
+        "source": "R87 简报 二③；所有者「渴望就是没被收的期待」"
+      }
+    },
+    "trust": {
+      "_note": "〔R87〕**结账曲线**：期待账本到期结账 ⇒ 信任位移。分量 w 来自记录上的 weight；这里的三个系数只差「型」与「方向」。",
+      "fulfillGain": {
+        "base": 0.006,
+        "value": 0.006,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "fulfillGain = 0.5·missedLossImplicit ＝ 0.006·M(per_volatility)（「认账永远只有记仇的一半」；这一半主动放弃 R-W 的 (1−t)，换三道闸恒真）",
+          "derivedFrom": [
+            "per_volatility"
+          ],
+          "midpointValue": 0.006,
+          "bounds": [
+            0.0045,
+            0.0075
+          ]
+        },
+        "bounds": [
+          0.0045,
+          0.0075
+        ],
+        "unit": "信任维单位 / 每单位分量",
+        "adjustable": true,
+        "gap": "兑现 ⇒ 信任**微升**：规格只写「小正」，没给数 ⇒ 团队构造 0.006（必须小于两条失约系数 ⇒ 验收②「兑现的升幅小于同分量失约的降幅」）。可调；**待所有者裁**。",
+        "source": "R87 简报 二④「兑现 ⇒ 信任 +w×小正」"
+      },
+      "missedLossExplicit": {
+        "base": 0.03,
+        "value": 0.03,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "missedLossExplicit = σ·ρ；σ=missedLossImplicit；ρ = 2.5·M(承诺)·M(per_conscientiousness)/M(anx) ∈[1.125, 5.2083333333]，恒 >1（#42 明示重、隐形轻）",
+          "derivedFrom": [
+            "aff_commitment",
+            "per_conscientiousness",
+            "aff_attach_anx",
+            "per_volatility"
+          ],
+          "midpointValue": 0.03,
+          "bounds": [
+            0.010125,
+            0.078125
+          ]
+        },
+        "bounds": [
+          0.010125,
+          0.078125
+        ],
+        "unit": "信任维单位 / 每单位分量",
+        "adjustable": true,
+        "gap": "明示失约的降幅系数：说出口的承诺没做到，降得重（团队构造 0.03，恰好是兑现增益的 5 倍）。**待所有者裁**。",
+        "source": "R87 简报 二④「missed ⇒ 信任 −w×负（explicit 重、implicit 轻）」"
+      },
+      "missedLossImplicit": {
+        "base": 0.012,
+        "value": 0.012,
+        "shape": {
+          "constructor": "团队构造值（由人格轴派生；中点＝改前的值）",
+          "formula": "missedLossImplicit = σ = 0.012·M(per_volatility) —— 一次结账能动她多少（音量＝情绪易感度）",
+          "derivedFrom": [
+            "per_volatility"
+          ],
+          "midpointValue": 0.012,
+          "bounds": [
+            0.009,
+            0.015
+          ]
+        },
+        "bounds": [
+          0.009,
+          0.015
+        ],
+        "unit": "信任维单位 / 每单位分量",
+        "adjustable": true,
+        "gap": "隐形失约的降幅系数：惯例落空仍伤信任，但轻（团队构造 0.012；比明示轻 2.5 倍，比兑现增益重 2 倍）。**待所有者裁**。",
+        "source": "R87 简报 二④；team/DECISIONS-xinyun.md #42「明示重、隐形轻」"
+      }
+    },
+    "_b38Note": "〔B-38〕19 个派生量改成 {base, value, shape, bounds} 四段：base＝锚（中点值，与 value／shape.midpointValue 逐位相同）、shape 写明算式／由哪条人格轴派生／团队构造值、bounds 是算式在全域上的界。代码里没有默认值：缺段 ⇒ 装载口抛并点名。"
+  }
+}

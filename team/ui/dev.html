@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>开发者模式 · 观察窗</title>
+<!-- 皮肤：与 create.html 同一套 design-tokens.css（纸感 / 玻璃两套皮肤）。本页零写死色值：颜色一律走 token。 -->
+<link rel="stylesheet" href="design-tokens.css">
+<style>
+/* 本页只引用 design-tokens.css 的语义 token（--bg --panel --line --ink --dim --accent --ok --warn --danger
+   ＋ --surface-* ＋ --fs-* --sp-* --r-* --dur --ease）。下方 <style> 里没有任何裸色值／裸字号。 */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+/* 皮肤底色：纸感用语义 --bg；玻璃皮肤要"可透视"，所以底色与壁纸层与 create.html 同一条口径。 */
+body[data-skin="paper"] { background: var(--bg); }
+body[data-skin="glass"] { background: var(--raw-neutral-100); }
+body[data-skin="glass"][data-wall="dark"] { background: var(--raw-neutral-900); }
+body[data-skin="paper"] .wall { display: none; }
+/* 装饰壁纸层：只为玻璃皮肤提供可透视的衬底，不承载任何组件语义与状态；
+   因此是本页唯一引用 raw 层 token（--raw-neutral-100/200/900、--raw-white）的位置（与 create.html 同一段配方）。
+   色块由语义状态色 --accent/--ok/--warn 混合出。 */
+.wall { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+body[data-skin="glass"][data-wall="light"] .wall {
+  background:
+    radial-gradient(55% 48% at 12% 4%, color-mix(in srgb, var(--accent) 58%, transparent), transparent 72%),
+    radial-gradient(52% 46% at 88% 12%, color-mix(in srgb, var(--ok) 50%, transparent), transparent 72%),
+    radial-gradient(58% 50% at 76% 90%, color-mix(in srgb, var(--warn) 46%, transparent), transparent 74%),
+    radial-gradient(50% 46% at 26% 84%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 72%),
+    linear-gradient(158deg,
+      color-mix(in srgb, var(--raw-neutral-100) 80%, var(--raw-white)) 0%,
+      color-mix(in srgb, var(--raw-neutral-200) 74%, var(--raw-neutral-100)) 100%);
+}
+body[data-skin="glass"][data-wall="dark"] .wall {
+  background:
+    radial-gradient(55% 48% at 12% 4%, color-mix(in srgb, var(--accent) 48%, transparent), transparent 72%),
+    radial-gradient(52% 46% at 88% 12%, color-mix(in srgb, var(--ok) 34%, transparent), transparent 72%),
+    radial-gradient(58% 50% at 76% 90%, color-mix(in srgb, var(--warn) 32%, transparent), transparent 74%),
+    radial-gradient(50% 46% at 26% 84%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 72%),
+    linear-gradient(158deg,
+      color-mix(in srgb, var(--raw-neutral-900) 82%, var(--accent)) 0%,
+      var(--raw-neutral-900) 100%);
+}
+body {
+  position: relative;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  min-height: 100vh;
+}
+.page { position: relative; z-index: 1; max-width: 1600px; margin: 0 auto; padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-4); }
+
+/* 页头：标题 ＋ 时钟区（右上角） */
+.bar { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; }
+.bar h1 { font-size: var(--fs-xl); margin: 0; font-weight: 600; letter-spacing: .02em; }
+.bar .sub { color: var(--dim); font-size: var(--fs-xs); }
+
+.clock { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; padding: var(--sp-3) var(--sp-4); }
+.clock .now { font-variant-numeric: tabular-nums; font-size: var(--fs-lg); }
+.clock .lbl { color: var(--dim); font-size: var(--fs-xs); }
+.clock input[type="text"] { width: 8ch; }
+.clock .switch { display: inline-flex; align-items: center; gap: var(--sp-2); }
+
+/* 测试时钟醒目条：不许静默（契约 §七「界面上」） */
+.banner {
+  display: none; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-2);
+  border: 1px solid var(--warn); color: var(--warn); font-size: var(--fs-md);
+  background: var(--panel); font-weight: 600;
+}
+body[data-testclock="on"] .banner { display: block; }
+
+/* 两栏 */
+.grid { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: var(--sp-4); align-items: start; }
+/* pre 里的长行不许把栅格列撑宽（撑宽会让整页横向溢出、截图带一大片空白） */
+.grid > .card { min-width: 0; }
+@media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+.card { padding: var(--sp-4); }
+.card h2 { font-size: var(--fs-lg); margin: 0 0 var(--sp-3); font-weight: 600; }
+.card h3 { font-size: var(--fs-md); margin: var(--sp-4) 0 var(--sp-2); color: var(--dim); font-weight: 600; }
+.muted { color: var(--dim); font-size: var(--fs-xs); }
+.note { color: var(--dim); font-size: var(--fs-xs); margin-top: var(--sp-2); }
+.err { color: var(--danger); font-size: var(--fs-sm); white-space: pre-wrap; }
+.ok { color: var(--ok); }
+.warnline { color: var(--warn); }
+.missing { color: var(--warn); font-size: var(--fs-sm); }
+
+textarea, input[type="text"], select, button { font: inherit; color: var(--ink); }
+textarea, input[type="text"], select {
+  width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-1); padding: var(--sp-2);
+}
+textarea { min-height: 88px; resize: vertical; }
+button {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-1);
+  padding: var(--sp-2) var(--sp-4); cursor: pointer;
+  transition: filter var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+button:hover { filter: var(--state-hover-brightness); }
+button:active { transform: var(--state-active-scale); }
+button:disabled { opacity: var(--state-disabled-opacity); filter: var(--state-disabled-filter); cursor: default; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+.row { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; margin-top: var(--sp-3); }
+.row > select { flex: 1 1 12ch; }
+hr.sep { border: 0; border-top: 1px solid var(--line); margin: var(--sp-4) 0; }
+
+/* 原文：一律等宽、可滚动、不换词（逐字可对） */
+pre.raw {
+  margin: var(--sp-2) 0 0; padding: var(--sp-3); overflow: auto; max-height: 320px; max-width: 100%;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-1);
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+  font-size: var(--fs-xs); line-height: 1.5; white-space: pre; color: var(--ink);
+}
+table.dims { width: 100%; max-width: 780px; border-collapse: collapse; font-size: var(--fs-sm); margin-top: var(--sp-2); }
+table.dims th, table.dims td { text-align: left; padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--line); }
+table.dims td.num { text-align: right; font-family: ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+table.dims td.dir { text-align: center; color: var(--dim); }
+.up { color: var(--ok); }
+.down { color: var(--danger); }
+.flat { color: var(--dim); }
+/* 〔R51〕undetermined 原样显示：给词不给数，颜色走 token；不许换算成 0（数值纪律） */
+.undet { color: var(--warn); font-family: ui-monospace, Consolas, monospace; }
+table.dims td.src { color: var(--dim); font-size: var(--fs-xs); }
+.src-note { color: var(--dim); font-size: var(--fs-xs); margin-top: var(--sp-2); }
+.turnmeta { display: flex; gap: var(--sp-4); flex-wrap: wrap; font-size: var(--fs-xs); color: var(--dim); }
+.turnmeta b { color: var(--ink); font-weight: 600; }
+/* 断面格子里的对象值可能很长：允许断行，别撑破左栏 */
+#stateBox { word-break: break-all; overflow-wrap: anywhere; font-size: var(--fs-xs); line-height: 1.5; }
+</style>
+</head>
+<body data-skin="paper" data-wall="light">
+<div class="wall" aria-hidden="true"></div>
+<div class="page">
+
+  <div class="bar">
+    <div>
+      <h1>开发者模式 · 观察窗</h1>
+      <div class="sub">只读：本页只读产品已经写盘的轮档与断面，不触发任何计算（契约 <code>team/spec-dev-window.md</code>）</div>
+    </div>
+    <div class="clock ui-surface">
+      <span class="lbl">真实<br><span class="now" id="realNow">--:--:--</span></span>
+      <label class="switch"><input type="checkbox" id="useTest"> 用测试时钟</label>
+      <span class="lbl">设为</span>
+      <input type="text" id="offsetText" placeholder="+3d">
+      <button id="apply">应用</button>
+      <button data-step="3600">+1h</button>
+      <button data-step="86400">+1d</button>
+      <span class="muted" id="clockState">时钟口径：读不到</span>
+      <span class="lbl">皮</span>
+      <button data-set-skin="paper">纸感</button>
+      <button data-set-skin="glass">玻璃</button>
+      <button data-set-wall="light">亮壁纸</button>
+      <button data-set-wall="dark">暗壁纸</button>
+    </div>
+  </div>
+
+  <div class="banner" id="banner">本轮使用测试时钟</div>
+
+  <div class="grid">
+
+    <!-- 左栏 · 输入 -->
+    <section class="card ui-surface">
+      <h2>左栏 · 输入</h2>
+      <label class="muted" for="sentence">对她说一句话</label>
+      <textarea id="sentence" placeholder="今天有点累，陪我说说话吧">今天有点累，陪我说说话吧</textarea>
+      <div class="row">
+        <button class="primary" id="send">发送（走产品既有 POST /turn）</button>
+        <span class="muted" id="sendState"></span>
+      </div>
+
+      <hr class="sep">
+      <h3>只看不跑</h3>
+      <div class="muted">选一条历史轮档：只 `GET /dev/turn/:n` 读原文，不发 /turn、不触发任何计算。</div>
+      <div class="row">
+        <select id="turnSelect"><option value="">（还没读到轮档）</option></select>
+        <button id="viewOnly">只看不跑</button>
+        <button id="reload">刷新名单</button>
+      </div>
+      <hr class="sep">
+      <h3>断面（当前）· 只读 /dev/state</h3>
+      <div class="muted">断面是产品自己写的那份（`app/runtime/snapshot.json`）；这里是**当前**断面，不是某一轮的现场。</div>
+      <div id="stateBox" class="note"></div>
+      <div class="note err" id="leftErr"></div>
+    </section>
+
+    <!-- 右栏 · 现场（按发生顺序摊开，全部取轮档原文） -->
+    <section class="card ui-surface">
+      <h2>右栏 · 现场</h2>
+      <div class="turnmeta" id="turnMeta"><span>还没有载入任何轮档</span></div>
+      <div class="note">下列九块**逐格取轮档／断面原文**（`app/runtime/turns/&lt;n&gt;.json` 与 `app/runtime/snapshot.json` 的字段；⑨另标来路）；轮档里没有的字段，本页写「轮档未记录该项」，不代算、不解释。</div>
+
+      <h3>① 她此刻（表达层）</h3>
+      <div id="b1"></div>
+
+      <h3>② 评价层：判成行为／力度／确定性 → 推了哪几维各多少</h3>
+      <div id="b2"></div>
+
+      <h3>③ 情绪：十维 前 → 后（Δ 标涨降）</h3>
+      <div id="b3"></div>
+
+      <h3>④ 感情：六维 前 → 后（含 Δ 的来源标注；暂缺维标 pendingDriver）</h3>
+      <div id="b4"></div>
+
+      <h3>⑤ 派生量：净值／矛盾度／唤醒</h3>
+      <div id="b5"></div>
+
+      <h3>⑥ 记忆：这轮写进心云的是什么（条目原文）</h3>
+      <div id="b6"></div>
+
+      <h3>⑦ 她的话（台词原文 ＋ 是否被拦）</h3>
+      <div id="b7"></div>
+
+      <!-- 〔R51·⑧〕初始化参数：只从 GET /dev/state 的 initParams 原文取（断面顶层那一块） -->
+      <h3>⑧ 初始化参数：P1–P5 轴位／十维静息／感情 baseline（原值）</h3>
+      <div id="b8"></div>
+
+      <!-- 〔R51·⑨〕窗口四量：只从 POST /turn 响应的 readings.windowStats 原文取；轮档未记录这一项时如实写 -->
+      <h3>⑨ 窗口四量：逐维 win_mean／win_freq／win_peak／win_recovery</h3>
+      <div id="b9"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ─────────────────────────────────────────────────────────────
+   地址栏口径（与 team/ui/create.html 同形）：?api=http://127.0.0.1:8099&token=…
+   - api：产品服务基址（本页只发 GET /dev/* 与非 dev 的 POST /turn）；
+   - token：Bearer。缺 ⇒ 页面照样能看，只是每次请求 401（拒绝可见）。
+   ───────────────────────────────────────────────────────────── */
+var q = new URLSearchParams(location.search);
+var API = {
+  base: (q.get('api') || 'http://127.0.0.1:8099').replace(/\/+$/, ''),
+  token: q.get('token') || ''
+};
+
+function api(path, method, body) {
+  var headers = { authorization: 'Bearer ' + API.token };
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  return fetch(API.base + path, {
+    method: method || 'GET',
+    headers: headers,
+    body: body === undefined ? undefined : JSON.stringify(body)
+  }).then(function (response) {
+    return response.text().then(function (text) {
+      return { status: response.status, text: text };
+    });
+  });
+}
+
+/* 逐字原文：结果体不 JSON.stringify 重排 —— /dev/turn/:n 回的就是盘上那一份字节 */
+function rawPre(text, maxHeight) {
+  var pre = document.createElement('pre');
+  pre.className = 'raw';
+  if (maxHeight) pre.style.maxHeight = maxHeight;
+  pre.textContent = text;
+  return pre;
+}
+function missingRow(text) {
+  var p = document.createElement('div');
+  p.className = 'missing';
+  p.textContent = text;
+  return p;
+}
+function kvRow(label, value) {
+  var row = document.createElement('div');
+  row.className = 'muted';
+  var shown;
+  if (value === undefined || value === null) shown = '（轮档里没有这一格）';
+  else if (typeof value === 'object') shown = JSON.stringify(value);
+  else shown = String(value);
+  row.textContent = label + '：' + shown;
+  return row;
+}
+function getPath(obj, path) {
+  var cur = obj;
+  var parts = path.split('.');
+  for (var i = 0; i < parts.length; i += 1) {
+    if (cur === null || cur === undefined || typeof cur !== 'object') return undefined;
+    cur = cur[parts[i]];
+  }
+  return cur;
+}
+function isObj(v) { return typeof v === 'object' && v !== null && !Array.isArray(v); }
+
+/* ─────────────────────────────────────────────────────────────
+   〔R51〕两格共享状态：
+   - `stateView`：`GET /dev/state` 的 `result`（⑧ 初始化参数从它的 `initParams` 原文取）；
+   - `windowStatsByTurn`：`POST /turn` 响应里的 `readings.windowStats`，按该轮轮号存（⑨ 只从这里取，**不自己算**）。
+   ───────────────────────────────────────────────────────────── */
+var stateView = null;
+var windowStatsByTurn = {};
+
+/** 两列对照表（逐维：前 / 后 / Δ）；Δ 只是把两个原文数字相减并标涨降，不做别的加工。
+ *  `opts.sources`（〔R51·⑩〕）给了就多一列「Δ 来源」：格内文字**只来自轮档字段**或写「轮档未记录该项」。 */
+function dimTable(before, after, opts) {
+  var withSource = !!(opts && opts.sources);
+  var table = document.createElement('table');
+  table.className = 'dims';
+  var head = document.createElement('tr');
+  var cols = withSource ? ['维', '前', '后', 'Δ', '', 'Δ 来源'] : ['维', '前', '后', 'Δ', ''];
+  cols.forEach(function (text) {
+    var th = document.createElement('th');
+    th.textContent = text;
+    head.appendChild(th);
+  });
+  table.appendChild(head);
+  var keys = [];
+  [before, after].forEach(function (obj) {
+    if (!isObj(obj)) return;
+    Object.keys(obj).forEach(function (key) { if (keys.indexOf(key) < 0) keys.push(key); });
+  });
+  if (keys.length === 0) {
+    var tr = document.createElement('tr');
+    var td = document.createElement('td');
+    td.colSpan = withSource ? 6 : 5;
+    td.className = 'missing';
+    td.textContent = opts && opts.emptyText ? opts.emptyText : '轮档里没有这两组数';
+    tr.appendChild(td);
+    table.appendChild(tr);
+    return table;
+  }
+  keys.forEach(function (key) {
+    var b = isObj(before) ? before[key] : undefined;
+    var a = isObj(after) ? after[key] : undefined;
+    var tr = document.createElement('tr');
+    var tdKey = document.createElement('td');
+    tdKey.textContent = key;
+    tr.appendChild(tdKey);
+    var tdBefore = document.createElement('td');
+    tdBefore.className = 'num';
+    tdBefore.textContent = typeof b === 'number' ? String(b) : '—';
+    tr.appendChild(tdBefore);
+    var tdAfter = document.createElement('td');
+    tdAfter.className = 'num';
+    tdAfter.textContent = typeof a === 'number' ? String(a) : '—';
+    tr.appendChild(tdAfter);
+    var tdDelta = document.createElement('td');
+    tdDelta.className = 'num';
+    var delta = (typeof b === 'number' && typeof a === 'number') ? a - b : null;
+    tdDelta.textContent = delta === null ? '—' : String(delta);
+    tr.appendChild(tdDelta);
+    var tdDir = document.createElement('td');
+    tdDir.className = 'dir';
+    if (delta === null) { tdDir.textContent = '—'; }
+    else if (delta > 0) { tdDir.textContent = '↑'; tdDir.className = 'dir up'; }
+    else if (delta < 0) { tdDir.textContent = '↓'; tdDir.className = 'dir down'; }
+    else { tdDir.textContent = '·'; tdDir.className = 'dir flat'; }
+    tr.appendChild(tdDir);
+    if (withSource) {
+      var tdSrc = document.createElement('td');
+      tdSrc.className = 'src';
+      var src = opts.sources(key);
+      tdSrc.textContent = src === undefined || src === null ? '轮档未记录该项' : String(src);
+      tr.appendChild(tdSrc);
+    }
+    table.appendChild(tr);
+  });
+  return table;
+}
+
+/** 单列（维 → 值）小表：用于推动量、派生量这类"各多少"。 */
+function valueTable(obj, emptyText) {
+  var table = document.createElement('table');
+  table.className = 'dims';
+  var head = document.createElement('tr');
+  ['维', '值'].forEach(function (text) { var th = document.createElement('th'); th.textContent = text; head.appendChild(th); });
+  table.appendChild(head);
+  if (!isObj(obj)) {
+    var tr0 = document.createElement('tr');
+    var td0 = document.createElement('td');
+    td0.colSpan = 2; td0.className = 'missing'; td0.textContent = emptyText || '轮档里没有这一格';
+    tr0.appendChild(td0); table.appendChild(tr0); return table;
+  }
+  Object.keys(obj).forEach(function (key) {
+    var tr = document.createElement('tr');
+    var tdKey = document.createElement('td');
+    tdKey.textContent = key;
+    var tdVal = document.createElement('td');
+    tdVal.className = 'num';
+    tdVal.textContent = typeof obj[key] === 'number' ? String(obj[key]) : JSON.stringify(obj[key]);
+    tr.appendChild(tdKey); tr.appendChild(tdVal); table.appendChild(tr);
+  });
+  return table;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ⑩ 感情 Δ 的来源（「事件推动」还是「回归腿 −d·r」）——**逐维取轮档字段，取不到就写「轮档未记录该项」**。
+   本页不判、不推、不把 Δ 拆成两腿：轮档里没有「来源」这一格时，它只说没有。
+   ───────────────────────────────────────────────────────────── */
+var AFFECTION_SOURCE_PATHS = [
+  'segments.s7.value.step.source',
+  'segments.s7.value.step.sources',
+  'segments.s7.value.source',
+  'segments.s7.value.affectionSource',
+  'segments.s7.value.step.legs'
+];
+function affectionSourceOf(trace, dim) {
+  for (var i = 0; i < AFFECTION_SOURCE_PATHS.length; i += 1) {
+    var block = getPath(trace, AFFECTION_SOURCE_PATHS[i]);
+    if (isObj(block) && block[dim] !== undefined) {
+      return '轮档原文：' + AFFECTION_SOURCE_PATHS[i] + '.' + dim + ' = ' + JSON.stringify(block[dim]);
+    }
+  }
+  // 轮档里**有**的一格相关读数：本轮的「事件位移」（s7 一步的 impact.deltas）。只搬原文，不据此判「Δ 是哪一腿」。
+  var eventDeltas = getPath(trace, 'segments.s7.value.step.impact.deltas');
+  if (isObj(eventDeltas) && typeof eventDeltas[dim] === 'number') {
+    return '轮档未记录该项（来源）；同段有事件位移 segments.s7.value.step.impact.deltas = ' + String(eventDeltas[dim]);
+  }
+  return '轮档未记录该项';
+}
+
+/** ⑩ 逐维「Δ 来源」小表：维名优先取轮档（s7 前后值），轮档没有就取断面 `character.affection` 的键（原文）；
+ *  来源一格**只来自轮档字段**，没有就写「轮档未记录该项」。 */
+function affectionSourceTable(trace) {
+  var dims = [];
+  [getPath(trace, 'segments.s7.value.current'), getPath(trace, 'segments.s7.value.step.after')].forEach(function (obj) {
+    if (!isObj(obj)) return;
+    Object.keys(obj).forEach(function (key) { if (dims.indexOf(key) < 0) dims.push(key); });
+  });
+  var dimsFrom = '轮档（segments.s7.value.current／step.after 的键）';
+  if (dims.length === 0 && stateView && isObj(stateView.affection)) {
+    dims = Object.keys(stateView.affection);
+    dimsFrom = '断面 character.affection 的键（轮档里没有 s7 前后值 ⇒ 本页不从别处补数）';
+  }
+  if (dims.length === 0) {
+    return missingRow('⑩ Δ 来源：轮档未记录该项（既没有 s7 前后值，断面也没有感情六维）⇒ 本页不代算。');
+  }
+  var wrap = document.createElement('div');
+  var label = document.createElement('div');
+  label.className = 'muted';
+  label.textContent = '⑩ 逐维 Δ 来源（维名来自' + dimsFrom + '；来源一格只搬轮档原文）';
+  wrap.appendChild(label);
+  var table = document.createElement('table');
+  table.className = 'dims';
+  var head = document.createElement('tr');
+  ['维', 'Δ 来源'].forEach(function (text) { var th = document.createElement('th'); th.textContent = text; head.appendChild(th); });
+  table.appendChild(head);
+  dims.forEach(function (dim) {
+    var tr = document.createElement('tr');
+    var tdKey = document.createElement('td');
+    tdKey.textContent = dim;
+    var tdSrc = document.createElement('td');
+    tdSrc.className = 'src';
+    tdSrc.textContent = affectionSourceOf(trace, dim);
+    tr.appendChild(tdKey);
+    tr.appendChild(tdSrc);
+    table.appendChild(tr);
+  });
+  wrap.appendChild(table);
+  return wrap;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ⑧ 初始化参数：**只显示 `GET /dev/state` 交回的 `initParams` 原文**（断面顶层那一块，R50 落盘）。
+   没有这一块 ⇒ 明写「轮档未记录该项」，不拿断面当前值／不拿 classId 反算。
+   ───────────────────────────────────────────────────────────── */
+function renderInitParams() {
+  var box = document.getElementById('b8');
+  if (!box) return;
+  box.textContent = '';
+  var ip = stateView && isObj(stateView.initParams) ? stateView.initParams : null;
+  if (ip === null) {
+    box.appendChild(missingRow('轮档未记录该项：断面顶层没有 initParams（GET /dev/state 的 initParams = null）⇒ 本页不代拟、不重算。'));
+    return;
+  }
+  box.appendChild(kvRow('来路', 'GET /dev/state ⇒ 断面顶层 initParams（原文，R50 落盘的那一块；本页不重算）'));
+  box.appendChild(kvRow('块内键', Object.keys(ip).join('、')));
+  ['version', 'at', 'classId', 'source'].forEach(function (key) { box.appendChild(kvRow(key, ip[key])); });
+  [
+    ['personaAxes', 'P1–P5 轴位（initParams.personaAxes）'],
+    ['resting', '十维静息（initParams.resting）'],
+    ['affectionBase', '感情基线（initParams.affectionBase）'],
+    ['axes', '13 根产品轴（initParams.axes）']
+  ].forEach(function (pair) {
+    var label = document.createElement('div');
+    label.className = 'muted';
+    label.textContent = pair[1];
+    box.appendChild(label);
+    var sub = ip[pair[0]];
+    if (!isObj(sub)) { box.appendChild(missingRow('轮档未记录该项：initParams.' + pair[0])); return; }
+    box.appendChild(valueTable(sub, '轮档未记录该项'));
+  });
+  box.appendChild(rawPre(JSON.stringify(ip, null, 2), '240px'));
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ⑨ 窗口四量：**只显示该轮 `POST /turn` 响应里的 `readings.windowStats`**（产品自己算的那一份）。
+   - 轮档里没有这一格 ⇒ 明写「轮档未记录该项」，并说明「只看不跑」为什么读不到；
+   - 逐维逐量：`status:'resolved'` 给原文值，`status:'undetermined'` **原样写 `undetermined`**（不换算成 0）。
+   ───────────────────────────────────────────────────────────── */
+var WINDOW_QUANTITY_COLUMNS = ['win_mean', 'win_freq', 'win_peak', 'win_recovery'];
+function renderWindowStats(turnNumber) {
+  var box = document.getElementById('b9');
+  if (!box) return;
+  box.textContent = '';
+  var key = turnNumber === undefined || turnNumber === null ? null : String(turnNumber);
+  var ws = key !== null && isObj(windowStatsByTurn[key]) ? windowStatsByTurn[key] : null;
+  if (ws === null) {
+    box.appendChild(missingRow('轮档未记录该项：`readings.windowStats` 只在产品 `POST /turn` 的响应里，`app/runtime/turns/<n>.json` 没有这一格 ⇒「只看不跑」读不到。本页不自己算（不重算、不用 0 顶）。'));
+    box.appendChild(kvRow('怎么让它有', '在左栏发一句（走产品既有 POST /turn）⇒ 本页把**该轮响应**里的 readings.windowStats 原样摆在这里，并按轮号对齐'));
+    return;
+  }
+  box.appendChild(kvRow('来路', '本轮 POST /turn 响应 readings.windowStats（轮档未记录这一项；本页不代算）'));
+  box.appendChild(kvRow('样本来源 windowStats.source', ws.source));
+  box.appendChild(kvRow('断面里几条历史 storedSamples', ws.storedSamples));
+  box.appendChild(kvRow('进本次统计的样本数 windowSamples', ws.windowSamples));
+  box.appendChild(kvRow('窗口边界 boundary', ws.boundary));
+
+  var quantities = Array.isArray(ws.quantities) ? ws.quantities : [];
+  var byId = {};
+  var dims = [];
+  quantities.forEach(function (quantity) {
+    if (!isObj(quantity) || typeof quantity.id !== 'string') return;
+    byId[quantity.id] = quantity;
+    if (isObj(quantity.perDim) && dims.length === 0) dims = Object.keys(quantity.perDim);
+  });
+  var table = document.createElement('table');
+  table.className = 'dims';
+  var head = document.createElement('tr');
+  ['维'].concat(WINDOW_QUANTITY_COLUMNS).forEach(function (text) {
+    var th = document.createElement('th');
+    th.textContent = text;
+    head.appendChild(th);
+  });
+  table.appendChild(head);
+  if (dims.length === 0) {
+    var tr0 = document.createElement('tr');
+    var td0 = document.createElement('td');
+    td0.colSpan = 5;
+    td0.className = 'missing';
+    td0.textContent = 'readings.windowStats 里没有 quantities.perDim（轮档未记录该项）';
+    tr0.appendChild(td0);
+    table.appendChild(tr0);
+  }
+  dims.forEach(function (dim) {
+    var tr = document.createElement('tr');
+    var tdDim = document.createElement('td');
+    tdDim.textContent = dim;
+    tr.appendChild(tdDim);
+    WINDOW_QUANTITY_COLUMNS.forEach(function (id) {
+      var quantity = byId[id];
+      var cell = quantity && isObj(quantity.perDim) ? quantity.perDim[dim] : null;
+      var td = document.createElement('td');
+      td.className = 'num';
+      if (!isObj(cell)) { td.className = 'num undet'; td.textContent = '轮档未记录'; }
+      else if (cell.status === 'resolved') { td.textContent = typeof cell.value === 'number' ? String(cell.value) : String(cell.value); }
+      else { td.className = 'num undet'; td.textContent = 'undetermined'; if (typeof cell.reason === 'string') td.title = cell.reason; }
+      tr.appendChild(td);
+    });
+    table.appendChild(tr);
+  });
+  box.appendChild(table);
+
+  var statusLine = document.createElement('div');
+  statusLine.className = 'muted';
+  statusLine.textContent = '四量状态：' + WINDOW_QUANTITY_COLUMNS.map(function (id) {
+    var quantity = byId[id];
+    return id + '=' + (isObj(quantity) ? quantity.status : '轮档未记录') + (isObj(quantity) && Array.isArray(quantity.blockedBy) && quantity.blockedBy.length ? '（卡在 ' + quantity.blockedBy.join('；') + '）' : '');
+  }).join('｜');
+  box.appendChild(statusLine);
+
+  // 逐条原因：undetermined 的每一维都带 core 抛出的那句原文（本页不改写）
+  var reasonBox = document.createElement('div');
+  reasonBox.className = 'src-note';
+  WINDOW_QUANTITY_COLUMNS.forEach(function (id) {
+    var quantity = byId[id];
+    if (!isObj(quantity) || !isObj(quantity.perDim)) return;
+    Object.keys(quantity.perDim).forEach(function (dim) {
+      var cell = quantity.perDim[dim];
+      if (isObj(cell) && cell.status === 'undetermined' && typeof cell.reason === 'string') {
+        var line = document.createElement('div');
+        line.className = 'missing';
+        line.textContent = id + '／' + dim + ' ⇒ undetermined：' + cell.reason;
+        reasonBox.appendChild(line);
+      }
+    });
+  });
+  if (reasonBox.childNodes.length > 0) {
+    var reasonLabel = document.createElement('div');
+    reasonLabel.className = 'muted';
+    reasonLabel.textContent = 'undetermined 的逐维原因（core 原句，本页不改写）：';
+    box.appendChild(reasonLabel);
+    box.appendChild(reasonBox);
+  }
+  box.appendChild(rawPre(JSON.stringify(ws, null, 2), '240px'));
+}
+
+/* ─────────────────────────────────────────────────────────────
+   右栏九块：全部按路径取轮档／断面字段，逐字显示；取不到 ⇒ 明写"轮档未记录该项"。
+   本页**不**从 /turn 的响应里补格：①②③④⑤⑥⑦ 只有轮档一个来源（契约 §三／§六 ④）；
+   ⑧ 的来源是 `/dev/state` 的 initParams 原文，⑨ 的来源是 /turn 响应的 readings.windowStats 原文（都逐格标来路）。
+   ───────────────────────────────────────────────────────────── */
+function renderTrace(trace, meta) {
+  var b1 = document.getElementById('b1');
+  var b2 = document.getElementById('b2');
+  var b3 = document.getElementById('b3');
+  var b4 = document.getElementById('b4');
+  var b5 = document.getElementById('b5');
+  var b6 = document.getElementById('b6');
+  var b7 = document.getElementById('b7');
+  var b8 = document.getElementById('b8');
+  var b9 = document.getElementById('b9');
+  [b1, b2, b3, b4, b5, b6, b7, b8, b9].forEach(function (el) { el.textContent = ''; });
+
+  var metaEl = document.getElementById('turnMeta');
+  metaEl.textContent = '';
+  [['轮档', meta.file], ['字节', String(meta.bytes)], ['turn', String(trace.turn)],
+   ['时刻', (trace.input && trace.input.atEpochSeconds) || '—'],
+   ['timeSource', trace.timeSource === undefined ? '（轮档里没有这一格）' : trace.timeSource],
+   ['offsetSeconds', trace.offsetSeconds === undefined ? '（轮档里没有这一格）' : String(trace.offsetSeconds)]
+  ].forEach(function (pair) {
+    var span = document.createElement('span');
+    span.innerHTML = '';
+    var name = document.createElement('span'); name.className = 'muted'; name.textContent = pair[0] + '：';
+    var value = document.createElement('b'); value.textContent = pair[1];
+    span.appendChild(name); span.appendChild(value);
+    metaEl.appendChild(span);
+  });
+
+  // ① 她此刻：表达层段（s11）原文
+  var s11 = getPath(trace, 'segments.s11');
+  b1.appendChild(kvRow('表达层段（segments.s11）在不在', s11 === undefined ? undefined : '在（produced=' + String(s11.produced) + '）'));
+  if (s11 && s11.gaps && s11.gaps.length) b1.appendChild(kvRow('gaps', s11.gaps.join('；')));
+  b1.appendChild(rawPre(s11 === undefined ? '（轮档里没有 segments.s11 这一格）' : JSON.stringify(s11, null, 2)));
+  b1.appendChild(missingRow('两段人话（产品 /turn 响应里的 readings.reply.expressionPrompt）没有落进轮档：轮档里没有这一格 ⇒ 本页不代算、不补。'));
+
+  // ② 评价层：判成行为／力度／确定性（s5 的 act 判断）＋ 推动量（pushes）
+  var s5 = getPath(trace, 'segments.s5');
+  var lit = getPath(trace, 'segments.s5.value.actContext.literal');
+  b2.appendChild(kvRow('判成行为（act）', lit ? lit.act : undefined));
+  b2.appendChild(kvRow('力度（force）', lit ? lit.force : undefined));
+  b2.appendChild(kvRow('确定性（certainty）', lit ? lit.certainty : undefined));
+  b2.appendChild(kvRow('评价层账目（delta）', getPath(trace, 'segments.s5.value.delta')));
+  b2.appendChild(kvRow('根 appraisal', trace.appraisal));
+  b2.appendChild(kvRow('推了哪几维各多少（trace.pushes）', undefined));
+  b2.appendChild(valueTable(trace.pushes, '轮档里没有 pushes 这一格'));
+  b2.appendChild(rawPre(s5 ? JSON.stringify(s5.value, null, 2) : '（轮档里没有 segments.s5 这一格）', '240px'));
+
+  // ③ 情绪十维：前（s6.value.levels，本代产品不落盘 ⇒ 常缺）→ 后（trace.composed，十维）
+  var before = getPath(trace, 'segments.s6.value.levels');
+  var after = getPath(trace, 'composed');
+  b3.appendChild(dimTable(before, after, { emptyText: '轮档里没有 segments.s6.value.levels／composed' }));
+  b3.appendChild(kvRow('arousal', trace.arousal));
+  b3.appendChild(kvRow('instantSurprise', getPath(trace, 'segments.s6.value.instantSurprise')));
+  b3.appendChild(kvRow('轮末十维（trace.composed）', undefined));
+  b3.appendChild(valueTable(getPath(trace, 'composed'), '轮档里没有 composed 这一格'));
+
+  // ④ 感情六维：前（s7.value.current）→ 后（s7.value.step.after）；暂缺维在 skipped 里；Δ 来源逐维（⑩）
+  var affBefore = getPath(trace, 'segments.s7.value.current');
+  var affAfter = getPath(trace, 'segments.s7.value.step.after');
+  b4.appendChild(dimTable(affBefore, affAfter, {
+    emptyText: '轮档里没有 segments.s7.value.current／step.after',
+    sources: function (dim) { return affectionSourceOf(trace, dim); }
+  }));
+  b4.appendChild(affectionSourceTable(trace));
+  b4.appendChild(missingRow('⑩ 的边界：本页不把 Δ 拆成「事件推动」与「回归腿 −d·r」两腿（那是窗口自己算，契约 §三禁止）；'
+    + '轮档里没有「来源」这一格时，它只写「轮档未记录该项」。'));
+  var skipped = getPath(trace, 'segments.s7.value.step.skipped') || getPath(trace, 'segments.s7.value.skipped');
+  b4.appendChild(kvRow('暂缺维 skipped（产品侧标 pendingDriver 的那几维）', Array.isArray(skipped) && skipped.length ? skipped.join('、') : undefined));
+  b4.appendChild(kvRow('感情静息值 resting（s7.value.resting）', undefined));
+  b4.appendChild(valueTable(getPath(trace, 'segments.s7.value.resting'), '轮档里没有 resting 这一格'));
+  b4.appendChild(kvRow('classId', getPath(trace, 'segments.s7.value.classId')));
+  b4.appendChild(rawPre(getPath(trace, 'segments.s7') ? JSON.stringify(getPath(trace, 'segments.s7'), null, 2) : '（轮档里没有 segments.s7 这一格）', '240px'));
+
+  // ⑤ 派生量：净值／矛盾度／唤醒
+  var derived = getPath(trace, 'derived');
+  b5.appendChild(valueTable(derived, '轮档里没有 derived 这一格'));
+  b5.appendChild(kvRow('arousal（根）', trace.arousal));
+  b5.appendChild(kvRow('shock', trace.shock));
+
+  // ⑥ 记忆：这一轮写进心云的条目原文（s8 的产出）＋ 原子小抄（atoms）
+  var s8 = getPath(trace, 'segments.s8');
+  b6.appendChild(kvRow('记忆写段 produced', s8 ? String(s8.produced) : undefined));
+  if (s8 && s8.gaps && s8.gaps.length) b6.appendChild(kvRow('gaps', s8.gaps.join('；')));
+  b6.appendChild(rawPre(s8 ? JSON.stringify(s8.value, null, 2) : '（轮档里没有 segments.s8 这一格）', '240px'));
+  b6.appendChild(kvRow('atoms（原子小抄）', undefined));
+  b6.appendChild(rawPre(trace.atoms ? JSON.stringify(trace.atoms, null, 2) : '（轮档里没有 atoms 这一格）', '240px'));
+
+  // ⑦ 她的话：台词与 validateSpeech 的裁决都**没有**落进轮档
+  b7.appendChild(missingRow('台词原文没有落进轮档（产品在出话后只把它写进 /turn 的响应与心云库，turns/<n>.json 里没有这一格）⇒ 本页不代算。'));
+  b7.appendChild(kvRow('语义闸段（segments.s15：decision／refused／userText／face）', undefined));
+  b7.appendChild(rawPre(getPath(trace, 'segments.s15') ? JSON.stringify(getPath(trace, 'segments.s15'), null, 2) : '（轮档里没有 segments.s15 这一格）', '200px'));
+
+  // ⑧ 初始化参数（/dev/state 的 initParams 原文）／⑨ 窗口四量（该轮 /turn 响应的 readings.windowStats 原文）
+  renderInitParams();
+  renderWindowStats(trace.turn);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   轮档读取（只 GET /dev/turn/:n，逐字）
+   ───────────────────────────────────────────────────────────── */
+function loadTurn(n) {
+  var leftErr = document.getElementById('leftErr');
+  leftErr.textContent = '';
+  return api('/dev/turn/' + encodeURIComponent(String(n))).then(function (result) {
+    if (result.status !== 200) {
+      leftErr.textContent = 'GET /dev/turn/' + n + ' ⇒ ' + result.status + '：' + result.text.slice(0, 400);
+      return;
+    }
+    var trace = null;
+    try { trace = JSON.parse(result.text); } catch (error) {
+      leftErr.textContent = '轮档不是合法 JSON：' + String(error);
+      return;
+    }
+    renderTrace(trace, { file: 'app/runtime/turns/' + n + '.json', bytes: String(result.text.length) });
+  }, function (error) {
+    leftErr.textContent = 'GET /dev/turn/' + n + ' 失败：' + String(error);
+  });
+}
+
+function loadState() {
+  var box = document.getElementById('stateBox');
+  return api('/dev/state').then(function (result) {
+    box.textContent = '';
+    if (result.status !== 200) { box.textContent = 'GET /dev/state ⇒ ' + result.status + '：' + result.text.slice(0, 200); return null; }
+    var state = JSON.parse(result.text).result;
+    stateView = state;
+    renderInitParams();
+    if (state.exists === false) { box.textContent = state.reason || '断面不在'; return state; }
+    var lines = [
+      ['档案名', state.archiveName], ['classId', state.classId],
+      ['断面 at', state.atEpochSeconds], ['断面 turn', state.turn],
+      ['情绪十维', state.emotion], ['感情六维', state.affection], ['派生量', state.derived],
+      ['initParams（⑧ 的来源）', isObj(state.initParams) ? '在（' + Object.keys(state.initParams).join('、') + '）' : '断面顶层没有这一块 ⇒ ⑧ 写「轮档未记录该项」']
+    ];
+    lines.forEach(function (pair) { box.appendChild(kvRow(pair[0], pair[1])); });
+    var libs = document.createElement('div');
+    libs.className = 'muted';
+    libs.textContent = '库文件条目数：' + (state.libraries || []).map(function (item) {
+      return item.name + '=' + (item.exists ? String(item.entries) : '缺文件');
+    }).join('，');
+    box.appendChild(libs);
+    return state;
+  }, function (error) { box.textContent = 'GET /dev/state 失败：' + String(error); return null; });
+}
+
+function loadTurnList() {
+  var select = document.getElementById('turnSelect');
+  return api('/dev/turns').then(function (result) {
+    select.textContent = '';
+    if (result.status !== 200) {
+      var opt = document.createElement('option');
+      opt.value = ''; opt.textContent = 'GET /dev/turns ⇒ ' + result.status + '（是不是没设 PRODUCT_DEV=1？）';
+      select.appendChild(opt);
+      document.getElementById('leftErr').textContent = result.text.slice(0, 300);
+      return null;
+    }
+    var payload = JSON.parse(result.text).result;
+    if (!payload || !payload.turns || payload.turns.length === 0) {
+      var empty = document.createElement('option');
+      empty.value = ''; empty.textContent = '（轮档目录里没有 <n>.json）';
+      select.appendChild(empty);
+      return payload;
+    }
+    payload.turns.slice().reverse().forEach(function (item) {
+      var opt = document.createElement('option');
+      opt.value = String(item.turn);
+      opt.textContent = 'turn ' + item.turn + ' ｜ ' + (item.atEpochSeconds === null ? '时刻读不到' : new Date(item.atEpochSeconds * 1000).toLocaleString()) +
+        ' ｜ timeSource=' + (item.timeSource === null ? '（无）' : item.timeSource) + ' ｜ ' + item.bytes + ' B';
+      select.appendChild(opt);
+    });
+    return payload;
+  }, function (error) {
+    document.getElementById('leftErr').textContent = 'GET /dev/turns 失败：' + String(error);
+    return null;
+  });
+}
+
+/* ─────────────────────────────────────────────────────────────
+   测试时钟区（契约 §七）：显示真实时刻 ／ 开关 ／ 设为… ／ +1h · +1d ／ 醒目条
+   ───────────────────────────────────────────────────────────── */
+var clockView = { atReal: null, atRealLocal: null, offsetSeconds: 0, source: 'real' };
+
+function pad(n) { return String(n).length < 2 ? '0' + String(n) : String(n); }
+function fmtOffset(seconds) {
+  var sign = seconds < 0 ? '-' : '+';
+  var rest = Math.abs(seconds);
+  var days = Math.floor(rest / 86400); rest -= days * 86400;
+  var hours = Math.floor(rest / 3600); rest -= hours * 3600;
+  var minutes = Math.floor(rest / 60); rest -= minutes * 60;
+  var text = '';
+  if (days) text += days + 'd';
+  if (hours) text += hours + 'h';
+  if (minutes) text += minutes + 'm';
+  if (rest || text === '') text += rest + 's';
+  return sign + text;
+}
+function parseOffset(text) {
+  var raw = String(text || '').trim();
+  if (raw === '') return null;
+  var match = /^([+-]?)(\d+(?:\.\d+)?)\s*(d|h|m|s)?$/i.exec(raw);
+  if (match === null) return null;
+  var sign = match[1] === '-' ? -1 : 1;
+  var value = Number(match[2]);
+  var unit = (match[3] || 's').toLowerCase();
+  var factor = unit === 'd' ? 86400 : unit === 'h' ? 3600 : unit === 'm' ? 60 : 1;
+  return Math.round(sign * value * factor);
+}
+function paintClock() {
+  var realEl = document.getElementById('realNow');
+  var stateEl = document.getElementById('clockState');
+  var banner = document.getElementById('banner');
+  var useTest = document.getElementById('useTest');
+  if (clockView.atRealLocal !== null) {
+    var drift = Math.floor((Date.now() - clockView.atRealLocal) / 1000);
+    var realDate = new Date((clockView.atReal + drift) * 1000);
+    realEl.textContent = realDate.getFullYear() + '-' + pad(realDate.getMonth() + 1) + '-' + pad(realDate.getDate()) + ' ' +
+      pad(realDate.getHours()) + ':' + pad(realDate.getMinutes()) + ':' + pad(realDate.getSeconds());
+  }
+  var on = clockView.source === 'test';
+  document.body.dataset.testclock = on ? 'on' : 'off';
+  useTest.checked = on;
+  stateEl.textContent = '时钟口径：' + clockView.source + '（偏移 ' + fmtOffset(clockView.offsetSeconds) + '）';
+  banner.textContent = on
+    ? '本轮使用测试时钟（偏移 ' + fmtOffset(clockView.offsetSeconds) + '）——测试跑出来的数不与真实跑出来的数混用'
+    : '本轮使用测试时钟';
+}
+function loadClock() {
+  return api('/dev/clock').then(function (result) {
+    if (result.status !== 200) {
+      document.getElementById('clockState').textContent = '时钟口径：GET /dev/clock ⇒ ' + result.status;
+      return null;
+    }
+    var reading = JSON.parse(result.text).result;
+    clockView.atReal = reading.atRealEpochSeconds;
+    clockView.atRealLocal = Date.now();
+    clockView.offsetSeconds = reading.offsetSeconds;
+    clockView.source = reading.source;
+    paintClock();
+    return reading;
+  }, function (error) {
+    document.getElementById('clockState').textContent = '时钟口径：读不到（' + String(error) + '）';
+    return null;
+  });
+}
+function setClock(offsetSeconds) {
+  return api('/dev/clock', 'POST', { offsetSeconds: offsetSeconds }).then(function (result) {
+    if (result.status !== 200) {
+      document.getElementById('leftErr').textContent = 'POST /dev/clock ⇒ ' + result.status + '：' + result.text.slice(0, 300);
+      return null;
+    }
+    var reading = JSON.parse(result.text).result;
+    clockView.atReal = reading.atRealEpochSeconds;
+    clockView.atRealLocal = Date.now();
+    clockView.offsetSeconds = reading.offsetSeconds;
+    clockView.source = reading.source;
+    paintClock();
+    return reading;
+  });
+}
+
+/* ─────────────────────────────────────────────────────────────
+   事件
+   ───────────────────────────────────────────────────────────── */
+document.getElementById('send').addEventListener('click', function () {
+  var sentence = document.getElementById('sentence').value;
+  var state = document.getElementById('sendState');
+  var button = document.getElementById('send');
+  button.disabled = true;
+  state.textContent = '跑一轮…（产品 POST /turn；只读下不加速、不改时序）';
+  var startedAt = Date.now();
+  api('/turn', 'POST', { sentence: sentence, deadlineEpochSeconds: Math.floor(Date.now() / 1000) + 600 }).then(function (result) {
+    state.textContent = 'POST /turn ⇒ ' + result.status + '（' + (Date.now() - startedAt) + ' ms）';
+    if (result.status !== 200) {
+      document.getElementById('leftErr').textContent = result.text.slice(0, 500);
+      return;
+    }
+    // 〔R51〕把这一轮的原始响应留一份在页面上（**只给自验用**：核页面显示与响应逐字一致；不进任何通路）
+    window.__r51LastTurnResponse = result.text;
+    // 〔R51·⑨〕把**这一轮响应里**的 readings.windowStats 按轮号存起来（窗口不重算，只搬原文）
+    var responseBody = null;
+    try { responseBody = JSON.parse(result.text); } catch (error) { document.getElementById('leftErr').textContent = '/turn 响应不是合法 JSON：' + String(error); }
+    var readings = responseBody && responseBody.result && responseBody.result.readings ? responseBody.result.readings : null;
+    var windowStats = readings && isObj(readings.windowStats) ? readings.windowStats : null;
+    var writtenTurn = readings && readings.snapshot && isObj(readings.snapshot.turn) ? readings.snapshot.turn.after : null;
+    if (windowStats !== null && writtenTurn !== null && writtenTurn !== undefined) {
+      windowStatsByTurn[String(writtenTurn)] = windowStats;
+    }
+    // 产品自己写的轮档 = 新产品写的第 <n> 轮；右栏一律取它（不取响应）
+    return loadTurnList().then(function (payload) {
+      if (payload && payload.turns.length) {
+        var newest = payload.turns[payload.turns.length - 1].turn;
+        document.getElementById('turnSelect').value = String(newest);
+        if (windowStats !== null && writtenTurn !== null && writtenTurn !== undefined && String(newest) !== String(writtenTurn)) {
+          document.getElementById('leftErr').textContent = '注意：本轮响应说写的是 turn ' + String(writtenTurn) + '，轮档目录里最新是 turn ' + String(newest) + ' ⇒ ⑨ 按轮号对齐，对不上就不显示（不猜）。';
+        }
+        return loadTurn(newest);
+      }
+      return null;
+    });
+  }, function (error) {
+    state.textContent = 'POST /turn 失败：' + String(error);
+  }).then(function () { button.disabled = false; });
+});
+
+document.getElementById('viewOnly').addEventListener('click', function () {
+  var select = document.getElementById('turnSelect');
+  if (!select.value) { document.getElementById('leftErr').textContent = '先选一条轮档（或先刷新名单）'; return; }
+  loadTurn(select.value);
+});
+document.getElementById('reload').addEventListener('click', function () { loadTurnList(); });
+
+document.getElementById('useTest').addEventListener('change', function (event) {
+  if (event.target.checked) {
+    var parsed = parseOffset(document.getElementById('offsetText').value);
+    setClock(parsed === null ? 86400 : parsed);
+  } else {
+    api('/dev/clock', 'POST', { reset: true }).then(function () { loadClock(); });
+  }
+});
+document.getElementById('apply').addEventListener('click', function () {
+  var parsed = parseOffset(document.getElementById('offsetText').value);
+  if (parsed === null) { document.getElementById('leftErr').textContent = '「设为」只认 +3d／-2h／+90m／7200 这种写法'; return; }
+  setClock(parsed);
+});
+Array.prototype.forEach.call(document.querySelectorAll('button[data-step]'), function (button) {
+  button.addEventListener('click', function () {
+    setClock(clockView.offsetSeconds + Number(button.dataset.step));
+  });
+});
+
+/* 皮肤／壁纸切换：只改根节点的 data-skin／data-wall（与 create.html 同一条口径；颜色全部来自 token） */
+Array.prototype.forEach.call(document.querySelectorAll('[data-set-skin], [data-set-wall]'), function (button) {
+  button.addEventListener('click', function () {
+    if (button.dataset.setSkin) document.body.dataset.skin = button.dataset.setSkin;
+    if (button.dataset.setWall) document.body.dataset.wall = button.dataset.setWall;
+  });
+});
+
+/* 启动：先时钟与名单，再载入最新一轮（只看不跑） */
+loadClock().then(function () { return loadState(); }).then(function () { return loadTurnList(); }).then(function (payload) {
+  if (!payload || !payload.turns.length) return null;
+  var newest = payload.turns[payload.turns.length - 1].turn;
+  document.getElementById('turnSelect').value = String(newest);
+  return loadTurn(newest);
+});
+setInterval(paintClock, 1000);
+</script>
+</body>
+</html>

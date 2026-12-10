@@ -1,0 +1,26 @@
+{
+  "schema": "pending-wire/1",
+  "_note": "本文不是模块、无运行时读取方；接心云后按条目迁移。H73 所有者裁定：两段自由描述暂不接消费者——不得临时硬塞模块，也不得当废件删。字段名与 app/src/core/init/world-preset-products.ts 的 FREE_TEXT_FIELDS 逐字相同。",
+  "entries": [
+    {
+      "id": "init.free-text.indoor",
+      "field": "室内环境",
+      "producedBy": "core/init/world-preset-products.ts",
+      "landing": "建档草稿 worldPresetProducts",
+      "consumer": "心云（未接）",
+      "status": "待接",
+      "since": "H73",
+      "basis": ["初始化清单.md:82", "世界系统.md:363-366"]
+    },
+    {
+      "id": "init.free-text.outdoor",
+      "field": "室外固定景色",
+      "producedBy": "core/init/world-preset-products.ts",
+      "landing": "建档草稿 worldPresetProducts",
+      "consumer": "心云（未接）",
+      "status": "待接",
+      "since": "H73",
+      "basis": ["初始化清单.md:83", "世界系统.md:374-379"]
+    }
+  ]
+}

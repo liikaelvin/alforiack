@@ -1,0 +1,71 @@
+{
+  "schema": "retention-params/1",
+  "_meta": {
+    "what": "细节遗忘曲线（幂律＋下界）的参数：**覆盖二分下界** coveredFloor／uncoveredFloor（H170 所有者裁定）、三级下界 levelFloors（H170 起退位：字段保留、不再影响 L）、基准时间尺度 t₀、幂律指数 b、权重系数 a、冲击倍率 k、情绪增益 g。消费方 `core/numeric/retention-params.ts:loadRetentionParams()` 只读本文件拆 `value`，语义校验交 `core/numeric/retention-curve.ts:requireRetentionParams()`；代码内无数值字面量、无默认值。",
+    "writer": "dev-core（H170·覆盖二分下界＋单细节不建点，照 PLAN-run-mw9bvmdi-dm3g.md §1 T1）",
+    "writtenAt": "2026-11-09",
+    "primarySources": [
+      "H170 派单裁定②逐字：『遗忘下界二分：L = 被覆盖 ? 0.50 : 0.20。被覆盖 ＝ 该细节被 ≥1 个记忆点绑定；未被覆盖，或原先所在的点被撤除／消散 ⇒ 回到 0.20；取消按巩固级别三级取 L（原 levelFloors 三级点值作废，但字段与接口保留，改成由覆盖事实派生）』",
+      "H137 派单裁定①逐字：『点值取 A 组：levelFloors={普通:0.20, 重要:0.35, 核心:0.55}、t0Seconds=115、powerB=0.335、weightCoeff=0.5、shockFactor=2.0、emotionGain=0.5（a/k/g 团队构造·保底，文件内注明）』",
+      "H137 派单裁定②逐字：『残差判据改为 RMSE ≤3.0pp（A 组实测 2.86pp）；逐点残差须如实列出但不作门』",
+      "team/spec-forgetting.md:13-16（形状：保留(t)=L+(1−L)·(1+t/t_eff)^(−b)，t_eff=t₀·(1+a·weight)·(冲击?k:1)）＋:23-26（四点基数 20min 58%／1h 44.2%／1d 33.7%／1w 25%）",
+      "app/reports/h136-power-law.md（幂律换代与 A 组拟合读数；本机复算 _tmp/h137-arch/probe-a-group.log RMSE=2.862pp）"
+    ],
+    "shape": "每键 `{value, source|gap}`（同 growth-params.json／sleep-params.json 体例）。消费方一律走 `retention-params.ts:loadRetentionParams()` 取数，不要自己 JSON.parse 后猜键。",
+    "discipline": "coveredFloor／uncoveredFloor 两值＝**所有者裁定**（H170 裁定②逐字 0.50／0.20），**不是**团队构造；其余五键仍为 H137 裁定①转录（`a`／`k`／`g` 派单明写「团队构造·保底」⇒ 三键另带 `gap`）。levelFloors 三级点值 H170 起**作废**（字段保留仅为接口兼容，不再进 L）。",
+    "criteriaNote": "判据门＝RMSE ≤ 3.0pp（A 组实测 2.862pp）；A 组逐点残差 **−2.63／+0.77／−5.00／−0.47 pp**（20min／1h／1d／1w）**如实列出、不作门**。〔H170〕该拟合只在 **uncovered 分支（L=0.20）** 仍成立：covered 分支 L=0.50 与 1w 锚点 25% 相冲，**不得回头调参**。"
+  },
+
+  "coveredFloor": {
+    "value": 0.5,
+    "source": "**所有者裁定**（H170 裁定②逐字）：『遗忘下界二分：L = 被覆盖 ? 0.50 : 0.20』。口径登记见 `core/numeric/retention-curve.ts:COVER_FLOOR_RULING`；「被覆盖」＝该细节被 ≥1 个记忆点绑定。"
+  },
+
+  "uncoveredFloor": {
+    "value": 0.2,
+    "source": "**所有者裁定**（H170 裁定②逐字，同上）：未被覆盖，或原先所在的点被撤除／消散 ⇒ L 回到 0.20。"
+  },
+
+  "levelFloors": {
+    "普通": {
+      "value": 0.2,
+      "source": "〔H170 起退位〕H137 裁定①转录值保留在此仅为接口兼容；**不再影响 L**（所有者裁定②：取消按巩固级别三级取 L）。"
+    },
+    "重要": {
+      "value": 0.35,
+      "source": "〔H170 起退位〕同上：字段保留、三级点值作废，不再影响 L。"
+    },
+    "核心": {
+      "value": 0.55,
+      "source": "〔H170 起退位〕同上。注意：被覆盖的「核心」细节 L 现为 0.50（低于本值）；这是裁定的直接后果，如实登记、不抹平。"
+    }
+  },
+
+  "t0Seconds": {
+    "value": 115,
+    "source": "H137 裁定①转录：『t0Seconds=115』（幂律时间尺度基准；团队构造·保底，待所有者裁）。出处＝A 组拟合（同上）。"
+  },
+
+  "powerB": {
+    "value": 0.335,
+    "source": "H137 裁定①转录：『powerB=0.335』（幂律指数；团队构造·保底，待所有者裁）。出处＝A 组拟合（同上）。"
+  },
+
+  "weightCoeff": {
+    "value": 0.5,
+    "source": "H137 裁定①转录：『weightCoeff=0.5（a/k/g 团队构造·保底）』（t_eff 对 weight 的放大率）。",
+    "gap": "派单明写 a 属团队构造·保底：spec-forgetting.md:13-16 只给 t_eff 的形状、未给系数点值；待所有者裁后只改本键。"
+  },
+
+  "shockFactor": {
+    "value": 2.0,
+    "source": "H137 裁定①转录：『shockFactor=2.0（a/k/g 团队构造·保底）』（shock=true 时 t_eff 的乘数）。",
+    "gap": "派单明写 k 属团队构造·保底：『冲击 ⇒ 衰减更慢』只有方向（spec-forgetting.md:29 一族），倍率点值未载；待所有者裁后只改本键。"
+  },
+
+  "emotionGain": {
+    "value": 0.5,
+    "source": "H137 裁定①转录：『emotionGain=0.5（a/k/g 团队构造·保底）』（情绪调制 1+g·强度 的乘性增益）。",
+    "gap": "派单明写 g 属团队构造·保底：spec-forgetting.md:29 只给方向『情绪越强衰减越慢』，乘性形式与增益未载（retention-curve.ts 的 mem.retention_emotion_gain 同条）；待所有者裁后只改本键。"
+  }
+}

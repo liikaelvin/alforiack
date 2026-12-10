@@ -1,0 +1,170 @@
+{
+  "_meta": {
+    "what": "记忆演化参数件（`app/src/core/memory/evolution.ts`）：所有阈值/系数/基础值在这里，代码不写数值常量。",
+    "writer": "dev-core（E1 单：演化补完整）",
+    "writtenAt": "2026-10-22",
+    "specRevision": "S1 订正（2026-10-21）后的口径：`team/spec-memory.md` §9（M-01..M-08／M-11）＋`team/spec-creed.md` §9（C-01..C-08／C-11）；旧 §5／§6 行尾锚注已标「已删／已取代」。",
+    "discipline": "每键写 `value` ＋ `source`（文件＋条目号＋原句）；规格没写的键写 `gap`，不填数冒充已定。`gap` 项为团队构造，标「待核验方裁」，不写成所有者裁定。",
+    "removedByS1": {
+      "forgetting.tauFDays": "旧值 7（τ_f＝7天×(1+0.6·weight+0.4·arousal)）⇒ 已被 M-05 的 S 式取代；本件改登记 forgetting.baseDays／weightCoeff(0.5)／arousalCoeff(0.4)／recallCountCoeff(0.6)。",
+      "forgetting.curveForm(retention-decay)": "旧曲线形（保留率 e^(−dt/τ_f)、F 渐近 100）⇒ 已被 M-05 的 `模糊度=1−exp(−Δt/S)` 取代；旧值作废。",
+      "recall.forgettingDropCoeff": "旧值 0.15（想起强化＝0.15×(1+weight)）⇒ 已被 M-07 的「激活 += 0.5+0.5·weight」取代；「遗忘度下降」一条作废（加固后计时归零，模糊度直接归 0）。",
+      "creed.maxAdjacentGapDays": "旧值 15（相邻间隔 ≤15 天）⇒ M-01-a 已删，不再是资格条件；代码不再读该键。",
+      "creed.maxOverlapWithCreeds": "旧值 0.8 作资格条件 ⇒ M-01-b 已删；改判合并，见 merge.creedOverlap（M-03）。",
+      "creed.minRecallCount/spanDays": "未删，仍在（M-02 ①②）。",
+      "rearrange.scoreFormula(intensityField/forgettingUnitDivisor)": "旧综合分 weight×activation×(1−forgetting/100)×arousal ⇒ 已被 M-03 的强度式取代（不含激活、不含当前模糊度）；同名的 `scoreOf()` 保留导出名，实算强度。"
+    },
+    "gapsAtAGlance": [
+      "dayKey 的日界：日键（`core/diary/library.ts` 的 dayKey）由调用方声明的墙切算出，字符串本身不可反推时区/切点 ⇒ 本件团队构造＝'YYYY-MM-DD' 取 UTC 00:00:00；能拿到日切起点的调用方请直接传 unix 秒。待核验方裁。",
+      "合并的 `who` 相同：M-11 明文「13 条未提，不擅自保留或删除」⇒ 本件原样保留为必要条件，标 gap 待裁。",
+      "强事件词判定已接 E2（`core/memory/garble.ts` 的 `hasStrongEvent`／词表 `app/data/word-class.json`，已存在）：`nearDuplicate`／`rearrange` 的默认判定即它，调用方可注入替身覆盖；E1 不复制词表、不猜。",
+      "浮点边界：`code` 里 `FUZZ_EPS = Number.EPSILON × 1000`（≈2.2e-13，机器精度量级，非规格阈值、不进本件）只用于让「模糊度 ≥0.90」「模糊度 ≤0.15」在数学边界上成立；不加容差时实算 0.90 得 0.8999999999999831、0.15 得 0.15000000000002478。",
+      "激活衰减 τ_a（3 天×(1+0.5·weight)）13 条未授权改 ⇒ 原样登记；本件不含随时间衰减的激活函数（M-04 说信条无激活衰减、非信条仍按 τ_a，接线方取用）。",
+      "M-08「排序用封顶 5.0」在本件的排名式（M-03 强度，不含激活）里无用武之处 ⇒ 以 `activationForRank()` 独立导出，接检索（M-10 激活 15%）时用。"
+    ]
+  },
+
+  "daySeconds": {
+    "value": 86400,
+    "source": "单位换算：1 天＝86400 秒（换算常量，不是可调阈值）"
+  },
+
+  "forgetting": {
+    "_spec": "M-05（`team/spec-memory.md` §9.5）：模糊度 = 1 − exp(−Δt / S)；S = 7天 × (1 + 0.5·weight + 0.4·arousal) × (1 + 0.6·想起次数)；Δt 自 lastAt（每次加固后计时归零）。",
+    "baseDays": {
+      "value": 7,
+      "source": "§9.5 原文「S = 7天 × (1 + 0.5·weight + 0.4·arousal) × (1 + 0.6·想起次数)」；§5 订正注：「7 天仍在 S 式」"
+    },
+    "weightCoeff": { "value": 0.5, "source": "§9.5 上式「0.5·weight」（旧 τ_f 的 0.6 已被取代）" },
+    "arousalCoeff": { "value": 0.4, "source": "§9.5 上式「0.4·arousal」（与旧 τ_f 同值）" },
+    "recallCountCoeff": { "value": 0.6, "source": "§9.5 上式「0.6·想起次数」" },
+    "scale": {
+      "value": 100,
+      "source": "单位换算：`app/data/memory-schema.json` blocks.evolution.forgetting 的 range 为 0–100（源自 记忆系统.md L215「遗忘度 0–100」）⇒ 落盘字段 `forgetting`＝模糊度(0–1)×100；模糊度本身是派生量，不落盘。"
+    },
+    "archiveAt": {
+      "value": 0.9,
+      "source": "§9.5 原文「模糊度 ≥ 0.90 ⇒ 归档：不删；退出检索／合并／信条排名」；§9.4「信条不归档」"
+    },
+    "curveForm": {
+      "value": "exponential-fuzz",
+      "source": "§9.5「模糊度 = 1 − exp(−Δt / S)」原文；Δt＝now − lastAt（§9.5「Δt 自最近一次加固起算」）"
+    }
+  },
+
+  "activation": {
+    "tauADays": {
+      "value": 3,
+      "source": "§5／§6 上框「τ_a(条) = 3天 × (1 + 0.5·weight)」；S1 订正注：「τ_a 13 条未提、未获授权删 ⇒ 原样保留为现行口径」"
+    },
+    "weightCoeff": { "value": 0.5, "source": "同上式「0.5·weight」" },
+    "initialNormal": {
+      "value": 1.0,
+      "source": "§9.8／M-08 原文「基础：普通 1.0／冲击 2.0；附加：0.5 × weight」"
+    },
+    "initialShock": { "value": 2.0, "source": "同上「冲击 2.0」" },
+    "initialWeightCoeff": { "value": 0.5, "source": "同上「附加：0.5 × weight」" },
+    "rankCap": {
+      "value": 5.0,
+      "source": "§9.8 原文「排序用封顶 5.0（超过 5.0 按 5.0 计）」；用途见 `_meta.gapsAtAGlance` 末条"
+    },
+    "decayWired": {
+      "value": false,
+      "gap": "本件不含「激活随时间衰减」函数（E1 派单未列）；τ_a／weightCoeff 仅登记，等接线方（检索概率／重排时机）取用。M-04：信条无激活衰减、非信条仍按 τ_a。"
+    }
+  },
+
+  "recall": {
+    "_spec": "M-07（§9.7）：激活 += 0.5 + 0.5×weight；想起次数 += 1。",
+    "activationBase": { "value": 0.5, "source": "§9.7 原文「激活 += 0.5 + 0.5 × weight」的基础项" },
+    "activationWeightCoeff": { "value": 0.5, "source": "同上式的附加项「0.5 × weight」" },
+    "recallCountGain": { "value": 1, "source": "§9.7 原文「想起次数 += 1」（计数步长，非阈值）" }
+  },
+
+  "duplicate": {
+    "tokenOverlap": {
+      "value": 0.6,
+      "source": "§9.11／M-11 原文「词元重合 ≥ 0.6（Jaccard）」且「强事件词至少重合一」"
+    },
+    "overlapMetric": {
+      "value": "jaccard",
+      "source": "§9.11 原文点明 Jaccard（旧 §6「词元重合比例」未载分母，S1 已写死）"
+    },
+    "eventSameKind": {
+      "value": "tag-intersect",
+      "source": "§9.11 原文「『事件同类』＝ tag 有交集」"
+    },
+    "strongEventRule": {
+      "value": "E2.hasStrongEvent",
+      "source": "§9.11 原文「强事件词至少重合一」；E2 `core/memory/garble.ts` 已导出 `hasStrongEvent`（词表 `app/data/word-class.json` 的 event 表，已存在）⇒ `evolution.ts` 以 `import { hasStrongEvent }` 作 `nearDuplicate`／`rearrange` 的默认判定（可注入替身覆盖）；E1 不复制词表、不猜。"
+    },
+    "whoSame": {
+      "value": true,
+      "gap": "§9.11 末条明文「旧 §5『who 相同』是否仍为必要条件——13 条未提，此处缺依据，不擅自保留或删除」⇒ 本件原样保留（与旧口径同），待核验方裁。"
+    }
+  },
+
+  "merge": {
+    "singleOccurrences": {
+      "value": 1,
+      "source": "§6「记『发生过 N 次』与时间跨度」；未合并过的单条＝发生过 1 次（计数起点，非阈值）"
+    },
+    "creedOverlap": {
+      "value": 0.8,
+      "source": "§9.3／M-03 原文「新记忆与 9 条任一重合 ≥ 0.8 ⇒ 合并（不占新位）」；旧「≥0.8 加强那条」已被 M-01-b 删"
+    },
+    "fieldRules": {
+      "value": {
+        "event": "取码点更长的一条（「事件取更完整」）",
+        "feeling": "取 arousal 更高那条的感受（「感受取更强」；feeling 是维名数组，无强度数 ⇒ 以 arousal 为强度代理）",
+        "weight": "取大",
+        "arousal": "取大（M-03：情感标签强度取写入时 arousal ⇒ 合并后取强者，之后不再重算）",
+        "tokens": "并集（保首次出现序、去重）",
+        "tag": "并集（同上）",
+        "occurrences": "相加",
+        "firstAt/lastAt": "取最早/最晚（时间跨度）",
+        "forgetting": "取小（按最近一次发生计）",
+        "activation": "取大",
+        "recallCount": "相加",
+        "tier": "取高（creed 不被静默降级）",
+        "id/at": "取先出现那条的 id；at 取更早"
+      },
+      "source": "§6 原文动词（更完整／更强／取大／并集／记次数与跨度）；「forgetting 取小」「tier 取高」「at 取早」为团队构造（§6 未载），待核验方裁。"
+    }
+  },
+
+  "creed": {
+    "_spec": "M-02（资格三条）＋M-03（前九名、末位淘汰）＋M-04（不模糊、不归档、无激活衰减）。",
+    "spanDays": { "value": 30, "source": "§9.2／M-02 ①「跨度（首次 → 最近一次）≥ 30 天」（与旧 §6 同值）" },
+    "minRecallCount": { "value": 3, "source": "§9.2／M-02 ②「期间被想起 ≥ 3 次」（与旧「稳定激发 ≥3 次」同值）" },
+    "maxFuzz": {
+      "value": 0.15,
+      "source": "§9.2／M-02 ③「模糊度 ≤ 0.15」；§6 旧③「相邻间隔 ≤15 天」已被 M-01-a 删，两数无继承关系"
+    },
+    "cap": { "value": 9, "source": "§9.3／M-03「取前 9」；spec-creed §2「上限 9 条」" },
+    "occurrenceDivisor": {
+      "value": 10,
+      "source": "§9.3 强度式「1 + min(出现次数 ÷ 10, 1)」的分母"
+    },
+    "occurrenceCap": { "value": 1, "source": "同上式 min(…, 1) 的上限" },
+    "strengthFormula": {
+      "value": "weight × arousal × (1 + min(occurrences ÷ 10, 1))",
+      "source": "§9.3／M-03 原文「强度 = weight × 情感标签强度 × (1 + min(出现次数 ÷ 10, 1))」＋「情感标签强度取该条写入时的 arousal（不取当前值、不重算）」"
+    },
+    "fuzzyFree": {
+      "value": true,
+      "source": "§9.4／M-04「信条永不忘记、不进遗忘曲线、不归档、无激活衰减；只会被取代（末位淘汰）或被合并」"
+    }
+  },
+
+  "rearrange": {
+    "creedFallbackTier": {
+      "value": "long",
+      "source": "§9.3／M-03 原文「否则按分数排、末位淘汰：被挤者降回 long（不删）」"
+    },
+    "moment": {
+      "value": "every-30-days",
+      "gap": "§6「重排每 30 天一次（激发 ≥5 次可提前）」13 条未提 ⇒ 原样留档；是否随 M-03「前九名」改为实时排名 ⇒ 缺依据，登记待裁（`team/spec-memory.md` §11 第 6 条）。本件排名函数不判时机，由调用方决定何时调。"
+    }
+  }
+}

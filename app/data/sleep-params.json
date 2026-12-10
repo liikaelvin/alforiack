@@ -1,0 +1,35 @@
+{
+  "schema": "sleep-params/1",
+  "_meta": {
+    "what": "H96「睡眠驱动结算」的全部数值面：睡眠段表、长睡眠判据、第三层（老资历／多个）两格。`core/subconscious/sleep-params.ts` 只读本文件，代码内无数值字面量、无默认值。",
+    "writer": "dev-core（H96·sd）",
+    "writtenAt": "2026-11-05",
+    "primarySources": [
+      "team/spec-memory-revision-01.md §6／§7（所有者原话：用睡眠代替日切；确认一次长睡眠后清理＋整理浓缩；第三层须多个关联性强的老资历）",
+      "team/spec-clarity.md L80 逐字「未定：两个时长各是多少」⇒ 段表与长睡眠判据**文档未载**",
+      "app/data/lifecycle-params.json:offlineHibernateDays（=5，有 source）＋daySeconds（=86400）"
+    ],
+    "shape": "每键 `{value, source|gap}`（同 lifecycle-params.json 体例）。消费方一律走 `sleep-params.ts:loadSleepParams()` 取数，**不要自己 JSON.parse 后猜层**。",
+    "discipline": "规格／派单给了值的写 `source`（原文锚）；没给的写 `gap`，不填数冒充已定。带 `gap` 的键是**占位值**：取该键断言允许的最小合法值，不是生理值、也不是判据值，所有者给值后只改本键、不动代码。"
+  },
+
+  "longSleepSeconds": {
+    "value": 432000,
+    "source": "沿用已登记入睡判据：`app/data/lifecycle-params.json:offlineHibernateDays`（=5，source＝所有者 2026-10-21 批「距最后在场满 5 天 ⇒ 回溯认定入睡」）× 同件 `daySeconds`（=86400）。⇒ 5×86400＝432000。**不是新造的阈值**：一次「真睡着」至少满这个时长才算长睡眠，与入睡判据同一把尺子；`spec-clarity.md` L80 的「未定」指两个**时长分段**，本条由既有判据换算得到。"
+  },
+
+  "segments": {
+    "value": { "lightBeforeDeepSeconds": 1, "deepSeconds": 1, "lightAfterDeepSeconds": 1 },
+    "gap": "段表（浅→深→浅各多长）文档未载（`team/spec-clarity.md` L80「未定：两个时长各是多少」；`sleep-rhythm.ts:SLEEP_RHYTHM_PENDING` 同一条）⇒ 团队构造占位：三格各取断言允许的最小合法正秒数 1，即「不声称任何分段时间」，只让段读数（`sleepRhythmOf` 的 `segment`）有值可回交。**不是生理值**。所有者给出真实段表后只改本键。"
+  },
+
+  "minSeenCount": {
+    "value": 0,
+    "gap": "「老资历」的判据（点被看见多少次算老）文档未载（`sleep-third-layer.ts:THIRD_LAYER_PENDING` 第 1 条）⇒ 团队构造占位：取断言允许的最小下界 0（＝不额外排除任何概念点，不发明「看见几次算老」这一条线）。**不是判据值**；正数取值属所有者口径，给出后只改本键。"
+  },
+
+  "minMembers": {
+    "value": 2,
+    "gap": "「多个」的下界文档未载（`sleep-third-layer.ts:THIRD_LAYER_PENDING` 第 2 条）⇒ 团队构造占位：取断言允许的最小值 2（少于 2 不成「多个」，`assertThirdLayerParams` 的下界就是 2）。**不是判据值**；≥3 的取值属所有者口径，给出后只改本键。"
+  }
+}

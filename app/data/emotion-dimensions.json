@@ -1,0 +1,49 @@
+{
+  "schema": "emotion-dimensions/1",
+  "source": "app/src/core/numeric/approved-config.ts 的 EMOTION_DIMENSIONS（10 维、次序逐字）＋ app/src/core/id-authority.ts 的 AUTHORITATIVE_IDS（id→中文名）",
+  "generatedBy": "_tmp/f3e/export-emotion-dimensions.mjs",
+  "note": "本件是生成物：不含手写数值/名字；改名或加维请改源件后重跑生成器。〔R46 补行〕第十维 emo_relief（H206 加维「加第十维舒缓」）原先**缺行**（count=10 但只有 9 行 ⇒ core/prompt/render.ts:feelingToChinese 对含该维的小抄抛「翻不出中文名」⇒ 压缩整条链恒失败）。本行按既有权威出处补齐：app/data/parameters.json 的 id=emo_relief／name=「舒缓静息值」（index 17、group=情绪静息值、source 记「H206 加维（所有者裁定「加第十维舒缓」）」）＋ app/src/adapters/init-profile.ts:138 的既有映射 emo_relief:'舒缓'。生成器上游（approved-config.ts:EMOTION_DIMENSIONS／id-authority.ts:AUTHORITATIVE_IDS）目前仍只有 9 维，重跑生成器会把本行覆盖掉 ⇒ 待归属（见 _tmp/r46/fix.md「残留风险」）。",
+  "count": 10,
+  "dimensions": [
+    {
+      "id": "emo_joy",
+      "name": "喜悦"
+    },
+    {
+      "id": "emo_sadness",
+      "name": "悲伤"
+    },
+    {
+      "id": "emo_acceptance",
+      "name": "接纳"
+    },
+    {
+      "id": "emo_disgust",
+      "name": "厌恶"
+    },
+    {
+      "id": "emo_fear",
+      "name": "恐惧"
+    },
+    {
+      "id": "emo_anger",
+      "name": "愤怒"
+    },
+    {
+      "id": "emo_surprise",
+      "name": "惊讶"
+    },
+    {
+      "id": "emo_approach",
+      "name": "趋近"
+    },
+    {
+      "id": "emo_distance",
+      "name": "疏离"
+    },
+    {
+      "id": "emo_relief",
+      "name": "舒缓"
+    }
+  ]
+}

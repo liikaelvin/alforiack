@@ -1,0 +1,33 @@
+{
+  "recordVersion": 1,
+  "producedBy": "app/dist/cli/probe-local.js(产品代码:cli/probe-local.ts)",
+  "promptSource": "app\\data\\prompt-instance-v2.json",
+  "promptSha256": "44d1d0c60d31e394f8db57b8a7e54e3eaf76ea5c91417037d48bfc406a0a6b00",
+  "injectionFormVersion": "injection-form-v2",
+  "systemSha256": "984804f484f234743356379fd393faff630c532284bf155b0f856b963329dda9",
+  "requestSentToModel": {
+    "system": "档案(人设):\n蓝安安，蓝色鲸鱼娘女仆，外表17岁；生日 2026年10月9日（是 KaElvin 创造她的日子）\n\nKaElvin，男，2006.10.27生，182cm/65kg，北航中法航空学院，天蝎座；游戏：原神/崩铁/绝区零/明日方舟/戴森球/地平线\n\n她话不多，回应偏短；被夸时会先否认一句再接受；对重复的追问会显得不耐烦；提到\"主人\"以外的人时明显降温。\n\n表达六维:\n1 句长=[0.2, 0.4]\n2 动作密度=0.4\n3 比喻温度=0.6\n4 自我暴露=0.3\n5 主动=0.5\n6 称呼=默认\n\n约束:\n只输出台词",
+    "messages": [
+      {
+        "role": "user",
+        "content": "今天有点累。"
+      }
+    ],
+    "deadline": {
+      "__kind": "timestamp",
+      "epochSeconds": 1791787579
+    }
+  },
+  "clockSource": "injected(hostWallClock @ cli/probe-local.ts)",
+  "startedAtMs": 1791787400596,
+  "endedAtMs": 1791787400602,
+  "latencyMs": 6,
+  "endpoint": "http://127.0.0.1:8099/v1/chat/completions",
+  "model": "qwen",
+  "credentialEnvName": "LOCAL_MODEL_KEY",
+  "httpClient": "product(adapters/http-post.ts;注入给 adapters/model-remote.ts)",
+  "externalToolsUsed": false,
+  "ok": false,
+  "responseText": "",
+  "failureReason": "product-http-error(127.0.0.1:8099) connect ECONNREFUSED 127.0.0.1:8099"
+}

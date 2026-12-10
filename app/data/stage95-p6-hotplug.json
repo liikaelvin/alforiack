@@ -1,0 +1,23 @@
+{
+  "beforeSha256": "167176431d6bf60941a200d554827bb91d35ebf050c918dfd2f8bf67c3e886d6",
+  "mountedSha256": "4229f651129115f42b6a7955bf61a2d7bcfaf964a291ed853a42416f9db7f834",
+  "afterSha256": "167176431d6bf60941a200d554827bb91d35ebf050c918dfd2f8bf67c3e886d6",
+  "mountedChanged": true,
+  "restoredToBefore": true,
+  "loadCount": {
+    "beforeMount": 0,
+    "afterMount": 1,
+    "afterUnmount": 0
+  },
+  "mountDecision": {
+    "allowed": true,
+    "code": "mounted",
+    "reason": "通过"
+  },
+  "unmountDecision": {
+    "allowed": true,
+    "code": "unmounted",
+    "reason": "通过"
+  },
+  "note": "热插拔**可核对**:装上⇒层产出变化;卸下⇒逐字节回到装前;加载计数可见(P6)"
+}

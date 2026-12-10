@@ -1,0 +1,318 @@
+{
+  "structureNote": "**task-117／task-129 手机端客户端**（运输＝**node**）：客户端＝`clients/mobile/client.ts`（纯 TS、无框架依赖、传输注入）；链路＝配对→建档→编译→雷达→确认→对话一轮→呈现→清单。**不打包 APK/IPA**。",
+  "transportKind": "node",
+  "contract": {
+    "auth": "POST /handshake（一次性配对码）→ token；其后 Authorization: Bearer <token>",
+    "c1": "presentSelf() 只读；客户端**不提供**任何\"操作她\"的方法",
+    "c5": "baseUrl 仅本机/局域网（客户端侧白名单拒公网形态）；服务端仅监听本机/私网、必须鉴权、拒绝可见不留痕",
+    "reads": [
+      "GET /health",
+      "GET /present/self",
+      "GET /plugins",
+      "GET /state/self",
+      "GET /init/type",
+      "GET /init/conversion",
+      "GET /init/compose",
+      "GET /init/irreversible-notice",
+      "GET /init/radar"
+    ],
+    "writes": [
+      "POST /init/archive",
+      "POST /init/compile",
+      "POST /init/confirm",
+      "POST /init/restart",
+      "POST /turn"
+    ]
+  },
+  "routes": {
+    "get": [
+      "GET /present/self",
+      "GET /plugins",
+      "GET /state/self",
+      "GET /init/type",
+      "GET /init/conversion",
+      "GET /init/compose",
+      "GET /init/irreversible-notice",
+      "GET /init/radar",
+      "GET /init/world",
+      "GET /self/diary",
+      "GET /self/memory",
+      "GET /self/relation",
+      "GET /pair/qr",
+      "GET /mobile"
+    ],
+    "write": [
+      "POST /init/archive",
+      "POST /init/compile",
+      "POST /init/confirm",
+      "POST /init/restart",
+      "POST /turn"
+    ]
+  },
+  "unauth": {
+    "pairQrStatus": 200,
+    "otherRouteStatus": 401,
+    "otherRoutePath": "GET /self/diary",
+    "unauthRoutes": [
+      "GET /pair/qr"
+    ]
+  },
+  "lanBinding": {
+    "actualListen": {
+      "address": "10.65.50.240",
+      "port": 63957
+    },
+    "privateIpsOnHost": [
+      "10.65.50.240"
+    ],
+    "boundToPrivate": true,
+    "rawInterfaces": [
+      {
+        "name": "WLAN",
+        "address": "fe80::d357:f604:1250:985b",
+        "family": "IPv6",
+        "internal": false
+      },
+      {
+        "name": "WLAN",
+        "address": "10.65.50.240",
+        "family": "IPv4",
+        "internal": false
+      },
+      {
+        "name": "Loopback Pseudo-Interface 1",
+        "address": "::1",
+        "family": "IPv6",
+        "internal": true
+      },
+      {
+        "name": "Loopback Pseudo-Interface 1",
+        "address": "127.0.0.1",
+        "family": "IPv4",
+        "internal": true
+      },
+      {
+        "name": "Teredo Tunneling Pseudo-Interface",
+        "address": "2001:0:14c9:d502:1c52:2ff2:8738:ec3d",
+        "family": "IPv6",
+        "internal": false
+      },
+      {
+        "name": "Teredo Tunneling Pseudo-Interface",
+        "address": "fe80::1c52:2ff2:8738:ec3d",
+        "family": "IPv6",
+        "internal": false
+      }
+    ],
+    "hostProbes": [
+      {
+        "host": "127.0.0.1",
+        "expect": "allow",
+        "allowed": true
+      },
+      {
+        "host": "192.168.1.5",
+        "expect": "allow",
+        "allowed": true
+      },
+      {
+        "host": "10.0.0.7",
+        "expect": "allow",
+        "allowed": true
+      },
+      {
+        "host": "172.16.3.9",
+        "expect": "allow",
+        "allowed": true
+      },
+      {
+        "host": "0.0.0.0",
+        "expect": "deny",
+        "allowed": false
+      },
+      {
+        "host": "::",
+        "expect": "deny",
+        "allowed": false
+      },
+      {
+        "host": "203.0.113.9",
+        "expect": "deny",
+        "allowed": false
+      },
+      {
+        "host": "example.com",
+        "expect": "deny",
+        "allowed": false
+      }
+    ],
+    "zeroZeroRejected": true,
+    "pairQrHosts": [
+      "http://10.65.50.240:63957"
+    ],
+    "pairQrHostsMatchActual": true,
+    "pairQrKeysWhileUnauth": [
+      "serviceId",
+      "hosts",
+      "handshakePath",
+      "protocolVersion"
+    ]
+  },
+  "readsNote": "`contract.reads`＝服务端**旧静态快照**（不含 self/* 与 pair/qr）；`routes.get`＝**运行时权威路由表**；`clientActions.reads`＝**客户端会调**的只读动作。判\"服务端有没有某条 GET\"请查 `routes.get`。",
+  "steps": [
+    {
+      "step": "pair",
+      "status": 200
+    },
+    {
+      "step": "initArchive",
+      "status": 200
+    },
+    {
+      "step": "initCompile",
+      "status": 200
+    },
+    {
+      "step": "initRadar",
+      "status": 200
+    },
+    {
+      "step": "initConfirm",
+      "status": 200
+    },
+    {
+      "step": "turn",
+      "status": 200
+    },
+    {
+      "step": "presentSelf",
+      "status": 200
+    },
+    {
+      "step": "plugins",
+      "status": 200
+    }
+  ],
+  "allOk": true,
+  "token": {
+    "paired": true,
+    "tokenPresent": true
+  },
+  "pairQr": {
+    "status": 200,
+    "keys": [
+      "serviceId",
+      "hosts",
+      "handshakePath",
+      "protocolVersion"
+    ],
+    "payload": {
+      "serviceId": "dsh-local-service",
+      "hosts": [
+        "http://10.65.50.240:63957"
+      ],
+      "handshakePath": "/handshake",
+      "protocolVersion": "v0.1"
+    },
+    "note": "QR payload 只允许 serviceId／hosts／handshakePath／protocolVersion（Lead 裁定）"
+  },
+  "tokenStore": {
+    "storedValid": true,
+    "storedExpired": true,
+    "expiredTokenStatus": 401,
+    "note": "内存实现演示；过期 ⇒ load 返回 null，且过期 token 打服务必须 401"
+  },
+  "clientActions": {
+    "reads": [
+      "GET /health",
+      "GET /pair/qr",
+      "GET /present/self",
+      "GET /plugins",
+      "GET /state/self",
+      "GET /self/diary",
+      "GET /init/type",
+      "GET /init/conversion",
+      "GET /init/compose",
+      "GET /init/irreversible-notice",
+      "GET /init/radar"
+    ],
+    "writes": [
+      "POST /init/archive",
+      "POST /init/compile",
+      "POST /init/confirm",
+      "POST /init/restart",
+      "POST /turn"
+    ],
+    "allowedWrites": [
+      "POST /init/archive",
+      "POST /init/compile",
+      "POST /init/confirm",
+      "POST /init/restart",
+      "POST /turn"
+    ],
+    "otherWrites": []
+  },
+  "presentView": {
+    "note": "C1：只呈现（表达断面＋痕迹＋装了什么）；**视图内无任何写动作**",
+    "status": 200,
+    "keys": [
+      "note",
+      "expression",
+      "labels",
+      "trace",
+      "installed"
+    ],
+    "writes": []
+  },
+  "pluginsView": {
+    "note": "D2：名称＋是否启用（不展示插件内部细节）",
+    "status": 200,
+    "list": [
+      {
+        "id": "demo-mobile-plugin",
+        "layer": "记忆层",
+        "enabled": true
+      }
+    ]
+  },
+  "conversation": {
+    "status": 200,
+    "response": "[STUB·非模型回答] 消息 1 条;注入 92 字符;deadline 1759006060"
+  },
+  "radar": {
+    "status": 200,
+    "figure": {
+      "kind": "svg",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"520\" height=\"138\"><text x=\"8\" y=\"14\" font-size=\"12\">她此刻的可见量（六组；位置未定）</text><text x=\"8\" y=\"24\" font-size=\"12\">感情基础值</text><line x1=\"120\" y1=\"20\" x2=\"380\" y2=\"20\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"24\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"42\" font-size=\"12\">称呼阈值</text><line x1=\"120\" y1=\"38\" x2=\"380\" y2=\"38\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"42\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"60\" font-size=\"12\">情绪静息值</text><line x1=\"120\" y1=\"56\" x2=\"380\" y2=\"56\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"60\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"78\" font-size=\"12\">依恋机制</text><line x1=\"120\" y1=\"74\" x2=\"380\" y2=\"74\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"78\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"96\" font-size=\"12\">调制</text><line x1=\"120\" y1=\"92\" x2=\"380\" y2=\"92\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"96\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"114\" font-size=\"12\">动力学</text><line x1=\"120\" y1=\"110\" x2=\"380\" y2=\"110\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"114\" font-size=\"12\">位置：未定</text></svg>"
+    },
+    "description": "这是\"她此刻的可见量\"清单：六组、逐项一个位置。位置未定＝出厂数值表尚未落地（Q-011）；**不要把\"未定\"读成 0**。区间数值是内部依据，界面不显示。"
+  },
+  "negativeControls": {
+    "extraWriteEntry": {
+      "note": "客户端**声明**里多一条写入口 ⇒ 检查侧必须 FAIL",
+      "declared": [
+        "POST /init/archive",
+        "POST /init/compile",
+        "POST /init/confirm",
+        "POST /init/restart",
+        "POST /turn",
+        "POST /admin/write"
+      ],
+      "expectedVerdict": "FAIL"
+    },
+    "noToken": {
+      "note": "**去掉 token** ⇒ 未鉴权 401",
+      "status": 401,
+      "expectedVerdict": "FAIL-if-not-401"
+    },
+    "fetchToPublicUrl": {
+      "note": "fetch 传输指向公网 ⇒ 必拒（默认不 allowPublic）",
+      "rejected": true,
+      "expectedVerdict": "REJECT"
+    }
+  },
+  "baseUrlGuard": {
+    "localOk": true,
+    "publicRejected": true
+  }
+}

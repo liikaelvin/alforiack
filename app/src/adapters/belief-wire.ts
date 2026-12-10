@@ -1,0 +1,502 @@
+/**
+ * adapters/belief-wire.ts —— 〔memory-v2 覆盖版·R4／R5〕**信念：模型接管（读参数件／读库／组材料／调一次模型／落库）**
+ *
+ * ## 它是什么
+ * `core/memory/belief.ts` 是纯函数（门／材料／替换留痕，零 I/O）；本件是它唯一的 I/O 编排：
+ * ```text
+ * ① 读参数件 app/data/belief-params.json        —— 阈值不写死在代码里
+ * ② 读信念库 app/runtime/beliefs.json            —— 信念 ＋ 门的备忘（同放一件，避免两条真相）
+ * ③ 按索引里的挂桩逐桩组材料（core/memory/belief.ts:beliefMaterialOf）
+ *      —— 条目原文取块（R9 遗忘了原文 ⇒ text:null，不编）；情绪／标记／次数取索引；
+ *         期待链按「涉及该桩的条目」筛（core/memory/expectation-chain.ts:fullPegRefsOf）
+ * ④ 代码门（core/memory/belief.ts:beliefGateOf）—— 四条信号一条都没有的桩**不调模型**
+ * ⑤ 只对「可能产生信念」的桩各调一次模型（现有 `Llm` 端口，`ports/llm.ts`；不自己拼 HTTP）
+ * ⑥ 模型判定 → 形状校验（{@link parseBeliefDecisionOf}）→ applyBelief（替换留痕）→ 落库
+ * ```
+ *
+ * ## 纪律（逐条对应判据）
+ * - **门在代码、判定在模型**（§0-6）：本件不自己判「有没有信念」，也不把模型的话当成门；
+ * - **不静默失败**：某个桩的模型调用／解析失败 ⇒ 记进 `errors`（带原文），其余桩照常；**一条都没成功就不写盘**；
+ * - **失败不重试**：一次调用一次判定（与 `core/prompt/call.ts` 的「不重试」同口径）；
+ * - **不写别的东西**：本件只读写信念库；期待链的结账（`settleChainOf`）由 T5 按读数里的 `settleChainIds` 落，
+ *   本件不越界改链文件；
+ * - **提示词版本进读数**：`promptVersion` 来自数据件（只留痕，不参与判定）。
+ *
+ * ## 自检怎么跑（不真调模型）
+ * `app/scripts/check-memory-belief-expectation.mjs` 注入**桩 Llm**（`complete()` 直接回一段 JSON，或直接抛），
+ * 于是「门不成立 ⇒ 0 次调用」「门成立 ⇒ 产生／替换留痕」两条都能在离线状态下判红判绿。
+ */
+
+import { loadTidyPegTable } from '../core/memory/topic-agent.js';
+import { renderBeliefPromptOf } from './belief-prompt.js';
+import { decideBeliefOf } from './belief-decide.js';
+
+export { renderBeliefPromptOf };
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { writeJsonAtomic } from '../core/cache/atomic.js';
+import { commitDocumentDraft, openDocumentDraft } from '../core/persist/staging.js';
+import { dirname, join } from 'node:path';
+
+import {
+  applyBelief,
+  assertBeliefMaterialShape,
+  beliefGateOf,
+  beliefMaterialOf,
+  beliefMemoOf,
+  beliefParamsOf,
+  beliefStoreOf,
+  currentBeliefOf,
+  emptyBeliefStore,
+  fromBeliefDiskShape,
+  memoOf,
+  recallTiersOf,
+  BELIEF_GATE_REASONS,
+  BELIEF_MATERIAL_CHANNELS,
+  type BeliefDecision,
+  type BeliefEntryFact,
+  type BeliefGateReason,
+  type BeliefGateReasonKind,
+  type BeliefMaterial,
+  type BeliefMemo,
+  type BeliefParams,
+  type BeliefStore,
+} from '../core/memory/belief.js';
+import {
+  beliefConditionsOf,
+  expectationChainFactOf,
+  fullPegRefsOf,
+  type BeliefConditionReading,
+  type ExpectationChain,
+  type ExpectationChainFact,
+} from '../core/memory/expectation-chain.js';
+import type { MemoryBlock, MemoryBlockEntry } from '../core/memory/blockchain.js';
+import { entriesOf, indexEntryOf, type MemoryIndex, type MemoryIndexEntry, type MemoryIndexMark } from '../core/memory/index-store.js';
+import type { Llm } from '../ports/llm.js';
+import type { LlmMessage } from '../types/llm.js';
+import type { Timestamp } from '../types/time.js';
+
+/** 参数件（唯一数值源；路径不写死在 core 里）。 */
+export const BELIEF_PARAMS_FILE = 'app/data/belief-params.json';
+/** 信念库落点（产品路径；自检／门禁可换路径，不碰真实运行态）。 */
+export const BELIEF_STORE_FILE = 'app/runtime/beliefs.json';
+/** 信念合成的读数（一行一次回合；追加写，供窗口看）。 */
+export const BELIEF_READINGS_FILE = 'app/runtime/readings/beliefs.jsonl';
+
+/** 统一抛法（同仓风格：前缀标模块）。 */
+function fail(message: string): never {
+  throw new Error(`[belief-wire] ${message}`);
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** 读 JSON（缺文件 ⇒ `undefined`；坏 JSON ⇒ 抛，不静默当空）。 */
+function readJsonMaybe(file: string): unknown {
+  if (!existsSync(file)) return undefined;
+  const text = readFileSync(file, 'utf8').replace(/^\uFEFF/u, '');
+  try {
+    return JSON.parse(text) as unknown;
+  } catch (error) {
+    fail(`${file}：解析失败（${error instanceof Error ? error.message : String(error)}）`);
+  }
+}
+
+/** 数据件里的 `{value}` 包装 → 裸值（缺 `value` 抛：不猜默认值）。 */
+function unwrap(value: unknown, path: string): unknown {
+  if (!isRecord(value)) fail(`${path} 须为 {value, …}：${JSON.stringify(value)}`);
+  if (value.value === undefined) fail(`${path} 缺 value（参数件每键都要 value）：${JSON.stringify(value)}`);
+  return value.value;
+}
+
+/** **读信念参数件**（`app/data/belief-params.json`）：逐键取 `value` 再交给 core 校验（代码里零阈值）。 */
+export function loadBeliefParams(file: string = BELIEF_PARAMS_FILE): BeliefParams {
+  const raw = readJsonMaybe(file);
+  if (raw === undefined) fail(`读不到参数件：${file}（工作目录须为工作区根）`);
+  if (!isRecord(raw)) fail(`${file} 须为 JSON 对象`);
+  if (raw.kind !== 'belief-params') fail(`${file} 的 kind 须为 'belief-params'：${JSON.stringify(raw.kind)}`);
+  const params = raw.params;
+  if (!isRecord(params)) fail(`${file} 缺 params 段`);
+  const recallCountTiers = unwrap(params.recallCountTiers, `${file}:params.recallCountTiers`);
+  if (!Array.isArray(recallCountTiers)) fail(`${file}:params.recallCountTiers.value 须为数组`);
+  return beliefParamsOf({
+    daySeconds: unwrap(params.daySeconds, `${file}:params.daySeconds`) as number,
+    expiryDays: unwrap(params.expiryDays, `${file}:params.expiryDays`) as number,
+    recallCountTiers: recallTiersOf(recallCountTiers as number[]),
+    maxMaterialEntries: unwrap(params.maxMaterialEntries, `${file}:params.maxMaterialEntries`) as number,
+    materialTextChars: unwrap(params.materialTextChars, `${file}:params.materialTextChars`) as number,
+    promptVersion: unwrap(params.promptVersion, `${file}:params.promptVersion`) as string,
+    beliefEveryEntries: unwrap(params.beliefEveryEntries, `${file}:params.beliefEveryEntries`) as number,
+  });
+}
+
+/** 数据件里的信念库落点（缺 ⇒ 用 {@link BELIEF_STORE_FILE}；给了就必须是非空串）。 */
+export function beliefStoreFileOf(file: string = BELIEF_PARAMS_FILE): string {
+  const raw = readJsonMaybe(file);
+  if (raw === undefined || !isRecord(raw) || !isRecord(raw.store)) return BELIEF_STORE_FILE;
+  const value = raw.store.file;
+  if (typeof value === 'string' && value.trim() !== '') return value;
+  fail(`${file}:store.file 须为非空串：${JSON.stringify(value)}`);
+}
+
+/** 读信念库（缺文件 ⇒ 空库；坏形状 ⇒ 抛，不静默丢坏记录）。 */
+export function readBeliefStore(file: string = BELIEF_STORE_FILE): BeliefStore {
+  const raw = readJsonMaybe(file);
+  if (raw === undefined) return emptyBeliefStore();
+  return fromBeliefDiskShape(raw, file);
+}
+
+/** 写信念库（原子写：先写 `.tmp` 再 rename；写失败抛，不静默）。临时名用注入的 `at`，不读系统钟。 */
+export function writeBeliefStore(file: string, store: BeliefStore, at: number): BeliefStore {
+  if (!Number.isFinite(at)) fail(`写盘的 at 须为有限数（epoch 秒）：${JSON.stringify(at)}`);
+  const shaped = beliefStoreOf(store);
+  /* 草稿区：镜像 → 覆盖草稿 → 校验 → 提交；真实文件只在校验通过之后才被替换 */
+  const spec = {
+    file,
+    schema: `belief-store/${String(shaped['version'] ?? '')}`,
+    writers: ['agent:tidy', 'system'] as const,
+    stampSchema: false,
+    validate: (doc: Readonly<Record<string, unknown>>) => (Array.isArray(doc['beliefs']) ? null : 'beliefs 必须是数组'),
+  };
+  const draft = openDocumentDraft(spec, { writer: 'agent:tidy', at: Math.floor(at), source: file });
+  if (!draft.ok) fail(`信念库开草稿被拒绝：${draft.reason ?? '未知原因'}`);
+  writeJsonAtomic(draft.path, { meta: { writer: 'agent:tidy', at: Math.floor(at), source: file }, doc: shaped as unknown as Record<string, unknown> });
+  const commit = commitDocumentDraft(spec, 'agent:tidy');
+  if (!commit.ok) fail(`信念库提交被拒绝：${commit.reason ?? '未知原因'}`);
+  return shaped;
+}
+
+/** 追加一条读数（一行一条 JSON；目录缺 ⇒ 建）。 */
+export function appendBeliefReading(reading: Record<string, unknown>, file: string = BELIEF_READINGS_FILE): void {
+  mkdirSync(dirname(file), { recursive: true });
+  appendFileSync(file, `${JSON.stringify(reading)}\n`, 'utf8');
+}
+
+/** 块条目索引：`ref → 块里那一条`（原文／时刻／词元；合并块会原样复制来源块条目 ⇒ 同一 ref 出现多次时
+ *  只有内容逐字一致才去重；内容不同才是两份真相，抛）。 */
+export function blockEntryIndexOf(blocks: readonly MemoryBlock[]): ReadonlyMap<string, MemoryBlockEntry> {
+  if (!Array.isArray(blocks)) fail(`blocks 须为数组：${JSON.stringify(blocks)}`);
+  const map = new Map<string, MemoryBlockEntry>();
+  for (const block of blocks) {
+    for (const entry of block.entries) {
+      const previous = map.get(entry.ref);
+      if (previous !== undefined) {
+        if (previous.at !== entry.at || previous.text !== entry.text
+          || JSON.stringify(previous.tokens) !== JSON.stringify(entry.tokens)) {
+          fail(`块链里同一 ref 出现两份不同内容（两份真相）：${JSON.stringify(entry.ref)}`);
+        }
+        continue;
+      }
+      map.set(entry.ref, entry);
+    }
+  }
+  return map;
+}
+
+/** 索引里的挂桩 → `peg ⇒ refs`（顺序按索引；同一 ref 重复挂同一桩已被索引层挡掉）。 */
+export function refsByPegOf(index: MemoryIndex): ReadonlyMap<string, readonly string[]> {
+  const map = new Map<string, string[]>();
+  for (const entry of entriesOf(index)) {
+    for (const peg of entry.pegs) {
+      const list = map.get(peg) ?? [];
+      if (!list.includes(entry.ref)) list.push(entry.ref);
+      map.set(peg, list);
+    }
+  }
+  return map;
+}
+
+/** 一个桩的门＋材料（读数用；`gate.possible:false` 的桩不交模型）。 */
+export interface BeliefRequest {
+  readonly peg: string;
+  readonly gate: { readonly possible: boolean; readonly reasons: readonly BeliefGateReason[]; readonly recallTier: number };
+  readonly material: BeliefMaterial;
+  readonly current: { readonly id: string; readonly text: string } | null;
+}
+
+/** 按索引逐桩组材料＋过门（纯读数，不调模型、不写盘）。 */
+export function beliefRequestsOf(input: {
+  readonly index: MemoryIndex;
+  readonly blocks: readonly MemoryBlock[];
+  readonly chains: readonly ExpectationChain[];
+  readonly store: BeliefStore;
+  readonly params: BeliefParams;
+}): readonly BeliefRequest[] {
+  const params = beliefParamsOf(input.params);
+  const byRef = blockEntryIndexOf(input.blocks);
+  const fullPegRefs = fullPegRefsOf(input.chains);
+  const requests: BeliefRequest[] = [];
+  for (const [peg, refs] of refsByPegOf(input.index)) {
+    const chains = chainsOfPeg(input.chains, refs);
+    const material = beliefMaterialOf({
+      pegId: peg,
+      refs,
+      entryOf: (ref) => {
+        const entry = byRef.get(ref) ?? null;
+        return entry === null ? null : { at: entry.at, text: entry.text, tokens: entry.tokens };
+      },
+      indexEntryOf: (ref) => indexFactOf(indexEntryOf(input.index, ref)),
+      chains,
+      fullPegRefs,
+      params,
+    });
+    assertBeliefMaterialShape(material);
+    const gate = beliefGateOf({ pegId: peg, entries: material.entries, chains, memo: memoOf(input.store, peg), params });
+    const current = currentBeliefOf(input.store, peg);
+    requests.push(Object.freeze({
+      peg,
+      gate,
+      material,
+      current: current === null ? null : Object.freeze({ id: current.id, text: current.text }),
+    }));
+  }
+  return Object.freeze(requests) as readonly BeliefRequest[];
+}
+
+/** 索引一格 → 材料要的三格（缺省值由索引层给：没有情绪／标记／次数是事实）。 */
+function indexFactOf(entry: MemoryIndexEntry): { readonly emotion: number; readonly marks: readonly MemoryIndexMark[]; readonly recallCount: number } {
+  return { emotion: entry.emotion, marks: entry.marks, recallCount: entry.recallCount };
+}
+
+/** 涉及这个桩的期待链（段点 `entryRefs` 与该桩的条目有交集 ⇒ 算涉及；事实形态交给 core）。 */
+function chainsOfPeg(chains: readonly ExpectationChain[], refs: readonly string[]): readonly ExpectationChainFact[] {
+  const wanted = new Set(refs);
+  const facts: ExpectationChainFact[] = [];
+  for (const chain of chains) {
+    const fact = expectationChainFactOf(chain);
+    if (!fact.entryRefs.some((ref) => wanted.has(ref))) continue;
+    facts.push(fact);
+  }
+  return Object.freeze(facts) as readonly ExpectationChainFact[];
+}
+
+/**
+ * **信念提示词**（本件是「模型接管」的那一半：材料由 core 组、话由本件说）。
+ * 提示词里五路输入各占一行（`内容／情绪／主动标记／被回忆次数／期待链`），
+ * 没有数据的那一路写「没有数据」——**不拿 0 冒充「有」**，与材料的 `missing` 同一件事。
+ */
+export function parseBeliefDecisionOf(raw: string): BeliefDecision {
+  if (typeof raw !== 'string' || raw.trim() === '') fail(`模型回复须为非空字符串：${JSON.stringify(raw)}`);
+  const text = stripFenceOf(raw);
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start < 0 || end <= start) fail(`模型回复里找不到 JSON 对象（原文前 200 字）：${raw.slice(0, 200)}`);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text.slice(start, end + 1)) as unknown;
+  } catch (error) {
+    fail(`模型回复的 JSON 解析失败（${error instanceof Error ? error.message : String(error)}；原文前 200 字）：${raw.slice(0, 200)}`);
+  }
+  if (!isRecord(parsed)) fail(`模型回复的 JSON 须为对象（原文前 200 字）：${raw.slice(0, 200)}`);
+  const action = parsed.action;
+  if (action !== 'create' && action !== 'replace' && action !== 'keep') {
+    fail(`模型回复的 action 须是 create／replace／keep 之一：${JSON.stringify(action)}`);
+  }
+  const whyRaw = parsed.why;
+  if (whyRaw !== undefined && typeof whyRaw !== 'string') fail(`模型回复的 why 须为字符串：${JSON.stringify(whyRaw)}`);
+  const why = typeof whyRaw === 'string' && whyRaw.trim() !== '' ? whyRaw.trim() : '模型未给理由';
+  if (action === 'keep') return Object.freeze({ action: 'keep' as const, why });
+  const conclusion = parsed.text;
+  if (typeof conclusion !== 'string' || conclusion.trim() === '') {
+    fail(`模型回复是 ${action} 但没给非空 text（结论本体不许空）：${JSON.stringify(parsed.text)}`);
+  }
+  /* `refs`：**换结论必须有原文证据**（与期待链 `closes` 必须给 refs 同一口径）。 */
+  const refsRaw = parsed.refs;
+  const refs = Array.isArray(refsRaw)
+    ? refsRaw.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map((item) => item.trim())
+    : [];
+  if (action === 'replace' && refs.length === 0) {
+    fail(`模型回复是 replace 但没给 refs（换信念必须有原文证据：矛盾的那几条 ref）`);
+  }
+  /* `counters`：**与结论相反**的原文 ref（D5.5 的「反对＝0」门槛靠它）；不给＝空表（不是「反对为零」的证明）。 */
+  const countersRaw = parsed.counters;
+  const counters = Array.isArray(countersRaw)
+    ? countersRaw.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map((item) => item.trim())
+    : [];
+  return action === 'create'
+    ? Object.freeze({ action: 'create' as const, text: conclusion.trim(), why, ...(refs.length === 0 ? {} : { refs: Object.freeze(refs) }), ...(counters.length === 0 ? {} : { counters: Object.freeze(counters) }) })
+    : Object.freeze({ action: 'replace' as const, text: conclusion.trim(), why, refs: Object.freeze(refs), ...(counters.length === 0 ? {} : { counters: Object.freeze(counters) }) });
+}
+
+/** 剥 ```json 围栏（只剥围栏；语义一个字不改）。 */
+function stripFenceOf(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('```')) return trimmed;
+  return trimmed.replace(/^```[a-zA-Z]*\s*/u, '').replace(/\s*```$/u, '');
+}
+
+/** 一次信念回合的读数（逐项读数，不概括）。 */
+export interface BeliefRoundReading {
+  /** 挂过桩的桩数。 */
+  readonly pegs: number;
+  /** 过了门的桩（＝该调模型的）与它们命中的信号。 */
+  readonly possible: readonly { readonly peg: string; readonly reasons: readonly BeliefGateReasonKind[] }[];
+  /** 真的调了几次模型。 */
+  readonly calls: number;
+  readonly created: readonly string[];
+  readonly replaced: readonly { readonly peg: string; readonly id: string; readonly replacedId: string }[];
+  readonly kept: readonly string[];
+  /** 失败（模型／解析／落库）逐桩留原文；**一条都没成功就不写盘**。 */
+  readonly errors: readonly { readonly peg: string; readonly error: string }[];
+  /**
+   * 这一拍「随信念产出结账」的闭合链 id（§4：闭合后随信念产出一并结账）。
+   * 本件不写链文件；T5 拿这份名单去 `expectation-chain-wire.ts:settleClosedChains`。
+   */
+  readonly settleChainIds: readonly string[];
+  readonly storeFile: string;
+  readonly readingsFile: string;
+  readonly promptVersion: string;
+}
+
+/** 模型调用的入参。 */
+export interface BeliefRoundInput {
+  readonly llm: Llm;
+  /**
+   * 〔#43／D5.4〕**桩→面表**（face 由它反查；不给 ⇒ 走 `loadTidyPegTable()` 现读 `app/data/motifs.json`）。
+   * 自检可注入替身，不读盘。
+   */
+  readonly faceTable?: readonly { readonly id: string; readonly pegs: readonly { readonly id: string }[] }[];
+  /** 本回合时刻（epoch 秒）。 */
+  readonly at: number;
+  /** 截止时刻（`ports/llm.ts` 裁决三：core 定策略、适配器执行；本件只把它当数据传下去）。 */
+  readonly deadline: Timestamp;
+  readonly index: MemoryIndex;
+  readonly blocks: readonly MemoryBlock[];
+  readonly chains: readonly ExpectationChain[];
+  readonly params: BeliefParams;
+  readonly store: BeliefStore;
+  /** 信念库落点（缺省＝数据件里 `store.file`；自检／门禁指到 `_tmp/**`）。 */
+  readonly storeFile?: string;
+  /** 参数件（缺省＝`app/data/belief-params.json`）。 */
+  readonly paramsFile?: string;
+  /** 读数文件（缺省 `app/runtime/readings/beliefs.jsonl`）。 */
+  readonly readingsFile?: string;
+}
+
+/**
+ * **跑一个信念回合**（§3-R4 → §3-R5）：
+ * 1. 逐桩组材料＋过门；一个桩都不过门 ⇒ **一次模型都不调、一个文件都不写**（读数 `calls:0`）；
+ * 2. 过门的桩各调一次模型（顺序进行；不并发，避免多桩同时写同一份库）；
+ * 3. 判定 → `applyBelief`（替换留痕）→ 汇总后的备忘；
+ * 4. 只要有一条落地（含 `kept`：备忘要前进，否则同一信号会每拍重复请求）就写库；
+ * 5. 读数追加一行（`app/runtime/readings/beliefs.jsonl`）。
+ *
+ * 模型／解析失败 ⇒ 记进 `errors` 继续下一个桩（不重试、不静默）；全失败 ⇒ 不写库。
+ */
+/** 〔#43／D5.4〕桩 → 面（只用于给信念打「面」标记；面内是否让位在 `beliefStoreOf` 与选举层判）。 */
+function faceResolverOf(faceTable: BeliefRoundInput['faceTable'] & readonly unknown[]): (peg: string) => string {
+  const rows = (faceTable ?? []) as readonly { readonly id: string; readonly pegs: readonly { readonly id: string }[] }[];
+  return (peg: string): string => {
+    for (const face of rows) {
+      if (face.pegs.some((row) => row.id === peg)) return face.id;
+    }
+    return '';
+  };
+}
+
+export async function runBeliefRound(input: BeliefRoundInput): Promise<BeliefRoundReading> {
+  const params = beliefParamsOf(input.params);
+  if (!Number.isFinite(input.at)) fail(`回合时刻须为有限数（epoch 秒）：${JSON.stringify(input.at)}`);
+  const storeFile = input.storeFile ?? beliefStoreFileOf(input.paramsFile ?? BELIEF_PARAMS_FILE);
+  const resolvedStoreFile = storeFile;
+  const readingsFile = input.readingsFile ?? BELIEF_READINGS_FILE;
+  const requests = beliefRequestsOf({
+    index: input.index,
+    blocks: input.blocks,
+    chains: input.chains,
+    store: input.store,
+    params,
+  });
+  const possible = requests.filter((request) => request.gate.possible);
+  const readingBase = {
+    at: input.at,
+    pegs: requests.length,
+    possible: possible.map((request) => Object.freeze({
+      peg: request.peg,
+      reasons: Object.freeze(request.gate.reasons.map((reason) => reason.kind)) as readonly BeliefGateReasonKind[],
+    })),
+  };
+  if (possible.length === 0) {
+    const reading: BeliefRoundReading = Object.freeze({
+      ...readingBase,
+      calls: 0,
+      created: Object.freeze([] as string[]),
+      replaced: Object.freeze([] as { peg: string; id: string; replacedId: string }[]),
+      kept: Object.freeze([] as string[]),
+      errors: Object.freeze([] as { peg: string; error: string }[]),
+      settleChainIds: Object.freeze([] as string[]),
+      storeFile: resolvedStoreFile,
+      readingsFile,
+      promptVersion: params.promptVersion,
+    });
+    appendBeliefReading(Object.freeze({ step: 'belief-round', ...reading, written: false }), readingsFile);
+    return reading;
+  }
+  let store = beliefStoreOf(input.store);
+  let calls = 0;
+  const created: string[] = [];
+  const replaced: { peg: string; id: string; replacedId: string }[] = [];
+  const kept: string[] = [];
+  const errors: { peg: string; error: string }[] = [];
+  const promptSizes: { peg: string; systemChars: number; userChars: number }[] = [];
+  const settle = new Set<string>();
+  const faceOf = faceResolverOf(input.faceTable ?? loadTidyPegTable().faces);
+  for (const request of possible) {
+    const decided = await decideBeliefOf({
+      llm: input.llm, request, store, params, at: input.at, deadline: input.deadline,
+      faceOf, parse: parseBeliefDecisionOf,
+    });
+    store = decided.store;
+    calls += decided.calls;
+    promptSizes.push({ peg: request.peg, ...decided.promptSize });
+    if (decided.error !== null) { errors.push({ peg: request.peg, error: decided.error }); continue; }
+    const applied = decided.applied;
+    if (applied === null) continue;
+    if (applied.kind === 'created') created.push(request.peg);
+    if (applied.kind === 'kept') kept.push(request.peg);
+    if (applied.kind === 'replaced' && applied.replacedId !== null && applied.belief !== null) {
+      replaced.push({ peg: request.peg, id: applied.belief.id, replacedId: applied.replacedId });
+    }
+    for (const chain of request.material.chains) if (chain.status === 'closed') settle.add(chain.id);
+  }
+  const advanced = created.length + replaced.length + kept.length;
+  if (advanced > 0) store = writeBeliefStore(resolvedStoreFile, store, input.at);
+  const reading: BeliefRoundReading = Object.freeze({
+    ...readingBase,
+    calls,
+    created: Object.freeze(created) as readonly string[],
+    replaced: Object.freeze(replaced) as readonly { peg: string; id: string; replacedId: string }[],
+    kept: Object.freeze(kept) as readonly string[],
+    errors: Object.freeze(errors) as readonly { peg: string; error: string }[],
+    settleChainIds: Object.freeze([...settle].sort()) as readonly string[],
+    storeFile: resolvedStoreFile,
+    readingsFile,
+    promptVersion: params.promptVersion,
+  });
+  appendBeliefReading(Object.freeze({
+    step: 'belief-round',
+    ...reading,
+    written: advanced > 0,
+    prompts: promptSizes,
+    beliefs: store.beliefs.length,
+  }), readingsFile);
+  return reading;
+}
+
+/** 只读：交出现在该请求信念的闭合链（§3-R7；不写盘、不调模型；供 T5 与自检）。 */
+export function beliefConditionsOfChains(chains: readonly ExpectationChain[]): BeliefConditionReading {
+  return beliefConditionsOf(chains);
+}
+
+/** 这个桩下「完整挂桩」的条目 ref（`expectation-chain.ts:fullPegRefsOf` 的转交；T2／T4 用）。 */
+export function fullPegRefsOfChains(chains: readonly ExpectationChain[]): readonly string[] {
+  return fullPegRefsOf(chains);
+}
+
+/** 信念门的四条信号（读数／自检用；顺序即文档顺序）。 */
+export const BELIEF_GATE_REASON_KINDS = BELIEF_GATE_REASONS;
+
+/** 五路输入的标签（提示词与材料同一份；自检据此判「齐全」）。 */
+export const BELIEF_CHANNELS = BELIEF_MATERIAL_CHANNELS;
+
+/** 一条条目事实的形状（导出给自检造夹具；运行时由 `beliefRequestsOf` 内部产出）。 */
+export type { BeliefEntryFact };

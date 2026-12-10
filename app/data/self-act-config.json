@@ -1,0 +1,14 @@
+{
+  "schema": "self-act-config/1",
+  "provenance": "团队构造·待确认",
+  "note": "B-33 自主行动（触发器）下辖两个行为的行为条件。日记三条件取自所有者裁定 team/DECISIONS-xinyun.md #70②（逐字：「写日记（下午或晚上、每天最多一篇、模型确认材料足够才写）」）。本件只放前两条的数值（代码判），第三条「材料足够才写」由模型判、不在此件。所有数值均为构造值（#70⑦「都标构造值」），改行为条件只改本件。",
+  "diary": {
+    "afternoonStartHour": 12,
+    "eveningStartHour": 18,
+    "dayOffsetHours": 8,
+    "maxDiariesPerDay": 1,
+    "provenance": "团队构造·待确认：下午＝12 时起、晚上＝18 时起、当地时偏移 8；「每天最多一篇」是 #70② 所有权人裁定（本件落成 1）。"
+  },
+  "behaviors": ["message", "diary"],
+  "behaviorsNote": "候选行为表本身是 #70② 的口径（两个行为），不是可调项；数据件里只留档，读取方是代码里的 SELF_ACT_BEHAVIORS。"
+}

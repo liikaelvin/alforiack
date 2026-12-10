@@ -1,0 +1,67 @@
+{
+  "_note": "死档案表单＝填空题的**唯一事实源**（只 6 项不变量）。准入判据：**有没有合法的世界内事件能让它变**——能变的一律不进这里（进记忆，「参数证据→档位」旧路与其抽取器已删）。缺项／空串／纯空格／超长／过短／类型错／日期越界 ⇒ 抛错点名，不补默认值、不做隐式转换。",
+  "_limits": "上下限出处：名字 2–12、自称 1–10、你的名字 1–20、生日 1900 起至今天、性别三选一，均来自本单规格；`生日用滚轮、无预选、未来日期一律抛错`同出本单。键名（`self_claim` 等）与 `YYYY-MM-DD`／`YYYY-MM` 格式由本单**团队构造**，不是所有者裁定。",
+  "_examples": "每字段 `example` 一律**加引号并标「可虚构」**：鲸鱼娘／精灵／机械女仆都合法。示例不是模板、不构成建议、不参与校验。",
+  "schema": "archive-form/v1",
+  "fields": [
+    {
+      "key": "name",
+      "label": "名字",
+      "type": "text",
+      "minLen": 2,
+      "maxLen": 12,
+      "example": "「蓝安安」（可虚构）"
+    },
+    {
+      "key": "self_claim",
+      "label": "自称",
+      "type": "text",
+      "minLen": 1,
+      "maxLen": 10,
+      "example": "「我」（可虚构）"
+    },
+    {
+      "key": "birthday",
+      "label": "她的生日",
+      "type": "date",
+      "format": "YYYY-MM-DD",
+      "minDate": "1900-01-01",
+      "maxDate": "today",
+      "example": "「2006-03-04」（可虚构）"
+    },
+    {
+      "key": "user_name",
+      "label": "你的名字",
+      "type": "text",
+      "minLen": 1,
+      "maxLen": 20,
+      "example": "「大肥鱼」（可虚构）",
+      "required": false,
+      "note": "选填（所有者 2026-12-03 口径：建档「二 你」全部可空，见 docs/ui-redesign.md §5.3）；空 ⇒ 死档案该行留空、persona 不写这一行；下游读口都按「空 ⇒ 不编」处理"
+    },
+    {
+      "key": "user_gender",
+      "label": "你的性别",
+      "type": "enum",
+      "options": [
+        "男",
+        "女",
+        "其它"
+      ],
+      "example": "「其它」（可虚构）",
+      "required": false,
+      "note": "选填（同上，2026-12-03 口径）；空 ⇒ persona 不写这一行，不按占位值顶"
+    },
+    {
+      "key": "user_birth_month",
+      "label": "你的出生年月",
+      "type": "month",
+      "format": "YYYY-MM",
+      "minDate": "1900-01",
+      "maxDate": "today",
+      "example": "「1998-07」（可虚构）",
+      "required": false,
+      "note": "选填（所有者 2026-11-25：生日本来就应该选填）；空 ⇒ 死档案里该行留空、persona 不写这一行"
+    }
+  ]
+}

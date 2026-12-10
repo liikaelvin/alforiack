@@ -1,0 +1,137 @@
+{
+  "_meta": {
+    "file": "app/data/window-lines.json",
+    "version": "window-lines/v2",
+    "status": "团队构造·待所有者确认（R71 校准）",
+    "shapeSource": "team/spec-window-lines.md（设计稿，所有者已批）§二 四根线；R62 简报 §一 给的形式与四个补丁",
+    "why": "这四个数只是「曲率与基准」，不是「某个人该多敏感」：敏感度由她自己的参数（承诺／易感度／恢复速度／静息值）提供，本件只决定参数怎么弯曲（spec §四）。",
+    "calibrateBy": "按 spec §五 用真实窗口样本做分布校准：freq 的 50/80/95 分位、recovery 的实际轮数；让「典型角色」的线落在半数以上正常相处不触发「持续偏高」的区间。校准前**不是定稿**。",
+    "ownerRuling": "「这个算作情感的短期抖动，而长期（就是成长）依靠核心记忆直接动基线。」（R62 所有者新增裁定）",
+    "discipline": "常量只在本文件；代码里不许出现这四个数（core/numeric/window-lines.ts 只读本件，加载时逐项校验有限数，缺项即抛并点名）。",
+    "deadbandSlopeRuling": {
+      "status": "approved",
+      "value": 0.8,
+      "approvedBy": "所有者",
+      "approvedAt": "2026-11-20",
+      "formula": "deadband = w0 · (1 − deadbandSlope · 易感度)，全段线性、无下界夹取（易感度=1 时死区正好落在旧地板 0.024）",
+      "basis": "所有者 2026-11-20 批准，R75 判据：保住最敏感档与今天同值（app/reports/REVIEW-R75-floor.md 三方案判决取「甲」；原话「好。接好线就行」）",
+      "replacedForms": "constants 里退役的「常数地板比例」旧键（〔B-36〕已从本件删除；值与原文沿革见 archive/deprecated/window-lines-retired.json）"
+    },
+    "retiredKeys": "〔B-36，裁定 team/DECISIONS-xinyun.md #74〕R76 起退役的两颗死区旧旋钮已从本件彻底删除（constants／notes／negativeControl.oldConstants）：一颗是易感度灵敏度，一颗是常数地板比例。值、原 note 逐字、R76 沿革与 _meta.superseded 原块均留档 archive/deprecated/window-lines-retired.json；台账 L-36。加载器不再校验它们，读数不再回显。",
+    "calibratedAt": "R71",
+    "calibration": {
+      "method": "确定性样本（300 轮＝normal 150／cold 50／soothed 50／hotcold 50）→ 既有 act-judge／act-weights／inertia-layer／compose 推进情绪 → 既有 winMean／winFreq／winPeak／winRecovery／winTrend 取四量 → 按判据反解",
+      "sampleSource": "_tmp/r71/gen.mjs（脚本编句子；行为判定与推动量全部来自既有数据件与本地判官，不调模型）／读数 _tmp/r71/samples.json",
+      "window": "最近 30 轮（参数清单.md #32 的 N=20–30 上界）；测量样本＝每类模式从第 30 轮起（normal 121／cold 21／soothed 21／hotcold 21，共 184 个窗口）",
+      "inputs": {
+        "commitment": 0.5950000000000001,
+        "recoverySpeed": 0.3,
+        "volatility": 0.85,
+        "restingDims": 10
+      },
+      "criteria": {
+        "c1": {
+          "text": "正常往来不该被判成持续偏高：freqLine > 该模式 win_freq 的 P90",
+          "shippedReading": false,
+          "measured": {
+            "normalFreqP90": 1,
+            "freqLine": 0.57897
+          },
+          "counterfactualReading": true
+        },
+        "c2": {
+          "text": "连续冷淡应能被判出：该模式 win_freq < freqLine",
+          "shippedReading": true,
+          "measured": {
+            "coldMeanFreq": 0.5,
+            "freqLine": 0.57897
+          },
+          "counterfactualReading": true
+        },
+        "c3": {
+          "text": "被哄好应能判出回落：目标维（怒）peak 后 R0 轮内落进 lowBand ≥70%",
+          "shippedReading": true,
+          "measured": {
+            "angerRecovery": 0.5,
+            "perDim": {
+              "emo_joy": 0,
+              "emo_sadness": 0.6,
+              "emo_fear": 0.7,
+              "emo_anger": 0.5
+            }
+          },
+          "counterfactualReading": true
+        },
+        "c4": {
+          "text": "全 300 轮判定触发率落 15%–40%",
+          "shippedReading": false,
+          "measured": {
+            "overall": 1,
+            "perPattern": {
+              "normal": 1,
+              "cold": 1,
+              "soothed": 1,
+              "hotcold": 1
+            }
+          },
+          "counterfactualReading": true
+        }
+      },
+      "identifiability": {
+        "freqBase": "在既有读法下**零可辨识**（win_freq 对静息维恒 1.000 ⇒ 频率通道恒真；改 base 不改任何判定）；本值解在反事实读法上",
+        "kCommit": "同上（同一根线）；本值解在反事实读法上",
+        "deadbandBase": "四量对它**零敏感**（它只进 win_trend）；由趋势判据单独钉住：正常往来「稳」≥80% ∧ 连续冷淡「在升」≥40%",
+        "recoveryBase": "可辨识：改轮数就改 win_recovery 的成立比例",
+        "lowBandAlpha": "可辨识：改落点就改 win_recovery 的成立比例"
+      },
+      "negativeControl": {
+        "oldConstants": {
+          "freqBase": 0.5,
+          "kCommit": 0.4,
+          "deadbandBase": 0.12,
+          "recoveryBase": 1.5,
+          "lowBandAlpha": 0.3,
+          "recoveryRoundsMin": 1,
+          "recoveryRoundsMax": 12
+        },
+        "oldRate": {
+          "shippedReading": 1,
+          "counterfactualReading": 0.3423913043478261
+        },
+        "finalRate": {
+          "shippedReading": 1,
+          "counterfactualReading": 0.27717391304347827
+        },
+        "verdict": "旧初值在两种读法下都落在 15–40% 之外（既有读法恒 100%）⇒ 校准有可测差别；但**既有读法下新值也仍在区间外**，原因是结构性的（见 readingIssue）"
+      },
+      "readingIssue": {
+        "summary": "既有「出现线＝该维静息值」＋ `winFreq` 判 `value >= level` ⇒ 任何**停在静息以上**的维在窗口里恒记 100% 出现（连 75 轮全「平」的正常往来也是 1.000）⇒ freqLine（比例线，值域 (0,1]）永远压不住它，判据①与④在既有读法下不可达。",
+        "evidence": "正常往来 win_freq 的 P90＝1.000（两种读法下 P90 分别 1.000／0.000）；既有读法下任何常量组合的触发率恒 100%",
+        "options": [
+          "甲：把「出现线」改成**静息值＋该维趋势死区**（本件的反事实读法；四条判据可同时成立，数字见 _tmp/r71/constants.md），只改 window-lines.ts:windowLineSetOf 的 freqLevelByDim 一处",
+          "乙：把 winFreq 的判据从 `>=` 改成 `>`（停在静息不算出现）——算式改动，需所有者批准"
+        ]
+      }
+    }
+  },
+  "constants": {
+    "freqBase": 0.63,
+    "kCommit": 0.4,
+    "deadbandBase": 0.12,
+    "deadbandSlope": 0.8,
+    "recoveryBase": 2.75,
+    "lowBandAlpha": 1,
+    "recoveryRoundsMin": 1,
+    "recoveryRoundsMax": 12
+  },
+  "notes": {
+    "freqBase": "① 频率线的基准水平（spec §二① 写的 base(0.5)）：承诺为 0 的人，约一半的轮次才算「经常这样」。",
+    "kCommit": "① 承诺的弯曲灵敏度：承诺每往「认定这段关系」挪一格，频率线抬多少。",
+    "deadbandBase": "② 死区基数 w0：易感度为 0 的人，多小的变化当没变。",
+    "deadbandSlope": "② 〔R76〕死区斜率 k2（所有者 2026-11-20 批准，值 0.8）：死区＝w0·(1 − k2·易感度)，全段线性、无下界夹取；易感度=1 时死区＝0.024，与旧地板同值（R75 判据：保住最敏感档与今天同值）。",
+    "recoveryBase": "④ 轮数基数 R0：恢复速度 1.0 时允许的轮数＝R0。",
+    "lowBandAlpha": "③ 落点 α：峰值离静息还剩百分之几算「回来了」。",
+    "recoveryRoundsMin": "④ 补丁：轮数下限。",
+    "recoveryRoundsMax": "④ 补丁：轮数上限（恢复速度→0 时也不许发散）。"
+  }
+}

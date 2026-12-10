@@ -1,0 +1,782 @@
+{
+  "version": "act-matrix/v1",
+  "_meta": {
+    "file": "app/data/act-matrix.json",
+    "status": "团队构造·待所有者确认",
+    "task": "R90「矩阵＝当前情感的函数」：两条腿的矩阵改成当前情感的函数，无手感旋钮",
+    "ruling": "所有者裁定（逐字）：「把行为转化成推动的几个向量矩阵，是可以变的。是一套实时根据角色状态判断行为推动的系统。」「是情感没错。而且是当前情感。」「这就是我说的不该出现可调手感的参数的原因。」",
+    "what": "本件只登记**分类信息**：每一格（行为 act × 维 dim）读当前情感的哪几维（S）。端点 e 仍来自既有表（腿一 `act-weights.json`；腿二 `affection-impulse.json` #39），本件不存一个数。",
+    "formula": "d ＝ e × (2p − 1)；p ＝ mean(当前情感[f] for f in S)；p=0.5 时 d=0，p>0.5 正向，p<0.5 反向；翻转点由结构给在 0.5，不是调出来的阈值。",
+    "discipline": [
+      "数据件里只有「读哪几维」（分类信息），没有任何 threshold／weight／floor／curve 一类的数值旋钮；装载口按键名白名单核这一条。",
+      "端点 e 原样取自既有表（腿一 act-weights.json；腿二 #39 affection-impulse.json），本单一个数都没改。",
+      "p 越出 [0,1] 时按读法位置的定义截到 0／1（不是阈值，是「位置」的定义域）；原始值留在读数里。",
+      "缺 S、缺端点、读法维缺值 ⇒ 该格报缺、不落位移（不按 0 顶、不退回常数）。",
+      "腿二的 `aff_longing` 不列：该维仍由期待链驱动（R87 乙方案），不走这条腿。",
+      "S 只登记**运行期真有当前值**的五个感情维（亲密／信任／承诺／依恋焦虑／依恋回避）：本机断面实测 `character.affection` 就是这五维（`aff_longing` 的当前值由期待链逐轮给，不落在断面 affection 里）。要读渴望，得先把它接进 `feelStateOfSnapshot`——登记为待所有者裁定，本单不擅自加。"
+    ]
+  },
+  "_formula": "d ＝ e × (2p − 1)",
+  "legs": {
+    "emotion": {
+      "endpoint": "app/data/act-weights.json：acts[act][dim]（经 act-readings.json 的 zero 档逐位同一；端点本单未改数）",
+      "readFrom": "当前情感（运行期断面 character.affection 五维：aff_intimacy／aff_trust／aff_commitment／aff_attach_anx／aff_attach_avo；aff_longing 的当前值由期待链逐轮给、不落断面 ⇒ 不入 S，见 _meta 说明）",
+      "dims": [
+        "d_joy",
+        "d_sadness",
+        "d_disgust",
+        "d_fear",
+        "d_anger",
+        "d_relief",
+        "surprise"
+      ],
+      "cells": [
+        {
+          "act": "露",
+          "dim": "d_joy",
+          "read": [
+            "aff_intimacy",
+            "aff_trust"
+          ],
+          "basis": "表露被自己人接住才有喜；信不信得过决定这是交心还是冒险。"
+        },
+        {
+          "act": "露",
+          "dim": "d_sadness",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "说心里话里的那点沉：越不亲，越像单方面。"
+        },
+        {
+          "act": "露",
+          "dim": "d_disgust",
+          "read": [
+            "aff_trust"
+          ],
+          "basis": "低信任下同样的表露被读成博取同情（动机不干净才生厌）。"
+        },
+        {
+          "act": "露",
+          "dim": "d_fear",
+          "read": [
+            "aff_attach_anx",
+            "aff_trust"
+          ],
+          "basis": "依恋焦虑高的人表露后更怕被嫌弃；信任高则怕得少。"
+        },
+        {
+          "act": "露",
+          "dim": "d_anger",
+          "read": [
+            "aff_trust",
+            "aff_commitment"
+          ],
+          "basis": "低信任／低承诺时表露像试探或要账，容易憋出火。"
+        },
+        {
+          "act": "露",
+          "dim": "d_relief",
+          "read": [
+            "aff_intimacy",
+            "aff_attach_anx"
+          ],
+          "basis": "说出口能不能松一口气，看对面是不是自己人、且不担心被丢下。"
+        },
+        {
+          "act": "露",
+          "dim": "surprise",
+          "read": [
+            "aff_intimacy",
+            "aff_attach_avo"
+          ],
+          "basis": "亲密度低时的表露更意外；回避高的人连自己都意外会听进去。"
+        },
+        {
+          "act": "给",
+          "dim": "d_joy",
+          "read": [
+            "aff_intimacy",
+            "aff_trust"
+          ],
+          "basis": "被自己人给才真高兴；不信任时给也甜不起来。"
+        },
+        {
+          "act": "给",
+          "dim": "d_sadness",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "疏远时收下这份给，读成欠人情，是沉不是暖。"
+        },
+        {
+          "act": "给",
+          "dim": "d_disgust",
+          "read": [
+            "aff_trust",
+            "aff_intimacy"
+          ],
+          "basis": "低信任时给予像施舍／收买，施舍感是厌的经典来路。"
+        },
+        {
+          "act": "给",
+          "dim": "d_fear",
+          "read": [
+            "aff_attach_anx",
+            "aff_commitment"
+          ],
+          "basis": "焦虑高时被给也怕「哪天就没有了」；承诺低时更怕。"
+        },
+        {
+          "act": "给",
+          "dim": "d_anger",
+          "read": [
+            "aff_trust",
+            "aff_commitment"
+          ],
+          "basis": "不信任／承诺低时给予读成控制，反生火。"
+        },
+        {
+          "act": "给",
+          "dim": "d_relief",
+          "read": [
+            "aff_intimacy",
+            "aff_attach_avo"
+          ],
+          "basis": "亲近时给予让人安心；回避高的人被给会不自在，舒缓打折。"
+        },
+        {
+          "act": "给",
+          "dim": "surprise",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "亲密度低的人突然被给，意外最大。"
+        },
+        {
+          "act": "要",
+          "dim": "d_joy",
+          "read": [
+            "aff_intimacy",
+            "aff_trust"
+          ],
+          "basis": "敢向自己人开口才开心；信得过才敢要。"
+        },
+        {
+          "act": "要",
+          "dim": "d_sadness",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "疏远时开口像讨要，是沉。"
+        },
+        {
+          "act": "要",
+          "dim": "d_disgust",
+          "read": [
+            "aff_trust"
+          ],
+          "basis": "低信任下的索取被读成赖上（厌来自「占便宜」）。"
+        },
+        {
+          "act": "要",
+          "dim": "d_fear",
+          "read": [
+            "aff_attach_anx",
+            "aff_trust"
+          ],
+          "basis": "怕被拒绝：焦虑高、信任低时最怕。"
+        },
+        {
+          "act": "要",
+          "dim": "d_anger",
+          "read": [
+            "aff_commitment",
+            "aff_intimacy"
+          ],
+          "basis": "承诺低时索取像占便宜；越不亲越容易烦。"
+        },
+        {
+          "act": "要",
+          "dim": "d_relief",
+          "read": [
+            "aff_trust",
+            "aff_commitment"
+          ],
+          "basis": "被答应才松；承诺高时「他会应」的预期更稳。"
+        },
+        {
+          "act": "要",
+          "dim": "surprise",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "疏远的人居然被答应，意外最大。"
+        },
+        {
+          "act": "挡",
+          "dim": "d_joy",
+          "read": [
+            "aff_trust"
+          ],
+          "basis": "信任高时「他挡我」被读成认真对待，不是敷衍。"
+        },
+        {
+          "act": "挡",
+          "dim": "d_sadness",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "被亲近的人挡更难受：越亲，这一挡越像被推开。"
+        },
+        {
+          "act": "挡",
+          "dim": "d_disgust",
+          "read": [
+            "aff_trust"
+          ],
+          "basis": "低信任时挡被读成嫌弃。"
+        },
+        {
+          "act": "挡",
+          "dim": "d_fear",
+          "read": [
+            "aff_attach_anx",
+            "aff_commitment"
+          ],
+          "basis": "焦虑高时怕这一挡把关系挡坏；承诺低时更怕。"
+        },
+        {
+          "act": "挡",
+          "dim": "d_anger",
+          "read": [
+            "aff_commitment",
+            "aff_trust"
+          ],
+          "basis": "承诺低／信任低时挡像抽身，火从这儿来。"
+        },
+        {
+          "act": "挡",
+          "dim": "d_relief",
+          "read": [
+            "aff_attach_anx",
+            "aff_attach_avo"
+          ],
+          "basis": "焦虑低时被挡反而轻松（界限清楚）；回避高的人更欢迎界限。"
+        },
+        {
+          "act": "挡",
+          "dim": "surprise",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "亲近的人突然挡，意外最大。"
+        },
+        {
+          "act": "攻",
+          "dim": "d_joy",
+          "read": [
+            "aff_trust"
+          ],
+          "basis": "信任高时攻击被读成「他急我」的在意（安全基地里冲突不致命）。"
+        },
+        {
+          "act": "攻",
+          "dim": "d_sadness",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "被亲近的人攻更伤心：越亲，这一刀越深。"
+        },
+        {
+          "act": "攻",
+          "dim": "d_disgust",
+          "read": [
+            "aff_trust"
+          ],
+          "basis": "低信任时攻击的动机被读成脏（贬低对方）。"
+        },
+        {
+          "act": "攻",
+          "dim": "d_fear",
+          "read": [
+            "aff_attach_anx",
+            "aff_trust"
+          ],
+          "basis": "焦虑高时怕关系就此断；信任高时怕得少。"
+        },
+        {
+          "act": "攻",
+          "dim": "d_anger",
+          "read": [
+            "aff_commitment",
+            "aff_trust"
+          ],
+          "basis": "承诺低时攻击像背叛，信任低时反击更狠。"
+        },
+        {
+          "act": "攻",
+          "dim": "d_relief",
+          "read": [
+            "aff_trust",
+            "aff_attach_avo"
+          ],
+          "basis": "信任高时吵完反而松（有修复预期）；回避高的人吵完就想退。"
+        },
+        {
+          "act": "攻",
+          "dim": "surprise",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "亲近的人突然攻，意外最大。"
+        },
+        {
+          "act": "退",
+          "dim": "d_joy",
+          "read": [
+            "aff_intimacy",
+            "aff_trust"
+          ],
+          "basis": "对方退时还笑不笑，看够不够近、信不信他会回来。"
+        },
+        {
+          "act": "退",
+          "dim": "d_sadness",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "退＝缺席：越亲，这一退越沉。"
+        },
+        {
+          "act": "退",
+          "dim": "d_disgust",
+          "read": [
+            "aff_trust"
+          ],
+          "basis": "低信任时对方退被读成甩脸色。"
+        },
+        {
+          "act": "退",
+          "dim": "d_fear",
+          "read": [
+            "aff_attach_anx"
+          ],
+          "basis": "退缩直击「他会不会离开我」：依恋焦虑越高越怕。"
+        },
+        {
+          "act": "退",
+          "dim": "d_anger",
+          "read": [
+            "aff_commitment",
+            "aff_attach_avo"
+          ],
+          "basis": "承诺低时退像撤资；回避高的人又把退读成「他也不要我」的火。"
+        },
+        {
+          "act": "退",
+          "dim": "d_relief",
+          "read": [
+            "aff_attach_anx",
+            "aff_attach_avo"
+          ],
+          "basis": "焦虑低、回避高时对方退反而让人喘口气。"
+        },
+        {
+          "act": "退",
+          "dim": "surprise",
+          "read": [
+            "aff_intimacy",
+            "aff_commitment"
+          ],
+          "basis": "亲近、承诺高的人突然退，意外最大。"
+        },
+        {
+          "act": "平",
+          "dim": "d_joy",
+          "read": [
+            "aff_intimacy",
+            "aff_trust"
+          ],
+          "basis": "平路话的端点接近 0（「不构成推动」）；S 只登记读法口径。"
+        },
+        {
+          "act": "平",
+          "dim": "d_sadness",
+          "read": [
+            "aff_intimacy",
+            "aff_trust"
+          ],
+          "basis": "同上：判断「这话要不要当回事」只看亲不亲、信不信。"
+        },
+        {
+          "act": "平",
+          "dim": "d_disgust",
+          "read": [
+            "aff_intimacy",
+            "aff_trust"
+          ],
+          "basis": "同上。"
+        },
+        {
+          "act": "平",
+          "dim": "d_fear",
+          "read": [
+            "aff_intimacy",
+            "aff_trust"
+          ],
+          "basis": "同上。"
+        },
+        {
+          "act": "平",
+          "dim": "d_anger",
+          "read": [
+            "aff_intimacy",
+            "aff_trust"
+          ],
+          "basis": "同上。"
+        },
+        {
+          "act": "平",
+          "dim": "d_relief",
+          "read": [
+            "aff_intimacy",
+            "aff_trust"
+          ],
+          "basis": "同上。"
+        },
+        {
+          "act": "平",
+          "dim": "surprise",
+          "read": [
+            "aff_intimacy",
+            "aff_trust"
+          ],
+          "basis": "同上。"
+        }
+      ]
+    },
+    "affect": {
+      "endpoint": "app/data/affection-impulse.json（#39 各维冲击的幅度表）：rows[act].dims[dim].value（力度换算与 #35 钳位在 impulseOfAct 里，端点本身未改）",
+      "readFrom": "当前情感五维的子集（同上）",
+      "dims": [
+        "aff_intimacy",
+        "aff_commitment",
+        "aff_trust",
+        "aff_attach_anx",
+        "aff_attach_avo"
+      ],
+      "cells": [
+        {
+          "act": "露",
+          "dim": "aff_intimacy",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "表露推进亲密是自反的：已经亲的人被表露更近，疏远的人被表露更像越界。"
+        },
+        {
+          "act": "露",
+          "dim": "aff_commitment",
+          "read": [
+            "aff_commitment",
+            "aff_trust"
+          ],
+          "basis": "表露能不能算投资，看已有承诺与信不信得过。"
+        },
+        {
+          "act": "露",
+          "dim": "aff_trust",
+          "read": [
+            "aff_trust",
+            "aff_commitment"
+          ],
+          "basis": "端点为空（#39／R87 乙方案：信任列清空，单次行为不直接推信任，只留「退」）⇒ 本格报缺端点、不落位移；S 只登记端点回来时读哪几维。"
+        },
+        {
+          "act": "露",
+          "dim": "aff_attach_anx",
+          "read": [
+            "aff_attach_anx",
+            "aff_trust"
+          ],
+          "basis": "焦虑高的人被表露安抚得更明显，但要先信得过。"
+        },
+        {
+          "act": "露",
+          "dim": "aff_attach_avo",
+          "read": [
+            "aff_attach_avo",
+            "aff_intimacy"
+          ],
+          "basis": "回避高的人被表露会往后退；亲密低时退得更多。"
+        },
+        {
+          "act": "给",
+          "dim": "aff_intimacy",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "自反：亲近的人被给更暖，疏远的人被给更像施舍（本单验收①的样本格）。"
+        },
+        {
+          "act": "给",
+          "dim": "aff_commitment",
+          "read": [
+            "aff_commitment",
+            "aff_intimacy"
+          ],
+          "basis": "给予是投资信号：承诺高时加得动，亲密低时更像补偿。"
+        },
+        {
+          "act": "给",
+          "dim": "aff_trust",
+          "read": [
+            "aff_trust",
+            "aff_commitment"
+          ],
+          "basis": "端点为空（#39／R87 乙方案：信任列清空，单次行为不直接推信任，只留「退」）⇒ 本格报缺端点、不落位移；S 只登记端点回来时读哪几维。"
+        },
+        {
+          "act": "给",
+          "dim": "aff_attach_anx",
+          "read": [
+            "aff_attach_anx",
+            "aff_intimacy"
+          ],
+          "basis": "给予安抚焦虑，但疏远时的给反而提醒「要靠给换」。"
+        },
+        {
+          "act": "给",
+          "dim": "aff_attach_avo",
+          "read": [
+            "aff_attach_avo",
+            "aff_trust"
+          ],
+          "basis": "回避高的人被给会不自在；信任高时才收得下。"
+        },
+        {
+          "act": "要",
+          "dim": "aff_intimacy",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "自反：敢向亲近的人要，索取也推进亲密；疏远时的索取是消耗。"
+        },
+        {
+          "act": "要",
+          "dim": "aff_commitment",
+          "read": [
+            "aff_commitment",
+            "aff_intimacy"
+          ],
+          "basis": "索取对承诺是负向：承诺越低越像占便宜。"
+        },
+        {
+          "act": "要",
+          "dim": "aff_trust",
+          "read": [
+            "aff_trust",
+            "aff_commitment"
+          ],
+          "basis": "端点为空（#39／R87 乙方案：信任列清空，单次行为不直接推信任，只留「退」）⇒ 本格报缺端点、不落位移；S 只登记端点回来时读哪几维。"
+        },
+        {
+          "act": "要",
+          "dim": "aff_attach_anx",
+          "read": [
+            "aff_attach_anx",
+            "aff_commitment"
+          ],
+          "basis": "焦虑高时索取先抬焦虑；承诺高时才敢要。"
+        },
+        {
+          "act": "要",
+          "dim": "aff_attach_avo",
+          "read": [
+            "aff_attach_avo",
+            "aff_intimacy"
+          ],
+          "basis": "回避高的人被索取更想躲；亲密高时躲得少。"
+        },
+        {
+          "act": "挡",
+          "dim": "aff_intimacy",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "自反：亲近的人之间设界反而让关系清楚；疏远时设界就是关门。"
+        },
+        {
+          "act": "挡",
+          "dim": "aff_commitment",
+          "read": [
+            "aff_commitment",
+            "aff_trust"
+          ],
+          "basis": "设界对承诺的影响看承诺基数与信任：高承诺高信任是「认真」，否则是抽身。"
+        },
+        {
+          "act": "挡",
+          "dim": "aff_trust",
+          "read": [
+            "aff_trust",
+            "aff_commitment"
+          ],
+          "basis": "端点为空（#39／R87 乙方案：信任列清空，单次行为不直接推信任，只留「退」）⇒ 本格报缺端点、不落位移；S 只登记端点回来时读哪几维。"
+        },
+        {
+          "act": "挡",
+          "dim": "aff_attach_anx",
+          "read": [
+            "aff_attach_anx",
+            "aff_trust"
+          ],
+          "basis": "被挡会抬焦虑；信任高时抬得少。"
+        },
+        {
+          "act": "挡",
+          "dim": "aff_attach_avo",
+          "read": [
+            "aff_attach_avo",
+            "aff_intimacy"
+          ],
+          "basis": "回避高的人被挡反而松；亲密低时更松（界限正合意）。"
+        },
+        {
+          "act": "攻",
+          "dim": "aff_intimacy",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "自反：攻击对亲密是强负，越亲伤得越深（背叛感）。"
+        },
+        {
+          "act": "攻",
+          "dim": "aff_commitment",
+          "read": [
+            "aff_commitment",
+            "aff_trust"
+          ],
+          "basis": "冲突对承诺的伤害看承诺基数：高承诺高信任时是「吵得起来的关系」。"
+        },
+        {
+          "act": "攻",
+          "dim": "aff_trust",
+          "read": [
+            "aff_trust",
+            "aff_commitment"
+          ],
+          "basis": "端点为空（#39／R87 乙方案：信任列清空，单次行为不直接推信任，只留「退」）⇒ 本格报缺端点、不落位移；S 只登记端点回来时读哪几维。"
+        },
+        {
+          "act": "攻",
+          "dim": "aff_attach_anx",
+          "read": [
+            "aff_attach_anx",
+            "aff_trust"
+          ],
+          "basis": "攻击直抬焦虑；信任高时抬得少。"
+        },
+        {
+          "act": "攻",
+          "dim": "aff_attach_avo",
+          "read": [
+            "aff_attach_avo",
+            "aff_trust"
+          ],
+          "basis": "攻击把回避也抬高（想躲）；信任高时轻。"
+        },
+        {
+          "act": "退",
+          "dim": "aff_intimacy",
+          "read": [
+            "aff_intimacy"
+          ],
+          "basis": "自反：退缩拉低亲密，越亲落差越大。"
+        },
+        {
+          "act": "退",
+          "dim": "aff_commitment",
+          "read": [
+            "aff_commitment",
+            "aff_trust"
+          ],
+          "basis": "退缩对承诺是负向；承诺高时掉得更明显（撤资感）。"
+        },
+        {
+          "act": "退",
+          "dim": "aff_trust",
+          "read": [
+            "aff_trust",
+            "aff_commitment"
+          ],
+          "basis": "#39 里只有这一格有值：行为级信任的最短回转通道——退算不算失约，看现有信任与承诺。"
+        },
+        {
+          "act": "退",
+          "dim": "aff_attach_anx",
+          "read": [
+            "aff_attach_anx",
+            "aff_intimacy"
+          ],
+          "basis": "退缩抬焦虑；越亲越怕。"
+        },
+        {
+          "act": "退",
+          "dim": "aff_attach_avo",
+          "read": [
+            "aff_attach_avo",
+            "aff_trust"
+          ],
+          "basis": "退缩在回避高的人眼里正合我意；信任低时更合意。"
+        },
+        {
+          "act": "平",
+          "dim": "aff_intimacy",
+          "read": [
+            "aff_intimacy",
+            "aff_trust"
+          ],
+          "basis": "端点为空（#39 逐格 null：「不构成推动」）⇒ 本格报缺端点、不落位移。"
+        },
+        {
+          "act": "平",
+          "dim": "aff_commitment",
+          "read": [
+            "aff_commitment",
+            "aff_trust"
+          ],
+          "basis": "同上：端点 null ⇒ 报缺端点。"
+        },
+        {
+          "act": "平",
+          "dim": "aff_trust",
+          "read": [
+            "aff_trust",
+            "aff_commitment"
+          ],
+          "basis": "同上：端点 null ⇒ 报缺端点。"
+        },
+        {
+          "act": "平",
+          "dim": "aff_attach_anx",
+          "read": [
+            "aff_attach_anx",
+            "aff_trust"
+          ],
+          "basis": "同上：端点 null ⇒ 报缺端点。"
+        },
+        {
+          "act": "平",
+          "dim": "aff_attach_avo",
+          "read": [
+            "aff_attach_avo",
+            "aff_trust"
+          ],
+          "basis": "同上：端点 null ⇒ 报缺端点。"
+        }
+      ]
+    }
+  }
+}

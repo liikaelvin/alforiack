@@ -1,0 +1,446 @@
+{
+  "$comment": "记忆结构尺子（唯一尺子）。来源：team/spec-memory.md §2.1／§2.2／§2.3。改本件＝改数据结构口径。纪律：数值只收文档已载的；文档未载的写 gap 注明，不代拟、不补默认值。",
+  "schema": "memory-schema/v1",
+  "source": "team/spec-memory.md §2（L25–L40）",
+  "tokens": { "min": 3, "max": 8, "source": "owner" },
+  "blocks": {
+    "slip": {
+      "label": "小抄（短期）",
+      "fieldCount": 8,
+      "source": "team/spec-memory.md §2.1（L27–L30）",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "pattern": "^atom-[0-9]+-[0-9]+$",
+          "patternNote": "§2.1 原样格式 `atom-<epoch>-<序号>`",
+          "from": "§2.1"
+        },
+        {
+          "name": "when",
+          "type": "integer",
+          "required": true,
+          "range": { "min": 0, "max": null },
+          "note": "时刻。单位按仓内既有写法取 unix 秒（app/runtime/memory.json atoms[].when 为整数秒）；§2.1 本身未写单位，单位依据属 runtime 事实。下界 0 取自该单位定义（1970 起算），非标定值。",
+          "from": "§2.1 ＋ runtime 既有写法"
+        },
+        {
+          "name": "who",
+          "type": "object",
+          "required": true,
+          "fields": [
+            {
+              "name": "speaker",
+              "type": "string",
+              "required": true,
+              "enum": null,
+              "gap": "取值域未载：runtime atoms[].who 只出现 \"user\"，不足以定全集 ⇒ 不代拟枚举。",
+              "from": "§2.1（只写 who{speaker,kind}）"
+            },
+            {
+              "name": "kind",
+              "type": "string",
+              "required": true,
+              "enum": null,
+              "gap": "取值域未载（同上，runtime 只出现 \"user\"）。",
+              "from": "§2.1"
+            }
+          ],
+          "from": "§2.1"
+        },
+        {
+          "name": "where",
+          "type": "object",
+          "required": true,
+          "fields": [
+            {
+              "name": "weather",
+              "type": "string",
+              "required": true,
+              "enum": null,
+              "gap": "取值域未载：runtime 只出现「雾」；天气／时段全集不在 §2.1，也无世界标签库锚定行 ⇒ 不代拟枚举。",
+              "from": "§2.1（只写 where{weather,daypart}）"
+            },
+            {
+              "name": "daypart",
+              "type": "string",
+              "required": true,
+              "enum": null,
+              "gap": "取值域未载（runtime 只出现「上午」）。",
+              "from": "§2.1"
+            }
+          ],
+          "from": "§2.1"
+        },
+        {
+          "name": "what",
+          "type": "string",
+          "required": true,
+          "maxLength": 120,
+          "note": "§2.1「what(≤120，她看到的事)」——上限 120 为文档原数。",
+          "from": "§2.1"
+        },
+        {
+          "name": "feeling",
+          "type": "array",
+          "required": true,
+          "minItems": 1,
+          "maxItems": 2,
+          "items": { "type": "string" },
+          "itemEnum": null,
+          "gap": "情绪维名取值域未载于 §2.1（只写「情绪维名」）；runtime 用 emo_* 形，但全集不由本件定 ⇒ 只校验「1–2 个非空字符串」。",
+          "from": "§2.1"
+        },
+        {
+          "name": "shock",
+          "type": "boolean",
+          "required": true,
+          "note": "§2.1「shock(bool)」——无三态。",
+          "from": "§2.1"
+        },
+        {
+          "name": "arousal",
+          "type": "number",
+          "required": true,
+          "range": { "min": 0, "max": 1 },
+          "note": "§2.1「arousal(0–1)」。⚠️ 与资产 记忆系统.md L210「情感强度 0–10」不是同一刻度：换算未载 ⇒ 本件只收 §2.1 的 0–1，见 gapNote。",
+          "gapNote": "0–10 与 0–1 两套刻度的换算关系文档未载，属待裁项（见 app/reports/b2-memory-schema.md 未决项）。",
+          "from": "§2.1"
+        }
+      ],
+      "attached": [
+        {
+          "name": "tokens",
+          "type": "array",
+          "required": true,
+          "minItems": 0,
+          "maxItems": 8,
+          "items": { "type": "string" },
+          "note": "§2.1「＋ tokens[]」；上限 8 取自 §2.3「抽取…取前 8 个」（文档原数）。空数组合法＝尚未抽词元。",
+          "expect": "条数目标见本件顶层 `tokens`（min 3／max 8／source owner）。`minItems` 仍为 0：不足 3 条照收、不据此拒收（尚未回填词元的小抄是合法数据）。",
+          "from": "§2.1 ＋ §2.3"
+        }
+      ],
+      "attachedNote": "tokens 是 §2.1 用「＋」附在第 8 格之后的附加格，不计入 8 格；实存九项、计数按原文 8 格（见 blocks.recall.countNote 的计法说明）。"
+    },
+    "recall": {
+      "label": "回忆（长期）",
+      "fieldCount": 12,
+      "source": "team/spec-memory.md §2.2（L32–L35）",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "pattern": null,
+          "gap": "回忆 id 的格式未载（§2.1 只给了小抄 id 的格式）⇒ 只校验非空字符串，不套用小抄格式。",
+          "from": "§2.2"
+        },
+        {
+          "name": "at",
+          "type": "integer",
+          "required": true,
+          "range": { "min": 0, "max": null },
+          "note": "事件发生的真实时刻（对应资产 记忆系统.md L213「时间戳」）。单位取 unix 秒（同小抄 when 的依据）。§2.2 未写单位。",
+          "from": "§2.2 ＋ 记忆系统.md L213 ＋ runtime 既有写法"
+        },
+        {
+          "name": "who",
+          "type": "object",
+          "required": true,
+          "fields": [
+            {
+              "name": "speaker",
+              "type": "string",
+              "required": true,
+              "enum": null,
+              "gap": "同小抄 who.speaker：取值域未载。",
+              "from": "§2.2（who 沿用 §2.1 形状）"
+            },
+            {
+              "name": "kind",
+              "type": "string",
+              "required": true,
+              "enum": null,
+              "gap": "同小抄 who.kind：取值域未载。",
+              "from": "§2.2"
+            }
+          ],
+          "from": "§2.2"
+        },
+        {
+          "name": "where",
+          "type": "object",
+          "required": true,
+          "fields": [
+            { "name": "weather", "type": "string", "required": true, "enum": null, "gap": "取值域未载。", "from": "§2.2" },
+            { "name": "daypart", "type": "string", "required": true, "enum": null, "gap": "取值域未载。", "from": "§2.2" }
+          ],
+          "from": "§2.2"
+        },
+        {
+          "name": "event",
+          "type": "string",
+          "required": true,
+          "maxLength": null,
+          "gap": "长度上限未载（§3 只限「输入小抄 ≤120 字」，未限回忆正文）。",
+          "note": "发生了什么（对应资产「内容」格 L207）。",
+          "from": "§2.2 ＋ 记忆系统.md L207"
+        },
+        {
+          "name": "feeling",
+          "type": "array",
+          "required": true,
+          "minItems": 1,
+          "maxItems": 2,
+          "items": { "type": "string" },
+          "itemEnum": null,
+          "gap": "取值域未载；上限 2 由 §2.1 小抄的同名字段沿用（§2.2 未另写条数）。",
+          "from": "§2.2 ＋ §2.1"
+        },
+        {
+          "name": "quote",
+          "type": "string",
+          "required": true,
+          "maxLength": null,
+          "gap": "长度上限未载。",
+          "note": "原话（旧 entries 已有同名字段，见 app/runtime/memory.json）。",
+          "from": "§2.2 ＋ runtime 既有字段"
+        },
+        {
+          "name": "weight",
+          "type": "number",
+          "required": true,
+          "range": null,
+          "gap": "取值范围文档未载：§2.1–§2.2 只给字段名，§5 公式把它当乘数（7天×(1+0.6·weight+0.4·arousal)）却不给界 ⇒ 只校验有限数、不设 min/max（不代拟 0–1）。",
+          "from": "§2.2 ＋ §5"
+        },
+        {
+          "name": "tag",
+          "type": "array",
+          "required": true,
+          "minItems": 0,
+          "maxItems": null,
+          "items": { "type": "string" },
+          "note": "关联标签／关键词（对应资产「关联标签」格，用于检索匹配）。条数上限未载。",
+          "gap": "上限未载。",
+          "from": "§2.2 ＋ 记忆系统.md L212"
+        },
+        {
+          "name": "shock",
+          "type": "boolean",
+          "required": true,
+          "note": "同小抄 shock：§2.2 沿用 §2.1 的 bool 口径。",
+          "from": "§2.2 ＋ §2.1"
+        },
+        {
+          "name": "arousal",
+          "type": "number",
+          "required": true,
+          "range": { "min": 0, "max": 1 },
+          "note": "同小抄 arousal：0–1，见 §2.1。",
+          "from": "§2.2 ＋ §2.1"
+        },
+        {
+          "name": "tokens",
+          "type": "array",
+          "required": true,
+          "minItems": 0,
+          "maxItems": 8,
+          "items": { "type": "string" },
+          "note": "词元；上限 8 取自 §2.3「抽取…取前 8 个」。空数组合法＝尚未抽词元。",
+          "from": "§2.2 ＋ §2.3"
+        }
+      ],
+      "countNote": "§2.2 的「12 格」**已把 tokens[] 计入**（原文列了 12 项，末项即 tokens[]），故本块 fields＝12、无附加格；与 §2.1「8 格 ＋ tokens[]」的计数方式不同（§2.1 的 8 格不含 tokens）。同一份规格里两种计法，照各自原文登记，不强行统一。"
+    },
+    "evolution": {
+      "label": "演化占位",
+      "fieldCount": 7,
+      "source": "team/spec-memory.md §2.2（L34–L35）＋ §5",
+      "optional": true,
+      "fields": [
+        {
+          "name": "forgetting",
+          "type": "number",
+          "required": false,
+          "range": { "min": 0, "max": 100 },
+          "note": "遗忘度；范围 0–100 取自 记忆系统.md L215「遗忘度 0–100，随时间上升」（文档原数）。",
+          "from": "§2.2 ＋ 记忆系统.md L215"
+        },
+        {
+          "name": "activation",
+          "type": "number",
+          "required": false,
+          "range": null,
+          "gap": "无界：资产 记忆系统.md L252–253 的 B_i = ln(Σ t_j^(-d)) 可负、上限也不封顶 ⇒ 只校验有限数。初始激活值本身未标定（初始化清单 L392 标定期）。",
+          "from": "§2.2 ＋ 记忆系统.md L252–258"
+        },
+        {
+          "name": "recallCount",
+          "type": "integer",
+          "required": false,
+          "range": { "min": 0, "max": null },
+          "note": "想起次数（计数语义，非标定值）。",
+          "from": "§2.2"
+        },
+        {
+          "name": "firstAt",
+          "type": "integer",
+          "required": false,
+          "range": { "min": 0, "max": null },
+          "note": "首次出现时刻，unix 秒（同 at）。",
+          "from": "§2.2"
+        },
+        {
+          "name": "lastAt",
+          "type": "integer",
+          "required": false,
+          "range": { "min": 0, "max": null },
+          "note": "最近出现时刻，unix 秒（同 at）。",
+          "from": "§2.2"
+        },
+        {
+          "name": "occurrences",
+          "type": "integer",
+          "required": false,
+          "range": { "min": 0, "max": null },
+          "note": "合并来的次数（§2.2 原样「合并来的次数」）。",
+          "from": "§2.2"
+        },
+        {
+          "name": "tier",
+          "type": "string",
+          "required": false,
+          "enum": ["long", "creed"],
+          "note": "层级。§2.2「tier 由代码写（long／creed），不让模型定」⇒ 枚举只这两值（文档原样）。",
+          "from": "§2.2"
+        }
+      ],
+      "optionalNote": "七项俱为占位：未接线前可缺席；缺席≠0，不得用 0/false 顶上（缺值纪律）。"
+    }
+  },
+  "legacyMigration": {
+    "$comment": "旧条目迁移口径（app/runtime/memory.json，只读；本批不改 runtime）。逐字段：从哪来／缺的怎么补／理由。可执行搬运留待 B3 之后的写入点；本件只定规则。",
+    "file": "app/runtime/memory.json",
+    "entries": ["mem-seed-1", "mem-seed-2", "mem-seed-3"],
+    "rules": [
+      {
+        "target": "recall.id",
+        "from": "旧 entries[].id（mem-seed-1/2/3）",
+        "fill": "原样保留",
+        "reason": "旧 id 已唯一且不与他人冲突；§2.2 未规定回忆 id 格式 ⇒ 无格式可违。"
+      },
+      {
+        "target": "recall.at",
+        "from": "无对应字段",
+        "fill": "不填 —— 该条暂不迁入 entries[]",
+        "reason": "旧条目只有相对时间（「去年冬天」「那年春节」），绝对换算未载（旧条目自己的 pending 已登记同一缺口）⇒ 填任何整数都是编造。"
+      },
+      {
+        "target": "recall.who",
+        "from": "无对应字段",
+        "fill": "不填 —— 同上挂起",
+        "reason": "叙述里的「我」指谁（她／用户）旧数据未载；speaker／kind 取值域也未载 ⇒ 不代拟。"
+      },
+      {
+        "target": "recall.where",
+        "from": "旧 text 里的地点线索（「山上的哨所」「北方老家」）",
+        "fill": "不填 —— 同上挂起",
+        "reason": "where 的两个子字段是 weather／daypart（天气／时段），旧 text 给的是地名，不是这两格；地名无处安放 ⇒ 不硬塞。"
+      },
+      {
+        "target": "recall.event",
+        "from": "旧 entries[].text（＝旧 quote 去句号的同义句）",
+        "fill": "原样保留（旧 text 原文即 event 的内容）",
+        "reason": "旧 text 就是「发生了什么」的自然语言描述（对应资产 记忆系统.md L207「内容」格）⇒ 语义同格，不需要改写。"
+      },
+      {
+        "target": "recall.feeling",
+        "from": "无对应字段",
+        "fill": "不填 —— 同上挂起",
+        "reason": "旧条目未存情绪维；从 text 反推情绪＝重新判定，不是迁移（且情绪维名取值域未载）⇒ 不代拟。"
+      },
+      {
+        "target": "recall.quote",
+        "from": "旧 entries[].quote",
+        "fill": "原样保留",
+        "reason": "同名字段、同语义（原话）；旧值已带句号，无需补。"
+      },
+      {
+        "target": "recall.weight",
+        "from": "无对应字段（旧条目无 weight）",
+        "fill": "不填 —— 同上挂起",
+        "reason": "weight 应由编码时激动程度算出（参数清单 mem_weight），旧条目无该输入；取值范围本身也未载 ⇒ 填数即双重编造。"
+      },
+      {
+        "target": "recall.tag",
+        "from": "无对应字段",
+        "fill": "空数组 [] 不填 —— 挂起",
+        "reason": "tag 是检索用关键词，应由词元库（B1）产出；B1 未接旧条目 ⇒ 现填即凭空造标签。空数组虽合 schema，但会伪造「这条没有标签」⇒ 挂起。"
+      },
+      {
+        "target": "recall.shock",
+        "from": "旧条目无 shock（同目录 atoms[].shock 为 null）",
+        "fill": "不填 —— 同上挂起",
+        "reason": "shock 为 bool 无三态；旧 null 表示「未判定」，填 false 会把「未判定」写成「确定无冲击」⇒ 不改写事实，挂起。"
+      },
+      {
+        "target": "recall.arousal",
+        "from": "旧条目无 arousal（atoms[].arousal 为 null）",
+        "fill": "不填 —— 同上挂起",
+        "reason": "同 shock：null＝未标定；且 0–1 与资产 0–10 两套刻度的换算未载 ⇒ 无值可填。"
+      },
+      {
+        "target": "recall.tokens",
+        "from": "无对应字段",
+        "fill": "不填 —— 挂起至 B1 接线",
+        "reason": "词元由 token-index 抽取（B1）；旧条目文本可抽，但抽取口径（去虚词／2–4 字片段／词根归并／前 8）尚未接到旧条目 ⇒ 空数组同样伪造「无词元」。"
+      },
+      {
+        "target": "evolution.forgetting",
+        "from": "无对应字段（旧 useCount=0、useEpochSeconds=[]）",
+        "fill": "不填（占位允许缺席）",
+        "reason": "遗忘度是时间的函数（§5 τ_f），旧条目缺 at／权重 ⇒ 现在算出来就是假数；占位缺席是合法态。"
+      },
+      {
+        "target": "evolution.activation",
+        "from": "无对应字段",
+        "fill": "不填（占位允许缺席）",
+        "reason": "初始激活值统一值未标定（初始化清单 L392 标定期，旧条目 pending 已登记）⇒ 无值可用。"
+      },
+      {
+        "target": "evolution.recallCount / evolution.occurrences",
+        "from": "旧 useCount=0（可读作 recallCount 的同义）",
+        "fill": "recallCount 不填；occurrences 不填",
+        "reason": "useCount=0 是「从未使用」的计数，但它记的是旧检索口径的使用；§2.2 未说两者同一量 ⇒ 不把 useCount 直接改名迁移（改名＝改口径）。"
+      },
+      {
+        "target": "evolution.firstAt / evolution.lastAt",
+        "from": "无对应字段（旧 pending 明确「写入时刻推不出」）",
+        "fill": "不填（占位允许缺席）",
+        "reason": "与 at 同因：绝对时刻未载。"
+      },
+      {
+        "target": "evolution.tier",
+        "from": "旧 memoryType=\"情景\"",
+        "fill": "不填（由代码写）",
+        "reason": "§2.2「tier 由代码写（long／creed），不让模型定」；且 memoryType（情景／语义／程序）是「类型」格，与 tier 不是同一量 ⇒ 不可互填。"
+      },
+      {
+        "target": "（旧字段无新家）memoryType",
+        "from": "旧 entries[].memoryType（三值）",
+        "fill": "不迁 —— 12 格里没有「类型」格",
+        "reason": "§2.2 的 12 格不含「类型」；资产的三值类型（记忆系统.md L195–196）在新 12 格里无落点 ⇒ 属口径缺口，报回，不自设第 13 格。"
+      },
+      {
+        "target": "（旧字段无新家）useCount / useEpochSeconds / pending",
+        "from": "旧 entries[] 同名字段",
+        "fill": "不迁",
+        "reason": "useCount／useEpochSeconds 属旧激活口径（useEpochSeconds 是 B_i 的 t_j 基准），新 §5 的演化占位没有这两个字段；pending 是缺口登记，不是数据 ⇒ 留在原处（runtime 只读）。"
+      }
+    ],
+    "verdict": "3 条旧条目在 §2.2 下**可迁字段仅 3 项**（id／event／quote），其余 9 格缺依据 ⇒ 整条不迁入新 entries[]，保留原位（本批不改 runtime）。这不是迁移失败，是「缺依据不填」的口径结果；待 B3/B4 的写入点带时刻与情感输入后重跑。"
+  }
+}

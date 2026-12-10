@@ -1,0 +1,18 @@
+{
+  "_source": "app/reports/impl-po9-po10.md（task impl-po910 落地；本件不覆盖任何既有 data 件）",
+  "_authority": "所有者 2026-10-16 已批：表达六维基线维名列 ＋ self_concept 上限＝8（取值照抄任务简报，本件不另立数）",
+  "_internalNamesSource": "app/reports/spec-init-27values.md L24–L29（第 17–22 项 exp_baseline_1…exp_baseline_6）",
+  "baselineDimensions": [
+    { "index": 1, "internalName": "exp_baseline_1", "name": "句长" },
+    { "index": 2, "internalName": "exp_baseline_2", "name": "动作密度" },
+    { "index": 3, "internalName": "exp_baseline_3", "name": "比喻温度" },
+    { "index": 4, "internalName": "exp_baseline_4", "name": "自我暴露" },
+    { "index": 5, "internalName": "exp_baseline_5", "name": "主动性" },
+    { "index": 6, "internalName": "exp_baseline_6", "name": "称呼方式" }
+  ],
+  "selfConcept": {
+    "internalName": "self_concept",
+    "maxEntries": 8,
+    "maxEntriesStatus": "所有者 2026-10-16 已批"
+  }
+}

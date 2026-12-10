@@ -1,0 +1,4968 @@
+{
+  "_meta": {
+    "schema": "s4-defaults/1",
+    "title": "S4 每类 29 项默认值表（8 类 × 29 槽 = 232 槽；OWNER/forced 挂起不填）",
+    "generator": "app/scripts/gen-s4-defaults.mjs",
+    "checker": "app/selfcheck/check-s4-defaults.mjs",
+    "sources": {
+      "bands": "app/data/s4-defaults.json → rows[].band（本表自身即据表；原「八类」块已于删八类单整块删除，未搬别处）",
+      "ranges": "app/src/core/compile/param-ranges.ts（PARAM_RANGE_BANDS 26／PARAM_RANGE_GAPS 3），经 app/dist/core/compile/param-ranges.js",
+      "bandMap": "app/src/core/compile/band-map.ts（BAND_FRACTION／resolveBand），经 app/dist/core/compile/band-map.js"
+    },
+    "counts": {
+      "classes": 8,
+      "slotsPerClass": 29,
+      "slots": 232,
+      "withValue": 208,
+      "hungOwnerSlots": 24,
+      "hungForcedSlots": 0,
+      "hungEntries": 40
+    },
+    "deterministic": "无时间戳、无随机、无读盘顺序依赖：同输入必得同字节",
+    "notDone": [
+      "S9 的合成档「H/H」「L/L」（每类 1 处）本表不换算：它指向已取值的 bands[5]／bands[6]，不新增槽位",
+      "forced 槽位（滑块 S11／S12）不填值：世界两维为枚举、强制必选",
+      "OWNER-1／OWNER-2／OWNER-3 不填值：对应 #20／#21／#29 无区间（区间桶/缺口桶双查，见 basis.gapRef）"
+    ]
+  },
+  "rows": [
+    {
+      "classId": "C1",
+      "index": 1,
+      "paramId": "aff_intimacy",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #1（第 37 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 1 项",
+        "rangeId": "aff_intimacy"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 2,
+      "paramId": "aff_commitment",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #2（第 38 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 2 项",
+        "rangeId": "aff_commitment"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 3,
+      "paramId": "aff_trust",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #3（第 39 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 3 项",
+        "rangeId": "aff_trust"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 4,
+      "paramId": "aff_longing",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #4（第 40 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 4 项",
+        "rangeId": "aff_longing"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 5,
+      "paramId": "aff_attach_anx",
+      "band": "L",
+      "status": "value",
+      "value": 0.3148,
+      "fraction": 0.2,
+      "low": 0.24,
+      "high": 0.614,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #5（第 41 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 5 项",
+        "rangeId": "aff_attach_anx"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 6,
+      "paramId": "aff_attach_avo",
+      "band": "L",
+      "status": "value",
+      "value": 0.2012,
+      "fraction": 0.2,
+      "low": 0.122,
+      "high": 0.518,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #6（第 42 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 6 项",
+        "rangeId": "aff_attach_avo"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 7,
+      "paramId": "addr_threshold_anx",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #7（第 43 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 7 项",
+        "rangeId": "addr_threshold_anx"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 8,
+      "paramId": "addr_threshold_avo",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #8（第 44 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 8 项",
+        "rangeId": "addr_threshold_avo"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 9,
+      "paramId": "exp_address_thr_emo",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #9（第 45 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 9 项",
+        "rangeId": "exp_address_thr_emo"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 10,
+      "paramId": "emo_joy",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #10（第 46 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 10 项",
+        "rangeId": "emo_joy"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 11,
+      "paramId": "emo_sadness",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #11（第 47 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 11 项",
+        "rangeId": "emo_sadness"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 12,
+      "paramId": "emo_acceptance",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #12（第 48 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 12 项",
+        "rangeId": "emo_acceptance"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 13,
+      "paramId": "emo_disgust",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #13（第 49 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 13 项",
+        "rangeId": "emo_disgust"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 14,
+      "paramId": "emo_fear",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #14（第 50 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 14 项",
+        "rangeId": "emo_fear"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 15,
+      "paramId": "emo_anger",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #15（第 51 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 15 项",
+        "rangeId": "emo_anger"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 16,
+      "paramId": "emo_surprise",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #16（第 52 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 16 项",
+        "rangeId": "emo_surprise"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 18,
+      "paramId": "emo_approach",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #18（第 54 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 18 项",
+        "rangeId": "emo_approach"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 19,
+      "paramId": "emo_distance",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #19（第 55 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 19 项",
+        "rangeId": "emo_distance"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "需要「漂移分维」的**档位定义**时（`team/spec-param-basis.md` §4② 第 93 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**ASEM 校准机制投入使用时**，且须先定表头（同 §4② 第 94 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 22,
+      "paramId": "rate_attach_anx",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #22（第 58 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 22 项",
+        "rangeId": "rate_attach_anx"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 23,
+      "paramId": "rate_attach_avo_internal",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #23（第 59 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 23 项",
+        "rangeId": "rate_attach_avo_internal"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 24,
+      "paramId": "rate_attach_avo_expression",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #24（第 60 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 24 项",
+        "rangeId": "rate_attach_avo_expression"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 25,
+      "paramId": "time_percept_anx",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #25（第 61 行）＋§4② 第 95 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 25 项",
+        "rangeId": "time_percept_anx"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 26,
+      "paramId": "time_percept_longing",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #26（第 62 行）＋§4② 第 96 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 26 项",
+        "rangeId": "time_percept_longing"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 27,
+      "paramId": "time_percept_commitment",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #27（第 63 行）＋§4② 第 97 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 27 项",
+        "rangeId": "time_percept_commitment"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 28,
+      "paramId": "time_percept_avoid",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #28（第 64 行）＋§4② 第 98 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 28 项",
+        "rangeId": "time_percept_avoid"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**起草步**；且 `w` 各元对应＝**G-014**（`design-gaps` A-16）——**该前置未解时不得给数**（同 §4② 第 99 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 1,
+      "paramId": "aff_intimacy",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #1（第 37 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 1 项",
+        "rangeId": "aff_intimacy"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 2,
+      "paramId": "aff_commitment",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #2（第 38 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 2 项",
+        "rangeId": "aff_commitment"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 3,
+      "paramId": "aff_trust",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #3（第 39 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 3 项",
+        "rangeId": "aff_trust"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 4,
+      "paramId": "aff_longing",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #4（第 40 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 4 项",
+        "rangeId": "aff_longing"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 5,
+      "paramId": "aff_attach_anx",
+      "band": "L",
+      "status": "value",
+      "value": 0.3148,
+      "fraction": 0.2,
+      "low": 0.24,
+      "high": 0.614,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #5（第 41 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 5 项",
+        "rangeId": "aff_attach_anx"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 6,
+      "paramId": "aff_attach_avo",
+      "band": "L",
+      "status": "value",
+      "value": 0.2012,
+      "fraction": 0.2,
+      "low": 0.122,
+      "high": 0.518,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #6（第 42 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 6 项",
+        "rangeId": "aff_attach_avo"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 7,
+      "paramId": "addr_threshold_anx",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #7（第 43 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 7 项",
+        "rangeId": "addr_threshold_anx"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 8,
+      "paramId": "addr_threshold_avo",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #8（第 44 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 8 项",
+        "rangeId": "addr_threshold_avo"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 9,
+      "paramId": "exp_address_thr_emo",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #9（第 45 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 9 项",
+        "rangeId": "exp_address_thr_emo"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 10,
+      "paramId": "emo_joy",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #10（第 46 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 10 项",
+        "rangeId": "emo_joy"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 11,
+      "paramId": "emo_sadness",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #11（第 47 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 11 项",
+        "rangeId": "emo_sadness"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 12,
+      "paramId": "emo_acceptance",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #12（第 48 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 12 项",
+        "rangeId": "emo_acceptance"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 13,
+      "paramId": "emo_disgust",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #13（第 49 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 13 项",
+        "rangeId": "emo_disgust"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 14,
+      "paramId": "emo_fear",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #14（第 50 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 14 项",
+        "rangeId": "emo_fear"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 15,
+      "paramId": "emo_anger",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #15（第 51 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 15 项",
+        "rangeId": "emo_anger"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 16,
+      "paramId": "emo_surprise",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #16（第 52 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 16 项",
+        "rangeId": "emo_surprise"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 18,
+      "paramId": "emo_approach",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #18（第 54 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 18 项",
+        "rangeId": "emo_approach"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 19,
+      "paramId": "emo_distance",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #19（第 55 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 19 项",
+        "rangeId": "emo_distance"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "需要「漂移分维」的**档位定义**时（`team/spec-param-basis.md` §4② 第 93 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**ASEM 校准机制投入使用时**，且须先定表头（同 §4② 第 94 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 22,
+      "paramId": "rate_attach_anx",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #22（第 58 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 22 项",
+        "rangeId": "rate_attach_anx"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 23,
+      "paramId": "rate_attach_avo_internal",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #23（第 59 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 23 项",
+        "rangeId": "rate_attach_avo_internal"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 24,
+      "paramId": "rate_attach_avo_expression",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #24（第 60 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 24 项",
+        "rangeId": "rate_attach_avo_expression"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 25,
+      "paramId": "time_percept_anx",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #25（第 61 行）＋§4② 第 95 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 25 项",
+        "rangeId": "time_percept_anx"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 26,
+      "paramId": "time_percept_longing",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #26（第 62 行）＋§4② 第 96 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 26 项",
+        "rangeId": "time_percept_longing"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 27,
+      "paramId": "time_percept_commitment",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #27（第 63 行）＋§4② 第 97 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 27 项",
+        "rangeId": "time_percept_commitment"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 28,
+      "paramId": "time_percept_avoid",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #28（第 64 行）＋§4② 第 98 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 28 项",
+        "rangeId": "time_percept_avoid"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**起草步**；且 `w` 各元对应＝**G-014**（`design-gaps` A-16）——**该前置未解时不得给数**（同 §4② 第 99 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 1,
+      "paramId": "aff_intimacy",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #1（第 37 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 1 项",
+        "rangeId": "aff_intimacy"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 2,
+      "paramId": "aff_commitment",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #2（第 38 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 2 项",
+        "rangeId": "aff_commitment"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 3,
+      "paramId": "aff_trust",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #3（第 39 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 3 项",
+        "rangeId": "aff_trust"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 4,
+      "paramId": "aff_longing",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #4（第 40 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 4 项",
+        "rangeId": "aff_longing"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 5,
+      "paramId": "aff_attach_anx",
+      "band": "L",
+      "status": "value",
+      "value": 0.3148,
+      "fraction": 0.2,
+      "low": 0.24,
+      "high": 0.614,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #5（第 41 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 5 项",
+        "rangeId": "aff_attach_anx"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 6,
+      "paramId": "aff_attach_avo",
+      "band": "L",
+      "status": "value",
+      "value": 0.2012,
+      "fraction": 0.2,
+      "low": 0.122,
+      "high": 0.518,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #6（第 42 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 6 项",
+        "rangeId": "aff_attach_avo"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 7,
+      "paramId": "addr_threshold_anx",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #7（第 43 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 7 项",
+        "rangeId": "addr_threshold_anx"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 8,
+      "paramId": "addr_threshold_avo",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #8（第 44 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 8 项",
+        "rangeId": "addr_threshold_avo"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 9,
+      "paramId": "exp_address_thr_emo",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #9（第 45 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 9 项",
+        "rangeId": "exp_address_thr_emo"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 10,
+      "paramId": "emo_joy",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #10（第 46 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 10 项",
+        "rangeId": "emo_joy"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 11,
+      "paramId": "emo_sadness",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #11（第 47 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 11 项",
+        "rangeId": "emo_sadness"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 12,
+      "paramId": "emo_acceptance",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #12（第 48 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 12 项",
+        "rangeId": "emo_acceptance"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 13,
+      "paramId": "emo_disgust",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #13（第 49 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 13 项",
+        "rangeId": "emo_disgust"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 14,
+      "paramId": "emo_fear",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #14（第 50 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 14 项",
+        "rangeId": "emo_fear"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 15,
+      "paramId": "emo_anger",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #15（第 51 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 15 项",
+        "rangeId": "emo_anger"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 16,
+      "paramId": "emo_surprise",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #16（第 52 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 16 项",
+        "rangeId": "emo_surprise"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 18,
+      "paramId": "emo_approach",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #18（第 54 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 18 项",
+        "rangeId": "emo_approach"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 19,
+      "paramId": "emo_distance",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #19（第 55 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 19 项",
+        "rangeId": "emo_distance"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "需要「漂移分维」的**档位定义**时（`team/spec-param-basis.md` §4② 第 93 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**ASEM 校准机制投入使用时**，且须先定表头（同 §4② 第 94 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 22,
+      "paramId": "rate_attach_anx",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #22（第 58 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 22 项",
+        "rangeId": "rate_attach_anx"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 23,
+      "paramId": "rate_attach_avo_internal",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #23（第 59 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 23 项",
+        "rangeId": "rate_attach_avo_internal"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 24,
+      "paramId": "rate_attach_avo_expression",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #24（第 60 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 24 项",
+        "rangeId": "rate_attach_avo_expression"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 25,
+      "paramId": "time_percept_anx",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #25（第 61 行）＋§4② 第 95 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 25 项",
+        "rangeId": "time_percept_anx"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 26,
+      "paramId": "time_percept_longing",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #26（第 62 行）＋§4② 第 96 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 26 项",
+        "rangeId": "time_percept_longing"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 27,
+      "paramId": "time_percept_commitment",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #27（第 63 行）＋§4② 第 97 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 27 项",
+        "rangeId": "time_percept_commitment"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 28,
+      "paramId": "time_percept_avoid",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #28（第 64 行）＋§4② 第 98 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 28 项",
+        "rangeId": "time_percept_avoid"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**起草步**；且 `w` 各元对应＝**G-014**（`design-gaps` A-16）——**该前置未解时不得给数**（同 §4② 第 99 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 1,
+      "paramId": "aff_intimacy",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #1（第 37 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 1 项",
+        "rangeId": "aff_intimacy"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 2,
+      "paramId": "aff_commitment",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #2（第 38 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 2 项",
+        "rangeId": "aff_commitment"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 3,
+      "paramId": "aff_trust",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #3（第 39 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 3 项",
+        "rangeId": "aff_trust"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 4,
+      "paramId": "aff_longing",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #4（第 40 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 4 项",
+        "rangeId": "aff_longing"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 5,
+      "paramId": "aff_attach_anx",
+      "band": "L",
+      "status": "value",
+      "value": 0.3148,
+      "fraction": 0.2,
+      "low": 0.24,
+      "high": 0.614,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #5（第 41 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 5 项",
+        "rangeId": "aff_attach_anx"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 6,
+      "paramId": "aff_attach_avo",
+      "band": "L",
+      "status": "value",
+      "value": 0.2012,
+      "fraction": 0.2,
+      "low": 0.122,
+      "high": 0.518,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #6（第 42 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 6 项",
+        "rangeId": "aff_attach_avo"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 7,
+      "paramId": "addr_threshold_anx",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #7（第 43 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 7 项",
+        "rangeId": "addr_threshold_anx"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 8,
+      "paramId": "addr_threshold_avo",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #8（第 44 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 8 项",
+        "rangeId": "addr_threshold_avo"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 9,
+      "paramId": "exp_address_thr_emo",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #9（第 45 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 9 项",
+        "rangeId": "exp_address_thr_emo"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 10,
+      "paramId": "emo_joy",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #10（第 46 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 10 项",
+        "rangeId": "emo_joy"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 11,
+      "paramId": "emo_sadness",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #11（第 47 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 11 项",
+        "rangeId": "emo_sadness"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 12,
+      "paramId": "emo_acceptance",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #12（第 48 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 12 项",
+        "rangeId": "emo_acceptance"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 13,
+      "paramId": "emo_disgust",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #13（第 49 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 13 项",
+        "rangeId": "emo_disgust"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 14,
+      "paramId": "emo_fear",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #14（第 50 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 14 项",
+        "rangeId": "emo_fear"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 15,
+      "paramId": "emo_anger",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #15（第 51 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 15 项",
+        "rangeId": "emo_anger"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 16,
+      "paramId": "emo_surprise",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #16（第 52 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 16 项",
+        "rangeId": "emo_surprise"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 18,
+      "paramId": "emo_approach",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #18（第 54 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 18 项",
+        "rangeId": "emo_approach"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 19,
+      "paramId": "emo_distance",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #19（第 55 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 19 项",
+        "rangeId": "emo_distance"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "需要「漂移分维」的**档位定义**时（`team/spec-param-basis.md` §4② 第 93 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**ASEM 校准机制投入使用时**，且须先定表头（同 §4② 第 94 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 22,
+      "paramId": "rate_attach_anx",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #22（第 58 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 22 项",
+        "rangeId": "rate_attach_anx"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 23,
+      "paramId": "rate_attach_avo_internal",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #23（第 59 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 23 项",
+        "rangeId": "rate_attach_avo_internal"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 24,
+      "paramId": "rate_attach_avo_expression",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #24（第 60 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 24 项",
+        "rangeId": "rate_attach_avo_expression"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 25,
+      "paramId": "time_percept_anx",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #25（第 61 行）＋§4② 第 95 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 25 项",
+        "rangeId": "time_percept_anx"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 26,
+      "paramId": "time_percept_longing",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #26（第 62 行）＋§4② 第 96 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 26 项",
+        "rangeId": "time_percept_longing"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 27,
+      "paramId": "time_percept_commitment",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #27（第 63 行）＋§4② 第 97 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 27 项",
+        "rangeId": "time_percept_commitment"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 28,
+      "paramId": "time_percept_avoid",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #28（第 64 行）＋§4② 第 98 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 28 项",
+        "rangeId": "time_percept_avoid"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**起草步**；且 `w` 各元对应＝**G-014**（`design-gaps` A-16）——**该前置未解时不得给数**（同 §4② 第 99 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 1,
+      "paramId": "aff_intimacy",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #1（第 37 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 1 项",
+        "rangeId": "aff_intimacy"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 2,
+      "paramId": "aff_commitment",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #2（第 38 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 2 项",
+        "rangeId": "aff_commitment"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 3,
+      "paramId": "aff_trust",
+      "band": "M",
+      "status": "value",
+      "value": 0,
+      "fraction": 0.5,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #3（第 39 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 3 项",
+        "rangeId": "aff_trust"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 4,
+      "paramId": "aff_longing",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #4（第 40 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 4 项",
+        "rangeId": "aff_longing"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 5,
+      "paramId": "aff_attach_anx",
+      "band": "H",
+      "status": "value",
+      "value": 0.5392,
+      "fraction": 0.8,
+      "low": 0.24,
+      "high": 0.614,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #5（第 41 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 5 项",
+        "rangeId": "aff_attach_anx"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 6,
+      "paramId": "aff_attach_avo",
+      "band": "L",
+      "status": "value",
+      "value": 0.2012,
+      "fraction": 0.2,
+      "low": 0.122,
+      "high": 0.518,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #6（第 42 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 6 项",
+        "rangeId": "aff_attach_avo"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 7,
+      "paramId": "addr_threshold_anx",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #7（第 43 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 7 项",
+        "rangeId": "addr_threshold_anx"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 8,
+      "paramId": "addr_threshold_avo",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #8（第 44 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 8 项",
+        "rangeId": "addr_threshold_avo"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 9,
+      "paramId": "exp_address_thr_emo",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #9（第 45 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 9 项",
+        "rangeId": "exp_address_thr_emo"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 10,
+      "paramId": "emo_joy",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #10（第 46 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 10 项",
+        "rangeId": "emo_joy"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 11,
+      "paramId": "emo_sadness",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #11（第 47 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 11 项",
+        "rangeId": "emo_sadness"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 12,
+      "paramId": "emo_acceptance",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #12（第 48 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 12 项",
+        "rangeId": "emo_acceptance"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 13,
+      "paramId": "emo_disgust",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #13（第 49 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 13 项",
+        "rangeId": "emo_disgust"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 14,
+      "paramId": "emo_fear",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #14（第 50 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 14 项",
+        "rangeId": "emo_fear"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 15,
+      "paramId": "emo_anger",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #15（第 51 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 15 项",
+        "rangeId": "emo_anger"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 16,
+      "paramId": "emo_surprise",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #16（第 52 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 16 项",
+        "rangeId": "emo_surprise"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 18,
+      "paramId": "emo_approach",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #18（第 54 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 18 项",
+        "rangeId": "emo_approach"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 19,
+      "paramId": "emo_distance",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #19（第 55 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 19 项",
+        "rangeId": "emo_distance"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "需要「漂移分维」的**档位定义**时（`team/spec-param-basis.md` §4② 第 93 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**ASEM 校准机制投入使用时**，且须先定表头（同 §4② 第 94 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 22,
+      "paramId": "rate_attach_anx",
+      "band": "H",
+      "status": "value",
+      "value": 0.044,
+      "fraction": 0.8,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #22（第 58 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 22 项",
+        "rangeId": "rate_attach_anx"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 23,
+      "paramId": "rate_attach_avo_internal",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #23（第 59 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 23 项",
+        "rangeId": "rate_attach_avo_internal"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 24,
+      "paramId": "rate_attach_avo_expression",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #24（第 60 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 24 项",
+        "rangeId": "rate_attach_avo_expression"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 25,
+      "paramId": "time_percept_anx",
+      "band": "H",
+      "status": "value",
+      "value": 1.3,
+      "fraction": 0.8,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #25（第 61 行）＋§4② 第 95 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 25 项",
+        "rangeId": "time_percept_anx"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 26,
+      "paramId": "time_percept_longing",
+      "band": "H",
+      "status": "value",
+      "value": 1.3,
+      "fraction": 0.8,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #26（第 62 行）＋§4② 第 96 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 26 项",
+        "rangeId": "time_percept_longing"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 27,
+      "paramId": "time_percept_commitment",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #27（第 63 行）＋§4② 第 97 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 27 项",
+        "rangeId": "time_percept_commitment"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 28,
+      "paramId": "time_percept_avoid",
+      "band": "H",
+      "status": "value",
+      "value": 1.3,
+      "fraction": 0.8,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #28（第 64 行）＋§4② 第 98 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 28 项",
+        "rangeId": "time_percept_avoid"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**起草步**；且 `w` 各元对应＝**G-014**（`design-gaps` A-16）——**该前置未解时不得给数**（同 §4② 第 99 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 1,
+      "paramId": "aff_intimacy",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #1（第 37 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 1 项",
+        "rangeId": "aff_intimacy"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 2,
+      "paramId": "aff_commitment",
+      "band": "H",
+      "status": "value",
+      "value": 0.6,
+      "fraction": 0.8,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #2（第 38 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 2 项",
+        "rangeId": "aff_commitment"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 3,
+      "paramId": "aff_trust",
+      "band": "M",
+      "status": "value",
+      "value": 0,
+      "fraction": 0.5,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #3（第 39 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 3 项",
+        "rangeId": "aff_trust"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 4,
+      "paramId": "aff_longing",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #4（第 40 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 4 项",
+        "rangeId": "aff_longing"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 5,
+      "paramId": "aff_attach_anx",
+      "band": "H",
+      "status": "value",
+      "value": 0.5392,
+      "fraction": 0.8,
+      "low": 0.24,
+      "high": 0.614,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #5（第 41 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 5 项",
+        "rangeId": "aff_attach_anx"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 6,
+      "paramId": "aff_attach_avo",
+      "band": "L",
+      "status": "value",
+      "value": 0.2012,
+      "fraction": 0.2,
+      "low": 0.122,
+      "high": 0.518,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #6（第 42 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 6 项",
+        "rangeId": "aff_attach_avo"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 7,
+      "paramId": "addr_threshold_anx",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #7（第 43 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 7 项",
+        "rangeId": "addr_threshold_anx"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 8,
+      "paramId": "addr_threshold_avo",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #8（第 44 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 8 项",
+        "rangeId": "addr_threshold_avo"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 9,
+      "paramId": "exp_address_thr_emo",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #9（第 45 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 9 项",
+        "rangeId": "exp_address_thr_emo"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 10,
+      "paramId": "emo_joy",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #10（第 46 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 10 项",
+        "rangeId": "emo_joy"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 11,
+      "paramId": "emo_sadness",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #11（第 47 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 11 项",
+        "rangeId": "emo_sadness"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 12,
+      "paramId": "emo_acceptance",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #12（第 48 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 12 项",
+        "rangeId": "emo_acceptance"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 13,
+      "paramId": "emo_disgust",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #13（第 49 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 13 项",
+        "rangeId": "emo_disgust"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 14,
+      "paramId": "emo_fear",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #14（第 50 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 14 项",
+        "rangeId": "emo_fear"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 15,
+      "paramId": "emo_anger",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #15（第 51 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 15 项",
+        "rangeId": "emo_anger"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 16,
+      "paramId": "emo_surprise",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #16（第 52 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 16 项",
+        "rangeId": "emo_surprise"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 18,
+      "paramId": "emo_approach",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #18（第 54 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 18 项",
+        "rangeId": "emo_approach"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 19,
+      "paramId": "emo_distance",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #19（第 55 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 19 项",
+        "rangeId": "emo_distance"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "需要「漂移分维」的**档位定义**时（`team/spec-param-basis.md` §4② 第 93 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**ASEM 校准机制投入使用时**，且须先定表头（同 §4② 第 94 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 22,
+      "paramId": "rate_attach_anx",
+      "band": "H",
+      "status": "value",
+      "value": 0.044,
+      "fraction": 0.8,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #22（第 58 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 22 项",
+        "rangeId": "rate_attach_anx"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 23,
+      "paramId": "rate_attach_avo_internal",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #23（第 59 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 23 项",
+        "rangeId": "rate_attach_avo_internal"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 24,
+      "paramId": "rate_attach_avo_expression",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #24（第 60 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 24 项",
+        "rangeId": "rate_attach_avo_expression"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 25,
+      "paramId": "time_percept_anx",
+      "band": "H",
+      "status": "value",
+      "value": 1.3,
+      "fraction": 0.8,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #25（第 61 行）＋§4② 第 95 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 25 项",
+        "rangeId": "time_percept_anx"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 26,
+      "paramId": "time_percept_longing",
+      "band": "H",
+      "status": "value",
+      "value": 1.3,
+      "fraction": 0.8,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #26（第 62 行）＋§4② 第 96 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 26 项",
+        "rangeId": "time_percept_longing"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 27,
+      "paramId": "time_percept_commitment",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #27（第 63 行）＋§4② 第 97 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 27 项",
+        "rangeId": "time_percept_commitment"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 28,
+      "paramId": "time_percept_avoid",
+      "band": "H",
+      "status": "value",
+      "value": 1.3,
+      "fraction": 0.8,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #28（第 64 行）＋§4② 第 98 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 28 项",
+        "rangeId": "time_percept_avoid"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**起草步**；且 `w` 各元对应＝**G-014**（`design-gaps` A-16）——**该前置未解时不得给数**（同 §4② 第 99 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 1,
+      "paramId": "aff_intimacy",
+      "band": "L",
+      "status": "value",
+      "value": -0.6,
+      "fraction": 0.2,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #1（第 37 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 1 项",
+        "rangeId": "aff_intimacy"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 2,
+      "paramId": "aff_commitment",
+      "band": "L",
+      "status": "value",
+      "value": -0.6,
+      "fraction": 0.2,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #2（第 38 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 2 项",
+        "rangeId": "aff_commitment"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 3,
+      "paramId": "aff_trust",
+      "band": "M",
+      "status": "value",
+      "value": 0,
+      "fraction": 0.5,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #3（第 39 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 3 项",
+        "rangeId": "aff_trust"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 4,
+      "paramId": "aff_longing",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #4（第 40 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 4 项",
+        "rangeId": "aff_longing"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 5,
+      "paramId": "aff_attach_anx",
+      "band": "L",
+      "status": "value",
+      "value": 0.3148,
+      "fraction": 0.2,
+      "low": 0.24,
+      "high": 0.614,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #5（第 41 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 5 项",
+        "rangeId": "aff_attach_anx"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 6,
+      "paramId": "aff_attach_avo",
+      "band": "H",
+      "status": "value",
+      "value": 0.4388,
+      "fraction": 0.8,
+      "low": 0.122,
+      "high": 0.518,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #6（第 42 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 6 项",
+        "rangeId": "aff_attach_avo"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 7,
+      "paramId": "addr_threshold_anx",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #7（第 43 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 7 项",
+        "rangeId": "addr_threshold_anx"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 8,
+      "paramId": "addr_threshold_avo",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #8（第 44 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 8 项",
+        "rangeId": "addr_threshold_avo"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 9,
+      "paramId": "exp_address_thr_emo",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #9（第 45 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 9 项",
+        "rangeId": "exp_address_thr_emo"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 10,
+      "paramId": "emo_joy",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #10（第 46 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 10 项",
+        "rangeId": "emo_joy"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 11,
+      "paramId": "emo_sadness",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #11（第 47 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 11 项",
+        "rangeId": "emo_sadness"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 12,
+      "paramId": "emo_acceptance",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #12（第 48 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 12 项",
+        "rangeId": "emo_acceptance"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 13,
+      "paramId": "emo_disgust",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #13（第 49 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 13 项",
+        "rangeId": "emo_disgust"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 14,
+      "paramId": "emo_fear",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #14（第 50 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 14 项",
+        "rangeId": "emo_fear"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 15,
+      "paramId": "emo_anger",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #15（第 51 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 15 项",
+        "rangeId": "emo_anger"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 16,
+      "paramId": "emo_surprise",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #16（第 52 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 16 项",
+        "rangeId": "emo_surprise"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 18,
+      "paramId": "emo_approach",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #18（第 54 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 18 项",
+        "rangeId": "emo_approach"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 19,
+      "paramId": "emo_distance",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #19（第 55 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 19 项",
+        "rangeId": "emo_distance"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "需要「漂移分维」的**档位定义**时（`team/spec-param-basis.md` §4② 第 93 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**ASEM 校准机制投入使用时**，且须先定表头（同 §4② 第 94 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 22,
+      "paramId": "rate_attach_anx",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #22（第 58 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 22 项",
+        "rangeId": "rate_attach_anx"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 23,
+      "paramId": "rate_attach_avo_internal",
+      "band": "H",
+      "status": "value",
+      "value": 0.044,
+      "fraction": 0.8,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #23（第 59 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 23 项",
+        "rangeId": "rate_attach_avo_internal"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 24,
+      "paramId": "rate_attach_avo_expression",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #24（第 60 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 24 项",
+        "rangeId": "rate_attach_avo_expression"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 25,
+      "paramId": "time_percept_anx",
+      "band": "L",
+      "status": "value",
+      "value": 0.7,
+      "fraction": 0.2,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #25（第 61 行）＋§4② 第 95 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 25 项",
+        "rangeId": "time_percept_anx"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 26,
+      "paramId": "time_percept_longing",
+      "band": "L",
+      "status": "value",
+      "value": 0.7,
+      "fraction": 0.2,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #26（第 62 行）＋§4② 第 96 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 26 项",
+        "rangeId": "time_percept_longing"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 27,
+      "paramId": "time_percept_commitment",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #27（第 63 行）＋§4② 第 97 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 27 项",
+        "rangeId": "time_percept_commitment"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 28,
+      "paramId": "time_percept_avoid",
+      "band": "L",
+      "status": "value",
+      "value": 0.7,
+      "fraction": 0.2,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #28（第 64 行）＋§4② 第 98 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 28 项",
+        "rangeId": "time_percept_avoid"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**起草步**；且 `w` 各元对应＝**G-014**（`design-gaps` A-16）——**该前置未解时不得给数**（同 §4② 第 99 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 1,
+      "paramId": "aff_intimacy",
+      "band": "L",
+      "status": "value",
+      "value": -0.6,
+      "fraction": 0.2,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #1（第 37 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 1 项",
+        "rangeId": "aff_intimacy"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 2,
+      "paramId": "aff_commitment",
+      "band": "L",
+      "status": "value",
+      "value": -0.6,
+      "fraction": 0.2,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #2（第 38 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 2 项",
+        "rangeId": "aff_commitment"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 3,
+      "paramId": "aff_trust",
+      "band": "M",
+      "status": "value",
+      "value": 0,
+      "fraction": 0.5,
+      "low": -1,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #3（第 39 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 3 项",
+        "rangeId": "aff_trust"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 4,
+      "paramId": "aff_longing",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #4（第 40 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 4 项",
+        "rangeId": "aff_longing"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 5,
+      "paramId": "aff_attach_anx",
+      "band": "L",
+      "status": "value",
+      "value": 0.3148,
+      "fraction": 0.2,
+      "low": 0.24,
+      "high": 0.614,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #5（第 41 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 5 项",
+        "rangeId": "aff_attach_anx"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 6,
+      "paramId": "aff_attach_avo",
+      "band": "H",
+      "status": "value",
+      "value": 0.4388,
+      "fraction": 0.8,
+      "low": 0.122,
+      "high": 0.518,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #6（第 42 行）＋ team/research/ecr-norm-anchor-01.md 第 108 行",
+        "basisKind": "external-norm-band",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 6 项",
+        "rangeId": "aff_attach_avo"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 7,
+      "paramId": "addr_threshold_anx",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #7（第 43 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 7 项",
+        "rangeId": "addr_threshold_anx"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 8,
+      "paramId": "addr_threshold_avo",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #8（第 44 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 8 项",
+        "rangeId": "addr_threshold_avo"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 9,
+      "paramId": "exp_address_thr_emo",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #9（第 45 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 9 项",
+        "rangeId": "exp_address_thr_emo"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 10,
+      "paramId": "emo_joy",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #10（第 46 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 10 项",
+        "rangeId": "emo_joy"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 11,
+      "paramId": "emo_sadness",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #11（第 47 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 11 项",
+        "rangeId": "emo_sadness"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 12,
+      "paramId": "emo_acceptance",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #12（第 48 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 12 项",
+        "rangeId": "emo_acceptance"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 13,
+      "paramId": "emo_disgust",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #13（第 49 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 13 项",
+        "rangeId": "emo_disgust"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 14,
+      "paramId": "emo_fear",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #14（第 50 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 14 项",
+        "rangeId": "emo_fear"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 15,
+      "paramId": "emo_anger",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #15（第 51 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 15 项",
+        "rangeId": "emo_anger"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 16,
+      "paramId": "emo_surprise",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #16（第 52 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 16 项",
+        "rangeId": "emo_surprise"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 18,
+      "paramId": "emo_approach",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #18（第 54 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 18 项",
+        "rangeId": "emo_approach"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 19,
+      "paramId": "emo_distance",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #19（第 55 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 19 项",
+        "rangeId": "emo_distance"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "需要「漂移分维」的**档位定义**时（`team/spec-param-basis.md` §4② 第 93 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**ASEM 校准机制投入使用时**，且须先定表头（同 §4② 第 94 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 22,
+      "paramId": "rate_attach_anx",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #22（第 58 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 22 项",
+        "rangeId": "rate_attach_anx"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 23,
+      "paramId": "rate_attach_avo_internal",
+      "band": "H",
+      "status": "value",
+      "value": 0.044,
+      "fraction": 0.8,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #23（第 59 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 23 项",
+        "rangeId": "rate_attach_avo_internal"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 24,
+      "paramId": "rate_attach_avo_expression",
+      "band": "M",
+      "status": "value",
+      "value": 0.035,
+      "fraction": 0.5,
+      "low": 0.02,
+      "high": 0.05,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #24（第 60 行）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 24 项",
+        "rangeId": "rate_attach_avo_expression"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 25,
+      "paramId": "time_percept_anx",
+      "band": "L",
+      "status": "value",
+      "value": 0.7,
+      "fraction": 0.2,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #25（第 61 行）＋§4② 第 95 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 25 项",
+        "rangeId": "time_percept_anx"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 26,
+      "paramId": "time_percept_longing",
+      "band": "L",
+      "status": "value",
+      "value": 0.7,
+      "fraction": 0.2,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #26（第 62 行）＋§4② 第 96 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 26 项",
+        "rangeId": "time_percept_longing"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 27,
+      "paramId": "time_percept_commitment",
+      "band": "M",
+      "status": "value",
+      "value": 1,
+      "fraction": 0.5,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #27（第 63 行）＋§4② 第 97 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 27 项",
+        "rangeId": "time_percept_commitment"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 28,
+      "paramId": "time_percept_avoid",
+      "band": "L",
+      "status": "value",
+      "value": 0.7,
+      "fraction": 0.2,
+      "low": 0.5,
+      "high": 1.5,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #28（第 64 行）＋§4② 第 98 行",
+        "basisKind": "team-constructed",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 28 项",
+        "rangeId": "time_percept_avoid"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "status": "owner-pending",
+      "value": null,
+      "fraction": null,
+      "low": null,
+      "high": null,
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "hung": "待所有者：不许代填",
+        "gapRef": "**起草步**；且 `w` 各元对应＝**G-014**（`design-gaps` A-16）——**该前置未解时不得给数**（同 §4② 第 99 行）",
+        "pendingRef": "app/data/preset-library.json v2.pendingForOwner O-10"
+      }
+    },
+    {
+      "classId": "C1",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    },
+    {
+      "classId": "C2",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    },
+    {
+      "classId": "C3",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    },
+    {
+      "classId": "C4",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    },
+    {
+      "classId": "C5",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    },
+    {
+      "classId": "C6",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "L",
+      "status": "value",
+      "value": 0.2,
+      "fraction": 0.2,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['L'] = 0.2",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    },
+    {
+      "classId": "C7",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "M",
+      "status": "value",
+      "value": 0.5,
+      "fraction": 0.5,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['M'] = 0.5",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    },
+    {
+      "classId": "C8",
+      "index": 17,
+      "paramId": "emo_relief",
+      "band": "H",
+      "status": "value",
+      "value": 0.8,
+      "fraction": 0.8,
+      "low": 0,
+      "high": 1,
+      "formula": "value = clamp(round(low + fraction×(high−low), 6), low, high)",
+      "basis": {
+        "bandRule": "team/spec-band-mapping.md §1：值 = clamp(round(low + f×(high−low), 6), low, high)，f 见 BAND_FRACTION",
+        "fractionFrom": "BAND_FRACTION['H'] = 0.8",
+        "rangeRef": "team/spec-param-basis.md §2 #17（H206 加维；parameters.json #17 同登记 0–1）",
+        "basisKind": "documented-direction",
+        "rangeSrc": "app/src/core/compile/param-ranges.ts 第 17 项",
+        "rangeId": "emo_relief",
+        "note": "第十维舒缓：档位映射沿 emo_joy 同组（正性维）；值域 0–1 与 parameters #17 登记一致"
+      }
+    }
+  ],
+  "hung": [
+    {
+      "kind": "owner",
+      "classId": "C1",
+      "slot": "bands[19]",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C1",
+      "slot": "bands[20]",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C1",
+      "slot": "bands[28]",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C1",
+      "slot": "sliderDefaults[10]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C1",
+      "slot": "sliderDefaults[11]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C2",
+      "slot": "bands[19]",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C2",
+      "slot": "bands[20]",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C2",
+      "slot": "bands[28]",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C2",
+      "slot": "sliderDefaults[10]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C2",
+      "slot": "sliderDefaults[11]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C3",
+      "slot": "bands[19]",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C3",
+      "slot": "bands[20]",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C3",
+      "slot": "bands[28]",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C3",
+      "slot": "sliderDefaults[10]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C3",
+      "slot": "sliderDefaults[11]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C4",
+      "slot": "bands[19]",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C4",
+      "slot": "bands[20]",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C4",
+      "slot": "bands[28]",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C4",
+      "slot": "sliderDefaults[10]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C4",
+      "slot": "sliderDefaults[11]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C5",
+      "slot": "bands[19]",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C5",
+      "slot": "bands[20]",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C5",
+      "slot": "bands[28]",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C5",
+      "slot": "sliderDefaults[10]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C5",
+      "slot": "sliderDefaults[11]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C6",
+      "slot": "bands[19]",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C6",
+      "slot": "bands[20]",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C6",
+      "slot": "bands[28]",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C6",
+      "slot": "sliderDefaults[10]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C6",
+      "slot": "sliderDefaults[11]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C7",
+      "slot": "bands[19]",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C7",
+      "slot": "bands[20]",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C7",
+      "slot": "bands[28]",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C7",
+      "slot": "sliderDefaults[10]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C7",
+      "slot": "sliderDefaults[11]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C8",
+      "slot": "bands[19]",
+      "index": 20,
+      "paramId": "aff_drift_band",
+      "band": "OWNER-1",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C8",
+      "slot": "bands[20]",
+      "index": 21,
+      "paramId": "appr_asem_weight",
+      "band": "OWNER-2",
+      "value": null
+    },
+    {
+      "kind": "owner",
+      "classId": "C8",
+      "slot": "bands[28]",
+      "index": 29,
+      "paramId": "appr_bias",
+      "band": "OWNER-3",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C8",
+      "slot": "sliderDefaults[10]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    },
+    {
+      "kind": "forced",
+      "classId": "C8",
+      "slot": "sliderDefaults[11]",
+      "index": null,
+      "paramId": "S11（env_nature）／S12（env_civ）",
+      "band": "forced",
+      "value": null
+    }
+  ]
+}

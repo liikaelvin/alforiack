@@ -1,0 +1,94 @@
+{
+ "version": "dynamics-persona/v2",
+ "kind": "C",
+ "_source": "H237 单 C（β/λ 因人而异）。**H238 单 P7 追加 `lambdaModulators[]`（宽恕 → λ 调制，团队构造·可调）**。**H255 只复核口径：β←P1、λ 调制器←P7、P2 不接（见 `_orthogonalityCheck`）；数值一格未动。** **H256 把 κ_λ 由「四组同值」改为「逐维独立」（见 `_kappaNote`／`_lambdaGroupsNote`）；κ_β 是标量、无逐维可言，值未动。**β_base 与 λ_base 取**已批数值**（`inertia.beta_emo=0.2`；`emo.decay_rate.*` 逐维见 lambdaBase——来源 app/data/approved-values-stage3.json，approvalRef L-51）；**例外**：`emo_relief` 的 λ_base **无已批值**（H206 加的第十维，`emo.decay_rate.emo_relief` 在已批表里不存在）⇒ 取 0.03＝与 acceptance 同组，标**团队构造·可调**。κ_β／κ_λ 与驱动轴的选择同样是**团队构造·可调**（`team/spec-param-basis.md` 三态之一），**不是所有者裁定**，所有者给出实值后逐条替换，替换只改本文件。 **H259·四层拆分（`tables` 单）**：β 仍挂 P1（波动＝上升多快）；**λ 改挂 P2（回落＝下降多快，`per_recovery`）**，κ_λ 十维值由旧 P1 的 κ_λ **换号沿用**（量级一格未动）；旧 `lambdaModulators[]`（P7 宽恕）**并入 P2 后删除**。",
+ "_formula": {
+  "beta": "β = β_base · (1 + κ_β · (2·t_β − 1))；t_β ＝ `betaDriver`（P1 情绪波动，`per_volatility`）在 `app/data/parameters.json` 区间上的归一化位置",
+  "lambda": "λ_d = λ_base_d · (1 + κ_λ_d · (2·t_λ − 1))；t_λ ＝ `lambdaDriver`（P2 情绪回落，`per_recovery`）的归一化位置",
+  "t": "t ∈ [0,1]；本件**两个驱动轴**：β←P1、λ←P2（H259 起）。旧版两个都由 P1 驱动（`driver` 一格），现 `driver` 仍指 P1 供旧读法兼容，λ 一律走 `lambdaDriver`",
+  "gate": "t = 0.5 ⇒ 2t−1 = 0 ⇒ β = β_base、λ = λ_base（与框架常数逐位相同）。两条轴各自判：P1 在 0.5 只让 β 中值中性、P2 在 0.5 只让 λ 中值中性"
+ },
+ "_semantics": "P1 高（易被推高）⇒ β 小（同样强度推上去更多）；P2 高（一会儿就缓过来）⇒ λ 大（火落得快）；P2 低（好几天缓不过来）⇒ λ 小（火拖着）。一句话：**P1 管上升多快，P2 管下降多快**（「好不好哄」）。κ 只把偏离放大/收窄，**不改机制**（g(d)=1/(1+βd) 与 λ 回落仍是同一份算式，见 `app/src/core/numeric/inertia-layer.ts`）。",
+ "_direction": "κ_β 取**负**（P1 高＝易感 ⇒ 摆得开、β 小）；κ_λ 取**正**（P2 高＝回落快 ⇒ λ 大）。旧 P7 调制器的方向（宽恕高 ⇒ 火落得快）与新 P2 同向，故并入后不需要反号。方向依据：`派生量与动力学.md` §7.3／§八 与所有者裁定「P1 管上升多快，P2 原来是为了管下降多快。这决定了好不好哄。」",
+ "_kappaNote": "κ_β = −0.6 ⇒ t_β=1 时 β = 0.4·β_base（最小）；t_β=0 时 β = 1.6·β_base（最大）。**κ_β 只有一维（β 是标量）**，保持 H237 原值。**κ_λ 自 H259 起挂 P2**：十维十个值（怒 0.62＞惧 0.58＞喜 0.52＞悲 0.47＞惊 0.44＞趋近 0.42＞厌 0.39＞接纳 0.36＞疏离 0.33＞舒缓 0.30），**量级＝H256 的旧 κ_λ 绝对值、方向取正**（旧：神经质高 ⇒ λ 小；新：回落快 ⇒ λ 大，同一机制换个参数承载）。各维上界 1+κ_λ ≤ 1.62、下界 1−κ_λ ≥ 0.38 ⇒ λ 恒正（`_bounds` 在解析时逐维真检）。全十维**团队构造·可调**（`team/spec-param-basis.md` 三态之一），所有者给实值后逐条替换。",
+ "driver": {
+  "axis": "P1",
+  "name": "神经质",
+  "param": "per_volatility",
+  "rangeSource": "app/data/parameters.json（`per_volatility` 区间 [0,1]）"
+ },
+ "betaDriver": {
+  "axis": "P1",
+  "name": "情绪波动（上升多快）",
+  "param": "per_volatility",
+  "kappa": "kappaBeta",
+  "rangeSource": "app/data/parameters.json（`per_volatility` 区间 [0,1]）"
+ },
+ "betaBase": 0.2,
+ "kappaBeta": -0.6,
+ "lambdaBase": {
+  "emo_joy": 0.05,
+  "emo_sadness": 0.02,
+  "emo_acceptance": 0.03,
+  "emo_disgust": 0.03,
+  "emo_fear": 0.02,
+  "emo_anger": 0.02,
+  "emo_surprise": 0.05,
+  "emo_relief": 0.03,
+  "emo_approach": 0.03,
+  "emo_distance": 0.03
+ },
+ "_lambdaGroupsNote": "〔H256〕`lambdaGroups` 是 H237 的**四组粗分**，现只作 `kappaLambda` 的后备键与文档（后备口径仍被 `emotion-dynamics.ts` 支持）。**H256 起 κ_λ 按维独立**（见下面的 `kappaLambda`，十维十个不同值）：H237 的四组里 relational 一组就压了五维同值 −0.4，等于「同一根轴对不同维的影响幅度完全相同」，正是本单要消掉的形状。",
+ "lambdaGroups": {
+  "highArousal": [
+   "emo_anger",
+   "emo_fear"
+  ],
+  "positive": [
+   "emo_joy",
+   "emo_surprise"
+  ],
+  "negativeLow": [
+   "emo_sadness"
+  ],
+  "relational": [
+   "emo_acceptance",
+   "emo_disgust",
+   "emo_relief",
+   "emo_approach",
+   "emo_distance"
+  ]
+ },
+ "lambdaDriver": {
+  "axis": "P2",
+  "name": "情绪回落（好不好哄，下降多快）",
+  "param": "per_recovery",
+  "kappa": "kappaLambda",
+  "rangeSource": "app/data/parameters.json（`per_recovery` 区间 [0,1]，H259 新参数 #39）"
+ },
+ "kappaLambda": {
+  "emo_anger": 0.62,
+  "emo_fear": 0.58,
+  "emo_sadness": 0.47,
+  "emo_joy": 0.52,
+  "emo_surprise": 0.44,
+  "emo_acceptance": 0.36,
+  "emo_disgust": 0.39,
+  "emo_relief": 0.3,
+  "emo_approach": 0.42,
+  "emo_distance": 0.33
+ },
+ "_h259Merged": "旧 `lambdaModulators[0]`（P7 宽恕／`per_forgiveness`，κ_λ 怒 0.5／厌 0.35）**并入 P2**：它与新 P2 同向（高＝落得快）、同两维、量级都小于对应 κ_λ（怒 0.5＜0.62、厌 0.35＜0.39）⇒ 由 P2 的 κ_λ 一并覆盖，不另设调制器、**不两级相乘**（同一机制算两遍会把容量重复放大）。「旧账多久销」中不属于时间常数的部分（要不要翻旧账、翻出来有多炸）归记忆侧与判句旁路，不在本件。",
+ "_orthogonalityCheck": "〔H259〕两根驱动轴**互不重叠**：P1 只进 β（上升）、P2 只进 λ（下降），谁也不进对方的式子；同一参数不再同时驱动两个时间常数。旧文件里 P1 一格同时驱动 β 与 λ、另有一条 P7 调制器 —— 那正是本单拆开的「上升／下降混在一根轴」的病根。",
+ "_bounds": {
+  "beta": "对任意 t_β∈[0,1] 与 κ_β∈(−1,0] 恒为正；本件在 resolve 时逐项检查有限且 >0，越界真抛（不 clamp 掩盖）。",
+  "lambda": "逐维检查有限且 >0（1−κ_λ 最小 0.38 ⇒ t_λ=0 时仍为正）；越界真抛。",
+  "t": "由 parameters.json 区间归一；值越出区间 ⇒ 抛错点名（`act-modulate` 同口径，不 clamp 掩盖）。"
+ },
+ "_notDone": [
+  "β/λ 仍未接入感情层（β_aff）；本件只做情绪层 β_emo／λ_emo。",
+  "λ 的十维 κ_λ 自 H256 起逐维独立，但**排序**仍只按「唤醒度 × 价性」的定性判断定档，不是实测值；`lambdaGroups` 的四组粗分保留作后备键与文档。",
+  "λ 只在**该维本轮被推动**时起作用（`core/numeric/emotion-dynamics.ts:stepEmotionWithDynamics` 的 d=0 直接跳过）：所以「火落得慢」只在后面还有句子推怒时看得出来，纯「平」句不催它回落——这是既定机制，不是本单新增的缺口。",
+  "「好哄／难哄」在行为上的另一半（道歉效力、记忆里的事后清算）不在本件：本件只给时间常数。"
+ ]
+}

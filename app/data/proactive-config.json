@@ -1,0 +1,200 @@
+{
+  "schema": "proactive-config/1",
+  "_meta": {
+    "what": "主动表达率（core/proactive-rate.ts）＋一批的规矩（core/proactive.ts）的全部数值面：〔B-39〕起记忆阈值 τ／半衰期／情绪腿分母／一批上限／同批间隔这五个数全部改成**派生量**（`{base|nMin/nMax, shape:{...}, bounds}` 段），代码内无默认值：缺段／缺键／缺人格轴一律抛并点名",
+    "ownerRuling": "所有者 2026-10-16：「虽然几条腿走路，但是定义到同一个值：主动表达率。能被时间给激发，也能被高情绪给激发。」→ 甲：主动表达率 = max(时间腿, 情绪腿)",
+    "numberSources": [
+      "recallThreshold.base=2：见 recallThreshold 段（〔B-39〕起是锚＋形状，不再是常数）",
+      "decay.halfLife.base=24：见 decay.halfLife 段（〔B-39〕起每条记忆按自己的等级与情感强度现算）",
+      "emoLeg.low=0 / high=1：情绪量程 [0,1]，取 app/data/parameters.json 十维 range=[0,1]（rangeStatus=documented）；〔B-39〕分母的有效跨度由 per_volatility 缩放，见 emoLeg.shape",
+      "timeLeg.activationFloor=0：A(t)=A₀·exp(-λΔt) 的渐近下界（数学极限，非产品取值）⇒ 归一化分母 = recallThreshold - 0",
+      "emoLeg.derived=[arousal, ambivalence]：字段名取自断面 character.derived（app/runtime/snapshot.json 实有 valence/ambivalence/arousal）；唤醒=min(1,Σ负载×维度)∈[0,1]（app/src/core/numeric/vad.ts「唤醒」条）、矛盾度=min(P,N)∈[0,1]（同文件「矛盾度」条）",
+      "emoLeg.resting 十维全 0：见 gaps 第 1 条",
+      "heartbeat.bands[*].intervalMs=120000/60000/20000/8000/3000 ms（平静／有点／想找／很想／憋不住）：本批派单硬口径给定（团队构造·可调）；文档未载任何心跳间隔数值",
+      "heartbeat.rateFallback.intervalMs=15000 ms：本批派单硬口径「率超阈值 ⇒ 间隔压到 ≤15s」",
+      "heartbeat.rateFallback.threshold=0.60（w-entry 批填实）：本批派单硬口径「阈值填 0.60（团队构造·可调）」；它是**开口闸**与心跳兜底腿的同一个数值源，此前记 null ⇒ 产品里她不会自主行动。⚠️ 0.60 无文档依据（spec-proactive.md §6 Q2「概率函数的形状／上限」仍待所有者定）",
+      "heartbeat.downgradeCooldownMs=60000 ms：本批派单硬口径「升档立即、降档冷却 60s」",
+      "heartbeat.bands[last].arousalUpTo=1：取 app/data/parameters.json 十维 emo range=[0,1] 的上界（已载）；其余切点见 gaps"
+    ],
+    "gaps": [
+      "十维静息值（参数清单 #7）只有量程 [0,1]，逐维取值未载 ⇒ resting 暂记 0（文档「通常是 0，但对某些维度可以不是 0」，示例唤醒静息值 0.55）；真值须由人格参数给出后覆盖本节，本文件不代定",
+      "时间腿的衰减形状（指数/幂律）未载 ⇒ 沿用 app/runtime/proactive.json 的指数形（团队构造，可调），不是文档数值",
+      "归一化映射定为线性夹取（clamp01）；spec-proactive.md §6 Q2「概率函数的形状（单调关系：线性？指数？）」仍属待所有者定 ⇒ 本条只能先按线性落，改形状＝改此处",
+      "heartbeat 档位切点 arousalUpTo=0.2/0.4/0.6/0.8 **无文档依据**：理论/设计件只有五档名与间隔，无「唤醒多少算哪一档」的判据 ⇒ 暂按量程 [0,1] **五等分**落（团队构造·可调，非所有者裁定），待业主定真值后只改本文件、不动代码",
+      "heartbeat.rateFallback.threshold **已填实为 0.60**（w-entry 批派单硬口径），不再是 null；该值是**团队构造·可调**、无文档依据（spec-proactive.md §6 Q2 仍属待所有者定）⇒ 定值后只改本文件、不动代码",
+      "〔B-39〕**`exp_expressivity`（E1）没有落盘宿主**：断面 `initParams` 只写 `personaAxes`（P1–P5）与 `axes`（S1–S8、P1–P5），`expressionAxes` 只存在于 `app/data/preset-axis.json` 的定义里，全仓无写入方、无读取方（grep 仅 `core/expression-prompt.ts` 的形参）。⇒ 一批上限 N 与同批间隔 g 的 `ex` 这一格今天读不出来；本单**按纪律抛并点名、不按 0.5 顶**，且**不代建写盘**（属 `/init/profile` 落盘那一单）。宿主落位前：产品侧 `shouldInitiate` 会因缺轴抛 ⇒ 入口按既有「送达未做」路径降级（不 500、队列原样留），**不静默按中位人算**。",
+      "〔B-39〕**记忆的巩固级别没有记录键**：`core/memory/field-hosts.ts:70-72` 已登记「存储记录上没有「巩固级别」键」，`app/runtime/memory.json` 85 条也确无该键 ⇒ 本单的读口（`adapters/proactive-refresh.ts:readRateMemory`）把**未分级的记录按「普通」计**（方案 §0.2 明写「今天取 0 ⇒ 普通记忆＝24h 不动」，即今天所有记忆都还没分级）。分级键落宿主后此读口自动跟随，不改代码。",
+      "〔B-39〕`memory.entries[].arousal` 作 `s_i`（情感强度）：`memory-schema.json` 的 `blocks.recall.arousal` 是 0–1 的「当时情绪强度」，与资产 `记忆系统.md` L210 的「情感强度 0–10」不是同一刻度（换算未载，见 schema 的 gapNote）。本单只用 0–1 那套，不做换算。"
+    ],
+    "b39Ruling": "〔B-39〕按 docs/proposal/proactive.md 定稿实现；裁定 DECISIONS #72（① τ 只挪门槛、由性格定、界 1–3、中位人仍 2；② span 固定为常数、不许跟 τ 走；③ 「想起的难易」另由关系强度给；④ 归一化形状不改）＋ #73（`per_recovery` 不许伸进记忆衰减）。第一判据：中位人（anx=avo=v=ex=0.5）逐位等于改前的值。",
+    "b39ShapeNote": "每个派生量拆成「锚 ＋ 形状」：`base`（或 nMin/nMax）＝中点值＝改前的数；`shape.formula` 是人读式子（与代码同形）；`shape.derivedFrom` 点名由哪根轴／哪个记忆分量派生；`shape.constructor` 一律「团队构造值」；`shape.midpointValue` 须与锚逐位相同（装载口比对）。半衰期是**唯一不从人格轴派生**的一个（结论：记忆的分量由这条记忆自己给，人格只从 τ 与复述频率进——方案 §0 问题一）。",
+    "enabled": "〔2026-12-09 所有者〕「自主说话算作后续更新。不阻塞第一阶段发布。第一阶段仅上线聊天和完整内核。」⇒ 心跳驱动整拍不跑（读数记「未放出」，不记 error）。放开时把本键改成 true，同时补上断面 `initParams.expressionAxes.E1` 的写入方（B-39）。"
+  },
+  "recallThreshold": {
+    "base": 2,
+    "bounds": [
+      1,
+      3
+    ],
+    "midpointValue": 2,
+    "anxietyWeight": 0.6,
+    "avoidanceWeight": 0.4,
+    "formula": "τ = clamp(1 + 2·(0.6·anx + 0.4·(1 − avo)), 1, 3)",
+    "derivedFrom": [
+      "aff_attach_anx",
+      "aff_attach_avo"
+    ],
+    "constructor": "团队构造值",
+    "shapeNote": "权重 0.6/0.4 是**团队构造·可调**（方案 §4：焦虑是「加频」、回避是「先想起再判为不需要」，多一步、弱一档 ⇒ 焦虑略重），不是所有者裁定。端点能取到：anx=1,avo=0 ⇒ 3；anx=0,avo=1 ⇒ 1。中点 anx=avo=0.5 ⇒ 2（改前同值）。",
+    "numberSource": "锚 2 取 app/data/approved-values-memory.json 的 mem.retrieval_threshold_tau point=2（团队区间 [1,3] 的中点）"
+  },
+  "decay": {
+    "kind": "exponential",
+    "halfLife": {
+      "base": 24,
+      "bounds": [
+        24,
+        180
+      ],
+      "midpointValue": 24,
+      "formula": "T½_i(h) = clamp(24 · (100 / cap_i%) · (1 + 0.5·s_i), 24, 180)；cap 取 mem.cap.monotonicity（普通100／重要60／核心20），s_i＝该条情感强度 arousal∈[0,1]",
+      "derivedFrom": [
+        "mem.cap.monotonicity（记忆等级 cap）",
+        "memory.entries[].arousal（该条情感强度 s_i）"
+      ],
+      "constructor": "团队构造值",
+      "intensityGain": 0.5,
+      "shapeNote": "**不由人格轴派生**（方案 §2 三：ACT-R 的 d 是群体常数；DECISIONS #73 已否决把 per_recovery 搬进记忆衰减——与 deactivating 方向相反）。下界 24h＝今天值（普通记忆＋零情感强度 ⇒ 一个人都不动）；上界 180h＝核心里带满情绪的那一条（5×·1.5×）。",
+      "numberSource": "基数 24：团队构造·可调（文档未载激活值衰减率／半衰期；沿用改前的 24）。cap 点值：记忆系统.md:370–373／参数清单.md:282 #58（已载，单一事实源 core/numeric/consolidation-curve.ts:CAP_BY_LEVEL）。"
+    },
+    "note": "A(t)=initialActivation×exp(−λΔt)，λ=ln2/T½_i（〔B-39〕起**每条记忆自己的** T½_i，不再 24h 一刀切），Δt＝(now − lastMentionedAt)/3600 小时（真实时间，不依赖轮次）"
+  },
+  "timeLeg": {
+    "activationFloor": 0,
+    "span": {
+      "base": 2,
+      "note": "〔B-39〕**固定常数**（DECISIONS #72②：τ 只挪门槛、不动斜率）。改前 span = τ − activationFloor = 2（τ=2、floor=0）；固定成 2 ⇒ 中位人逐位不动，且 τ=1 与 τ=3 时 span 相同（_tmp/b39/tau.md ③）。**不由 τ 算出**，不许跟着 τ 变。"
+    },
+    "numberSource": "activationFloor=0：A(t)=A₀·exp(-λΔt) 的渐近下界（数学极限，非产品取值）；span=2＝改前 τ−floor（#72② 固定）"
+  },
+  "emoLeg": {
+    "derived": [
+      "arousal",
+      "ambivalence"
+    ],
+    "low": 0,
+    "high": 1,
+    "full": 1,
+    "resting": {
+      "emo_joy": 0,
+      "emo_sadness": 0,
+      "emo_acceptance": 0,
+      "emo_disgust": 0,
+      "emo_fear": 0,
+      "emo_anger": 0,
+      "emo_surprise": 0,
+      "emo_approach": 0,
+      "emo_distance": 0
+    },
+    "fullStatus": "superseded",
+    "fullNote": "〔B-39〕死键清账（方案 §3）：`full` 不被任何代码读（旧注自认「本件不读」），标 superseded、保留只为不改配置读取方。它不是函数化对象。",
+    "shape": {
+      "base": 1,
+      "bounds": [
+        0.75,
+        1.25
+      ],
+      "midpointValue": 1,
+      "spanScaleLow": 0.75,
+      "spanScaleHigh": 1.25,
+      "formula": "D(v) = (high − low) · (1.25 − 0.5·v)   # v = per_volatility；v=0.5 ⇒ D = high − low（今天不动）",
+      "derivedFrom": [
+        "per_volatility"
+      ],
+      "constructor": "团队构造值",
+      "shapeNote": "`low`/`high` **保留、不函数化**：它们是量程端点（parameters.json 十维 range=[0,1]，rangeStatus=documented）——量程是世界事实，不是性格。随人变的是「有效跨度」（多快顶到满），由 P1 易感度给：v↑ ⇒ 跨度↓ ⇒ 更容易激动。界 [0.75,1.25] 有限（情绪腿是概率，clamp01 会吞）。"
+    }
+  },
+  "heartbeat": {
+    "_what": "core/heartbeat.ts 的全部数值面：档位（身体节律）／率兜底／降档冷却；代码内无默认值",
+    "bands": [
+      {
+        "name": "平静",
+        "arousalUpTo": 0.2,
+        "intervalMs": 120000
+      },
+      {
+        "name": "有点",
+        "arousalUpTo": 0.4,
+        "intervalMs": 60000
+      },
+      {
+        "name": "想找",
+        "arousalUpTo": 0.6,
+        "intervalMs": 20000
+      },
+      {
+        "name": "很想",
+        "arousalUpTo": 0.8,
+        "intervalMs": 8000
+      },
+      {
+        "name": "憋不住",
+        "arousalUpTo": 1,
+        "intervalMs": 3000
+      }
+    ],
+    "rateFallback": {
+      "threshold": 0.6,
+      "intervalMs": 15000
+    },
+    "downgradeCooldownMs": 60000
+  },
+  "batch": {
+    "_what": "core/proactive.ts（主动判断·一批多条念头）的全部数值面：一批上限与同批间隔；代码内无默认值（缺本段 ⇒ 判断函数抛）",
+    "_numberSource": "〔B-39〕上限与间隔改成派生量（方案 §4／§5）：上限 4 是 `emoLeg=0.8, ex=anx=0.5` 那一点的值（不再「任何人任何时刻都是 4」）；间隔 3s 是中位人的值。系数 5／0.4／0.6／0.7／0.6 与 4／0.75／0.25 均为**团队构造值**（文档未载，team/spec-proactive.md §6 Q4 仍待所有者定）。",
+    "maxCandidates": {
+      "nMin": 1,
+      "nMax": 6,
+      "base": 4,
+      "bounds": [
+        1,
+        6
+      ],
+      "midpointValue": 4,
+      "midpointEmoLeg": 0.8,
+      "exFloor": 0.4,
+      "exGain": 0.6,
+      "anxFloor": 0.7,
+      "anxGain": 0.6,
+      "formula": "N = clamp(round(nMin + (nMax−nMin)·emoLeg·(0.4+0.6·ex)·(0.7+0.6·anx)), nMin, nMax)；round＝Math.round（.5 向上，floor(x+0.5)）",
+      "derivedFrom": [
+        "exp_expressivity",
+        "aff_attach_anx",
+        "emoLeg（core/proactive-rate.ts 的输出，同一批同一个值）"
+      ],
+      "constructor": "团队构造值",
+      "shapeNote": "三样相乘不是相加：`emoLeg` 是燃料（=0 ⇒ N=nMin 硬闸：衰减腿不连珠炮）、`ex` 是阀门开度、`anx` 是没回应时的加码。**行为改动**（方案 §0.2 明写）：改前「任何人任何时刻最多 4 条」，改后「平静时只能 1 条」。上界 6＝「一串」与「刷屏」的边界（团队构造·可调）。"
+    },
+    "gapSeconds": {
+      "base": 3,
+      "gapMin": 1,
+      "gapMax": 5,
+      "bounds": [
+        1,
+        5
+      ],
+      "midpointValue": 3,
+      "anxietyWeight": 0.75,
+      "expressivityWeight": 0.25,
+      "formula": "g = clamp(5 − 4·(0.75·anx + 0.25·ex), 1, 5)",
+      "derivedFrom": [
+        "aff_attach_anx",
+        "exp_expressivity"
+      ],
+      "constructor": "团队构造值",
+      "shapeNote": "焦虑为主（急是焦虑的直接表现）、表达性为辅（不压的人顶多不拖延）。下界 1s 是语义（g=0 ⇒ 同批各条时刻全等 ⇒ 「一批」概念消失）；上界 5s 是团队构造（超过 5s 用户会读成两轮）。"
+    }
+  },
+  "enabled": false
+}

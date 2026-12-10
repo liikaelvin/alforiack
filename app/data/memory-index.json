@@ -1,0 +1,15 @@
+{
+  "kind": "memory-index-file",
+  "version": 1,
+  "what": "〔memory-v2 覆盖版·§1 Index〕**可变索引 memory-index 的落盘路径与形状版本**。设计口径逐字：「不可改的只有区块内容。挂桩、情绪、主动标记、回忆次数、链引用都放索引／账本，按 ref 指回区块」。形状与校验＝app/src/core/memory/index-store.ts（memoryIndexToDiskShape／fromMemoryIndexDiskShape，纯函数零 I/O）；读写＝app/src/adapters/memory-index-file.ts（每次读写前读本件，路径不写死在代码里）。本件只给路径与版本，不含判定逻辑。",
+  "runtimeCloud": false,
+  "tag": "团队构造·可调",
+  "adjustable": true,
+  "adjustableNote": "file 可改成别的落点（自跑／门禁指到 _tmp/** 就不会碰真实运行态）；indexVersion 是磁盘形状的版本闸——改它必须同时改 core/memory/index-store.ts:MEMORY_INDEX_VERSION，否则 fromMemoryIndexDiskShape 会按「版本不符」拒读并给恢复建议（不静默清空）。旧索引不迁移、不兼容读取（docs/plan-memory-v2-override.md §二）。",
+  "file": "app/runtime/memory-index.json",
+  "indexVersion": "memory-index/v1",
+  "writePoint": "① 打包落块之后按 ref 记一条链引用（adapters/pack-wire.ts）；② 整理挂桩（R3）／情绪（R12）／主动标记（R11）／回忆次数（R13）各写各的一笔（写函数在 core/memory/index-store.ts，一次改动写一次盘）。块文件与索引文件分开写，索引改不动块。",
+  "readPoint": "进程启动／首次需要索引时读一次（adapters/memory-index-file.ts:readMemoryIndex）；文件不存在 ⇒ 空索引；坏文件 ⇒ 抛，不静默清空。",
+  "corruptPolicy": "kind／version 不符、字段缺、同一 ref 两条 ⇒ 一律抛错并点名，不写盘、不清空；原文件原样保留，由人决定重建或留档。",
+  "schema": "app/data/topic-store-schema.json（块形状的事实源；索引里的 ref 指向块条目）"
+}

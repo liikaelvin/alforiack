@@ -1,0 +1,75 @@
+{
+  "kind": "dayparts",
+  "version": "h274-v2",
+  "timezone": "Asia/Shanghai",
+  "utcOffsetHours": 8,
+  "boundary": "left-closed/right-open",
+  "dayStartHour": 0,
+  "note": "时段只由时间戳决定，不看内容。八段与世界氛围（core/world/daypart.ts）同名同界：00–05 凌晨／05–08 清晨／08–11 上午／11–14 中午／14–17 下午／17–19 傍晚／19–22 夜晚／22–24 深夜；逻辑日＝自然日（00:00 起）。〔所有者 2026-12-05〕原七段（睡前／熬夜）已退场。",
+  "dayparts": [
+    {
+      "name": "凌晨",
+      "startHour": 0,
+      "endHour": 5,
+      "crossMidnight": false
+    },
+    {
+      "name": "清晨",
+      "startHour": 5,
+      "endHour": 8,
+      "crossMidnight": false
+    },
+    {
+      "name": "上午",
+      "startHour": 8,
+      "endHour": 11,
+      "crossMidnight": false
+    },
+    {
+      "name": "中午",
+      "startHour": 11,
+      "endHour": 14,
+      "crossMidnight": false
+    },
+    {
+      "name": "下午",
+      "startHour": 14,
+      "endHour": 17,
+      "crossMidnight": false
+    },
+    {
+      "name": "傍晚",
+      "startHour": 17,
+      "endHour": 19,
+      "crossMidnight": false
+    },
+    {
+      "name": "夜晚",
+      "startHour": 19,
+      "endHour": 22,
+      "crossMidnight": false
+    },
+    {
+      "name": "深夜",
+      "startHour": 22,
+      "endHour": 24,
+      "crossMidnight": false
+    }
+  ],
+  "slots": [
+    "00–05 凌晨",
+    "05–08 清晨",
+    "08–11 上午",
+    "11–14 中午",
+    "14–17 下午",
+    "17–19 傍晚",
+    "19–22 夜晚",
+    "22–24 深夜"
+  ],
+  "retired": [
+    "晚上",
+    "睡前",
+    "熬夜"
+  ],
+  "retiredNote": "旧七段（清晨／上午／中午／下午／晚上／睡前／熬夜）在 2026-12-05 统一成八段后退场；这三个名字只可能出现在**那之前写下的记忆块**里。读旧块时认它们（不崩），新块永远不会再用；名单以外的名字一律按「记忆被篡改」崩。"
+}

@@ -1,0 +1,545 @@
+{
+  "version": "preset-gen/v4",
+  "_source": "team/spec-preset-gen.md（权威规格）＋ 所有者 2026-10-17 裁定「式子端点由参数区间给出、禁手写数值端点」＋ 所有者 2026-10-16 裁定（预设＝极性组合；库＝函数、不存表；滑块＝无极偏移、不翻转极性；不偏＝区间中点；保留 classId）",
+  "_schema": {
+    "axes[]": "id（S1…S8：S1–S6＝**关系层**，S7–S8＝**底色层**）｜question（人话问句）｜paramId（所辖参数唯一时＝字符串，本件现 8 条全部唯一）｜paramIds（数组，1 或 2 条）｜poles.left/right（语义＋endpoint：min 或 max）｜endpointOrientation（只写 L→min／R→max，不写数值）。**H259 起本表只放关系层与底色层**：表现「被推时怎么动」的性格层与「显示多少」的表达层分别登记在 `personalityAxes`／`expressionAxes`，不进本表（本表条数＝`classId`／`bits` 位数，见 `_personalityAxesNote`）。",
+    "formulas[]": "每条式子只有六个键：paramId（被算出的参数）｜form（linear｜mean｜band）｜fromAxis（单源＝轴 id 字符串；mean＝[轴 id, 轴 id]）｜orientation（'minToMax'＝轴 L 极→参数区间 min、R 极→参数 max；'maxToMin'＝反向）｜curve?（可选 {kind:'pow', exp}：对归一化轴位 t 取 t^exp，0^exp＝0、1^exp＝1 ⇒ 不动端点；本件全部省略＝线性）｜weight?（可选，mean 各源权重；求值按 Σw 归一 ⇒ 不改变端点；本件全部省略＝等权）｜scale?（可选，0<scale≤1：对形状位 s 缩放，value＝参数 min + scale·s·(参数 max−参数 min)；省略＝1；scale<1 ⇒ 该式子结构性取不到区间高端，端点自检按参数 min + scale·(参数 max−参数 min) 判；数值只许录 spec 逐字给出的系数。**订正（`f-anger-roof`）**：本件现**无任何式子写 `scale`**——`emo_anger` 已去掉 `scale:0.5`，「不判满怒」改由断面层 γ（默认 0.5）负责，端点恢复可达）",
+    "求值": "① 取轴归一化轴位 t＝(轴参数值−轴参数 min)/(轴参数 max−轴参数 min)（区间读 parameters.json）；② orientation＝maxToMin ⇒ t←1−t；③ curve.kind＝pow ⇒ t←t^exp；④ 形状折叠：linear ⇒ s＝t；mean ⇒ s＝Σ w_i·t_i / Σ w_i（默认等权）；band ⇒ 按 _band.cutpoints 切档；⑤ scale 缩放（缺省 1）：s←scale·s；⑥ 数值形输出 value＝参数 min + s·(参数 max−参数 min)；band 输出档名、无区间。⇒ 端点结构性来自区间：scale＝1 且 t∈{0,1} 时 value 必等于该参数区间端点之一；scale<1 时高端落到 参数 min + scale·跨度。",
+    "端点自检（fail loud）": "轴取端（单源 t∈{0,1}；mean 要求各源同向取端）⇒ value 必须等于该参数区间的 min（或 scale<1 时的高端 参数 min + scale·跨度／scale＝1 时的 max）；不等即抛错并点名 paramId。band 因无区间不参与数值端点自检。",
+    "rangeSource": "区间唯一来源＝app/data/parameters.json（编译侧 app/src/core/compile/param-ranges.ts 为其同源产物）。本件不写任何参数区间、不复制任何区间数值。",
+    "pending": "现 2 项待定不给值、不以 0／0.5 冒充（原 3 项；`emo_surprise` 已按所有者裁定「甲」解除，见 `_notes` 末条）。",
+    "personalityAxes[]": "〔H259·四层定稿〕**P1–P5 共 5 条，只决定「被推时怎么动」**（形态轴／λ）：P1 情绪波动（上升多快，`per_volatility`，β）｜P2 情绪回落（下降多快＝好不好哄，`per_recovery`，λ）｜P3 开放（`per_openness`）｜P4 尽责（`per_conscientiousness`）｜P5 吃醋（`per_possessiveness`）。字段形状：id｜question｜paramId｜paramIds｜poles.left/right.semantics＋endpoint｜endpointOrientation｜axisMeaning.lowEnd/highEnd｜source，无新增键。**P2 是唯一反向轴**（参数存「回落速度」⇒ 快端在左、`endpoint:max`）：L→max／R→min；其余 4 条 L→min／R→max。**不进 `axes[]`**：理由见 `_personalityAxesNote`（`axes.length`＝`classId` 位数，`core/init/preset-gen.ts:bitsToNorm` 逐位对）。装载器口径不变：`core/init/runtime-params.ts:personalityAxesOf` 只认单值 `paramId`、要求它有区间、不许两根轴重参。",
+    "expressionAxes[]": "〔H259·新增〕**E1–E4 共 4 条，只决定「显示多少」**（不改内部十维）：E1 外显度（`exp_expressivity`，全藏↔全写脸上）｜E2 话量（`exp_verbosity`，原 P3 外向迁来）｜E3 称呼门槛（`exp_address_threshold`，原 S9 两条阈值合并）｜E4 称呼随情绪（`exp_address_sway`，原 S10 改名）。字段形状与 `personalityAxes[]` 完全相同（含 axisMeaning 两端人话）。**E4 是反向轴**（参数存摆动幅度 ⇒ 摆动大在左、`endpoint:max`）：L→max／R→min；E1／E2／E3 为 L→min／R→max。**不进 `axes[]`**（同上：位数）。"
+  },
+  "_resting": {
+    "口径": "静息值＝**人格参数**（不变）；初始化时被断面**拷贝一次**，拷贝后不再与断面当前值相等（当前值＝状态，会变）。由 `app/src/core/init/preset-gen.ts` 的 `restingOf(bits)` 产出：`emo_*` 十维逐维**直接由轴映射**（轴位 0／1 ⇒ 参数区间 min／max，尺子与 `presetOf` 同一把）⇒ **无 γ、无中段压缩**。",
+    "默认值口径": "`参数清单` §3.2 #7 逐字：「十维静息值 ｜ 10 个零点 ｜ 人格 ｜ ⚠️(通常是 0，但对某些维度不是)」⇒ 既不许统一置 0（无轴依据的维留 `pending`，不以 0 冒充），也不许统一压到区间中段。",
+    "维清单": "不落本件：按前缀 `emo_` 在 `app/data/parameters.json`（编译侧 `app/src/core/compile/param-ranges.ts`）枚举，本件不复制 id 清单、不复制任何区间数值。",
+    "滑块不参与": "`applyGain` 的「不偏＝区间中点」（`team/spec-preset-gen.md` §3，Lead 2026-10-16 裁定）是**滑块**口径，不参与静息值；静息值只由极性组合（轴位）给出。",
+    "source": "所有者裁定（run 简报逐字）：「静息值／基础值 = 人格参数，不变；当前值 = 状态，会变；初始化时『拷贝一次』，不是『永远相等』」「静息值由轴给（`参数清单` L110：十维静息值属人格）」「去掉 γ 的中段压缩」「情绪腿 = 偏离静息（静息时恒 0）」"
+  },
+  "axes": [
+    {
+      "id": "S1",
+      "question": "被丢下的时候，TA怕不怕？",
+      "paramId": "aff_attach_anx",
+      "paramIds": [
+        "aff_attach_anx"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "一点也不怕被丢下",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "很怕被丢下",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "source": "team/spec-preset-gen.md §1 S1"
+    },
+    {
+      "id": "S2",
+      "question": "难受的时候，TA是往你这边靠，还是自己扛？",
+      "paramId": "aff_attach_avo",
+      "paramIds": [
+        "aff_attach_avo"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "很难自己扛，先找你",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "很能自己扛，不找你",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "source": "team/spec-preset-gen.md §1 S2"
+    },
+    {
+      "id": "S3",
+      "question": "TA想不想跟你更近？",
+      "paramId": "aff_intimacy",
+      "paramIds": [
+        "aff_intimacy"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "离得很远",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "离得很近",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "source": "team/spec-preset-gen.md §1 S3"
+    },
+    {
+      "id": "S4",
+      "question": "TA认不认这段关系要长期走下去？",
+      "paramId": "aff_commitment",
+      "paramIds": [
+        "aff_commitment"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "完全没想过长期",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "很确定要长期走下去",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "source": "team/spec-preset-gen.md §1 S4"
+    },
+    {
+      "id": "S5",
+      "question": "TA信不信你？",
+      "paramId": "aff_trust",
+      "paramIds": [
+        "aff_trust"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "很不信",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "很信",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "source": "team/spec-preset-gen.md §1 S5"
+    },
+    {
+      "id": "S6",
+      "question": "TA想不想你？",
+      "paramId": "aff_longing",
+      "paramIds": [
+        "aff_longing"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "很不想",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "很想",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "source": "team/spec-preset-gen.md §1 S6"
+    },
+    {
+      "id": "S7",
+      "question": "平时TA的心情是亮的还是暗的？",
+      "paramId": "emo_joy",
+      "paramIds": [
+        "emo_joy"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "平时心情偏淡",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "平时心情偏亮",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "source": "team/spec-preset-gen.md §1 S7"
+    },
+    {
+      "id": "S8",
+      "question": "平时TA心里沉不沉？",
+      "paramId": "emo_sadness",
+      "paramIds": [
+        "emo_sadness"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "心里很少沉下去",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "心里常常沉下去",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "source": "team/spec-preset-gen.md §1 S8"
+    }
+  ],
+  "personalityAxes": [
+    {
+      "id": "P1",
+      "question": "一点风吹草动，TA心里会不会立刻翻起来？",
+      "paramId": "per_volatility",
+      "paramIds": [
+        "per_volatility"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "很钝，天塌下来也不慌",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "很薄，一点风吹草动就翻起来",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "axisMeaning": {
+        "lowEnd": "天塌下来都很稳：出了事照吃照睡，别人急TA不急，推上去也很慢",
+        "highEnd": "一点风吹草动就翻起来：话重一句就顶上去"
+      },
+      "source": "`team/spec-axes-two-classes.md` 第二类 P1 行（`per_volatility`；「极左 / 极右」列逐字＝很稳 ↔ 很容易垮）；两端人话按 `app/reports/h231-init-refactor-defs.md` 表 1 P1 行（min 端＝天塌下来都很稳／max 端＝一点风吹草动就垮）扩写成「什么人」，取向与该行「minToMax」一致。〔H259·四层定稿〕P1 只管**上升**：受推时情绪升多快（越敏感越容易被推高，β 由它驱动）；**下降**快慢拆到 P2（`per_recovery`）。问句随即由「会不会往下掉」改为「会不会立刻翻起来」（原句问的是下降，归 P2）。"
+    },
+    {
+      "id": "P2",
+      "question": "生气之后，TA多久能缓过来？",
+      "paramId": "per_recovery",
+      "paramIds": [
+        "per_recovery"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "很快就缓过来：气过一阵自己就散，不隔夜",
+          "endpoint": "max"
+        },
+        "right": {
+          "semantics": "很久都缓不过来：嘴上说没事，那口气一直拖着",
+          "endpoint": "min"
+        }
+      },
+      "endpointOrientation": "L→max，R→min；参数 `per_recovery` 存**回落速度**（高＝缓得快）⇒ 与 P1 同为「越靠右越容易被推动」的直觉相反，本轴左端是快端",
+      "axisMeaning": {
+        "lowEnd": "一会儿就缓过来：好哄——哄两句、过一阵就回到常态，不隔夜，也不翻旧账",
+        "highEnd": "好几天缓不过来：难哄——表面过去了，心里还挂着，一句旧话能把火重新点起来"
+      },
+      "source": "所有者裁定（run 简报逐字）「少了 P2 又不对了：P1 管的是上升多快，P2 原来是为了管下降多快。这决定了好不好哄。」⇒ P2 是**时间轴（λ）**：「多久缓过来」是问句唯一内容。参数 `per_recovery` 为本单新立（`app/data/parameters.json` #39），语义＝情绪回落速度（高＝快）。**同轮接收旧 P7（宽恕）的 λ 调制**：旧 `dynamics-persona.json:lambdaModulators[0]`（`per_forgiveness`，只调 `emo_anger`／`emo_disgust` 的 λ）并入本轴；`per_forgiveness` 标 `deprecated` 并拆成 E1（外显度）＋ 本轴（回落）。**不进静息表**：它是 λ，不是底色（静息层只管「平时是多重的人」，不管「被推之后多久回弹」）。"
+    },
+    {
+      "id": "P3",
+      "question": "新东西TA接不接？",
+      "paramId": "per_openness",
+      "paramIds": [
+        "per_openness"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "很抗拒新的：菜单换一道先皱眉",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "很愿意试新的：没想法也先上手再说",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "axisMeaning": {
+        "lowEnd": "新的都别来：菜要一样的、路走一样的，改了先皱眉",
+        "highEnd": "什么都想试：没吃过先点、没去过先订票，先上手再说"
+      },
+      "source": "`team/spec-axes-two-classes.md` 第二类 P4 行（`per_openness`；「极左 / 极右」列逐字＝抗拒 ↔ 想试）；两端人话按 `app/reports/h231-init-refactor-defs.md` 表 1 P4 行（min 端＝新的都别来／max 端＝什么都想试）扩写，取向与该行 minToMax 一致。〔H259·四层定稿〕编号由旧 P4 前移为 P3（开放）；参数、问句、两端人话一字未改。"
+    },
+    {
+      "id": "P4",
+      "question": "TA按不按计划来？",
+      "paramId": "per_conscientiousness",
+      "paramIds": [
+        "per_conscientiousness"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "很随性：说好的时间能拖就拖",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "很刻板：行程表精确到分钟",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "axisMeaning": {
+        "lowEnd": "随性到失约也无所谓：约三点TA四点才动身，理由只有「忘了」",
+        "highEnd": "按计划到刻板：说七点就七点，行程表精确到分钟，改了会烦"
+      },
+      "source": "`team/spec-axes-two-classes.md` 第二类 P5 行（`per_conscientiousness`；「极左 / 极右」列逐字＝随性 ↔ 按计划）；两端人话按 `app/reports/h231-init-refactor-defs.md` 表 1 P5 行（min 端＝随性到失约也无所谓／max 端＝按计划到刻板）扩写，取向与该行 minToMax 一致。〔H259·四层定稿〕编号由旧 P5 前移为 P4（尽责）；参数、问句、两端人话一字未改。"
+    },
+    {
+      "id": "P5",
+      "question": "有人凑近你，TA会不会受不了？",
+      "paramId": "per_possessiveness",
+      "paramIds": [
+        "per_possessiveness"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "很大度：谁来凑近都无所谓",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "很爱吃醋：多看你一眼都要问到底",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "axisMeaning": {
+        "lowEnd": "有人凑近你的伴侣完全无所谓：你伴侣跟谁出去、聊到几点，都不问",
+        "highEnd": "一点都受不了：谁多看你伴侣一眼都要查到底，报备到分钟"
+      },
+      "source": "`team/spec-axes-two-classes.md` 第二类 P6 行（`per_possessiveness`；「极左 / 极右」列逐字＝无所谓 ↔ 受不了）；两端人话按 `app/reports/h231-init-refactor-defs.md` 表 1 P6 行（min 端＝有人凑近她完全无所谓／max 端＝一点都受不了）扩写，取向与该行 minToMax 一致。**H255 订正（本单）**：旧问句「有人凑近**她**，你会不会受不了？」**人称不一致**——「她」既可读成被构造的那个人（则与同句的「你」指同一个人、独占欲无处落脚），也可读成伴侣（则一句里两个指代、与前六轴「你＝被构造的人」的写法打架）。现全句只留一个人称「你」＝**被构造的那个人**（与 P1–P5 同），伴侣不再用第三人称代词，改用名词「你的伴侣」⇒ 前后人称统一、两端语义按 `per_possessiveness`（独占：别人靠近你的伴侣时你受不受得了）写清。〔H259·四层定稿〕编号由旧 P6 前移为 P5（吃醋）；参数、问句、两端人话一字未改。"
+    }
+  ],
+  "_personalityAxesNote": "〔H238·单 P7〕**为什么 P7 不写进 `axes[]`**：① `axes[]` 的条数就是极性串位数（`bitsToNorm`：`bits.length !== DATA.axes.length` ⇒ 抛），`classId` 随断面落盘（现网 `app/runtime/snapshot.json` 存的是 10 位 `RLRLLRLRLR`）⇒ 加第 11 条轴会让**存量断面在启动/自检路径上直接抛**（`adapters/state-bootstrap.ts`、`core/init/init-snapshot-complete.ts`、`adapters/init-preset.ts` 都按 `axes.length` 校 `classId`）；② `team/spec-axes-two-classes.md` §落地代价③ 早就写着「preset-axis.json 轴从 10 → 16」，但那一轮只把 P1–P6 落进了 `act-persona.json`，`axes[]` 至今仍是 10 条（S1–S10）；单独补 P7 会得到一个 11 位的轴表、而 P1–P6 仍不在里面——**既不自洽又破坏存量**。⇒ 本单只把 P7 的**人话问句与两端**登记在这里（可直接被将来的「10 → 17」整单搬进 `axes[]`），不碰 `axes[]`／`formulas`／`pending`／切点。",
+  "_p6axesNote": "〔H253·单1〕本单只**追加** P1–P6 六条到 `personalityAxes[]`（P7 一字未动，逐字节见 `_tmp/h253/_preset-axis.before.json` 对照）。① **字段形状照 P7**：id｜question｜paramId｜paramIds｜poles.left/right.semantics＋endpoint｜endpointOrientation｜axisMeaning.lowEnd/highEnd｜source；无新增键。② **P2 是唯一反向轴**：参数 `per_aggression` 存的是**攻击性**（`app/reports/h231-init-refactor-defs.md` 表 1 P2 行逐字「存攻击性 ⇒ 轴取向 `maxToMin`」；同件 line 60「P2 宜人反向；存攻击性 ⇒ 轴取向 `maxToMin`」，为避免与 P2 名同向冲突）⇒ 本件按**实现侧已生效的方向**登记：左端（`poles.left`）＝被踩了必还手＝攻击性高＝`endpoint: max`，右端＝被踩了也忍＝`endpoint: min`，`endpointOrientation: L→max，R→min`。③ **与规格表书写顺序冲突（未自决，已上报）**：`team/spec-axes-two-classes.md` §第二类表 P2 行「极左 / 极右」列写的是「忍 ↔ 还手」（左＝忍、右＝还手），与本件左端相反。选实现侧的理由：`app/data/act-persona.json` `axes[P2]` 的 `axisMeaning`（lowEnd＝必还手／highEnd＝也忍）、`lowEnd`/`highEnd` 倍数表、`app/reports/h233-de-matrices.md` 与 `app/reports/h237-verify.md` 的判据夹具都按「低端＝还手」建；若按规格表翻转，`per_aggression` 同样的数值将同时被两处读成相反的人格（人话标签与 D 矩阵行为打架）。⇒ 翻转须由所有者/规格方裁定，并连带改 D 矩阵与判据，属跨单。④ **不进 `axes[]`**：理由与 P7 同（`axes[]` 条数＝`classId` 位数；见 `_personalityAxesNote`），本单只登记人话问句与两端。⑤ 本单**不写** 任何权重／列／公式：P1–P6 进不进矩阵见 `_tmp/h253/归属表.md`（38 项逐项），矩阵列扩展属另一单。",
+  "_h255Note": "〔H255·本单〕**P2／P7 正交化**：H231（写 P1–P6）与 H238（写 P7）分单落笔，各自把「被得罪」切成两半，但**两半都写进了自己的端点** ⇒ 旧 P2 高端「事后再自己咽」＝已在记着、旧 P7 低端「下次翻旧账」＝已是行为强度，「忍＋记着」这一种人被两根轴同时描述，2×2 的四个格子归不了因。本单把切法改成互不重叠的两刀：**P2＝当场那一刻发不发（还手／咽下去），端点禁「事后」「记着」「翻旧账」；P7＝那笔账多久算完（放下快／记很久），端点禁「当场」「还手／不还手」「翻旧账」**。四格人话（判正交的标准，全文见 `_tmp/h255/orthogonality.md`）：①必还手×快翻篇＝炸完就完（当场吵完，第二天跟没事一样）；②必还手×记很久＝当场炸、还记着（最难缠）；③忍下去×快翻篇＝忍了，也就过去了；④忍下去×记很久＝忍气吞声、积怨。四句各有一个**只由其中一格**才说得出的行为脚本 ⇒ 两轴不互为函数。本单**只改 P2／P6／P7 三条**（P6 只改人称与两端人话，参数与端点方向未动）；P1／P3／P4／P5 与 `axes[]`／`formulas`／`pending`／`_band` 一字未动（逐字节见 `_tmp/h255/before/`）。",
+  "formulas": [
+    {
+      "paramId": "rate_attach_anx",
+      "form": "linear",
+      "fromAxis": "S1",
+      "orientation": "maxToMin"
+    },
+    {
+      "paramId": "rate_attach_avo_internal",
+      "form": "linear",
+      "fromAxis": "S2",
+      "orientation": "maxToMin"
+    },
+    {
+      "paramId": "rate_attach_avo_expression",
+      "form": "linear",
+      "fromAxis": "S2",
+      "orientation": "maxToMin"
+    },
+    {
+      "paramId": "time_percept_anx",
+      "form": "linear",
+      "fromAxis": "S1",
+      "orientation": "minToMax"
+    },
+    {
+      "paramId": "time_percept_longing",
+      "form": "linear",
+      "fromAxis": "S6",
+      "orientation": "minToMax"
+    },
+    {
+      "paramId": "time_percept_commitment",
+      "form": "linear",
+      "fromAxis": "S4",
+      "orientation": "maxToMin"
+    },
+    {
+      "paramId": "time_percept_avoid",
+      "form": "linear",
+      "fromAxis": "S2",
+      "orientation": "maxToMin"
+    },
+    {
+      "paramId": "emo_fear",
+      "form": "linear",
+      "fromAxis": "S1",
+      "orientation": "minToMax"
+    },
+    {
+      "paramId": "emo_approach",
+      "form": "linear",
+      "fromAxis": "S3",
+      "orientation": "minToMax"
+    },
+    {
+      "paramId": "emo_distance",
+      "form": "linear",
+      "fromAxis": "S2",
+      "orientation": "minToMax"
+    },
+    {
+      "paramId": "emo_acceptance",
+      "form": "mean",
+      "fromAxis": [
+        "S5",
+        "S3"
+      ],
+      "orientation": "minToMax"
+    },
+    {
+      "paramId": "emo_disgust",
+      "form": "linear",
+      "fromAxis": "S3",
+      "orientation": "maxToMin"
+    },
+    {
+      "paramId": "emo_anger",
+      "form": "linear",
+      "fromAxis": "S4",
+      "orientation": "maxToMin"
+    },
+    {
+      "paramId": "aff_drift_band",
+      "form": "band",
+      "fromAxis": "S4",
+      "orientation": "minToMax"
+    }
+  ],
+  "_band": {
+    "paramId": "aff_drift_band",
+    "noRangeReason": "parameters.json range=null、kind=rule ⇒ 无区间、无端点，不参与数值端点自检与覆盖统计",
+    "cutpoints": [
+      0.34,
+      0.67
+    ],
+    "labels": [
+      "high",
+      "mid",
+      "low"
+    ],
+    "semantics": "t < cutpoints[0] ⇒ high；t < cutpoints[1] ⇒ mid；否则 low",
+    "source": "team/spec-preset-gen.md §2 #15 逐字（档位切点，**不是**区间端点）"
+  },
+  "_formulaNotes": {
+    "rate_attach_anx": "焦虑放慢衰减 ⇒ 越焦虑速率越低（理论：变量定义.md L523）；S1 的 R 极（max）⇒ 速率取参数区间 min",
+    "rate_attach_avo_internal": "回避侧同形（spec §2 #2）",
+    "rate_attach_avo_expression": "spec §2 #3 原式第二个数是手写值（低于参数区间 max）；按 v2 规矩端点一律取区间 ⇒ 与 #2 同轴同端点，表达式差异不得再靠端点常数表达（见 _notes 未决项）",
+    "time_percept_anx": "越焦虑时间显得越长（spec §2 #4）",
+    "time_percept_longing": "越想她越觉得久（spec §2 #5）",
+    "time_percept_commitment": "越认长期越觉得「还好」（递减，spec §2 #6）",
+    "time_percept_avoid": "越回避越觉得时间快（递减，spec §2 #7）",
+    "emo_fear": "＝anxNorm（spec §2 #8；轴上直接取端）",
+    "emo_approach": "spec §2 #10 写 max(0, intimacyNorm)；intimacyNorm 定义域为 [0,1]（S3 端点为其区间 min/max 归一化），故线性 minToMax 即同形；端点仍取区间端点",
+    "emo_distance": "＝avoNorm（spec §2 #11）",
+    "emo_acceptance": "＝(trustNorm + intimacyNorm)/2（spec §2 #12）；两源等权、同向取端时端点可达",
+    "emo_disgust": "不亲 ⇒ 厌恶倾向（spec §2 #13）；原式乘了一个小于 1 的手写上限系数、压住高端 ⇒ v2 改由区间 max 决定，方向 maxToMin 表达「越亲越不厌恶」",
+    "emo_anger": "不认长期 ⇒ 易怒（spec §2 #14 逐字 `clamp01((1 − commitNorm) × 0.5)`）；**v3 订正代码错**：v2 只写 maxToMin ⇒ 不认长期（t＝0 折成 1）⇒ 直接满怒＝区间 max，与 spec §2 #14 的上限 0.5 不符。**v3 首版**曾补 `scale: 0.5`（系数逐字取自 spec §2 #14）⇒ 不认长期＝0.5、认长期＝0，代价是**区间高端结构性不可达**。**订正（`f-anger-roof`，所有者裁定「可以极端，但不要一出场就极端」）**：删去 `scale: 0.5` ⇒ 本式回到与其余 8 个情绪维**同一形态**（`S4=L`⇒1、`S4=R`⇒0，区间 [0,1] 两端均可达）；「不判满怒出场」不再由预设层压上限，改由断面层 γ（默认 0.5 ⇒ 初值 0.75）承担。与 `team/spec-preset-gen.md` §2 #14 的系数 0.5 现为**显式冲突**（该件未同步、不在本单写域）⇒ 待规格方订正",
+    "aff_drift_band": "漂移档随承诺（spec §2 #15）；档位型、无区间，切点单独登记在 _band"
+  },
+  "pending": [
+    "appr_asem_weight",
+    "appr_bias"
+  ],
+  "_notes": [
+    "口径：数值覆盖基数 25＝11 项轴直取（S9 辖两条）＋14 条数值式子；aff_drift_band 为档位型（range=null）单列，不入 25；pending 单列（**现 2 项**：`emo_surprise` 已解除，见末条；原 3 项）。**不得表述为「全参数全覆盖」**。",
+    "偏移方向：滑块 t ∈ [−1,+1]，只能朝「退回不偏」方向变化（|t| 由 1 递减到 0）；越零 ⇒ 抛错。「不偏」＝区间中点 m=(min+max)/2（所有者授权、Lead 2026-10-16 裁定）。",
+    "classId 不落本件：由 presetOf 的输出携带（spec §4），本件只登记轴与式子。",
+    "未决（不自行决定）：spec §1 给 S1／S2 的区间与 app/data/parameters.json 对 aff_attach_anx／aff_attach_avo 记的 [0,1] 不一致（本件不复制任何区间值）；生成器与覆盖核验取哪一套须由权威方裁定（硬口径指向 parameters.json）。",
+    "未决（缺依据）：spec §2 #3「表达层衰减慢于内部」若仍要保留差异，只能落在曲线形状（curve.exp）或权重上；仓库内没有给出该指数/权重的依据，故本件不写 curve（全线性），#3 与 #2 现为同形。要区分须由所有者/规格给指数或权重。",
+    "本次改动性质：**替换** formulas（v1 六键 a/b/from/to/note/source ⇒ v2 六键 paramId/form/fromAxis/orientation/curve?/weight?），并**替换** axes 的 endpointOrientation（删去复制区间数值的括注）；axes 其余字段与 pending 为保留；_notes 按 v2 重写。",
+    "v3 改动性质（**追加**，仅一条式子）：`version` v2→v3；`formulas[]` 新增可选键 `scale`（缺省 1，本件只用 `emo_anger`＝0.5）；`emo_anger` 由「只写 maxToMin」改为「maxToMin ＋ scale 0.5」，其余 14 条式子、axes、_band、pending、切点一字未动。系数 0.5 逐字取自 `team/spec-preset-gen.md` §2 #14（该表头写明「式子（团队构造）」），非本件自造。",
+    "`f-anger-roof` 改动性质（**订正**，版本仍 `preset-gen/v3`）：删去 `_formulas.emo_anger.scale`（改前 `0.5`）⇒ 愤怒与其余 8 个情绪维同形、区间 [0,1] 两端均可达；`scale` 机制与端点自检**保留不动**（现无式子使用）。同轮订正：断面层 γ 允许 `0`（见 `app/src/core/init/snapshot-emotion.ts`；γ=0 ⇒ 9 维落中点），γ 默认仍 `0.5`。其余 14 条式子、axes、_band、pending、切点、`version` 一字未动。与 `team/spec-preset-gen.md` §2 #14 的 `×0.5` 现为显式冲突（该件不在本单写域，待规格方订正）。",
+    "`v4` 改动性质（**追加**）：`version` v3→v4；新增 `_resting` 块（只登记口径，不写数值）；代码侧 `app/src/core/init/preset-gen.ts` 新增 `restingOf(bits)`（`emo_*` 十维轴映射直出、无 γ／无中段压缩）并升 `PRESET_GEN_VERSION`。`axes`／`formulas`／`_band`／`_formulaNotes`／`pending`／切点**一字未动** ⇒ 同一 `bits` 下的数值与 v3 逐位相同（本次**不引入新数值**，只把「预设值＝静息值、未经中段压缩」这一口径显式化）。",
+    "S1 `emo_surprise` 解除 pending（**追加**；所有者裁定「按照甲补上」⇒ 甲＝与其他九维同一套「整套输入→加权组合→基础值」，主项 ≥0.5 ＋ 乘性修正 ≤0.2、归一化不绕、带内 [0,0.35]，**不许常数、不许手写端点**）：`pending` 由 3 项删为 2 项（保留 `appr_asem_weight`／`appr_bias`）；该维的启用与权重落 `app/data/resting-weights.json` 的 `emo_surprise` 行（由 `status:candidate-unused` 的候选行**校正后启用**：main 改为 `aff_attach_anx` ＋0.55，修正项 `aff_intimacy` −0.15、`aff_longing` ＋0.15；旧候选 main 为 `aff_longing`）。`axes`／`formulas`／`_band`／`_formulaNotes`／`_resting`／切点**一字未动** ⇒ 本次只改「该维有无值」，不改任何预设式子与端点口径。`preset.pending` 的消费侧（如 `app/data/turn-cache-schema.json` 的 `pendingDimNote`／`pendingDimNulls`）**不在本单写域**，随该值变更须同步，见 `app/reports/s1-surprise.md` 未决项。"
+  ],
+  "_h257Note": "〔H257·T1〕**P2＋P7 合并为一根拮抗轴**（所有者裁定逐字「这种轴就应该是成对拮抗的。改。」）：`personalityAxes` 由 7 条减为 **6 条（P1–P6）**，P2 成为合并轴（爆↔隐，辖 `per_aggression`／`per_forgiveness` 两条参数）。① **P7 条目已删**，其两端语义并入 P2 的隐端（记着、下次翻旧账）；`per_forgiveness` 行**不删**、在 `app/data/parameters.json` 标 `deprecated: true`（区间 [0,1] 原样留着，供消费侧与存档兼容）。② **其余 5 根（P1／P3／P4／P5／P6）逐根复核「两端是否同一根线的两个方向」**：5 根全部成立、本单对它们**一字未改**（逐根判词的读法见 `app/reports/h257a-axmerge.md` §2）。③ **不动**：`axes[]`（S1–S10 仍是 10 条——`classId` 位数＝`axes.length`，见 `_personalityAxesNote`）、`formulas[]`、`_band`、`pending`、两张 persona 表（轴系数属 T2 的单）。④ **装载器口径**：`core/init/runtime-params.ts:personalityAxesOf` 只读 `paramId`（单值、须有区间、不许两根轴重参）⇒ 合并轴 `paramId` 写主参数 `per_aggression`、`paramIds` 写全两条；两条同向取端 ⇒ 无论按哪一条算，方向都不会反号。⑤ **本件之外的连带**（如实登记，本单未动）：`per_forgiveness` 自本单起**没有编译产出**（`compileProfile` 只按轴的 `paramId` 给值）⇒ `deps.personaParams` 少一项、`dynamics-persona` 的 λ 调制器被 `skippedModulators` 点名跳过；`app/scripts/h253-column-align.mjs` 的 A2（期望列数按 `paramId` 减）与 D1（两端表轴集＝`personalityAxes`）需要 T2 同步（详见报告 §5）。",
+  "expressionAxes": [
+    {
+      "id": "E1",
+      "question": "心里的情绪，会不会摆在脸上？",
+      "paramId": "exp_expressivity",
+      "paramIds": [
+        "exp_expressivity"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "全藏型：心里翻江倒海，脸上一点不露，别人以为她没事（外显低＝区间 min）",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "全写脸型：高兴不高兴一眼看得出，藏不住也不想藏（外显高＝区间 max）",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "axisMeaning": {
+        "lowEnd": "全藏在心里：喜怒不形于色，别人得靠问；同样的内部情绪，外面看着像没事（配高 P1 就是腹黑／外冷内热）",
+        "highEnd": "全写脸上：心里一有动静脸上就带出来，想装也装不住"
+      },
+      "source": "所有者裁定（run 简报逐字）「让这个管外露多少的部分独立出来。完全拆分。」「P2 跟记忆抢活了。」⇒ 原 P2（爆／隐）里「当场外放多少」的一半拆到本轴（外显度），另一半（多久缓过来）归 P2 情绪回落。参数 `exp_expressivity` 为本单新立（`app/data/parameters.json` #40）。只决定显示量，不改内部十维。"
+    },
+    {
+      "id": "E2",
+      "question": "你话多还是话少？",
+      "paramId": "exp_verbosity",
+      "paramIds": [
+        "exp_verbosity"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "闷罐型：一天说不了一句话，别人不问就绝不开口（低话量＝区间 min）",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "麻雀型：停不下来，冷场两秒她要自己填满（高话量＝区间 max）",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "axisMeaning": {
+        "lowEnd": "一天说不了一句话：问一句答半句，宁可坐着发呆也不开口",
+        "highEnd": "停不下来：从进门说到睡觉，冷场她自己先慌"
+      },
+      "source": "原 P3「话量」（`per_extraversion` 外向）迁入表达层：它管的是「说多少」，不是「被推时怎么动」⇒ 属显示量。`per_extraversion` 标 `deprecated`；本轴改用新参数 `exp_verbosity`（`app/data/parameters.json` #41），问句与两端人话原样沿用旧 P3。"
+    },
+    {
+      "id": "E3",
+      "question": "喊出口难不难？",
+      "paramId": "exp_address_threshold",
+      "paramIds": [
+        "exp_address_threshold"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "很快愿意叫：不太设防，熟了就叫得出（门槛低＝区间 min）",
+          "endpoint": "min"
+        },
+        "right": {
+          "semantics": "很难叫出口：一声要攒很久，卡在那句上（门槛高＝区间 max）",
+          "endpoint": "max"
+        }
+      },
+      "endpointOrientation": "L→min，R→max",
+      "axisMeaning": {
+        "lowEnd": "很快愿意叫：熟了就叫得出，叫法不卡",
+        "highEnd": "很难叫出口：心里想过很多遍，嘴上还是叫不出"
+      },
+      "source": "原极性轴 S9（`addr_threshold_anx`／`addr_threshold_avo` 两条阈值参数）**合并为一条** `exp_address_threshold`（`app/data/parameters.json` #42），并从极性轴表移入表达层：称呼门槛决定「显示多少」（叫不叫得出口），不改内部情绪。"
+    },
+    {
+      "id": "E4",
+      "question": "情绪一上来就换称呼，还是怎么都不换？",
+      "paramId": "exp_address_sway",
+      "paramIds": [
+        "exp_address_sway"
+      ],
+      "poles": {
+        "left": {
+          "semantics": "情绪一上来就换叫法：一急一软就换称呼，叫法跟着情绪走（摆动大＝区间 max）",
+          "endpoint": "max"
+        },
+        "right": {
+          "semantics": "怎么都不换：叫法钉死，再急再软都那一句（摆动小＝区间 min）",
+          "endpoint": "min"
+        }
+      },
+      "endpointOrientation": "L→max，R→min；参数 `exp_address_sway` 存**摆动幅度**（高＝换得多）",
+      "axisMeaning": {
+        "lowEnd": "情绪一上来就换叫法：气头上一个称呼、软下来又一个，叫法本身就是情绪表",
+        "highEnd": "怎么都不换：再急再软还是那一句，叫法不随情绪动"
+      },
+      "source": "原极性轴 S10（`exp_address_thr_emo`，语义＝「换叫法所需的情绪阈值」）改名 `exp_address_sway`（`app/data/parameters.json` #43），语义改为「称呼随情绪的**摆动幅度**」⇒ 方向随之反写（摆动大＝参数 max，落在左端），并从极性轴表移入表达层。"
+    }
+  ],
+  "_h259Note": "〔H259·四层拆分〕本单把「人格」按**管什么**拆成四处落点（所有者裁定逐字「让这个管外露多少的部分独立出来。完全拆分。」「P2 跟记忆抢活了。」「少了 P2 又不对了：P1 管的是上升多快，P2 原来是为了管下降多快。这决定了好不好哄。」）：① **关系层 6**：`axes[]` S1–S6（原样）；② **底色层 2**：`axes[]` S7–S8（原样）；③ **性格层 5**：`personalityAxes[]` P1–P5（只决定被推时怎么动）；④ **表达层 4**：`expressionAxes[]` E1–E4（只决定显示多少）。本件改动：`axes[]` 由 10 条减为 **8 条**（S9／S10 迁出，见下）；`personalityAxes[]` 由 6 条（H257 合并轴 P1–P6）重排为 **P1–P5**；新增 `expressionAxes[]`（E1–E4）。旧→新逐项映射（含被移除的格与理由）见 `_tmp/h259/axis-mapping.md`。**废弃**（`app/data/parameters.json` 标 `deprecated:true`，**不删行**）：`per_aggression`（拆成 E1 外显度＋P2 回落）、`per_forgiveness`（并入 P2 回落，λ 调制随迁）、`per_extraversion`（迁到 E2）。**新增 5 条参数**：`per_recovery`／`exp_expressivity`／`exp_verbosity`／`exp_address_threshold`／`exp_address_sway`。**本单没做的事**（如实登记）：`resting-axes.json`／`act-persona.json`／`dynamics-persona.json` 三张表在本单**一字未动**（归同 run 的 `tables` 单）；代码侧（`core/act-modulate.ts` 轴清单、`core/init/persona-endpoints.ts`、`core/init/runtime-params.ts` 新参数装载、`core/init/preset-gen.ts` 的 10→8 位 `classId`）**未跟随**：本件把 `axes[]` 减到 8 条后，存量断面 `classId`（10 位，`app/runtime/snapshot.json` 存 `RLRLLRLRLR`）会在 `bitsToNorm` 处抛「bits 长度 ≠ 轴数」⇒ **产品入口那条腿在本单落笔后、代码/迁移跟上之前不可用**，须由后续单处理（清单见 `app/reports/h259a-four-layers.md`）。",
+  "_r54Note": "〔R54·G9 作废〕team/DECISIONS-xinyun.md #39（所有者逐字）：「G9 我现在声明作废：该怎么叫不是软件决定的，是模型根据实际情况决定的（综合语义）」。⇒ 本件的 E3 称呼门槛（exp_address_threshold）／E4 称呼随情绪（exp_address_sway）两轴不再参与任何判定（app/data/parameters.json #42／#43 及称呼阈值 #7／#8／#9 五行均标 status:\"废止\"）；轴条目与两端人话原样保留、不删（初始化面板与存档兼容），但软件只把「她可以怎么叫他」的候选清单交给模型。"
+}

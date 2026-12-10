@@ -1,0 +1,143 @@
+{
+  "_meta": {
+    "what": "记忆数值层**已批默认**的唯一集中处（PO-17／18／19／20，所有者 2026-10-16 批）。代码一律从这里取数；本文件只登记所有者已批的项与**团队区间**。",
+    "writer": "impl-po1720（只写本文件；未改 approved-values-stage3.json）",
+    "approvalDate": "2026-10-16",
+    "approvalRef": "team/pending-owners.md §F 行尾「已闭（2026-10-16 所有者批）」；登记见 app/reports/record-owner-defaults.md §一",
+    "discipline": "本文件**不新增**所有者未批的项；「团队区间」= 所有者把区间交团队定 ⇒ 记 `range`；`point` 只在所有者直接给出等价口径时才写。",
+    "loadBearingWarning": "下列 id **当前不在 `undetermined.ts` 的登记表内**（本单已移出）；`app/src/core/memory/**` 与 `app/src/types/memory.ts` 里仍留有按旧口径写的 `mem.*` 字面（属**别单写域**，本单不动）⇒ 本文件是本单口径的唯一真源。"
+  },
+  "values": [
+    {
+      "id": "mem.cap.monotonicity",
+      "name": "巩固上限 Cap 的单调性",
+      "po": "PO-17",
+      "kind": "裁定",
+      "approvedDefault": "Cap 只降不升（巩固只降上限、默认拒绝升格）",
+      "ownerWord": "Cap 只降不升（追认）",
+      "basis": "所有者 2026-10-16 追认原 spec §6-O4 暂定项（照抄派单）；原暂定依据＝`app/reports/spec-memory-three-quantities.md` §6-O4 与 `记忆系统.md:338`「甚至可能升格为核心记忆（几乎永不遗忘）」",
+      "landing": "src/core/memory/consolidation.ts（applyConsolidation；更宽等级 ⇒ 抛错，除显式 capIncreaseAllowed=true）",
+      "loadedPoints": { "普通": 100, "重要": 60, "核心": 20 },
+      "loadedPointsBasis": "已载点值，本单不重写：`记忆系统.md:370–373`（三级表）／`参数清单.md:282`（#58）"
+    },
+    {
+      "id": "mem.consolidation_retrieval_eta",
+      "name": "巩固-检索的下压系数 η",
+      "po": "PO-18",
+      "kind": "团队区间",
+      "approvedDefault": "巩固默认（最低保留 20%／约 3 天后明显下降／曲线缓）里的「曲线缓」一项由 η 承担",
+      "ownerWord": "最低保留 20%／约 3 天后明显下降／曲线缓（写明参数映射）",
+      "range": { "low": 0.1, "high": 0.3 },
+      "rangeBasis": "团队构造区间（沿用 `app/reports/spec-memory-three-quantities.md` §6-O2 的 η∈[0.1,0.3]；所有者 2026-10-16 未改该区间）",
+      "point": 0.1,
+      "pointBasis": "取团队区间下界：所有者口径「曲线缓」⇒ 单次检索下压取区间内最小档（上界 0.3 使单次检索即砍去三成遗忘度，与「缓」反向）",
+      "landing": "src/core/memory/consolidation.ts（applyConsolidation 的 afterRetrievalEta；不传 ⇒ 用本文件 point）"
+    },
+    {
+      "id": "mem.forgetting_curve",
+      "name": "遗忘度曲线三参（F_max／t*／α）",
+      "po": "PO-18",
+      "kind": "团队区间＋点值",
+      "approvedDefault": "最低保留 20%／约 3 天后明显下降／曲线缓",
+      "ownerWord": "最低保留 20%／约 3 天后明显下降／曲线缓（写明参数映射）",
+      "mapping": {
+        "最低保留 20%": "F_max = 80（遗忘度上限＝100×80%＝80，即保留率**不低于 20%**；约束式 100−F_max ≥ 20 ⇒ F_max ≤ 80，取等号）",
+        "约 3 天后明显下降": "t* = 259200 s（3 天）：`t*` ＝ 该形的**半衰期**（F 达到 F_max 一半的时刻），故「约 3 天后明显下降」= F(3 天) = 40（恰跨「遗忘度超 70→模糊」的判定刻度 `参数清单.md:279` 的另一半＝40）的**一半点**；判据用「F(t*) = F_max/2」机检，不用「明显」二字的释义",
+        "曲线缓": "α = ln2 / ln 2 = 1（由 t* ＝ 半衰期**决定**，不是独立拍数）：F(t) = F_max·(1 − (1+t/t*)^(−α))，令 F(t*) = F_max/2 ⇒ (1+1)^(−α) = 1/2 ⇒ α = ln2/ln2 = 1；其 F′ 严格递减、F 严格凹（「起初最快、后逐渐减慢」；`记忆系统.md:306`）"
+      },
+      "point": { "fMax": 80, "tStarSeconds": 259200, "alpha": 1 },
+      "formula": "F(t) = F_max·(1 − (1 + t/t*)^(−α))，t ＝该条自上次巩固/写入以来的**真实秒数**（`app/reports/spec-memory-three-quantities.md` §2.2 原式把 (1+t/t_c)^(−α) 记作幂律形；本文件不改该式，只给三参）",
+      "acceptedRanges": {
+        "note": "**实现接收入参的区间**（与 `teamRange` 的「团队待定区间」不是一回事：本项三参已定，区间用于拒收越界输入）",
+        "fMax": { "low": 0, "high": 80 },
+        "tStarSeconds": { "low": 60, "high": 2592000 },
+        "alphaRangeForNonHalfLife": "α 由 t* 半衰期定义 ⇒ **实现按 t* 定 α，不接收独立 α**（α = ln2/ln(1+t*/t*) = 1；把 α 当自由参会让「约 3 天」失去定义）"
+      },
+      "conflictNote": "`app/reports/spec-memory-three-quantities.md:51` 的 α∈[0.259,0.336]（口径乙，RMS≤8% 拟合**四锚点**）配的是 t_c＝60 s／F_max＝75；本项改定 (F_max＝80, t*＝3 天) 后 α 由半衰期定 = 1 ⇒ **与旧 α 区间不共存**。本单**落所有者口径**，把旧区间与冲突一并登记，**由所有者/核验方裁**。",
+      "anchorReadings": {
+        "note": "照实报（`_tmp/impl-po1720/readings.mjs` 实跑）：本项三参在 `记忆系统.md:310–313` 四锚点上的读数（口径 F = 100 − 保留率，与 `app/reports/spec-a1-rest.md` §1.2 同）",
+        "实测（遗忘度）[20min,1h,1d,1w]": [41.8, 55.8, 66.3, 75.0],
+        "本项读数[20min,1h,1d,1w]": [0.4, 1.1, 20.0, 56.0],
+        "RMS(点数)": 42.47,
+        "可见偏差": "**前两个锚点远低于实测**（0.4／1.1 对 41.8／55.8）、1 周偏低（56.0 对 75.0）⇒ 本项**不是四锚点拟合结果**，别读成拟合。同形在三参另取值下的最佳拟合（网格搜，**也未采用**）：F_max=80、t_c=950.9 min、α=2.5 ⇒ 读数 [4.1,11.3,72.0,79.8]、RMS 29.40 ⇒ **该形在四锚点上 RMS 无法降到 6 以下**（另一可复核读数：α∈[0.259,0.336] 的旧区间配 t*=3 天 ⇒ RMS 51.5–53.3）。⇒ **「四锚点拟合」与所有者三句口径在本形下不可兼得**，本单落后者、把前者读数照实并列，由所有者/核验方裁。"
+      }
+    },
+    {
+      "id": "mem.custom-forgetting.cap-scope",
+      "name": "遗忘度封顶的作用域",
+      "po": "PO-19",
+      "kind": "裁定",
+      "approvedDefault": "封顶只夹下降量",
+      "ownerWord": "封顶只夹下降量",
+      "basis": "所有者 2026-10-16 裁原 `CONF-1`／`CONF-2`（登记见 `team/pending-owners.md:86`；冲突读出见 `app/reports/impl-a1-rest.md` §3）",
+      "formula": "F_eff = F − clamp(下降量, 0, Cap)，下降量 = max(0, n·ρ)；与旧字面式 min(max(0, F−n·ρ), Cap) 的差别＝**n=0 不再被压到 Cap**",
+      "landing": "src/core/numeric/forgetting.ts（DEFAULT_CAP_SCOPE='decrement'，**不传 capScope 即此口径**；旧字面式 'total' 由 LEGACY_CAP_SCOPE_LITERAL 显式复算）",
+      "legacyLiteralKeptFor": "旧字面式**不删**、显式传 `capScope:'total'` 仍可复算（常量 `LEGACY_CAP_SCOPE_LITERAL`）；但它**不再是产品默认**（fix-po3 切换，见 `app/reports/fix-po-defects.md`）。⚠️ 切换后 `app/selfcheck/check-a1-rest.mjs`（**别单写域**）的 `A1-④5-a` 与 `CONF-1` 两条旧字面式断言**变红**——两条断言的**判据本身已被所有者裁定取代**（夹的是下降量），修正案见 `_tmp/fix-po3/check-a1-rest.patch`，**本单未动该件**"
+    },
+    {
+      "id": "mem.encoding_weight",
+      "name": "编码权重",
+      "po": "PO-20",
+      "kind": "追认已载项",
+      "approvedDefault": "三者取最小",
+      "ownerWord": "上游冲突取「三者取最小」",
+      "basis": "资产已载：`参数清单.md:285`（#61）「**编码权重** ｜ **三者取最小值**——是\"都要满足\",不是可互补的分数 ｜ 框架 ｜ ✅」；上游 `记忆系统.md:508`「编码权重 ← cache_attention(她此刻在意什么)」为单驱动，本裁定取 ✅ 的那一说",
+      "formula": "编码权重 = min( 情感强度/10 , 重要性 , cache_attention )（三输入各先归一到 [0,1]，值域依据：`记忆系统.md:210`「情感强度 ｜ 0–10」）",
+      "forbidden": "用平均／加权冒充取最小 ⇒ 本单用独立复算的负控制打（NC），不用实现自证",
+      "landing": "src/core/memory/initial-activation.ts（encodingWeight）"
+    },
+    {
+      "id": "mem.initial_activation.A_min",
+      "name": "初始激活值算子的下沿 A_min",
+      "po": "PO-20",
+      "kind": "团队区间",
+      "approvedDefault": "A_min 团队区间",
+      "ownerWord": "`τ`／`s`／`A_min`／`span` 团队区间",
+      "range": { "low": 0, "high": 2 },
+      "point": 0.5,
+      "pointBasis": "取区间内偏下值 0.5（**未取中点**：`team/spec-param-basis.md` 的登记口径「只给区间、不取中点」）；取值使 A₀(情感强度=8) ≥ τ 的锚点判据成立",
+      "rangeBasis": "所有者把区间交团队 ⇒ 本行为团队构造；下界 0＝「不为负的下沿」（`A₀ = A_min + span·编码权重` 的编码权重 ∈ [0,1] ⇒ 非负由 A_min ≥ 0 保证），上界 2＝团队构造（**无文档依据**，登记为待所有者一句）",
+      "landing": "src/core/memory/initial-activation.ts（A_MIN_TEAM_RANGE／initialActivation）＋ **区间闸接线件** `src/core/numeric/mem-approved.ts` 的 `compileMemoryNumerics`（fix-po3；产物＝产品四个数）"
+    },
+    {
+      "id": "mem.initial_activation.span",
+      "name": "初始激活值算子的跨度 span",
+      "po": "PO-20",
+      "kind": "团队区间",
+      "approvedDefault": "span 团队区间",
+      "ownerWord": "`τ`／`s`／`A_min`／`span` 团队区间",
+      "range": { "low": 4, "high": 12 },
+      "point": 8,
+      "pointBasis": "取团队区间中点 8（本项**取中点**是团队动作，登记在此，不称「有依据的推导值」）",
+      "rangeBasis": "团队构造（**无文档依据**，登记为待所有者一句）；上下界由「A₀(情感强度=8) 与 τ 同轴」约束：见 jointAnchorCheck",
+      "jointAnchorCheck": "对区间内**任一** (A_min, span, τ) 组合：A₀(情感强度=8, 重要性=1, cache_attention=1) = A_min + span×0.8 ≥ 0 + 4×0.8 = 3.2 > τ_high = 3 ⇒ 锚点判据 `A₀(情感强度=8) ≥ τ` **在整个区间上成立**（该判据即 `app/reports/impl-a1-rest.md` §6 第 2 条挂起项）",
+      "landing": "src/core/memory/initial-activation.ts（SPAN_TEAM_RANGE／initialActivation）＋ **区间闸接线件** `src/core/numeric/mem-approved.ts` 的 `compileMemoryNumerics`（fix-po3）"
+    },
+    {
+      "id": "mem.retrieval_threshold_tau",
+      "name": "检索阈值 τ",
+      "po": "PO-20",
+      "kind": "团队区间",
+      "approvedDefault": "τ 团队区间",
+      "ownerWord": "`τ`／`s`／`A_min`／`span` 团队区间",
+      "range": { "low": 1, "high": 3 },
+      "point": 2,
+      "pointBasis": "取区间中点 2（团队动作，登记在此）",
+      "rangeBasis": "**团队构造（无文档依据）**：资产只有机制与方向——`记忆系统.md:273`「`τ` = 检索阈值」、`:275`「激活值超过阈值的记忆片段才会被检索。」、`参数清单.md:275`（#51）值栏只写「超过才被检索」且状态 ⚠️；同轴依据＝`app/reports/spec-memory-three-quantities.md` §2.2 ④4（A 与 τ 同在 ln 域）。区间上下界由「与 A₀ 同轴」约束：下界 1（= A₀ 最小刻度：编码权重 = 1/10 ⇒ A₀ = 0.5 + 8×0.1 = 1.3 > 1）；上界 3 ⇒ 与 A_min/span 区间的联合锚点检查取 `τ_high`（见 `mem.initial_activation.span` 的 jointAnchorCheck）。⚠️ **上界 3 与下界 1 的比值无文档依据**",
+      "landing": "src/core/memory/initial-activation.ts（TAU_TEAM_RANGE）＋ `src/core/numeric/approved-config.ts` 汇总 ＋ **区间闸接线件** `src/core/numeric/mem-approved.ts` 的 `compileMemoryNumerics`（fix-po3）"
+    },
+    {
+      "id": "mem.retrieval_noise_s",
+      "name": "检索概率的噪声参数 s",
+      "po": "PO-20",
+      "kind": "团队区间",
+      "approvedDefault": "s 团队区间",
+      "ownerWord": "`τ`／`s`／`A_min`／`span` 团队区间",
+      "range": { "low": 0.5, "high": 2 },
+      "point": 1,
+      "pointBasis": "取区间中点 1（团队动作，登记在此）",
+      "rangeBasis": "**团队构造（无文档依据）**：资产只给方向——`记忆系统.md:277–279`「`s` 小 → 精确,总是检索到最强的那条；`s` 大 → 模糊,弱一些的记忆也有机会浮现」、`参数清单.md:276`（#52）值栏「**偏大**(反固化优先)」状态 ✅(方向已定)。两界均为团队构造：下界 0.5 保证 s > 0（s = 0 时 `P(A) = 1/(1+e^((τ−A)/s))` 无定义，`library.ts` 已按 s > 0 拒收）",
+      "landing": "src/core/memory/library.ts（retrievalProbability 的 rangeCheck）＋ **区间闸接线件** `src/core/numeric/mem-approved.ts` 的 `compileMemoryNumerics`（fix-po3）"
+    }
+  ]
+}

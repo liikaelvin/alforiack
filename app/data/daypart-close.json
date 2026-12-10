@@ -1,0 +1,56 @@
+{
+  "kind": "daypart-close-params",
+  "version": 1,
+  "what": "H277「时段收尾整理」的全部可调参数。运行时读数处＝app/src/core/memory/daypart-close-tidy.ts（常量与本文逐项比对：app/scripts/h277-daypart-close-check.mjs T1）。本件只给参数与依据，不含任何判定逻辑。",
+  "runtimeCloud": false,
+  "params": {
+    "minTurns": 3,
+    "idleMs": 900000,
+    "promptVersion": "h277-v2",
+    "maxTokens": 400,
+    "temperature": 0,
+    "thinking": {
+      "type": "disabled"
+    },
+    "themeMaxChars": 25
+  },
+  "rationale": {
+    "minTurns": {
+      "value": 3,
+      "tag": "团队构造·可调",
+      "basis": "简报逐字「连续多轮：该时段内的对话轮数 ≥ 3（团队构造·可调，写在数据件里并标注可调）」。3 是团队构造的档位，不是所有者裁定；调小会让「零星两句」也整理，调大会把短的连续段一律留成 pending。改动须重跑 h277 自检 T1／T3。"
+    },
+    "idleMs": {
+      "value": 900000,
+      "tag": "团队构造·可调",
+      "basis": "简报逐字「已空闲：now − 最后一次对话时刻 ≥ 15 分钟」⇔ 900000 ms。取 15 分钟＝所有者给的值；边界按 ≥ 判定（正好 900000 判满足，899999 判不满足），读数里给实际间隔。"
+    },
+    "promptVersion": {
+      "value": "h277-v2",
+      "tag": "团队构造",
+      "basis": "提示词只写「发生了什么」、一句 ≤25 字、话题从列表选或 new、只回一行 JSON（简报逐字）。版本号随提示词改动递增，便于把 demo 的读数挂到具体提示词上：v1 本地模型常整段抄原句（B:01 主旨 60 字），v2 加「一句 ≤25 字／不要原样抄整句或整段」后重跑。"
+    },
+    "maxTokens": {
+      "value": 400,
+      "tag": "团队构造·可调",
+      "basis": "简报硬要求「max_tokens ≥ 300」；取 400 留出一行 JSON 的余量（实测本地模型 15–40 token 就完）。代码里 `TIDY_MAX_TOKENS` 与本文同值，自检 T6 断言 ≥300。"
+    },
+    "temperature": {
+      "value": 0,
+      "tag": "团队构造",
+      "basis": "主旨是记忆件，不要多样性；与 H275 的云端对照同值。"
+    },
+    "thinking": {
+      "value": {
+        "type": "disabled"
+      },
+      "tag": "团队构造",
+      "basis": "简报硬要求「thinking:{type:'disabled'} 必带」：思考链会吞 token 且让「只回一行 JSON」失效。"
+    },
+    "themeMaxChars": {
+      "value": 25,
+      "tag": "团队构造·可调",
+      "basis": "沿用 H275「一句 ≤25 字」；H277 只做读数（超长不丢弃、只登记），不改变主旨内容。"
+    }
+  }
+}

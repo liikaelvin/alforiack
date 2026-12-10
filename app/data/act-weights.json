@@ -1,0 +1,104 @@
+{
+  "version": "act-weights/v2",
+  "_source": "两因素组内变换估计（行为7类 × 说话人237人，CPED 26,882 句；_tmp/h232/decompose-real.json）",
+  "_formula": "push_d = actWeights[act][d] × forceFactor[force] × certaintyFactor[certainty]",
+  "_baseline": "差值口径：「平」对全维为 0（平路不动）",
+  "_note": "接纳（d_acceptance）不由句子推动：H192 裁定接纳是关系向度，由 `emotion10.ts:acceptanceOf(感情＋情绪)` 派生；本件已删除各行为的 d_acceptance 格（原为死数据，删于 2026-11-14）。｜〔所有者 2026-12-05〕露／攻 的基线抬到 0.16（一轮即可冲击）、给抬到 0.08（两三轮累积到冲击）：最敏感角色（情绪波动×依恋焦虑 ≈ ×2.5）用这三类话应能触发冲击（0.16×2.5=0.4＝从 0.2 起算的冲击线）。｜〔所有者 2026-12-05·锚点法〕把每根轴/每个输入量拉到极端，定输出＝0.9（全因素叠加后接近顶不爆），反推基线；中间角色按轴位插值。",
+  "_signRule": "〔H237〕『让人平静』的行为对负性维必须为负；『平』全 0 为差值基线口径（本条是所有者裁定，逐格复核表见 app/reports/h237-act-weights.md）",
+  "_overrides": [
+    {
+      "act": "退",
+      "dim": "d_anger",
+      "data": 0.0148,
+      "data_source": "生成链（_tmp/bench/land1.py:build_matrix 逐字）：act-delta＝round4(α+grand)，矩阵值＝round4(act-delta[行为]−act-delta[平])。α(退,d_anger)=0.0200176＋grand 0.0558101 ⇒ 0.0758；α(平,d_anger)=0.0052364＋grand ⇒ 0.0610；差 ⇒ 0.0148（_tmp/h232/decompose-real.json／act-delta.json）",
+      "before": 0.0148,
+      "after": -0.2288,
+      "rule": "团队构造·可调（所有者只定符号，未定额度）",
+      "reason": "数据不支持：差值口径测到的是『道歉句仍处在冲突里』，不是『道歉把人哄回来』。按所有者意图覆盖为负；幅度取 攻.d_anger 的镜像（−0.2288）＝一句确定的中力度道歉抵得上一句重口攻击的升怒量。"
+    },
+    {
+      "act": "退",
+      "dim": "d_disgust",
+      "data": 0.003,
+      "data_source": "同一条生成链：α(退,d_disgust)=0.0095027＋grand 0.0321266 ⇒ 0.0416；α(平,d_disgust)=0.0064963＋grand ⇒ 0.0386；差 ⇒ 0.0030（_tmp/h232/decompose-real.json／act-delta.json）",
+      "before": 0.003,
+      "after": -0.0353,
+      "rule": "团队构造·可调（所有者只定符号，未定额度）",
+      "reason": "数据不支持，同上一格。按所有者意图覆盖为负；厌恶/轻蔑比怒粘（道歉削得动怒、削不动轻视），幅度取 0.25 × 攻.d_disgust(−0.141)。"
+    }
+  ],
+  "forceFactor": {
+    "轻": 0.7,
+    "中": 1,
+    "重": 1.4
+  },
+  "certaintyFactor": {
+    "确定": 1,
+    "试探": 0.6
+  },
+  "acts": {
+    "露": {
+      "d_joy": 0.0388,
+      "d_sadness": 0.2165,
+      "d_disgust": 0.007,
+      "d_fear": 0.2108,
+      "d_anger": 0.043,
+      "d_relief": -0.0042,
+      "surprise": 0.0101
+    },
+    "给": {
+      "d_joy": 0.2506,
+      "d_sadness": -0.1181,
+      "d_disgust": -0.1037,
+      "d_fear": 0.0448,
+      "d_anger": -0.0244,
+      "d_relief": 0.0226,
+      "surprise": -0.0143
+    },
+    "要": {
+      "d_joy": -0.0211,
+      "d_sadness": -0.015,
+      "d_disgust": 0.0145,
+      "d_fear": 0.0329,
+      "d_anger": 0.1282,
+      "d_relief": -0.0245,
+      "surprise": 0.0178
+    },
+    "挡": {
+      "d_joy": -0.0272,
+      "d_sadness": -0.009,
+      "d_disgust": 0.1376,
+      "d_fear": -0.0049,
+      "d_anger": 0.2632,
+      "d_relief": -0.026,
+      "surprise": -0.0001
+    },
+    "攻": {
+      "d_joy": -0.0039,
+      "d_sadness": 0.0058,
+      "d_disgust": 0.119,
+      "d_fear": 0.0007,
+      "d_anger": 0.1931,
+      "d_relief": -0.0051,
+      "surprise": 0.0456
+    },
+    "退": {
+      "d_joy": -0.0047,
+      "d_sadness": 0.0136,
+      "d_disgust": -0.0302,
+      "d_fear": 0.011,
+      "d_anger": -0.1957,
+      "d_relief": -0.0062,
+      "surprise": -0.0109
+    },
+    "平": {
+      "d_joy": 0,
+      "d_sadness": 0,
+      "d_disgust": 0,
+      "d_fear": 0,
+      "d_anger": 0,
+      "d_relief": 0,
+      "surprise": 0
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "producedBy": "app/src/cli/extract-real.ts",
+  "producedAt": "2026-10-13T09:48:27.210Z",
+  "endpoint": "http://127.0.0.1:8085/v1/chat/completions",
+  "extractor": {
+    "kind": "external-local-endpoint",
+    "model": "Qwen2.5-7B-Instruct-Q5_K_M",
+    "revision": "8911e8a47f92bac19d6f5c64a2e2095bd2f7d031",
+    "weightsSha256": "2E998D7E181C8756C5FFC55231B9EE1CDC9D3ACEC4245D6E27D32BD8E738C474",
+    "credential": null,
+    "credentialNote": "本地端点无凭据（服务自述 no API key、仅监听 127.0.0.1）；比「会话可见粒度」更强：给出 commit revision ＋ 权重本机实算 SHA-256（出处 E:\\local-ai\\PROVENANCE.md）",
+    "temperature": 0,
+    "usage": {
+      "inputTokens": 689,
+      "outputTokens": 302
+    }
+  },
+  "note": "**真实抽取留档**（task-57）：由 extract-real.ts 经本地端点产出；不是样例、不得当样例用。",
+  "entries": [
+    {
+      "evidence_id": "e1",
+      "kind": "support",
+      "parameter": "aff_intimacy",
+      "source": {
+        "block": "trait",
+        "paragraph": 1
+      },
+      "quote": "她待人格外亲近,愿意先迈出一步。",
+      "direction": "high",
+      "strength": "强",
+      "confidence": "高",
+      "rationale": "这句话直接描述了角色对待人格外亲近，愿意先迈出一步，支持亲密性参数。",
+      "dual_use": false
+    },
+    {
+      "evidence_id": "e2",
+      "kind": "support",
+      "parameter": "aff_commitment",
+      "source": {
+        "block": "trait",
+        "paragraph": 2
+      },
+      "quote": "涉及承诺时她总是格外郑重。",
+      "direction": "high",
+      "strength": "强",
+      "confidence": "高",
+      "rationale": "这句话表明角色在涉及承诺时态度郑重，支持承诺性参数。",
+      "dual_use": false
+    },
+    {
+      "evidence_id": "e3",
+      "kind": "support",
+      "parameter": "aff_trust",
+      "source": {
+        "block": "trait",
+        "paragraph": 3
+      },
+      "quote": "她信任身边的人,很少设防。",
+      "direction": "high",
+      "strength": "强",
+      "confidence": "高",
+      "rationale": "这句话直接描述了角色信任身边的人，很少设防，支持信任参数。",
+      "dual_use": false
+    },
+    {
+      "evidence_id": "e4",
+      "kind": "support",
+      "parameter": "addr_threshold_anx",
+      "source": {
+        "block": "trait",
+        "paragraph": 4
+      },
+      "quote": "和生人相处时她宁愿退半步。",
+      "direction": "low",
+      "strength": "中",
+      "confidence": "中",
+      "rationale": "这句话表明角色在与生人相处时会退一步，支持社交焦虑阈值参数。",
+      "dual_use": false
+    }
+  ]
+}

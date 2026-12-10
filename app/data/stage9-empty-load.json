@@ -1,0 +1,13 @@
+{
+  "structureNote": "**团队构造 · 文档未载**:插件最小结构与挂载点/生命周期均未载(spec-stage9 §5 阻塞 ①②)⇒ 本结构由团队定,**登记待回流**;只保证撑起四条裁定(声明层可观察／可卸载／核心不在插件路径内／三条可机检)",
+  "emptyLoad": {
+    "startupExitCode": 0,
+    "pluginLoadCount": 0,
+    "loadCountVisible": true,
+    "emptyLoadReport": "空载:插件加载计数=0(显式报告:本进程未装载任何插件;核心自检由外部回归脚本核对 —— 本 CLI 不起子进程,见 check-stage9 与全回归读数)",
+    "coreSelfCheck": {
+      "by": "外部脚本:node app/selfcheck/check-*.mjs(本 CLI 不起子进程 ⇒ 不在此重复)",
+      "coreTreeSha256": "a913929675520755c0ef895af80c4f646e786603261237b38688a57e0394a65b"
+    }
+  }
+}

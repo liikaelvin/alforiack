@@ -1,0 +1,131 @@
+{
+  "_meta": {
+    "what": "评价六维 → 情绪前四对（八维）的**映射系数**：`参数清单.md:101` #3 的 W（9×8）＋ b（8）、`:103` #5 的 σ_k 三参（τ_base／κ_τ／w_τ）。代码一律从这里取数，不得在别处硬写。",
+    "spec": "app/reports/spec-eval-emo-derivation.md §1.2（生产式）／§1.3（系数表形状＋区间）／§1.4（σ_k 三参＋区间）",
+    "ownerStatus": "⚠️ **未经所有者批准**：本文件的数不是实测／已批量，而是按 _meta.derivation 的**构造式**从规格已载**区间**算出的**团队构造·可调**缺省值。所有者／参数表给出实值后逐条替换，替换只改本文件。",
+    "basisKind": "team-constructed（team/spec-param-basis.md 三态之一；本件标「团队构造·可调」）",
+    "derivation": {
+      "weights": "W[d,f] = 1/|G_d|（f ∈ G_d），其余列 0。G_d 逐格取自规格 §1.2（即 `变量定义.md:296-303` 非「—」的格子）。依据规格 §1.3「为使 §1.2 在 gate=1 时可达 emo_d=1，需 0 ≤ Σ_f W[d,f] ≤ 3」：Σ=1 在区间内，且 gate=1、F 全 1 时 `raw=1 ⇒ emo_d=1`（可达性成立）。",
+      "baselines": "b_d = 0，即 §1.3 区间 b_d ∈ [0,0.3] 的**下界**（静息抬高量为 0：门控为 0 时该维即为 0，不加偏置）。",
+      "sigma": "τ_base = 0.55＝区间 [0.4,0.7] 中点；κ_τ = 0.2＝区间 [0,0.4] 中点；w_τ = 0.3＝区间 (0,0.3] 上界。三处都只是「规格已载区间内取一个定点」，**不是实测值**，标团队构造·可调。"
+    },
+    "rangeRefs": {
+      "weights": "spec-eval-emo-derivation.md §1.3 末条（Σ_f W[d,f] ∈ [0,3]）",
+      "baselines": "spec-eval-emo-derivation.md §1.3 末条（b_d ∈ [0,0.3]）",
+      "sigma": "spec-eval-emo-derivation.md §1.4 末条（τ_base ∈ [0.4,0.7]、κ_τ ∈ [0,0.4]、w_τ ∈ (0,0.3]）"
+    }
+  },
+  "coefficients": {
+    "weights": {
+      "emo_joy": {
+        "F1": 0.5,
+        "F2": 0,
+        "F3": 0,
+        "F4": 0,
+        "F5": 0,
+        "F6": 0,
+        "F7": 0.5,
+        "F8": 0,
+        "F9": 0
+      },
+      "emo_sadness": {
+        "F1": 0.2,
+        "F2": 0.2,
+        "F3": 0,
+        "F4": 0.2,
+        "F5": 0,
+        "F6": 0.2,
+        "F7": 0.2,
+        "F8": 0,
+        "F9": 0
+      },
+      "emo_acceptance": {
+        "F1": 0.5,
+        "F2": 0,
+        "F3": 0.5,
+        "F4": 0,
+        "F5": 0,
+        "F6": 0,
+        "F7": 0,
+        "F8": 0,
+        "F9": 0
+      },
+      "emo_disgust": {
+        "F1": 0.5,
+        "F2": 0,
+        "F3": 0.5,
+        "F4": 0,
+        "F5": 0,
+        "F6": 0,
+        "F7": 0,
+        "F8": 0,
+        "F9": 0
+      },
+      "emo_fear": {
+        "F1": 0.25,
+        "F2": 0.25,
+        "F3": 0,
+        "F4": 0,
+        "F5": 0,
+        "F6": 0.25,
+        "F7": 0.25,
+        "F8": 0,
+        "F9": 0
+      },
+      "emo_anger": {
+        "F1": 0.2,
+        "F2": 0,
+        "F3": 0.2,
+        "F4": 0,
+        "F5": 0.2,
+        "F6": 0.2,
+        "F7": 0.2,
+        "F8": 0,
+        "F9": 0
+      },
+      "emo_surprise": {
+        "F1": 0,
+        "F2": 1,
+        "F3": 0,
+        "F4": 0,
+        "F5": 0,
+        "F6": 0,
+        "F7": 0,
+        "F8": 0,
+        "F9": 0
+      }
+    },
+    "baselines": {
+      "emo_joy": 0,
+      "emo_sadness": 0,
+      "emo_acceptance": 0,
+      "emo_disgust": 0,
+      "emo_fear": 0,
+      "emo_anger": 0,
+      "emo_surprise": 0
+    },
+    "sigma": {
+      "tauBase": 0.55,
+      "kTau": 0.2,
+      "wTau": 0.3
+    }
+  },
+  "provenance": {
+    "weights": {
+      "basisKind": "team-constructed",
+      "label": "团队构造·可调",
+      "ref": "spec-eval-emo-derivation.md §1.2 G_d ＋ §1.3 区间；构造式见 _meta.derivation.weights"
+    },
+    "baselines": {
+      "basisKind": "team-constructed",
+      "label": "团队构造·可调",
+      "ref": "spec-eval-emo-derivation.md §1.3 区间下界；见 _meta.derivation.baselines"
+    },
+    "sigma": {
+      "basisKind": "team-constructed",
+      "label": "团队构造·可调",
+      "ref": "spec-eval-emo-derivation.md §1.4 区间；见 _meta.derivation.sigma"
+    },
+    "recalibrate": "换值纪律：只改本文件 coefficients 三块；权重行必须仍覆盖该维的 G_d（缺列会被解析器判红，不按 0 顶）；Σ_f W[d,f] 仍须落在 [0,3]，b_d 仍须落在 [0,0.3]。"
+  }
+}

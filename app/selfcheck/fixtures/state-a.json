@@ -1,0 +1,15 @@
+{
+  "_note": "自检夹具。表达六维用正式键名与顺序:1 句长(区间) / 2 动作密度 / 3 比喻温度 / 4 自我暴露 / 5 主动 / 6 称呼(三路选择器)。",
+  "expression": {
+    "句长": { "min": 0.2, "max": 0.4 },
+    "动作密度": 0.4,
+    "比喻温度": 0.6,
+    "自我暴露": 0.3,
+    "主动": 0.5,
+    "称呼": "默认"
+  },
+  "emotion": {
+    "placeholder": 0.93751
+  },
+  "world": {"nature":"山地","civ":"孤居","seed":"55fc7a53-241c-445f-8cf7-64410c92fd6d","seedSource":"random","description":"山上的哨所：视野最远,而路最少","weatherWeights":[{"name":"晴","weight":30},{"name":"多云","weight":20},{"name":"雨","weight":20},{"name":"雾","weight":15},{"name":"雪","weight":5},{"name":"风暴","weight":5},{"name":"阴","weight":5}]}
+}

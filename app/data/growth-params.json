@@ -1,0 +1,58 @@
+{
+  "_meta": {
+    "what": "成长滤镜（B9）参数件：信条档位 → 轴偏移量、10 维偏移的整体封顶、每条信条最多动几条轴。`app/src/core/memory/growth.ts` 不写任何数值常量，全部从这里读。",
+    "writer": "dev-core（B9 单）",
+    "writtenAt": "2026-10-21",
+    "primarySources": [
+      "B9 派单（run「记忆 M/B9」task b9）逐字：『档次映射（strong/mid/weak ⇒ ±0.15/±0.10/±0.05）、封顶 0.6、每条信条最多动 3 条轴，逐条标出处（所有者裁定）』",
+      "team/spec-creed.md §8.4 三层表（基础值／实际底色＝基础值⊕成长滤镜／有效基线＝实际底色⊕状态滤镜；派生、不落盘）",
+      "app/reports/spec-growth-filter.md §1 依据句（`参数清单.md:300`「基础值 经 成长值 变换(滤镜,不是加法)」／`:302` #92 整体封顶）",
+      "team/dsh/RULES.md §0-1（单一事实源：参数只在本件）"
+    ],
+    "discipline": "每键写 `value` ＋ `source`；规格／原话未载者写 `gap`，不把团队读法写成所有者口径（RULES §2：「凡标所有者批／原话，必须同时写出原话；写不出就不许标」）。",
+    "gapsAtAGlance": [
+      "**所有者原话件本单未载**：`0.15`／`0.10`／`0.05`／`0.6`／`3` 五个数值只有 B9 派单的转录句（见 `primarySources[0]`），**仓库内查无逐字原话**（`grep -rn \"±0.6\" team/*.md app/reports/*.md` ⇒ 0 命中）⇒ `source` 一律记「B9 派单转录」，并标 `原话待补`；**不改标为所有者原话**。",
+      "「整体封顶 ±0.6」的**作用域**（逐维 / 十维整体范数）派单未写；`app/reports/spec-growth-filter.md` §6-B 把同类问题（#92 对 29 维）明确列为**待所有者审** ⇒ 本件取 `perComponent`（每一维各自封在 ±0.6），**属团队读法**，见 `cap.scopeSource`／`cap.gap`。",
+      "「等权」＝每条信条对偏移的权都是 1（不按 weight／张力／条数加权）。派单逐字「等权」，据此记；**无独立数值**（1 即加法零元）。"
+    ]
+  },
+  "axes": {
+    "value": 10,
+    "source": "app/data/preset-axis.json `axes[]`（S1–S10，唯一来源；本件不复制轴表，代码按该件的 id／顺序取维）",
+    "note": "偏移向量的维数与顺序＝预设轴件的轴数／轴序。"
+  },
+  "tierOffset": {
+    "strong": {
+      "value": 0.15,
+      "source": "B9 派单转录『档次映射（strong/mid/weak ⇒ ±0.15/±0.10/±0.05）』",
+      "gap": "所有者原话件本单未载（仓库内 0 命中）⇒ 数值照派单录，出处只能记到派单。"
+    },
+    "mid": {
+      "value": 0.1,
+      "source": "B9 派单转录『档次映射（strong/mid/weak ⇒ ±0.15/±0.10/±0.05）』",
+      "gap": "所有者原话件本单未载；数值照派单录。"
+    },
+    "weak": {
+      "value": 0.05,
+      "source": "B9 派单转录『档次映射（strong/mid/weak ⇒ ±0.15/±0.10/±0.05）』",
+      "gap": "所有者原话件本单未载；数值照派单录。"
+    }
+  },
+  "cap": {
+    "value": 0.6,
+    "scope": "perComponent",
+    "source": "B9 派单转录『整体封顶 ±0.6』",
+    "scopeSource": "团队读法：`growthOffsetOf` 返回 10 维，逐维夹在 [−0.6, +0.6]（不相关轴不受影响 ⇒ 与断言 B「只沿该方向变」同向）；**不是**所有者原话。",
+    "gap": "封顶作用域（逐维 / 十维整体范数）派单未写；同族问题在 `app/reports/spec-growth-filter.md` §6-B 被列为待所有者审 ⇒ 本件取逐维并标 gap，待裁后改本键 + `scope` 即可，代码不动。"
+  },
+  "maxAxesPerCreed": {
+    "value": 3,
+    "source": "B9 派单转录『每条信条最多动 3 条轴』",
+    "gap": "所有者原话件本单未载；数值照派单录。"
+  },
+  "weighting": {
+    "value": "equal",
+    "source": "B9 派单转录『Σ 各信条轴偏移（等权）』",
+    "note": "等权＝每条信条在偏移求和里的系数为 1（加法零元，不引入新数值）；不按 weight／张力／信条条数加权。"
+  }
+}

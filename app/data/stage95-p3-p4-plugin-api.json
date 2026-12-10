@@ -1,0 +1,15 @@
+{
+  "apiSurface": "app/src/core/plugin/api-surface.ts(功能模块层暴露给插件的**唯一门**;由核心定义)",
+  "plugin": {
+    "id": "demo-expression-tagger",
+    "declaredLayer": "表达层",
+    "receipts": [
+      "accepted:demo-expression-tagger"
+    ]
+  },
+  "emissions": [
+    "demo-expression-tagger|表达层|[plugin:demo-expression-tagger]"
+  ],
+  "writesByPlugin": [],
+  "note": "插件**不碰文件**;产出经 `emitThroughExistingChannel` 交回宿主,由宿主用**既有**留档通路落盘(P4)"
+}

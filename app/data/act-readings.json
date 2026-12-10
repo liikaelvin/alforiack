@@ -1,0 +1,155 @@
+{
+ "version": "act-readings/v2",
+ "_meta": {
+  "status": "定稿件",
+  "note": "〔R91〕本件**每格只有一个档**：`zero`（＝端点 e）。原先与它并列的 `neg`／`pos` 两档已删除——它们自 R90 起就不参与推动量（R90 把它俩降级成叙述读数），此后一直是没人读的死数据。",
+  "history": [
+   {
+    "run": "R91",
+    "who": "builder（agent swarm，run「R91 · 删掉不再生效的 neg/pos 两档」）",
+    "ruling": "所有者逐字裁定：「好。删掉就行」。所针对的是 R90 报告《REVIEW-R90-matrix-fn》§四.2 原话：「读法表的 `neg`／`pos` 两档不再参与推动量（只作叙述读数）。是否清掉 `app/data/act-readings.json` 的两档，等所有者一句话；本单没删。」",
+    "was": "每格三档 `neg`／`zero`／`pos`：每档 `{name, push}`（push ＝七推动维）；另有 `basis`（三档各一句）与 `basisByDim`（`neg`／`pos` 的**每一维**各一句，7 维 × 2 档）。`_implicature` 那一格同形，且它的 `zero` 定义为 `neg`／`pos` 的逐维中点。",
+    "now": "每格只剩 `zero`（键名不变、**一个数没改**）：`{name, push}`，外加一句 `basis`（＝原 `basis.zero`）。`basisByDim` 随 `neg`／`pos` 一起删除——它的每一句都只为这两档的某一维写依据。`_implicature` 同理只留 `zero`（数仍是删前那一份，装载口不再核「中点」，因为它已无对象）。",
+    "archive": "_tmp/r91/attic/act-readings.json（删前原件，sha256 e0c451d1dd487bb0be2309a2576371f776bf7d86254e15d7a97020c5a18d767b）",
+    "zeroUntouched": "删前删后 `zero` 档 49 格（7 行为 × 7 推动维）逐值相等，指纹见 `_tmp/r91/before-after.md`。"
+   }
+  ]
+ },
+ "_source": "H263 感受层（run「感受层：极性解读」）。本件现为**端点单值**：每格只有 `zero` 一档，逐位搬自 `app/data/act-weights.json`（装载口核同一）。〔R91〕原先的 `neg`／`pos` 两档已删（见 `_meta.history`）。",
+ "_formula": "push_d = zero_d × (2p − 1) × 力度 × 确定性；p = mean(当前情感[f] for f in S_d)，S 见 `app/data/act-matrix.json`。〔R90 起〕`zero` 是唯一端点，极性决定位移的方向与大小，不再有第二、第三档读法可插值。",
+ "_polarity": "p = clamp((pos − neg)/(pos + neg + ε), −1, 1)；pos＝mean(emo_acceptance, aff_trust, emo_approach, aff_intimacy) 归一化到 [0,1] 后；neg＝mean(emo_disgust, emo_distance, emo_fear, aff_attach_anx) 同法。极性只由状态算，不吃句子。（这里的 pos／neg 是**状态量**的名字，不是读法档。）",
+ "_neutral": "|p| ≤ 0.1 ⇒ 读数里标 neutral。**只是标记**：推动量仍按连续式 `zero × (2p − 1)` 算，不按档位硬切。",
+ "_acts": "七类全给。`平` 的端点七维全 0 ⇒ 极性对它无效（读数里原话点名）。",
+ "_acceptanceNote": "接纳不由句子推动（H192）：端点七维里没有 d_acceptance；「心软」通过 厌↓／舒缓↑／喜↑ 体现。",
+ "acts": {
+  "露": {
+   "intent": "他在我面前露出他自己的一部分（表白、坦白、示弱）",
+   "zero": {
+    "name": "他在向我露出他自己",
+    "push": {
+     "d_joy": 0.0388,
+     "d_sadness": 0.2165,
+     "d_disgust": 0.007,
+     "d_fear": 0.2108,
+     "d_anger": 0.043,
+     "d_relief": -0.0042,
+     "surprise": 0.0101
+    }
+   },
+   "basis": "基线口径（差值口径）：不解释成善意也不解释成恶意，只剩「他露了」这一件事本身的推动。"
+  },
+  "给": {
+   "intent": "他把东西给我（分我一份、留给我）",
+   "zero": {
+    "name": "他在给我东西",
+    "push": {
+     "d_joy": 0.2506,
+     "d_sadness": -0.1181,
+     "d_disgust": -0.1037,
+     "d_fear": 0.0448,
+     "d_anger": -0.0244,
+     "d_relief": 0.0226,
+     "surprise": -0.0143
+    }
+   },
+   "basis": "基线口径：不解释动机，只算「他给了我一份」本身的推动。"
+  },
+  "要": {
+   "intent": "他开口向我要（要我答应、要我给）",
+   "zero": {
+    "name": "他在向我要东西",
+    "push": {
+     "d_joy": -0.0211,
+     "d_sadness": -0.015,
+     "d_disgust": 0.0145,
+     "d_fear": 0.0329,
+     "d_anger": 0.1282,
+     "d_relief": -0.0245,
+     "surprise": 0.0178
+    }
+   },
+   "basis": "基线口径：不猜他要干什么，只算「他开口要」本身的推动。"
+  },
+  "挡": {
+   "intent": "他把我挡回去（拒绝、拦住、划界）",
+   "zero": {
+    "name": "他在挡回来",
+    "push": {
+     "d_joy": -0.0272,
+     "d_sadness": -0.009,
+     "d_disgust": 0.1376,
+     "d_fear": -0.0049,
+     "d_anger": 0.2632,
+     "d_relief": -0.026,
+     "surprise": -0.0001
+    }
+   },
+   "basis": "基线口径：不解释他为什么挡，只算「被挡回来」本身的推动。"
+  },
+  "攻": {
+   "intent": "他在指我的错处（挑刺、较真、骂）",
+   "zero": {
+    "name": "他在指责我",
+    "push": {
+     "d_joy": -0.0039,
+     "d_sadness": 0.0058,
+     "d_disgust": 0.119,
+     "d_fear": 0.0007,
+     "d_anger": 0.1931,
+     "d_relief": -0.0051,
+     "surprise": 0.0456
+    }
+   },
+   "basis": "基线口径（＝act-weights.json 现「攻」行）：不解释居心，只算被指错本身。"
+  },
+  "退": {
+   "intent": "他往后退（道歉、认错、让步）",
+   "zero": {
+    "name": "他在道歉",
+    "push": {
+     "d_joy": -0.0047,
+     "d_sadness": 0.0136,
+     "d_disgust": -0.0302,
+     "d_fear": 0.011,
+     "d_anger": -0.1957,
+     "d_relief": -0.0062,
+     "surprise": -0.0109
+    }
+   },
+   "basis": "基线口径（＝act-weights.json 现「退」行，含 H237 的两格团队覆盖）：道歉本身把怒压得最狠。"
+  },
+  "平": {
+   "intent": "他这句话在推动上是平路（不推动任何一维）",
+   "zero": {
+    "name": "他在说话，平路不动",
+    "push": {
+     "d_joy": 0,
+     "d_sadness": 0,
+     "d_disgust": 0,
+     "d_fear": 0,
+     "d_anger": 0,
+     "d_relief": 0,
+     "surprise": 0
+    }
+   },
+   "basis": "三档相同：基线本身（`act-weights.json` 的「平」行，全 0）。"
+  }
+ },
+ "_implicature": {
+  "_note": "〔H265〕「说不清」那一类的读法：**不是第八个行为**，也不复用七行里任何一行。前置条件是拆那一侧第一级命中（`models.implicature` 判「有」）；命中后**不猜真意行为**（`models.trueAct` 不参与任何计算），行为类别仍是字面那个，只把读法换成这一格。〔R91〕本格原是三档（`neg`／`zero`／`pos`，`zero` 取两者逐维中点），现与前七行同步只留 `zero` 端点——**数没动**，装载口不再核「中点」。",
+  "intent": "他话里有话，但底下是什么我说不清",
+  "zero": {
+   "name": "他话里带着别的东西",
+   "push": {
+    "d_joy": 0.01,
+    "d_sadness": 0.005,
+    "d_disgust": 0.0125,
+    "d_fear": 0.0275,
+    "d_anger": 0.02,
+    "d_relief": 0.0025,
+    "surprise": 0.015
+   }
+  },
+  "basis": "中性锚点：只说「还有别的东西」，既不解释成善意也不解释成恶意——这一档恰好是 neg 与 pos 的逐维中点（它不对应任何字面行为的矩阵行，所以没有「不重估基线」这一说）。"
+ }
+}

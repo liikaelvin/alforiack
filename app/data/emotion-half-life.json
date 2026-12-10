@@ -1,0 +1,112 @@
+{
+  "version": "emotion-half-life/v1",
+  "kind": "H260",
+  "_formula": "偏离_d ← 偏离_d · exp(−Δt/τ_d)；T_d = τ_d·ln2",
+  "_what": "情绪十维的**绝对时间**回落：每轮取距上一轮的真实时间差 Δt（秒），逐维按自己的时间常数 τ_d 指数回落到静息；推动量在**回落之后**再加（先降后推）。改前是「每轮乘 d·λ」——间隔 3 秒与间隔 8 小时落得一样多，且只有本轮被推动的维才落。",
+  "_conversion": "τ_d 由已批的**每轮速率** λ_d 换算（`app/data/approved-values-stage3.json` 的 `emo.decay_rate.*`，approvalRef L-51）：把旧读数「1 轮 ≈ 1 分钟」当量纲，离散每轮乘 (1−λ) 与连续 exp(−1/τ) 等价 ⇒ **τ = −1/ln(1−λ) 分钟**；半衰期 T = τ·ln2。λ 是本表的**来源**，不是本表的输入：运行时只读 τ，不读 λ。",
+  "_deltaSource": [
+    "① 调用方显式给 `deps.decayDeltaSeconds`（秒，≥0）",
+    "② 快照里的上一轮时刻：`snapshot.percept.previousAtEpochSeconds`（既有字段，s4 判「新的变化」用的同一个数）与本轮时刻 `deps.clock.now().epochSeconds` 之差",
+    "③ 都没有 ⇒ 按 `nominalSecondsPerRound`（标称 1 轮 = 60 秒）并**在 s6 读数里点名** `source:'nominal-1-round'`（不静默）"
+  ],
+  "nominalSecondsPerRound": 60,
+  "_invariants": {
+    "dt0": "Δt = 0 ⇒ exp(0) = 1 ⇒ **零回落**（负控制；不动一位）",
+    "dtHuge": "Δt 极大 ⇒ exp(−∞) ⇒ 0 ⇒ 偏离归零、**回到静息**（静息本身不动，只作用于「偏离静息」那部分）",
+    "midpoint": "P2 轴位 t = 0.5 ⇒ 乘数 m 精确 1.0（分段线性在 t=0.5 处两端都取 1，乘法因子为 0）⇒ τ_eff = τ_base；与「不传 P2」逐字节同读数",
+    "order": "s6 每轮 ① 按 Δt 对**每一维**回落（不管本轮有没有推动）② 再加本轮推动（`s·k·g(位移)`，g 的唯一份仍在 `core/numeric/inertia-layer.ts`）③ 夹值域 [0,1]"
+  },
+  "dims": {
+    "emo_joy": {
+      "tauMinutes": 19.495726,
+      "halfLifeMinutes": 13.513407,
+      "lambdaPerRound": 0.05,
+      "source": "app/data/approved-values-stage3.json:emo.decay_rate.emo_joy（value 0.05；approvalRef L-51）",
+      "basis": "由既有每轮速率 0.05 按「1 轮＝1 分钟」换算：τ = −1/ln(0.95) = 19.4957 分钟"
+    },
+    "emo_sadness": {
+      "tauMinutes": 49.498316,
+      "halfLifeMinutes": 34.309618,
+      "lambdaPerRound": 0.02,
+      "source": "app/data/approved-values-stage3.json:emo.decay_rate.emo_sadness（value 0.02；approvalRef L-51，note「悲伤最久」）",
+      "basis": "由既有每轮速率 0.02 换算：τ = −1/ln(0.98) = 49.4983 分钟 ⇒ **十维里最长的一档**（「悲伤最久」保留）"
+    },
+    "emo_acceptance": {
+      "tauMinutes": 32.830795,
+      "halfLifeMinutes": 22.756573,
+      "lambdaPerRound": 0.03,
+      "source": "app/data/approved-values-stage3.json:emo.decay_rate.emo_acceptance（value 0.03；approvalRef L-51）",
+      "basis": "由既有每轮速率 0.03 换算：τ = −1/ln(0.97) = 32.8308 分钟"
+    },
+    "emo_disgust": {
+      "tauMinutes": 32.830795,
+      "halfLifeMinutes": 22.756573,
+      "lambdaPerRound": 0.03,
+      "source": "app/data/approved-values-stage3.json:emo.decay_rate.emo_disgust（value 0.03；approvalRef L-51）",
+      "basis": "由既有每轮速率 0.03 换算：τ = −1/ln(0.97) = 32.8308 分钟"
+    },
+    "emo_fear": {
+      "tauMinutes": 49.498316,
+      "halfLifeMinutes": 34.309618,
+      "lambdaPerRound": 0.02,
+      "source": "app/data/approved-values-stage3.json:emo.decay_rate.emo_fear（value 0.02；approvalRef L-51）",
+      "basis": "由既有每轮速率 0.02 换算：τ = −1/ln(0.98) = 49.4983 分钟（与悲伤同档——已批表把恐惧／怒／悲都放在「负性档 0.02」，不另造差异）"
+    },
+    "emo_anger": {
+      "tauMinutes": 49.498316,
+      "halfLifeMinutes": 34.309618,
+      "lambdaPerRound": 0.02,
+      "source": "app/data/approved-values-stage3.json:emo.decay_rate.emo_anger（value 0.02；approvalRef L-51）",
+      "basis": "由既有每轮速率 0.02 换算：τ = −1/ln(0.98) = 49.4983 分钟（同上，负性档）"
+    },
+    "emo_surprise": {
+      "tauMinutes": 19.495726,
+      "halfLifeMinutes": 13.513407,
+      "lambdaPerRound": 0.05,
+      "source": "app/data/approved-values-stage3.json:emo.decay_rate.emo_surprise（value 0.05；approvalRef L-51）",
+      "basis": "由既有每轮速率 0.05 换算：τ = −1/ln(0.95) = 19.4957 分钟。**「惊讶最快」不是靠更小的 τ**：`emo_surprise` 是**瞬时维**（`core/emotion10.ts:INSTANT_DIM`，轮末 `clearInstant` 清零，只存在于当轮），本来就不走本表的指数回落；已批表给它的 λ 与喜悦同值 0.05，故 τ 与喜悦相同。此处**不改写已批数值**去凑「最快」——最快由瞬时维机制承担。"
+    },
+    "emo_relief": {
+      "tauMinutes": 32.830795,
+      "halfLifeMinutes": 22.756573,
+      "lambdaPerRound": 0.03,
+      "source": "无已批值（`emo.decay_rate.emo_relief` 在 approved-values-stage3.json 里**不存在**：第十维是 H206 加的）⇒ 取 0.03＝与 acceptance 同档，口径与 app/data/dynamics-persona.json:lambdaBase.emo_relief 逐字相同（那里同样标「例外／团队构造·可调」）",
+      "basis": "由 0.03 换算：τ = −1/ln(0.97) = 32.8308 分钟；**团队构造·可调**，不是所有者裁定"
+    },
+    "emo_approach": {
+      "tauMinutes": 32.830795,
+      "halfLifeMinutes": 22.756573,
+      "lambdaPerRound": 0.03,
+      "source": "app/data/approved-values-stage3.json:emo.decay_rate.emo_approach（value 0.03；approvalRef L-51）",
+      "basis": "由既有每轮速率 0.03 换算：τ = −1/ln(0.97) = 32.8308 分钟。注：这两维在 s6 之后由**上一轮感情**重算覆盖（`emotion10.ts:approachOf／distanceOf`），本表的回落对最终读数不起作用（读数仍给，口径不为别处特例）"
+    },
+    "emo_distance": {
+      "tauMinutes": 32.830795,
+      "halfLifeMinutes": 22.756573,
+      "lambdaPerRound": 0.03,
+      "source": "app/data/approved-values-stage3.json:emo.decay_rate.emo_distance（value 0.03；approvalRef L-51）",
+      "basis": "由既有每轮速率 0.03 换算：τ = −1/ln(0.97) = 32.8308 分钟（同 emo_approach 的注）"
+    }
+  },
+  "_ordering": "悲伤＝恐惧＝怒（τ 49.50 min，最长档）＞ 接纳／厌恶／舒缓／趋近／疏离（τ 32.83 min）＞ 喜悦＝惊讶（τ 19.50 min，最短档）；惊讶的「最快」另由瞬时维机制承担（见 emo_surprise.basis）。相对关系逐档保留自已批表的三档（0.02／0.03／0.05），**不新增档位**。",
+  "recoveryAxis": {
+    "axis": "P2",
+    "param": "per_recovery",
+    "orientation": "t = 0 ⇒ **一会儿就缓**（回落快 ⇒ m 最小 = 1/3 ⇒ τ 最短）；t = 1 ⇒ **好几天缓不过来**（回落慢 ⇒ m 最大 = 6 ⇒ τ 最长）。轴位 t ＝ `per_recovery` 在 `app/data/parameters.json` 区间 [0,1] 上的归一化位置（`emotion-dynamics.ts:axisPositionOf`，无反向、无 clamp）。〔H261 返工单裁定〕本件方向与 `parameters.json` #39「per_recovery 高＝回落快」**相反**，见 `_polarityNote`。",
+    "form": "**分段几何插值**（每半段在 ln m 上对 t 线性）：t ≤ 0.5 ⇒ m = exp((1 − 2t)·ln(fastEnd))；t > 0.5 ⇒ m = exp((2t − 1)·ln(slowEnd))。t=0 ⇒ fastEnd = 1/3；t=0.5 ⇒ exp(0) = 1（精确）；t=1 ⇒ slowEnd = 6。**为什么不是一根式**：H261 返工单给的写法 `m(t) = exp(ln(1/3) + t·(ln 6 − ln(1/3)))` 若在整个 [0,1] 上直接几何插值，t=0.5 得 exp(½·ln 2) = √2 ≈ 1.4142，**不满足同一单钉死的中点不变量 m(0.5) = 1.0**；分成两半各自几何插值后，三个锚点（1/3、1、6）与中点不变量同时成立，两端也对称于对数轴（每半段是等比）。",
+    "slowEnd": 6,
+    "midpoint": 1,
+    "fastEnd": 0.3333333333333333,
+    "midpointExact": "t = 0.5 ⇒ (1−2t) = 0 且 (2t−1) = 0（两个都是**精确 0**，不是 1e-17）⇒ 指数精确为 0 ⇒ `Math.exp(0) === 1`（严格相等）⇒ τ_eff = τ_base，与「不传 P2」逐字节同读数",
+    "whyRange": "倍率收到 **1/3 ～ 6**（分钟～小时量级）：τ_base 的中性档怒＝49.50 分钟（＝已批每轮速率 0.02 按「1 轮＝1 分钟」换算）⇒ t=0 端怒 τ_eff ≈ 16.5 分钟（半衰期 11.4 分钟，「气过一阵自己就散」）、t=1 端 ≈ 297 分钟 ≈ 5.0 小时（半衰期 3.4 小时，「这口气拖到半天」）。**为什么不再往大调**：超过「小时」量级的不是回落，而是记忆（见 `_memoryNote`）——一句重话隔夜还在、隔几天还能翻上来，是**事件被记住、日后被提起时重新推动**，由记忆层承担；把 m 再往大抬会把「难哄」写成「永远不回弹」，也让长间隔上这根轴整段失效（3 天档两档都归零或都不归零）。H260 的 ×60 就是这样把 8 小时推到剩 0.85、把三档差值的峰挪到 3 天。",
+    "basis": "两端乘数（1/3／6）与分段几何插值的形状＝**H261 返工单逐字给的形状**（低端 ÷3、高端 ×6、中点精确 1.0）；H260 的 ×60 高端按本单作废（「倍率太大」）。两端仍是**团队构造·可调**的数值；唯一被裁定的是「量级收在分钟～小时」与「方向 t=0 最短」这两条。"
+  },
+  "_memoryNote": "**超过数小时的「记着」由记忆层承担（事件留存＋日后被提起时重新推动），不由半衰期表达。** 本件只给「情绪偏离回落到静息」的时间常数；τ_eff 最大 5 小时量级是**有意的上限**，不是算不出来——再长就不是回落，而是记得。本单**不实现**记忆侧那一段，只把口径写清，防止以后又把系数往大调。",
+  "_polarityNote": "〔H261 返工单〕方向按返工单钉成 **t=0 ⇒ 一会儿就缓（m=1/3）、t=1 ⇒ 好几天缓不过来（m=6）**。这与仓内既有口径**相反**：`parameters.json` #39 `per_recovery` 写「越高回落越快」，`preset-axis.json` P2 写「参数存回落速度（高＝缓得快）……左端是快端」（L→max），`dynamics-persona.json:_semantics` 写「P2 高 ⇒ λ 大 ⇒ 火落得快」。H260 曾按仓内极性把慢端放在 t=0，并在旧 `_polarityNote` 里点名这处冲突；H261 返工单明确裁定按简报极性（t=0 短），本单照办并在此登记：**同一份参数的两种口径现在同时存在**，S6 的乘数（本件）与 λ 读数（`dynamics-persona.json`）在 t=1 端指向相反方向。要合一只有两条路，二选一归所有者裁定、都不是本单能自行改的：① 把 parameters.json #39／preset-axis P2／dynamics-persona `_semantics` 改成「per_recovery 低＝回落快」；② 保持参数口径不变，在调用方把轴位反相（t ← 1 − t）后再进本件——但那会让 t=0 重新变成慢端，与本单 demo 的 P2=0 读数相反。",
+  "_notDone": [
+    "λ（每轮速率）不再参与回落：本单的回落只读 τ 与 m，`dynamics-persona.json` 的 κ_λ 逐维差异**不进**这条路径（同一根轴两级相乘会把容量重复放大，见该件 `_h259Merged` 的同一条理由）。κ_λ 仍在 `dynamicsReadingOf` 的 λ 读数里，供对照。",
+    "Δt 的时钟仍由调用方给（每轮的绝对时刻）；本单不新增定时器、不读系统时钟。",
+    "回落的时区／时标（epoch 秒）是否随休眠／补算一起推进，归 `core/hibernate.ts` 那条腿，不在本单。",
+    "「好哄／难哄」的行为另一半（道歉效力、事后清算）不在本件：本件只给时间常数。"
+  ]
+}

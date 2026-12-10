@@ -1,0 +1,258 @@
+{
+  "_spec": "团队构造 · 规格（F1，run「感情基础值走加权组合（带 0.15–0.85）」）。形态逐字照 `team/spec-resting-weights.md` §8（RW-10..RW-17）的「主项主导 · 乘性修正」，只是把 10 个静息维换成感情 **基础值** 六维 `aff_*`。**不是所有者裁定**；所有者原话（逐字，run 简报）：「乙。已经干过了不是吗」——感情基础值也用「整套输入→加权组合」。",
+  "_why": "所有者实测断面 `character.affectionBase`：亲密=1／承诺=1／信任=1／渴望=1（全部＝预设端点）⇒ 感情**只会往下掉**，漂移与回归失去意义。改成「整套输入 → 加权组合 → 基础值」并把落点收进带 [FLOOR, BAND]（有符号维 → [−BAND, +BAND]）⇒ 六个值都不触 0／±1，方向与区分度仍在。",
+  "version": "affection-weights/v1",
+  "band": 0.85,
+  "floor": 0.15,
+  "_bandNote": "`band=0.85`／`floor=0.15`＝**团队构造 · 可调**（简报给的数，不是所有者裁定，不是学术值）。改这两个数只改落点、不改带内与不顶天的证明（证明只用到 `0 < floor < band < 1` 与下面 `_noTopOut` 那条不等式）。",
+  "_formula": "t_j=(x_j−min_j)/(max_j−min_j)（有符号轴同式自动落 0..1）；T_m＝(w_m>0 ? t_m : 1−t_m)；s_d＝clamp(|w_m|·T_m·(1+Σ_k (w_k/|w_m|)·(2·t_k−1)), 0, 1)；落点：**有符号维**（该维区间下界 < 0，本批 `aff_intimacy`／`aff_commitment`／`aff_trust`）base＝band·(2·s_d−1)；**无符号维** base＝low + (floor + (band−floor)·s_d)·(high−low)（区间 [0,1] 时即简报逐字形态 floor+(band−floor)·s_d；`aff_attach_anx`／`aff_attach_avo` 区间不是 [0,1]，量纲换算按 `team/spec-resting-weights.md` RW-7「min + s·(max−min)」同款）。**归一化不绕**：分母恒为该行 Σ|w|，代码与静息共用同一处（`preset-gen.ts: inputPositionsOf / weightedShare`）。",
+  "_noTopOut": "**不顶天（结构性，不是抽样看到的）**：每行满足 `|w_main| + Σ|w_correction| < 1`。因 T_m ≤ 1、乘性因子 < 1 + Σ|w_k|/|w_m| ⇒ s_d < |w_m|·(1 + Σ|w_k|/|w_m|) = |w_m| + Σ|w_k| < 1，且 s_d > 0 ⇒ **clamp 上侧永不触发**、s_d 严格落在 (0,1) 内 ⇒ 无符号维在 (floor, band) 内、有符号维在 (−band, +band) 内 ⇒ 跑遍 1024 极性也不会出现「等于 band／等于 floor」这种带端值。缺这一条时（如 |w_main|=0.6、Σ|w_corr|=0.55 ⇒ 上界 1.15）乘性因子上界会把 s 顶到 clamp 端＝又变成「顶天」，只是把 ±1 换成 ±0.85。",
+  "_signed": "有符号判据＝**该维区间下界 < 0**（数据判据，与 `preset-gen.ts: restingOf` 同一把尺，不写死 id 清单）。本批实测：`aff_intimacy`／`aff_commitment`／`aff_trust` 区间 [−1,1] ⇒ 有符号（3 个）；`aff_longing` [0,1]、`aff_attach_anx` [0.24,0.614]、`aff_attach_avo` [0.122,0.518] ⇒ 无符号（3 个）。run 简报括注写「有符号维（信任／承诺）」，漏了区间同为 [−1,1] 的 `aff_intimacy`；本件按数据判据执行并已上报（`app/reports/f1-affection-weights.md` §未决 1），供规格方裁定。",
+  "_columns": "列序＝`app/data/parameters.json` 的 `index` 1..29（本表只登记非零，未登记＝结构性 0）。载荷可用的 15 列＝`aff_*` 六 ＋ `emo_*` 九（`emo_surprise` 属 `preset-axis.pending`、无值 ⇒ 无 t 可归一，不可载荷）；另 14 列结构零，理由见 `_excluded`。本表实际用 10 列（9 个 `emo_*` ＋ `aff_attach_avo`）。〔H254〕H253 扩出的 9 列（#30/#31 世界枚举 ＋ #32–#38 性格）已删：性格七项对感情基础的影响改由**两端表 ＋ 线性插值**承担（`app/data/affection-persona.json`）。",
+  "_excluded": "结构零三类（照 `team/spec-resting-weights.md` RW-4 的分类，不新造第 4 类）：①称呼阈值 3（`addr_threshold_anx`／`addr_threshold_avo`／`exp_address_thr_emo`）＋衰减速率 3（`rate_attach_*`）＋主观时间 4（`time_percept_*`）＝10 列，俱由 S1/S2/S4/S6 派生，再作输入＝同一轴二次计入（共线），**管表达与时间、不管基线高度**；②禁自反 1 列/行（行维自身 `aff_x` 不作本行输入，与 RW-4③「d→d＝0」同口径；注意这里行维是**基础值**、列是**预设参数值**，两者不同量，但同一轴二次计入仍受同一条禁则约束）；③无区间 3 列（`aff_drift_band`〔kind=rule〕／`appr_asem_weight`／`appr_bias`，`range=null` ⇒ 无 t 可归一，写非零即破证明）＋`emo_surprise`（pending，无值）。",
+  "_basisDoc": "依据三档（每 term 必挂一个，缺标签即红）：A-1 依恋理论·ECR（外部常模，仓库内研究件）；A-2 资产既有方向表（根资产 `感情更新机制.md` §四「完整的拉动对应表」＋ `app/data/preset-axis.json` `_formulaNotes`；**方向不得反向**）；A-3 常识映射·可调（仓库内无学术依据者一律落这一档）。**本表不标【查到】**：除 A-1 的 ECR 常模外，没有为「某一维由某情绪维加权多少」找到可引的实证数值；「亲密关系研究」这一类在库内也无落点文件 ⇒ 相关项全部归 A-3 并标可调。",
+  "basis": {
+    "A-1": "依恋理论·ECR：焦虑（anxiety）／回避（avoidance）是**两个独立维**，方向＝威胁警觉（焦虑）／去激活（回避）。来源：`team/research/ecr-norm-anchor-01.md` E-1（Avoidance M=2.92 SD=1.19；Anxiety M=3.56 SD=1.12，Fraley ECR-R 常模，【查到】）＋ D-4（维度模型、切点人为 ⇒ 不做四类硬切）。与 `team/spec-resting-weights.md` §2 B-1 同源。",
+    "A-2": "资产既有方向（**方向不得反向**）：`感情更新机制.md` §四「完整的拉动对应表」逐维给出『受哪些情绪积累驱动／方向』；`app/src/core/numeric/affection-impact.ts` 的 `AFFECTION_DRIVERS` 是同一张表的代码形态；`app/data/preset-axis.json` `_formulaNotes` 给出 `emo_fear=anxNorm`、`emo_approach`、`emo_distance=avoNorm`、`emo_acceptance=(trust+intimacy)/2`、`emo_anger`（不认长期⇒易怒） 等映射。本表**只沿用方向**，幅度是我方给的（可调）。",
+    "A-3": "常识映射·可调：仓库内**没有**对应的学术/资产依据，按 `理论总纲`「文献不足时允许在理论＋常识上建断言，但必须标出来」登记。**每个 A-3 都是可调项，不是判据。**"
+  },
+  "_pendingDriver": "**暂缺维**标记（〔R05〕，已被〔R60〕取代）：行上的 `status:'pendingDriver'` ＝该维**这一轮不出值**。**现已清掉**：`aff_longing` 那一行的 `status`/`pendingDriverReason` 删除，改标 `driver:'expectation-window'`（见 `_driverDim`）。消费侧 `core/numeric/affection-state.ts` 按行上的 `driver` **现读**（不写死清单）。**不编值**（不 0.5 顶、不借别的维）：没有期待样本时该维仍不出值、逐条报「无可算输入」。",
+  "_driverDim": "**驱动维**标记（〔R60〕）：行上的 `driver:'expectation-window'` ＝该维的值**不由「主项＋修正项」加权组合算**（本行仍无 `main`，`affectionBaseOf` 照旧产不出基座），而由**窗口驱动源**每轮直接给值——`aff_longing` 的驱动源就是期待窗口里「被满足比例」（`team/spec-longing-origin.md` §二；实现在 `core/memory/expectation-window.ts:longingOf`，装配在 `adapters/expectation-wire.ts`）。该维因此**不进回归量／漂移量那两条腿**（值本身就是驱动源的读数），也不进组话必填的「缺值即抛」：驱动值缺（窗口里没有已定论的期待）⇒ 进 `skipped` 并带原话「无可算输入」。行上的 `terms`／`basisNote` **一字未动**（历史依据与算式不改）。",
+  "_rowsNote": "每行＝一维感情**基础值**；非零 3–4 条（沿用 RW-3 的 2–4 口径）；恰 1 条 `role=main`（|w_m|≥0.5）＋1–3 条 `role=correction`（|w_k|≤0.2，且 Σ|w_k| < |w_m|）；另满足 `|w_m|+Σ|w_k| < 1`（见 `_noTopOut`）。`basisNote`＝该行人话依据（依据来源分布写在这里）。",
+  "columns": [
+    "aff_intimacy",
+    "aff_commitment",
+    "aff_trust",
+    "aff_longing",
+    "aff_attach_anx",
+    "aff_attach_avo",
+    "addr_threshold_anx",
+    "addr_threshold_avo",
+    "exp_address_thr_emo",
+    "emo_joy",
+    "emo_sadness",
+    "emo_acceptance",
+    "emo_disgust",
+    "emo_fear",
+    "emo_anger",
+    "emo_surprise",
+    "emo_relief",
+    "emo_approach",
+    "emo_distance",
+    "aff_drift_band",
+    "appr_asem_weight",
+    "rate_attach_anx",
+    "rate_attach_avo_internal",
+    "rate_attach_avo_expression",
+    "time_percept_anx",
+    "time_percept_longing",
+    "time_percept_commitment",
+    "time_percept_avoid",
+    "appr_bias"
+  ],
+  "columnsNote": "列序＝`app/data/parameters.json` 的 `index` 1..29（逐项同名同序）。〔H254〕列已**回到 29**：H253 的 `pendingColumns`（9 个 role／w 全 null 的空列）已删，权重与行一字未动。`team/spec-resting-weights.md` RW-2 的「29 列」口径因此重新成立。",
+  "rows": [
+    {
+      "d": "aff_intimacy",
+      "basisNote": "亲密感＝「喜悦／趋近／接纳 持续高位 ⇒ ↑；疏离／悲伤 持续高位 ⇒ ↓」（`感情更新机制.md` §四 亲密感行，A-2 方向）；主项取 `emo_approach`（＝S3 亲密轴的归一化，方向 minToMax），回避作负修正（A-1 ECR 回避↑⇒亲密↓）。来源分布：A-2 ×2、A-1 ×1。",
+      "terms": [
+        {
+          "column": "emo_approach",
+          "w": 0.55,
+          "role": "main",
+          "basis": [
+            "A-2"
+          ]
+        },
+        {
+          "column": "emo_acceptance",
+          "w": 0.15,
+          "role": "correction",
+          "basis": [
+            "A-2"
+          ]
+        },
+        {
+          "column": "emo_sadness",
+          "w": -0.15,
+          "role": "correction",
+          "basis": [
+            "A-2"
+          ]
+        },
+        {
+          "column": "aff_attach_avo",
+          "w": -0.1,
+          "role": "correction",
+          "basis": [
+            "A-1",
+            "A-3"
+          ]
+        }
+      ]
+    },
+    {
+      "d": "aff_commitment",
+      "basisNote": "承诺感在 §四 里**没有单维情绪上升项**（唯一上升条件＝「冲突后被修复」的序列形状，静态轴给不出）⇒ 主项取 `emo_anger` **负向**为主：`preset-axis.json` `_formulaNotes.emo_anger` 逐字「不认长期 ⇒ 易怒」（方向不得反向）；疏离作负修正（§四 承诺感↓「长期冷淡且无恢复」的可得代理）；喜悦作正修正（A-3 常识：关系里有愉悦⇒更认长期）。来源分布：A-2 ×2、A-3 ×1。**这一行的主项是「反向代理」不是「正向驱动」，属 A-3 级别的构造 ⇒ 可调。**",
+      "terms": [
+        {
+          "column": "emo_anger",
+          "w": -0.55,
+          "role": "main",
+          "basis": [
+            "A-2",
+            "A-3"
+          ]
+        },
+        {
+          "column": "emo_distance",
+          "w": -0.15,
+          "role": "correction",
+          "basis": [
+            "A-2"
+          ]
+        },
+        {
+          "column": "emo_joy",
+          "w": 0.15,
+          "role": "correction",
+          "basis": [
+            "A-3"
+          ]
+        }
+      ]
+    },
+    {
+      "d": "aff_trust",
+      "basisNote": "信任＝「喜悦／接纳／趋近 持续高位 ⇒ ↑；愤怒／恐惧 持续高位 ⇒ ↓」（`感情更新机制.md` §四 信任行，A-2 方向）。主项取 `emo_acceptance`（＝(trustNorm+intimacyNorm)/2，方向同向）。来源分布：A-2 ×4（全部挂在同一张资产方向表上）。",
+      "terms": [
+        {
+          "column": "emo_acceptance",
+          "w": 0.55,
+          "role": "main",
+          "basis": [
+            "A-2"
+          ]
+        },
+        {
+          "column": "emo_joy",
+          "w": 0.15,
+          "role": "correction",
+          "basis": [
+            "A-2"
+          ]
+        },
+        {
+          "column": "emo_anger",
+          "w": -0.15,
+          "role": "correction",
+          "basis": [
+            "A-2"
+          ]
+        },
+        {
+          "column": "emo_fear",
+          "w": -0.1,
+          "role": "correction",
+          "basis": [
+            "A-2"
+          ]
+        }
+      ]
+    },
+    {
+      "d": "aff_longing",
+      "driver": "expectation-window",
+      "driverNote": "〔R60〕驱动源已接上：渴望＝期待窗口里「被满足比例」的两阶段函数（team/spec-longing-origin.md §二 §四）。值由 `adapters/expectation-wire.ts:advanceExpectations` 每轮现算、经管线 `driverValues` 直接落值（不走本行的加权组合，也不走回归／漂移两条腿）；没有期待样本时该维不出值并报「无可算输入」。本行 terms／basisNote 一字未动。",
+      "basisNote": "渴望＝「趋近被满足 ⇒ ↑」（感情更新机制.md §四 渴望行，A-2 方向）。〔H179 v4〕原主项「期待」维随所有者定稿摘除 ⇒ 本行只剩两条修正项（emo_approach +0.15／emo_sadness +0.10），**权重合计 <1、无 main**：是否补一项主项/重定幅度**不代定值**，登记为下游待定（team/spec-emotion-v4.md §6）。",
+      "terms": [
+        {
+          "column": "emo_approach",
+          "w": 0.15,
+          "role": "correction",
+          "basis": [
+            "A-2"
+          ]
+        },
+        {
+          "column": "emo_sadness",
+          "w": 0.1,
+          "role": "correction",
+          "basis": [
+            "A-3"
+          ]
+        }
+      ]
+    },
+    {
+      "d": "aff_attach_anx",
+      "basisNote": "依恋焦虑＝「恐惧／疏离 持续高位 ⇒ ↑；接纳／趋近 持续高位 ⇒ ↓」（`感情更新机制.md` §四 依恋焦虑行）；主项取 `emo_fear`（＝anxNorm）＋A-1（ECR 焦虑＝威胁警觉）。来源分布：A-2 ×4、A-1 ×1（主项同时挂两档）。",
+      "terms": [
+        {
+          "column": "emo_fear",
+          "w": 0.55,
+          "role": "main",
+          "basis": [
+            "A-2",
+            "A-1"
+          ]
+        },
+        {
+          "column": "emo_distance",
+          "w": 0.15,
+          "role": "correction",
+          "basis": [
+            "A-2"
+          ]
+        },
+        {
+          "column": "emo_acceptance",
+          "w": -0.15,
+          "role": "correction",
+          "basis": [
+            "A-2"
+          ]
+        },
+        {
+          "column": "emo_approach",
+          "w": -0.1,
+          "role": "correction",
+          "basis": [
+            "A-2"
+          ]
+        }
+      ]
+    },
+    {
+      "d": "aff_attach_avo",
+      "basisNote": "依恋回避＝「愤怒／疏离 持续高位 ⇒ ↑；趋近反复被安全回应 ⇒ ↓」（`感情更新机制.md` §四 依恋回避行）；主项取 `emo_distance`（＝ avoNorm）＋A-1（ECR 回避＝去激活）。来源分布：A-2 ×3、A-1 ×1。",
+      "terms": [
+        {
+          "column": "emo_distance",
+          "w": 0.55,
+          "role": "main",
+          "basis": [
+            "A-2",
+            "A-1"
+          ]
+        },
+        {
+          "column": "emo_anger",
+          "w": 0.15,
+          "role": "correction",
+          "basis": [
+            "A-2"
+          ]
+        },
+        {
+          "column": "emo_approach",
+          "w": -0.15,
+          "role": "correction",
+          "basis": [
+            "A-2"
+          ]
+        }
+      ]
+    }
+  ]
+}

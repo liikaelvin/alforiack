@@ -1,0 +1,70 @@
+{
+  "_note": "**Q-004＝A 的落地数据**:规则的批准记录、k 的推导与值域来源。**不含任何自定常数**(k 由 rangeUpper/2 推出)。",
+  "tierMeaning": "`tier` 标的是**值域项的档位**:『**②**』＝值域**有据**(文档给了尺度/界,能取到原文落点);『**③**』＝**纯拍**(文档未给界)。⚠️ **它不是\"默认值\"的档** —— 默认值与值域是两件事,**不得共用一个 `tier`**。",
+  "approvals": [
+    {
+      "id": "Q-003",
+      "decision": "A",
+      "source": "team/values-proposal-g012.md 背景(所有者原话「做就行」)"
+    },
+    {
+      "id": "Q-004",
+      "decision": "A",
+      "source": "team/values-proposal-g012.md §5 表:采用线性式(offset=符号×k×strength×confidence,k 为量程上限的一半)"
+    }
+  ],
+  "rule": {
+    "formula": "offset = direction_sign × k × strength × confidence",
+    "kDerivation": "rangeUpper / 2",
+    "source": "values-proposal-g012 §3 第 6 条",
+    "approvedBy": "Q-004=A"
+  },
+  "ranges": [
+    {
+      "parameterId": "emo_joy",
+      "tier": "②",
+      "tierObject": "值域项(不是默认值)",
+      "rangeUpper": 1,
+      "rangeUpperIsTeamValue": false,
+      "rangeSource": "变量列表 L56(原文含值域 0–1)"
+    },
+    {
+      "parameterId": "aff_intimacy",
+      "tier": "②",
+      "tierObject": "值域项(不是默认值)",
+      "rangeUpper": 1,
+      "rangeUpperIsTeamValue": false,
+      "rangeSource": "变量列表 L101(原文含 −1 – +1)"
+    }
+  ],
+  "rules": [
+    {
+      "parameterId": "aff_drift_band",
+      "kind": "rule",
+      "value": null,
+      "valueCell": false,
+      "tier": null,
+      "tierApplicable": false,
+      "ruleSource": "参数清单 §6.2",
+      "ruleShape": "一组(快/中/慢三档);其值＝各维落在哪个档",
+      "rangeSource": "团队构造 · 文档未载",
+      "teamConstructed": {
+        "definedBy": "dev-core(task-97)",
+        "basis": "两处候选落点都不写值域 ⇒ 该值域**未取到/未载**:`术语表` L815 明说它是「一条规则,不是一格待填的数」(故无值域);`初始化清单` L335 只给编号与户主(29 aff_drift_band 漂移分维差异 漂移分维 无 #NN · 户主 §2.3 感情),**既无 0–1 也无 −1–+1**",
+        "candidatesChecked": [
+          "术语表 L815(只说明它是规则,无值域)",
+          "初始化清单 L335(只有编号与户主,无值域)"
+        ],
+        "priorClaimRetracted": "原写「参数清单 值域列(漂移分维差异 0–1)」⇒ 该 id 在 `参数清单` 内 **0 命中**,声称不成立,**已撤**",
+        "replacementNote": "`rangeUpper = 1` 系**团队取值**(只为让 k = rangeUpper/2 可算),**不是文档值域**;取到真实落点即替换",
+        "verifiedBy": "archivist(逐字转述两处候选落点)"
+      },
+      "note": "**它没有数值格,也没有值域**(`初始化清单` §5.5.4:一条规则/映射,不是一格待填的数)⇒ 从 `ranges` 移出、记入 `rules`;**不适用 `tier`**"
+    }
+  ],
+  "_counts": {
+    "initialParamCount": 31,
+    "numberedParamCount": 28,
+    "note": "**口径区分**（R-031 · `task-164`：改前「29＝`INIT_PARAMS` 1–29 行(项数)」→ 改后「31＝参数表**总项数**＝29 附录项 ＋ 世界两维枚举 2 项(#30 `env_nature`／#31 `env_civ`，见 `team/spec-world-params.md` §2)」）:28＝其中的**有编号项**(`#NN`);`aff_drift_band` 属前者、不属后者(它是**规则/映射**);世界两维亦属前者、不属后者(它们是**枚举**,无编号、无数值格)。本文件的值域表**只覆盖数值格项**。"
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "_note": "**团队构造物 · 测试输入**(不是模型产出,也不是资产取值)。A 类 quote 由转换器从 `archive-d1-standardized.converted.json` 的 trait **逐字切片**得到(保证 T3 的逐字命中);其余项走 B 类。",
+  "extractor": {
+    "model": null,
+    "revision": null,
+    "temperature": null,
+    "note": "样例记录:人工/脚本构造,非模型产出 ⇒ S-1/S-3 未定(不伪造)。"
+  },
+  "entries": [
+    {
+      "evidence_id": "std-001",
+      "kind": "support",
+      "parameter": "aff_intimacy",
+      "source": {
+        "block": "trait",
+        "paragraph": 1
+      },
+      "quote": "她话不多，回应偏短",
+      "direction": "low",
+      "strength": "中",
+      "confidence": "中",
+      "rationale": "由 app/selfcheck/convert-standard-sample.mjs 从 trait 逐字切片生成(团队测试输入)。",
+      "dual_use": false
+    },
+    {
+      "evidence_id": "std-002",
+      "kind": "support",
+      "parameter": "aff_commitment",
+      "source": {
+        "block": "trait",
+        "paragraph": 1
+      },
+      "quote": "被夸时会先否认一句再接受",
+      "direction": "high",
+      "strength": "中",
+      "confidence": "中",
+      "rationale": "由 app/selfcheck/convert-standard-sample.mjs 从 trait 逐字切片生成(团队测试输入)。",
+      "dual_use": false
+    },
+    {
+      "evidence_id": "std-003",
+      "kind": "support",
+      "parameter": "aff_attach_avo",
+      "source": {
+        "block": "trait",
+        "paragraph": 1
+      },
+      "quote": "对重复的追问会显得不耐烦",
+      "direction": "high",
+      "strength": "高",
+      "confidence": "中",
+      "rationale": "由 app/selfcheck/convert-standard-sample.mjs 从 trait 逐字切片生成(团队测试输入)。",
+      "dual_use": false
+    },
+    {
+      "evidence_id": "std-004",
+      "kind": "support",
+      "parameter": "aff_attach_anx",
+      "source": {
+        "block": "trait",
+        "paragraph": 1
+      },
+      "quote": "提到\"主人\"以外的人时明显降温",
+      "direction": "high",
+      "strength": "低",
+      "confidence": "中",
+      "rationale": "由 app/selfcheck/convert-standard-sample.mjs 从 trait 逐字切片生成(团队测试输入)。",
+      "dual_use": false
+    },
+    {
+      "evidence_id": "std-b-01",
+      "kind": "no_evidence",
+      "parameter": "aff_trust",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-02",
+      "kind": "no_evidence",
+      "parameter": "aff_longing",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-03",
+      "kind": "no_evidence",
+      "parameter": "addr_threshold_anx",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-04",
+      "kind": "no_evidence",
+      "parameter": "addr_threshold_avo",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-05",
+      "kind": "no_evidence",
+      "parameter": "exp_address_thr_emo",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-06",
+      "kind": "no_evidence",
+      "parameter": "emo_joy",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-07",
+      "kind": "no_evidence",
+      "parameter": "emo_sadness",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-08",
+      "kind": "no_evidence",
+      "parameter": "emo_acceptance",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-09",
+      "kind": "no_evidence",
+      "parameter": "emo_disgust",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-10",
+      "kind": "no_evidence",
+      "parameter": "emo_fear",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-11",
+      "kind": "no_evidence",
+      "parameter": "emo_anger",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-12",
+      "kind": "no_evidence",
+      "parameter": "emo_surprise",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-14",
+      "kind": "no_evidence",
+      "parameter": "emo_approach",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-15",
+      "kind": "no_evidence",
+      "parameter": "emo_distance",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-16",
+      "kind": "no_evidence",
+      "parameter": "aff_drift_band",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-17",
+      "kind": "no_evidence",
+      "parameter": "appr_asem_weight",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-18",
+      "kind": "no_evidence",
+      "parameter": "rate_attach_anx",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-19",
+      "kind": "no_evidence",
+      "parameter": "rate_attach_avo_internal",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-20",
+      "kind": "no_evidence",
+      "parameter": "rate_attach_avo_expression",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-21",
+      "kind": "no_evidence",
+      "parameter": "time_percept_anx",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-22",
+      "kind": "no_evidence",
+      "parameter": "time_percept_longing",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-23",
+      "kind": "no_evidence",
+      "parameter": "time_percept_commitment",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-24",
+      "kind": "no_evidence",
+      "parameter": "time_percept_avoid",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-25",
+      "kind": "no_evidence",
+      "parameter": "appr_bias",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-26",
+      "kind": "no_evidence",
+      "parameter": "env_nature",
+      "abstain_reason": "unsupported"
+    },
+    {
+      "evidence_id": "std-b-27",
+      "kind": "no_evidence",
+      "parameter": "env_civ",
+      "abstain_reason": "unsupported"
+    }
+  ]
+}

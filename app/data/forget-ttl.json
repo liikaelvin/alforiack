@@ -1,0 +1,23 @@
+{
+  "kind": "forget-ttl",
+  "version": 1,
+  "what": "〔memory-v2·R4 前置〕遗忘 TTL 的三档（未成条池／太泛池／原始记录）＋ 取值来源。运行时取料口＝app/src/core/memory/forget-ttl.ts:loadForgetTtlParams。三件的取值与 app/data/tidy-vote.json:params 里的同名字段**逐项同值**（那边只是缺省快照，本件是唯一取料口），由 app/scripts/h312-forget-ddl-check.mjs T1 逐项比对。",
+  "runtimeCloud": false,
+  "tag": "团队构造·可调",
+  "adjustable": true,
+  "params": {
+    "unpeggedTtlMs": 3600000,
+    "tooGenericTtlMs": 3600000,
+    "rawTtlMs": 3600000
+  },
+  "rationale": {
+    "unpeggedTtlMs": "〔H310〕未成条池 1 小时真删：`at + unpeggedTtlMs <= now` ⇒ 从池里移除、不再可查（`unpegged-expiry.ts:expireUnpegged`）。1 小时原本写在 tidy-vote.json:params 里，随 R4（tidy-vote 废弃）迁到这里——**值没变**。",
+    "tooGenericTtlMs": "〔H312〕太泛池 1 小时真删：进池即定 `expireAt = at + tooGenericTtlMs`，到点真删（`unpegged-expiry.ts:expireGenericPools`）。与 app/data/forget-ddl.json:tooGeneric.ttlMs 同值（h312 T1 比对）。**值没变**。",
+    "rawTtlMs": "〔H330〕原始记录里**没被任何摘要引用**的句子按 `at + rawTtlMs` 真删；被引用的句子一律不删（`unpegged-expiry.ts:expireRawRecords`）。缺省与未成条池同档。**值没变**。"
+  },
+  "discipline": {
+    "whyThisFile": "把「遗忘 TTL」从 tidy-vote 的参数件里分出来：tidy-vote 要废弃（§11.2），但两个池的 DDL 得留着 ⇒ 取料口先搬家，将来删 tidy-vote 才不会把 DDL 一起弄断。",
+    "fourTiers": "四档（one-hour／one-daypart／five-days／thirty-days）的**定档表**仍在 app/data/forget-ddl.json；本件只给这三处池级 TTL，不改四档。",
+    "noFifthTier": "写 forget-ddl 的档位时不许出现第五档（`forget-ddl.ts:FORGET_DDL_TIER_ORDER` 只有四档，写别的会让 readTopicStore 直接抛）。"
+  }
+}

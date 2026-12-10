@@ -1,0 +1,52 @@
+{
+  "schema": "lifecycle-params/1",
+  "_meta": {
+    "what": "生命周期（T6 休眠复苏 / T4 定时 / T5 自主行动冷却）的全部数值面：`app/src/core/hibernate.ts` 只读本文件，代码内无默认值、无阈值常量。",
+    "writer": "dev-core（T6 单）",
+    "writtenAt": "2026-10-21",
+    "primarySources": [
+      "本批派单硬口径（所有者 2026-10-21「基本都可以并发写主体，然后统一接入」批）：距最后在场满 5 天 ⇒ 回溯认定入睡；补演上限 3 天；自主行动冷却 10 分钟；日记空闲 3 分钟 / 积压上限 1 天",
+      "team/dsh/RULES.md §0-1（单一事实源：参数只在本件；代码不写数值）"
+    ],
+    "shape": "每键 `{value, source|gap}`（同 creed-params.json／evolution-params.json 的写法）。消费方一律走 `hibernate.ts:loadLifecycleParams()` 取数，**不要自己 JSON.parse 后猜层**。",
+    "discipline": "规格／派单给了值的写 `source`（原文锚）；没给的写 `gap`，不填数冒充已定。",
+    "status": "团队构造值",
+    "statusWhy": "团队构造值（冬眠/长睡眠相关阈值；长睡眠已废止 #58）—— 所有者裁定 #70⑦"
+  },
+  "daySeconds": {
+    "value": 86400,
+    "source": "单位换算：1 天＝86400 秒（同 app/data/creed-params.json / evolution-params.json 的 daySeconds；换算常量，不是可调阈值）"
+  },
+  "daysPerYear": {
+    "value": 365,
+    "gap": "「年」的取数口径未载：复苏提示「本次冬眠时长：{年} 年 {天} 天」只给模板。本件按 1 年＝365 天（平年日数）换算、年取整后余数为天；是否用自然年历（闰年／跨 2 月 29 日）未定 ⇒ 团队构造，待核验方裁。定值后只改本键，不动代码。"
+  },
+  "offlineHibernateDays": {
+    "value": 5,
+    "source": "本批派单硬口径：「距最后在场满 5 天（进数据件可调）⇒ 启动时回溯认定入睡」；同批给定世界提示原文「世界检测到用户已连续 5 天未连接…」"
+  },
+  "catchUpMaxDays": {
+    "value": 3,
+    "source": "本批派单硬口径：「补演上限 3 天（超出记 gap）」"
+  },
+  "blankGapCoarsenDays": {
+    "value": 5,
+    "source": "**所有者裁定 #60**（team/DECISIONS-xinyun.md §60）逐字：「就是5天。」——指「两条世界通知的载荷时间戳之差 ≤ 5 天 ⇒ 补演；> 5 天 ⇒ 冬眠（粗化结算）」。与 offlineHibernateDays 同值但**口径不同**：那个是「距最后在场满 5 天 ⇒ 回溯认定入睡」，这个是「这次空白按冬眠结算」；改一个不动另一个。消费方：core/catchup/blank.ts:blankGapOf（判时长只读载荷时间戳）。"
+  },
+  "proactiveCooldownMinutes": {
+    "value": 10,
+    "source": "本批派单硬口径：「自主行动冷却：打开后 10 分钟内不主动」（T5 读同一键，值不在此重复登记）"
+  },
+  "diaryIdleMinutes": {
+    "value": 3,
+    "source": "本批派单硬口径（T4／T5 读同一键）：日记空闲 3 分钟"
+  },
+  "diaryBacklogMaxDays": {
+    "value": 1,
+    "source": "本批派单硬口径（T4 读同一键）：日记积压上限 1 天"
+  },
+  "catchupContentMinItems": {
+    "value": 1,
+    "gap": "**团队构造·待确认**（B-25）。所有者裁定 #62 逐字只说方向：「整理甚至都没发生过。因为内容不够一次整理的。」——『内容不够』等于几条**没给数**；B-25 简报把「时段整理／睡眠巩固」的内容定成「未整理对话/事件 ≥ 一条才算有内容」，本件按 1 条落地。口径：`pendingTurns + pendingEvents ≥ 本值` ⇒ 有内容；否则 noop（不写摘要、不写轮档、不进界面痕迹）。消费方：core/catchup/content.ts:hasContent（代码里只有镜像常量 CONTENT_MIN_ITEMS；_tmp/b25/check-b25.mjs 的 T1 逐项比对数据件与镜像，不同即红）。改口径：只改本键＋镜像常量那一行。"
+  }
+}

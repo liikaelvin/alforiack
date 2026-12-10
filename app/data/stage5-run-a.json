@@ -1,0 +1,167 @@
+{
+  "recordVersion": 1,
+  "memoryConfig": {
+    "retrievalThreshold": -2.4356005054539454,
+    "initialActivation": 0.8,
+    "activationDecayExponent": 0.5,
+    "usageBoost": 0.1,
+    "thresholdKind": "测试输入 · 非产品数值(文档只载「激活值超过阈值才被检索」的机制,未载阈值数值 τ)"
+  },
+  "recallScenario": {
+    "writtenId": "mem-001",
+    "deltaHours": 48,
+    "retrieval": {
+      "atEpochSeconds": 1790812944000,
+      "recalled": [
+        {
+          "id": "mem-001",
+          "activation": -1.9356005054539456
+        }
+      ],
+      "considered": 1,
+      "threshold": -2.4356005054539454,
+      "thresholdKind": "测试输入 · 非产品数值(文档只载「激活值超过阈值才被检索」的机制,未载阈值数值 τ)",
+      "undeterminedIds": []
+    }
+  },
+  "triggers": [
+    {
+      "atEpochSeconds": 1790812857600,
+      "date": "58718-08-09",
+      "fired": true,
+      "outcome": "有内容"
+    },
+    {
+      "atEpochSeconds": 1790812944000,
+      "date": "58718-08-10",
+      "fired": true,
+      "outcome": "无记录(她没来 ⇒ 不实时记录)"
+    },
+    {
+      "atEpochSeconds": 1790813030400,
+      "date": "58718-08-11",
+      "fired": true,
+      "outcome": "空白日"
+    },
+    {
+      "atEpochSeconds": 1790813116800,
+      "date": "58718-08-12",
+      "fired": true,
+      "outcome": "无记录(她没来 ⇒ 不实时记录)"
+    }
+  ],
+  "triggerCount": 4,
+  "undueSegmentResult": {
+    "declaredDurationHours": 6,
+    "boundariesCrossedInSegment": 0,
+    "triggerCountInSegment": 0,
+    "diaryEntriesCreatedInSegment": 0,
+    "continuedHours": 18,
+    "boundariesCrossedAfterContinue": 1,
+    "triggerCountAfterContinue": 1,
+    "note": "本段在**独立日记库**上驱动(不影响 days 的 4 次触发);续推段的触发用「她来了/空文本」的驱动性输入,属驱动选择、不是产品语义"
+  },
+  "diaryBeforeInference": [
+    {
+      "date": "58718-08-09",
+      "state": "有内容",
+      "author": "她",
+      "inferred": false,
+      "backfilled": false,
+      "trace": ""
+    },
+    {
+      "date": "58718-08-11",
+      "state": "空白日",
+      "author": "她",
+      "inferred": false,
+      "backfilled": false,
+      "trace": ""
+    }
+  ],
+  "diary": [
+    {
+      "date": "58718-08-09",
+      "state": "有内容",
+      "author": "她",
+      "inferred": false,
+      "backfilled": false,
+      "trace": ""
+    },
+    {
+      "date": "58718-08-10",
+      "state": "断档",
+      "author": "系统",
+      "inferred": true,
+      "backfilled": false,
+      "trace": "断档痕迹:该日她没来,由系统**事后推断**补出(非实时记录)"
+    },
+    {
+      "date": "58718-08-11",
+      "state": "空白日",
+      "author": "她",
+      "inferred": false,
+      "backfilled": false,
+      "trace": ""
+    },
+    {
+      "date": "58718-08-12",
+      "state": "断档",
+      "author": "系统",
+      "inferred": true,
+      "backfilled": false,
+      "trace": "断档痕迹:该日她没来,由系统**事后推断**补出(非实时记录)"
+    }
+  ],
+  "diaryAfterBackfill": [
+    {
+      "date": "58718-08-09",
+      "state": "有内容",
+      "author": "她",
+      "inferred": false,
+      "backfilled": false,
+      "trace": ""
+    },
+    {
+      "date": "58718-08-10",
+      "state": "有内容",
+      "author": "她",
+      "inferred": true,
+      "backfilled": true,
+      "trace": "断档痕迹:该日她没来,由系统**事后推断**补出(非实时记录)"
+    },
+    {
+      "date": "58718-08-11",
+      "state": "空白日",
+      "author": "她",
+      "inferred": false,
+      "backfilled": false,
+      "trace": ""
+    },
+    {
+      "date": "58718-08-12",
+      "state": "断档",
+      "author": "系统",
+      "inferred": true,
+      "backfilled": false,
+      "trace": "断档痕迹:该日她没来,由系统**事后推断**补出(非实时记录)"
+    }
+  ],
+  "memoryCountBeforeReread": 1,
+  "memoryCountAfterReread": 1,
+  "activationBeforeReread": -1.9356005054539456,
+  "activationAfterReread": 0.13353139262452257,
+  "modelCallCount": 0,
+  "zeroTokenScope": "阶段 5 相关代码(core/memory/** ＋ core/diary/** ＋ 本 CLI);不含全 app/src 字面全集",
+  "shapeStatus": {
+    "timezoneSplit": "桩 · 时区口径未载(待回查确认)⇒ 由夹具声明偏移",
+    "consolidationThreshold": "桩 · 巩固门槛未载(待回查确认)⇒ 本轮不实现巩固判定",
+    "registeredAs": "阶段 5 收尾前必补转述/定值(阈值数值 · 时区口径 · 巩固门槛)"
+  },
+  "teamInventedFields": "以下字段名为**团队自造 · 文档未载**:`retrievalThreshold`／`capImpactSteps`／`capImpactMagnitude`／`position`／`zeroTokenScope`／`INJECTION_UNIT_NOTE`／`shapeStatus`／`freeze`／`integerSemantics`／`modelCallCount`(文档不管代码变量名,但它们暴露在产出里、构成产出契约 ⇒ 在本文件中集中声明一次)",
+  "injectionFormVersion": "injection-form-v2(称呼选择器＝默认／直呼／防御式;v1 为序号 1|2|3,已废除);既有 C 段证据**仍有效**(效应来自五个连续量与键名);但注入文本形态已变 ⇒ 将来的对照**必须用新形态重跑并重新登记**(见 INJECTION_FORM_VERSION)。",
+  "provenance": {
+    "inputs": "阈值/初始激活值/**衰减参数 d**/使用增益/日历/时区 ⇒ 全部来自夹具(**测试输入 · 非产品数值**)",
+    "notProductData": "本产出的输入均为测试输入;断档为**事后推断**的第三态,非实时记录"
+  }
+}

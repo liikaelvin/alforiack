@@ -1,0 +1,17 @@
+{
+  "kind": "topic-store-file",
+  "version": 1,
+  "what": "〔H311／H312／H314／H316〕话题库（tidy 库：桩结点 ＋ 未成条池 ＋ 太泛池 ＋ 核心记忆集合 core）的**落盘路径与形状版本**。运行时取料口＝app/src/adapters/topic-store-file.ts:loadTopicStoreFileConfig（每次读写前读本件，路径不写死在代码里）；磁盘形状的校验与序列化＝app/src/core/memory/topic-store.ts（toDiskShape／fromDiskShape／setCore，纯函数零 I/O）。本件只给路径与版本，不含判定逻辑。",
+  "runtimeCloud": false,
+  "tag": "团队构造·可调",
+  "adjustable": true,
+  "adjustableNote": "file 可改成别的落点（自跑／门禁指到 _tmp/** 就不会碰真实运行态）；storeVersion 是磁盘形状的版本闸——改它必须同时改 core/memory/topic-store.ts:TOPIC_STORE_VERSION，否则 fromDiskShape 会按「版本不符」拒读并给恢复建议（不静默清空）。〔memory-v2 覆盖版·§7〕形状版本＝topic-store/v8（块形状 v8：id/level/seg/entries[{ref,at,text,tokens,level}]/prevHash/hash/mergedFrom[]）；**旧 v6／v7 库不读、不迁移**（docs/plan-memory-v2-override.md §二）。H330 时形状版本是 topic-store/v6（v6 追加原始记录 rawRecords；v5 在 core 里追加信念本体 creedIds；v4 追加信念池 creeds；v3 追加核心记忆集合 core）；旧 v5／v4／v3／v2／v1 文件仍可**读**（读旧写新：v5 自动补空 rawRecords，v4 补空 core.creedIds，v3 另补空 creeds，v2／v1 再补空 core，v1 再按 H312 把待定池迁进太泛池）。",
+  "file": "app/runtime/topic-store.json",
+  "storeVersion": "topic-store/v8",
+  "writePoint": "时段收尾整理成功后**落盘一次**（一次整理一次写，不逐条写）：adapters/topic-store-file.ts:tidyDaypartPersistingStore → 内部 tidyDaypartSegments（core，纯内存）返回新库后由本层 toDiskShape ＋ 原子写（.tmp → rename → 回读逐字校验）。",
+  "readPoint": "进程启动／首次整理前读一次：adapters/topic-store-file.ts:readTopicStore（文件不存在 ⇒ 空库；坏文件 ⇒ 抛，不静默清空）。",
+  "corruptPolicy": "版本不符／字段缺／桩 id 不在 motifs.json ⇒ 一律抛错并点名，**不写盘、不清空**；原文件原样保留，由人决定迁移或改名留档。",
+  "motifs": "app/data/motifs.json（motifs/v3；桩 id 的合法性以此为准）",
+  "schema": "app/data/topic-store-schema.json（运行时库形状的唯一事实源）",
+  "v19PromptUpstream": "prompts/topic-merge.v19.md"
+}

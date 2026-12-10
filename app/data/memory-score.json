@@ -1,0 +1,45 @@
+{
+  "kind": "memory-score",
+  "version": 2,
+  "what": "〔memory-v2·R5〕记忆条目的分数权重 w1/w2/w3（docs/memory-v2.md §五 的算式 score = (w1·桩 + w2·情绪 + w3·次元重要度) / (w1+w2+w3)）。运行时取料口＝app/src/core/memory/memory-score.ts:loadScoreWeights。",
+  "weights": {
+    "w1": 6,
+    "w2": 1,
+    "w3": 3
+  },
+  "config": {
+    "pegGranularity": "binary",
+    "emotionCap": null,
+    "note": "两个精度口径（所有者 2026-12-01 未细分）。pegGranularity: 'binary'＝挂了桩就 1.0（对应他的原话「挂桩和不挂桩是最重要的」）／'face'＝再按桩面/桩的分量细分（F01 与 F12 便不同分）。emotionCap: null＝情绪不封顶／给个 0..1 的数＝封顶（想「只在平手时裁决」就压到很小，如 0.05）。两种都由 memory-score.ts:componentsOf 实现，改这里即可，不用改代码。"
+  },
+  "ownerRuling": {
+    "at": "2026-12-01",
+    "verbatim": "首先，挂桩和不挂桩是最重要的。挂桩的条目中的重要部分一定比不挂桩的烂的慢。其次，情绪是一个加分项。除了这两个因素以外，一律按照之前的次元重要程度排。",
+    "reading": [
+      "① 挂桩 > 不挂桩 ⇒ 任何挂桩条目都必须压过任何不挂桩条目（哪怕它情绪为零、次元重要度为零，而对方两项拉满）。",
+      "② 挂桩条目内部的先后由「次元重要程度」决定（第 ① 条里的「重要部分」），情绪只是加分项、不能翻档。",
+      "③ 情绪 ≠ 主序：它只在同档内往上抬，不决定档位。",
+      "④ 除挂桩与情绪之外的一切，都按既有「次元重要程度」排。"
+    ]
+  },
+  "constraints": {
+    "pegDominance": "w1 > w2 + w3 ⇒ 挂桩(1,0,0) 的分 > 不挂桩(0,1,1) 的分，两条断言在 check-memory-score.mjs T7 里锁死",
+    "emotionIsAdditive": "0 < w2 < w3 ⇒ 情绪能加分，但同档内次元重要度比情绪更能抬分（情绪不翻档）",
+    "scaleFree": "三个权重同乘任意正数不改变任何排序（算式除以权重和）⇒ 6:1:3 与 60:10:30 等价",
+    "reproducible": "同一输入同一排序（并列按 ref 定序）"
+  },
+  "components": {
+    "peg": "1.0＝挂了桩；0.0＝没挂桩（本次裁定把「挂桩/不挂桩」当二分，§五 里「面/桩的分量」暂未参与——见 openQuestions）",
+    "arousal": "条目自带的 |arousal|（真库现成字段，已归一 0..1）",
+    "token": "次元重要程度（`core/memory/token-significance.ts`／`token-two-tier.ts` 那一套；缺则按既有分词器现算）"
+  },
+  "openQuestions": [
+    "§五 写的是「桩权重(peg 面/桩的分量)」——本次裁定只说了「挂桩／不挂桩」，所以 peg 当二分。面/桩（哪个面、关联级 core/direct/one-hop）要不要再细分？不细分的话，F01 与 F12 的条目同分。",
+    "情绪是加分项：有没有上限？现在它是 [0,1] 线性加分、最大贡献 w2/(w1+w2+w3)=10%。要不要封顶，或者只当平手时的裁决？"
+  ],
+  "discipline": {
+    "noDefault": "代码里没有任何默认权重；本件 weights 是所有者裁定后的唯一来源。",
+    "invariantsInGate": "上面 constraints 的前两条由 app/scripts/check-memory-score.mjs T7 断言；谁改了数破坏裁定，门禁立刻红。",
+    "noClamp": "分量越界（<0 或 >1）直接抛，不夹取：夹取会把喂错的输入藏起来。"
+  }
+}

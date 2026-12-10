@@ -1,0 +1,28 @@
+{
+  "kind": "recall-emergence",
+  "version": "recall-emergence/v1",
+  "what": "〔memory-v2 覆盖版·R14／R15〕涌现（三种定位）与再记忆的**数值／落点数据件**（唯一数值源）：`app/src/core/memory/recall-emergence.ts` 里不写任何阈值，纯函数只认入参；`params` 由接线方（T5：ui-api／检索装配）读出来传进去。设计口径：docs/memory-v2.md §3-R14（内容重合→条目／信念重合→链式／活跃期待重合→段点）＋ §4（默认 token Jaccard ≥ 0.5 视为「高度重合」，阈值进数据件；再记忆新区块 level=时段、内容原文、originRef 指回原条目）＋ §8（三条定位、追加原文带 originRef、串链可复现）。",
+  "runtimeCloud": false,
+  "tag": "团队构造·可调",
+  "adjustable": true,
+  "adjustableNote": "`params` 里每个值都可改，改完不需要动代码（纯函数只认入参）；自检 `app/scripts/check-memory-emergence.mjs` 会逐项比对 `RECALL_EMERGENCE_DEFAULTS` 与本文件，**漂移即红**。`jaccardThreshold` 调低 ⇒ 更容易涌现（误报多）；调高 ⇒ 更严（漏报多）。`maxHits` 只是单次涌现的交付上限（超出如实记 droppedByBudget，不静默丢）。",
+  "params": {
+    "jaccardThreshold": {
+      "value": 0.5,
+      "source": "docs/memory-v2.md §4「涌现：默认 token 重合（Jaccard）≥ 0.5 视为「高度重合」，阈值进数据件」——数值逐字照抄设计，不是团队构造。"
+    },
+    "maxHits": {
+      "value": 8,
+      "gap": "§4 只说「三种定位」，没给单次涌现最多交几条 ⇒ 团队构造 8 条（超出时按相似度→时刻排序裁掉，并把裁掉的条数写进 droppedByBudget），待所有者裁。"
+    }
+  },
+  "links": {
+    "file": "app/runtime/recall-links.json",
+    "shape": "{\"kind\":\"recall-links\",\"version\":\"recall-links/v1\",\"links\":[{originRef,ref,blockId,at}]}",
+    "note": "再记忆的**链接账**（R15「带 originRef 指向原条目；下次回忆沿链接串链」）。§1 的 Entry 形状没有 originRef 字段、blockchain.ts 的块条目也只收 ref/at/text/tokens/level，所以「指回原条目」落在账本里、按 ref 指回块（与 §1「可变数据放索引／账本」同一口径）。形状与校验＝core/memory/recall-emergence.ts（recallLinkStoreOf／recallLinkStoreToDiskShape／fromRecallLinkDiskShape），串链＝recallChainOf；落盘适配器尚未接线（T5）。"
+  },
+  "hitsCounter": {
+    "file": "app/runtime/recall-hits.json",
+    "note": "〔R13〕被想起的**次数**（旧「被想起加分」作废）。只记次数，供 R5 信念汇总用；`recall-window` 不再把次数合成任何分数（自检 T5 负控钉住这一点）。读写口＝adapters/recall-hits-file.ts。"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "version": "wx-refresh/1",
+  "note": "R80：现实同步的两个 TTL（天气／定位分开）。本件是这两个数的**唯一落点**——产品代码里不许再写字面量（`app/src/adapters/wx-refresh-config.ts` 是唯一读取口）。",
+  "weatherTtlSeconds": 900,
+  "locationTtlSeconds": 3600,
+  "_meta": {
+    "ownerRuling": "天气15分钟，城市1小时。",
+    "weatherTtlSeconds": "所有者裁定逐字：「天气15分钟，城市1小时。」⇒ 天气 15 分钟＝900 秒（R78 起沿用，R80 未改；此前落在 `weather-reality.ts:REFRESH_INTERVAL_SECONDS`，R80 移到这里）。",
+    "locationTtlSeconds": "所有者裁定逐字：「天气15分钟，城市1小时。」⇒ 城市（IP 定位）1 小时＝3600 秒（R80 新增；R78 的毛病是「有 location 就永不再定位」，用户换城市后世界永远停在旧城市）。",
+    "independence": "两个判定**互相独立**：一次 `/turn` 可能只刷天气（不动 IP）、只刷定位、或两者都刷。天气 TTL 到点而定位未到点 ⇒ 只刷天气、不打限速端点。",
+    "whyThisFile": "选 `app/data/` 而不是缓存目录：这是**配置常量**（所有者裁定），不是运行态；与 `app/data/refresh-config.json`／`window-lines.json` 同类，走「数据件→适配层读口」的同一条先例。"
+  }
+}

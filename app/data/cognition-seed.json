@@ -1,0 +1,5 @@
+{
+  "schema": "cognition-seed/v1",
+  "_note": "出生自带的语言经验（spec §七⑤）：**当前为空**——这条槽位保留（读侧要求文件在），说法由抄写轮在真实对话里长出来。2026-12-09 所有者：原先这里放的 10 条（今晚月色真美／rickroll／雨女无瓜…）是**测试数据**，不是他的预设 ⇒ 已清空，原文移到 `app/selfcheck/fixtures/cognition-seed-demo.json` 当夹具。条目的形状与字段见 `team/spec-cognition-layer.md` §三。",
+  "entries": []
+}

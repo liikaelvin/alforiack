@@ -1,0 +1,28 @@
+{
+  "input": {
+    "subject": "蓝安安",
+    "atEpochSeconds": 1759000000,
+    "reason": "测试输入:飞升样例",
+    "fields": [
+      "kind",
+      "subject",
+      "atEpochSeconds",
+      "reason",
+      "fields"
+    ]
+  },
+  "tombstone": {
+    "kind": "tombstone",
+    "recordVersion": 1,
+    "subject": "蓝安安",
+    "atEpochSeconds": 1759000000,
+    "reason": "测试输入:飞升样例",
+    "fields": [
+      "kind",
+      "subject",
+      "atEpochSeconds",
+      "reason",
+      "fields"
+    ]
+  }
+}

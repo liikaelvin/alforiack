@@ -1,0 +1,118 @@
+{
+  "takeDate": "2026-12-06",
+  "scope": "app/src/**/*.ts (excl .d.ts)",
+  "readings": [
+    {
+      "name": "① 单文件 ≤ 400 行（棘轮：新超线／变长／陈旧登记 ⇒ FAIL；登记表可读）",
+      "detail": "文件=1032;越线=77;新超线=[];变长=[];陈旧登记=[];登记表可读=true",
+      "parsed": 1032
+    },
+    {
+      "name": "② 单函数 ≤ 80 行 ＋ 棘轮（新超线⇒FAIL／变长⇒FAIL／陈旧登记⇒FAIL；债额只许减）",
+      "detail": "函数=6206;**债额=105**;新超线=[];变长=[];陈旧登记=[];登记表条数=105",
+      "parsed": 6206
+    },
+    {
+      "name": "③ 显式 any = 0",
+      "detail": "文件=1032;命中=[]",
+      "parsed": 1032
+    },
+    {
+      "name": "④ TODO/FIXME/HACK = 0",
+      "detail": "文件=1032;命中=[]",
+      "parsed": 1032
+    },
+    {
+      "name": "⑤ 依赖方向单向（core/** 不 import cli/adapters/selfcheck/verify）",
+      "detail": "core 文件=749;违例=[]",
+      "parsed": 749
+    },
+    {
+      "name": "⑥ 写入口恰 5 条",
+      "detail": "条数=5;期望=5;清单=[\"POST /init/archive\",\"POST /init/compile\",\"POST /init/confirm\",\"POST /init/restart\",\"POST /turn\"]",
+      "parsed": 5
+    },
+    {
+      "name": "⑦ app/src/** 不得 import testkit",
+      "detail": "文件=1032;命中=[]",
+      "parsed": 1032
+    },
+    {
+      "name": "⑧ 生产代码无拨钟 API（setClock/useTestClock/overrideClock = 0）",
+      "detail": "文件=1032;命中=[]",
+      "parsed": 1032
+    }
+  ],
+  "negativeControl": {
+    "bigFile": {
+      "failed": true,
+      "note": "临时 500 行文件（空登记表）⇒ ① 新超线必须 FAIL"
+    },
+    "fileGrew": {
+      "failed": true,
+      "note": "登记 400 行、当前 500 行 ⇒ ① 变长必须 FAIL"
+    },
+    "fileStale": {
+      "failed": true,
+      "note": "登记项已回到线内 ⇒ ① 陈旧登记必须 FAIL"
+    },
+    "fnGrew": {
+      "failed": true,
+      "note": "登记 90 行、当前 100 行 ⇒ ② 变长必须 FAIL"
+    },
+    "longFunction": {
+      "failed": true,
+      "note": "临时 100 行函数（空债表）⇒ ② 新超线必须 FAIL"
+    },
+    "defaultObjParam": {
+      "failed": true,
+      "note": "参数默认值 `{}` 的 100 行函数 ⇒ AST 必须量到（旧朴素解析会漏）"
+    },
+    "destructuredParam": {
+      "failed": true,
+      "note": "解构参数的 100 行函数 ⇒ AST 必须量到"
+    },
+    "declArrowSame": {
+      "failed": true,
+      "note": "同一函数体的声明写法与箭头写法 ⇒ 行数必须一致且都 >80"
+    },
+    "staleException": {
+      "failed": true,
+      "note": "把表里某条改成\"已合规\"的假条目 ⇒ ② 陈旧例外必须 FAIL"
+    },
+    "anyToken": {
+      "failed": true,
+      "note": ": any ⇒ ③ 必须命中"
+    },
+    "todoToken": {
+      "failed": true,
+      "note": "TODO ⇒ ④ 必须命中"
+    },
+    "badDeps": {
+      "failed": true,
+      "hits": [
+        "C:\\Users\\lenovo\\Documents\\deepseek-harness\\default-workspace\\app\\data\\health-nc\\core\\bad-deps.ts→../cli/main.js"
+      ],
+      "note": "core 里 import cli ⇒ ⑤ 必须 FAIL"
+    },
+    "writes6": {
+      "failed": true,
+      "note": "写入口 6 条 ⇒ ⑥ 必须 FAIL"
+    },
+    "testkitImport": {
+      "failed": true,
+      "hits": [
+        "C:/Users/lenovo/Documents/deepseek-harness/default-workspace/app/data/health-nc/clock-case/uses-testkit.ts→../../testkit/test-clock.js"
+      ],
+      "note": "src 里 import testkit ⇒ ⑦ 必须 FAIL"
+    },
+    "clockSetter": {
+      "failed": true,
+      "hits": [
+        "C:/Users/lenovo/Documents/deepseek-harness/default-workspace/app/data/health-nc/clock-case/clock-api.ts→setClock"
+      ],
+      "note": "src 里出现 setClock ⇒ ⑧ 必须 FAIL"
+    },
+    "allFailed": true
+  }
+}

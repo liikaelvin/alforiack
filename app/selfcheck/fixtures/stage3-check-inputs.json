@@ -1,0 +1,38 @@
+{
+  "_note": "**检验输入夹具 —— 不是产品数值**。产品侧一律把 spec-stage3 §3 的定量阻塞项当「未定输入」、无默认值;这里的数**只**用于把「曲线 vs 同一更新式的闭式解」这一机制跑起来(验收要件④:假时钟＋受控输入夹具)。**本文件不含评价偏见矩阵 w 的任何数值**(L-39:各元留空)。",
+  "decay": {
+    "rate": 0.07,
+    "deviations": [1.0, -0.5, 0.25, 0.0],
+    "steps": 64
+  },
+  "decay_rate_extremes": {
+    "rate_low": 0.01,
+    "rate_high": 0.5,
+    "deviation": 1.0,
+    "steps": 200
+  },
+  "decay_integer": {
+    "numerator": 7,
+    "denominator": 100,
+    "start": 1000,
+    "steps": 40
+  },
+  "regression": {
+    "coefficient": 0.03,
+    "base": 0.4,
+    "starts": [0.0, -1.0, 0.9],
+    "steps": 64
+  },
+  "regression_integer": {
+    "numerator": 3,
+    "denominator": 100,
+    "start": 0,
+    "base": 500,
+    "steps": 40
+  },
+  "compose": {
+    "baseline": 0.2,
+    "stains": [0.1, -0.05],
+    "bounds": [-1, 1]
+  }
+}

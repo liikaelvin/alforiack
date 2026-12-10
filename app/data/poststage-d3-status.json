@@ -1,0 +1,12 @@
+{
+  "recordVersion": 1,
+  "item": "D3(阶段 7 / DSH 适配器)",
+  "status": "暂缓 · 保留可选",
+  "reason": "DSH 适配在文档里标为**可选**;产品最终不一定要跑在 DSH 里 ⇒ 暂缓,保留可选(spec-stage8 §1 / 本次收尾口径)",
+  "notDoing": [
+    "不接 DSH",
+    "不改宿主形态"
+  ],
+  "recordedAt": "task-97(收尾)",
+  "note": "本条**必须有持久落点**(不只一次 stdout)⇒ 写入本留档,供事后复核"
+}

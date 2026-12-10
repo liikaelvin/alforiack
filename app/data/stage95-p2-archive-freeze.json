@@ -1,0 +1,8 @@
+{
+  "path": "app/data/archive-d1-standardized.converted.json",
+  "beforeSha256": "abf422cfacb15aeb73bb6422541378d305fa81da7ff61b27e26a6c6873e9b249",
+  "afterSha256": "abf422cfacb15aeb73bb6422541378d305fa81da7ff61b27e26a6c6873e9b249",
+  "frozen": true,
+  "archiveWritePaths": [],
+  "note": "档案只读:**核心中\"能写档案\"的路径表为空**(P2)"
+}

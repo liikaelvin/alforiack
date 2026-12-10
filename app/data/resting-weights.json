@@ -1,0 +1,323 @@
+{
+  "_spec": "team/spec-resting-weights.md（K1 v2；指纹见 §8 与本轮 _tmp/r1/report.md）",
+  "_note": "静息权重矩阵 v2：9 行（静息维 emo_*；emo_relief 无行，见 app/reports/h254-rest-persona.md）× 29 列（parameters.json index 1..29）。未登记＝结构性 0。每行恰 1 条 role=main（|w|≥0.5）＋1–3 条 role=correction（|w|≤0.2，且 Σ|w_corr|<|w_main|）。每 term 必挂 basis（B-1..B-6，见 spec §2）。B-5＝常识·可调（不是判据）。〔H254〕H253 加的 9 个 `pendingColumns`（#30/#31 世界枚举 ＋ #32–#38 性格七项）**已删**：那一形态问「这一项参数对每一维有多少权重」，没有依据、也不该有；性格七项改由**两端表 ＋ 线性插值**处理（`app/data/resting-persona.json`，`core/init/persona-endpoints.ts`），世界两维是枚举、不进矩阵。",
+  "_formula": "t_j=(x_j−min_j)/(max_j−min_j)；T_m=(w_m>0 ? t_m : 1−t_m)；s_d=clamp(|w_m|·T_m·(1+Σ_k (w_k/|w_m|)·(2·t_k−1)), 0, 1)；静息_d=r·s_d（有符号维 r·(2·s_d−1)）。乘性修正：Σ|w_k|/|w_m|<1 ⇒ 修正因子∈(0,2) 恒正 ⇒ 修正不可能把 s 归零（s=0 仅当主项 T_m=0）。禁止绕过：主项乘 |w_m|、修正除 |w_m| 后进乘性因子。",
+  "_columns": "列序＝app/data/parameters.json 的 index 1..29；「整套输入」＝编译后 29 项里有值且带数值区间的那些项的归一化位，不是点到点直取。",
+  "_excluded": "结构零三类的理由见 spec RW-4：载荷 6 列（下表的 aff_* 六列）可载荷；称呼阈值/衰减速率/主观时间 10 列为派生共线不载荷；emo_* 自身 10 列（禁环）＋ range=null 3 列（aff_drift_band/appr_asem_weight/appr_bias，无 t 可归一）共 13 列不载荷。",
+  "version": "resting-weights/v2",
+  "r": 0.35,
+  "rMin": 0.02,
+  "_rMinNote": "`rMin`＝静息下限 `r_min`（spec §5 附注形态 `rMin + (r−rMin)·s`，只作用于无符号维；有符号维不设下限）。**数值无所有者定值**：`team/spec-resting-weights.md` §7 只把「是否加下界项 `r_min`」列为可调项、未给数值（§5「本件不加，记为可调项（§7）」；RW-17 的 `>0.02` 是 C6 占比判据阈值，同字符串不同语义，不作本值出处）。故本键出处＝**团队构造·可调**：值沿用 v7 起代码里的原值（未变），只把存放位置搬进数据件并就地标注出处（RULES §0.1 参数归 data，代码不再新增手写数值；D1 A-2）。所有者给定数值时只改本键；代码读不到即抛。",
+  "columns": [
+    "aff_intimacy",
+    "aff_commitment",
+    "aff_trust",
+    "aff_longing",
+    "aff_attach_anx",
+    "aff_attach_avo",
+    "addr_threshold_anx",
+    "addr_threshold_avo",
+    "exp_address_thr_emo",
+    "emo_joy",
+    "emo_sadness",
+    "emo_acceptance",
+    "emo_disgust",
+    "emo_fear",
+    "emo_anger",
+    "emo_surprise",
+    "emo_relief",
+    "emo_approach",
+    "emo_distance",
+    "aff_drift_band",
+    "appr_asem_weight",
+    "rate_attach_anx",
+    "rate_attach_avo_internal",
+    "rate_attach_avo_expression",
+    "time_percept_anx",
+    "time_percept_longing",
+    "time_percept_commitment",
+    "time_percept_avoid",
+    "appr_bias"
+  ],
+  "columnsNote": "列序＝`app/data/parameters.json` 的 `index` 1..29（逐项同名同序）。〔H254〕列已**回到 29**：H253 扩出的 9 列（#30／#31 世界枚举 ＋ #32–#38 七个 `per_*`）连同 `pendingColumns` 一并删除 —— 性格七项的静息影响改由两端表（`resting-persona.json`）＋插值承担，权重矩阵不再登记它们。`team/spec-resting-weights.md` RW-2 的「10 行 × 29 列」口径因此重新成立。",
+  "rows": [
+    {
+      "d": "emo_joy",
+      "terms": [
+        {
+          "column": "aff_intimacy",
+          "w": 0.55,
+          "role": "main",
+          "basis": [
+            "B-4",
+            "B-5"
+          ]
+        },
+        {
+          "column": "aff_trust",
+          "w": 0.2,
+          "role": "correction",
+          "basis": [
+            "B-4",
+            "B-5"
+          ]
+        },
+        {
+          "column": "aff_commitment",
+          "w": 0.15,
+          "role": "correction",
+          "basis": [
+            "B-5"
+          ]
+        }
+      ]
+    },
+    {
+      "d": "emo_acceptance",
+      "terms": [
+        {
+          "column": "aff_trust",
+          "w": 0.55,
+          "role": "main",
+          "basis": [
+            "B-3",
+            "B-5"
+          ]
+        },
+        {
+          "column": "aff_intimacy",
+          "w": 0.15,
+          "role": "correction",
+          "basis": [
+            "B-3"
+          ]
+        },
+        {
+          "column": "aff_attach_avo",
+          "w": -0.15,
+          "role": "correction",
+          "basis": [
+            "B-1",
+            "B-5"
+          ]
+        }
+      ]
+    },
+    {
+      "d": "emo_disgust",
+      "terms": [
+        {
+          "column": "aff_intimacy",
+          "w": -0.55,
+          "role": "main",
+          "basis": [
+            "B-3"
+          ]
+        },
+        {
+          "column": "aff_trust",
+          "w": -0.2,
+          "role": "correction",
+          "basis": [
+            "B-4",
+            "B-5"
+          ]
+        },
+        {
+          "column": "aff_attach_avo",
+          "w": 0.2,
+          "role": "correction",
+          "basis": [
+            "B-1",
+            "B-5"
+          ]
+        }
+      ]
+    },
+    {
+      "d": "emo_fear",
+      "terms": [
+        {
+          "column": "aff_attach_anx",
+          "w": 0.6,
+          "role": "main",
+          "basis": [
+            "B-3",
+            "B-1"
+          ]
+        },
+        {
+          "column": "aff_trust",
+          "w": -0.2,
+          "role": "correction",
+          "basis": [
+            "B-5",
+            "B-1"
+          ]
+        }
+      ]
+    },
+    {
+      "d": "emo_anger",
+      "terms": [
+        {
+          "column": "aff_commitment",
+          "w": -0.55,
+          "role": "main",
+          "basis": [
+            "B-3"
+          ]
+        },
+        {
+          "column": "aff_attach_anx",
+          "w": 0.2,
+          "role": "correction",
+          "basis": [
+            "B-1",
+            "B-5"
+          ]
+        },
+        {
+          "column": "aff_trust",
+          "w": -0.2,
+          "role": "correction",
+          "basis": [
+            "B-5"
+          ]
+        }
+      ]
+    },
+    {
+      "d": "emo_sadness",
+      "terms": [
+        {
+          "column": "aff_longing",
+          "w": 0.55,
+          "role": "main",
+          "basis": [
+            "B-4",
+            "B-3"
+          ]
+        },
+        {
+          "column": "aff_attach_anx",
+          "w": 0.2,
+          "role": "correction",
+          "basis": [
+            "B-1",
+            "B-5"
+          ]
+        },
+        {
+          "column": "aff_commitment",
+          "w": -0.2,
+          "role": "correction",
+          "basis": [
+            "B-5"
+          ]
+        }
+      ]
+    },
+    {
+      "d": "emo_approach",
+      "terms": [
+        {
+          "column": "aff_intimacy",
+          "w": 0.6,
+          "role": "main",
+          "basis": [
+            "B-3",
+            "B-6"
+          ]
+        },
+        {
+          "column": "aff_longing",
+          "w": 0.2,
+          "role": "correction",
+          "basis": [
+            "B-6"
+          ]
+        },
+        {
+          "column": "aff_attach_avo",
+          "w": -0.2,
+          "role": "correction",
+          "basis": [
+            "B-6"
+          ]
+        },
+        {
+          "column": "aff_attach_anx",
+          "w": 0.15,
+          "role": "correction",
+          "basis": [
+            "B-6",
+            "B-1"
+          ]
+        }
+      ]
+    },
+    {
+      "d": "emo_distance",
+      "terms": [
+        {
+          "column": "aff_attach_avo",
+          "w": 0.55,
+          "role": "main",
+          "basis": [
+            "B-3",
+            "B-6"
+          ]
+        },
+        {
+          "column": "aff_attach_anx",
+          "w": 0.2,
+          "role": "correction",
+          "basis": [
+            "B-6",
+            "B-5"
+          ]
+        },
+        {
+          "column": "aff_intimacy",
+          "w": -0.15,
+          "role": "correction",
+          "basis": [
+            "B-4",
+            "B-5"
+          ]
+        }
+      ]
+    },
+    {
+      "d": "emo_surprise",
+      "terms": [
+        {
+          "column": "aff_attach_anx",
+          "w": 0.55,
+          "role": "main",
+          "basis": [
+            "B-1",
+            "B-5"
+          ]
+        },
+        {
+          "column": "aff_intimacy",
+          "w": -0.15,
+          "role": "correction",
+          "basis": [
+            "B-5"
+          ]
+        },
+        {
+          "column": "aff_longing",
+          "w": 0.15,
+          "role": "correction",
+          "basis": [
+            "B-5"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1018 @@
+{
+  "version": "code-health-baseline/v1",
+  "takeDate": "2026-12-06",
+  "why": "〔TASK-STRUCTURE-DEBT-20261206〕把 ①「单文件 ≤400」改成与 ② 同一套棘轮：400／80 阈值不动，现存越线者逐条登记（这是\"已登记债\"，不是新例外）；规则＝新出现的越线⇒FAIL、已登记的继续变长⇒FAIL、登记项已回到线内或文件已删⇒FAIL（陈旧登记）。每条 reason 只写可复算的事实＋本轮处置。",
+  "files": [
+    {
+      "file": "core/subconscious/layers.ts",
+      "lines": 1771,
+      "reason": "职责：分层：整句层与概念层（纯函数·零模型·零魔数·不落盘）；1771 行／33 个函数，最大函数 189 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/subconscious/merge.ts",
+      "lines": 1510,
+      "reason": "职责：局部合并优化器「最少点 × 最大覆盖」（纯函数·零模型·零魔数·不落盘）；1510 行／46 个函数，最大函数 137 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/modules/due-settlement.ts",
+      "lines": 1499,
+      "reason": "职责：到期结算（`h27` S2；1499 行／7 个函数，最大函数 54 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/subconscious/sense-group.ts",
+      "lines": 1291,
+      "reason": "职责：S2 意群切分器（纯函数、零模型、可复现）；1291 行／30 个函数，最大函数 70 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/reply.ts",
+      "lines": 1199,
+      "reason": "职责：新链出话：`readings` → 一次模型调用 → 一句话（U4-a；1199 行／17 个函数，最大函数 38 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/subconscious/recall.ts",
+      "lines": 1103,
+      "reason": "职责：U3「点亮 ＋ 二部图扩散 ＋ 注意力窗口 ＋ 交叉确认 ＋ §8.5 交付文本；1103 行／11 个函数，最大函数 282 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/expectation-window.ts",
+      "lines": 1091,
+      "reason": "职责：〔R60〕期待链（纯函数，零 I/O）：识别 → 兑现判定 → 渴望两阶段；1091 行／26 个函数，最大函数 86 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/subconscious/turn-write.ts",
+      "lines": 1079,
+      "reason": "职责：H6·W2「写入侧最小接线」（回合末把一句话喂进新系统）；1079 行／8 个函数，最大函数 380 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/expression/state-matrix.ts",
+      "lines": 1056,
+      "reason": "职责：矩阵判定与渲染（纯函数 `renderMatrix`）；1056 行／21 个函数，最大函数 222 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/subconscious/model.ts",
+      "lines": 1038,
+      "reason": "职责：记忆 v2「心云」数据模型（第一批／S1；1038 行／45 个函数，最大函数 48 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/subconscious/point.ts",
+      "lines": 1019,
+      "reason": "职责：记忆点（钩子）流式生成（纯函数、零模型、零魔数、不落盘）；1019 行／18 个函数，最大函数 232 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/topic-store.ts",
+      "lines": 1012,
+      "reason": "职责：〔H311〕话题库的磁盘形状（纯函数，零 I/O）；1012 行／30 个函数，最大函数 110 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/topic-tree.ts",
+      "lines": 967,
+      "reason": "职责：〔H293〕母题 → 话题线 → 事件段（两步判断）；967 行／24 个函数，最大函数 151 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/topic-motif.ts",
+      "lines": 905,
+      "reason": "职责：〔H292〕话题线 ＝ 母题 ● 主体（母题定形状，主体定内容）；905 行／23 个函数，最大函数 155 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "adapters/memory-store.ts",
+      "lines": 868,
+      "reason": "职责：记忆库落盘：读 ＋ 合并写（不抹外来字段）；868 行／28 个函数，最大函数 54 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/recall-emergence.ts",
+      "lines": 852,
+      "reason": "职责：〔memory-v2 覆盖版·R13／R14／R15〕；852 行／22 个函数，最大函数 166 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/creed-growth.ts",
+      "lines": 845,
+      "reason": "职责：〔H319〕成长：底色是重算出来的，不是累加上去的（纯函数＋模型口注入）；845 行／15 个函数，最大函数 74 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "adapters/snapshot-entry.ts",
+      "lines": 841,
+      "reason": "职责：入口接断面：读 → 跑 → 写回（`team/spec-snapshot.md`；841 行／22 个函数，最大函数 117 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/belief.ts",
+      "lines": 837,
+      "reason": "职责：〔memory-v2 覆盖版·R4／R5〕信念：代码门 → 汇总材料 → 替换留；837 行／20 个函数，最大函数 83 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/hibernate.ts",
+      "lines": 824,
+      "reason": "职责：休眠与复苏（T6；824 行／20 个函数，最大函数 52 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/compile/chain.ts",
+      "lines": 804,
+      "reason": "唯一「肥文件」：在被独立复核过的链路上 ⇒ 拆分必须与其复核同批排（R-020）；eng-standards §3 已登记"
+    },
+    {
+      "file": "core/subconscious/shadow-read.ts",
+      "lines": 755,
+      "reason": "职责：H6·W3「读取侧最小接线（影子对照）」；755 行／13 个函数，最大函数 143 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/creed-store.ts",
+      "lines": 753,
+      "reason": "职责：〔H316〕计票 → 立住／猜想 → 改写 → 升核心（纯函数，零 I/O）；753 行／19 个函数，最大函数 53 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/subconscious/event-points.ts",
+      "lines": 752,
+      "reason": "职责：整句层＝事件点（规则连边＋链即事件＋模板成句）；752 行／16 个函数，最大函数 183 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/support-catalog.ts",
+      "lines": 734,
+      "reason": "职责：main 的支持库目录（H110：把「main 现在实际在做的动作」显式化）；734 行／10 个函数，最大函数 7 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）；〔TASK-SUPPORT-GAPS·H1〕S07 加 extensible: true（+1 行，扩展点唯一入口）"
+    },
+    {
+      "file": "core/memory/expectation-continuation.ts",
+      "lines": 723,
+      "reason": "职责：〔memory-v2·B5a〕期待独立链：原文阅读理解（纯函数，零 I/O）；723 行／18 个函数，最大函数 78 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/fact-check.ts",
+      "lines": 709,
+      "reason": "职责：〔H284·fc → H306 收紧〕事实性校验（只查事实；709 行／21 个函数，最大函数 147 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "adapters/model/dsh-config.ts",
+      "lines": 702,
+      "reason": "职责：模型配置的唯一读口：依赖 DSH，不写死端点与模型名（`R23`）；702 行／24 个函数，最大函数 67 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "adapters/topic-store-file.ts",
+      "lines": 677,
+      "reason": "职责：〔H311〕话题库落盘（读写都只在本层）；677 行／11 个函数，最大函数 77 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/token-two-tier.ts",
+      "lines": 672,
+      "reason": "职责：两层词库（基础／个性化）＋ 关键帧库＋档位解析（H102）；672 行／19 个函数，最大函数 95 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "adapters/scribe-wire.ts",
+      "lines": 654,
+      "reason": "职责：抄写轮（认知层写手）的产品侧接线；654 行／12 个函数，最大函数 133 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "adapters/entry-pipeline.ts",
+      "lines": 622,
+      "reason": "职责：三入口接 `runPipeline` 的唯一组装点（U5；622 行／21 个函数，最大函数 35 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/numeric/awareness.ts",
+      "lines": 613,
+      "reason": "职责：觉醒度（awareness）：连续数 ＋ 六档映射 ＋ 双向保底 ＋ 睡眠惯性；613 行／18 个函数，最大函数 42 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/numeric/emotion-dynamics.ts",
+      "lines": 611,
+      "reason": "职责：情绪动力学的个体参数（β 刚度、λ 回落，因人而异）；611 行／13 个函数，最大函数 65 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "cli/main.ts",
+      "lines": 604,
+      "reason": "职责：极简 CLI 宿主(适配层)；604 行／13 个函数，最大函数 236 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "adapters/expectation-wire.ts",
+      "lines": 575,
+      "reason": "职责：〔R60〕期待 ⇒ 渴望这条链的装载口与两个实跑点（唯一读文件的地方）；575 行／15 个函数，最大函数 55 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/subconscious/event-segmenter.ts",
+      "lines": 554,
+      "reason": "职责：〔H274·dp〕时段内流式事件切分器（取代 H176 v3 的「情景内启承转合；554 行／8 个函数，最大函数 9 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/subconscious/prune.ts",
+      "lines": 550,
+      "reason": "职责：E3「删除与淘汰」（读不出＋无绑才删；550 行／25 个函数，最大函数 81 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "adapters/belief-wire.ts",
+      "lines": 544,
+      "reason": "职责：〔memory-v2 覆盖版·R4／R5〕信念：模型接管（读参数件／读库／组材料；544 行／19 个函数，最大函数 95 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/world/world.ts",
+      "lines": 538,
+      "reason": "职责：世界系统(环境侧;纯代码、纯函数)；538 行／4 个函数，最大函数 34 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "cli/serve.ts",
+      "lines": 534,
+      "reason": "职责：产品的 HTTP 服务入口（run R24：把既有链对外提供成 OpenAI 兼；534 行／5 个函数，最大函数 21 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/prompt/render.ts",
+      "lines": 534,
+      "reason": "职责：材料渲染器＋预算裁剪（U1 统一调用层第 3 件；534 行／14 个函数，最大函数 38 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/diary-write.ts",
+      "lines": 522,
+      "reason": "职责：R2 日记（日切写前一天 · 3–5 句第一人称 · 进记忆一条 · 挂巩固）；522 行／18 个函数，最大函数 60 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/expression/family2.ts",
+      "lines": 518,
+      "reason": "职责：第二族三套措辞（R15）；518 行／20 个函数，最大函数 78 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/expectation-chain.ts",
+      "lines": 516,
+      "reason": "职责：〔memory-v2 覆盖版·R6／R7／R8〕期待链：段点＝事件（纯函数，零 ；516 行／23 个函数，最大函数 40 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/numeric/retention-curve.ts",
+      "lines": 514,
+      "reason": "职责：细节保留曲线 `保留(t)=L+(1−L)·(1+t/t_eff)^(−b)`（；514 行／8 个函数，最大函数 75 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/act-feel.ts",
+      "lines": 513,
+      "reason": "职责：〔H263〕感受层：极性解读（状态影响评价的唯一接入点）；513 行／14 个函数，最大函数 43 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/numeric/window-lines.ts",
+      "lines": 513,
+      "reason": "职责：窗口四根判定线＝四个函数（R62）；513 行／13 个函数，最大函数 32 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/unpegged-expiry.ts",
+      "lines": 509,
+      "reason": "职责：〔H310·ddl〕未成条池的 1 小时 DDL（真删除）；509 行／11 个函数，最大函数 60 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/support-consumers.ts",
+      "lines": 507,
+      "reason": "职责：〔H49·U1〕支持库的「产出 → 消费者」登记表 ＋ 纯判据；507 行／3 个函数，最大函数 13 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/creed-face.ts",
+      "lines": 499,
+      "reason": "职责：〔R61b〕核心信念＝面内选举（纯函数，零 I/O）；499 行／10 个函数，最大函数 130 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/lifecycle.ts",
+      "lines": 483,
+      "reason": "职责：打开与关闭（T2）；483 行／14 个函数，最大函数 75 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/subconscious/readability.ts",
+      "lines": 482,
+      "reason": "职责：E1「可读度计算」（两个计数之比；482 行／24 个函数，最大函数 34 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/recall-window.ts",
+      "lines": 478,
+      "reason": "职责：〔memory-v2 覆盖版·R9-part1／R13／§4 读取〕；478 行／11 个函数，最大函数 131 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "adapters/prompt-layers-wire.ts",
+      "lines": 471,
+      "reason": "职责：从运行目录把提示词分层所需的数据原样镜像成 PromptBlock；471 行／4 个函数，最大函数 7 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "adapters/charter-memory-write-wire.ts",
+      "lines": 468,
+      "reason": "职责：〔B1〕`charter.memory-write` 的三个能力实现 ＋ 接线口；468 行／11 个函数，最大函数 35 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/index.ts",
+      "lines": 458,
+      "reason": "职责：核心层；458 行／0 个函数，最大函数 0 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/subconscious/ingest.ts",
+      "lines": 458,
+      "reason": "职责：S3 原文入库＋情景成云（纯函数、零模型、零魔数、不落盘）；458 行／6 个函数，最大函数 119 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/subconscious/dream.ts",
+      "lines": 456,
+      "reason": "职责：梦：REM 判定 ＋ 两值（逻辑分／唤醒价值）＋ 梦境云入库；456 行／7 个函数，最大函数 105 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/subconscious/erode.ts",
+      "lines": 451,
+      "reason": "职责：E2「内容侵蚀」（`▓` 替换＋三态；451 行／19 个函数，最大函数 48 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/init/runtime-params.ts",
+      "lines": 450,
+      "reason": "职责：初始化产出与注入（H253·单 3；450 行／13 个函数，最大函数 79 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/schema.ts",
+      "lines": 443,
+      "reason": "职责：记忆的单一尺子（现行数据结构：`app/data/memory-schema.j；443 行／22 个函数，最大函数 51 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/entry-ddl.ts",
+      "lines": 440,
+      "reason": "职责：〔R70·wire〕条目级遗忘 DDL：算 ＋ 扫；440 行／9 个函数，最大函数 89 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "adapters/idle-wire.ts",
+      "lines": 439,
+      "reason": "职责：空闲循环的读写口（唯一碰盘的地方〔B-27〕）；439 行／14 个函数，最大函数 24 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/numeric/affection-impulse.ts",
+      "lines": 437,
+      "reason": "职责：#39 感情推动幅度表的读取与换算（R71 建表；437 行／9 个函数，最大函数 87 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "adapters/weather-inertia.ts",
+      "lines": 434,
+      "reason": "职责：断网回退的惯性：固定 7×7 转移矩阵（马尔可夫链）＋ 矩阵可达性恢复；434 行／18 个函数，最大函数 42 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "cli/ui-shell.ts",
+      "lines": 434,
+      "reason": "职责：PC 端本地窗口壳（甲） ＋ 全链路 smoke（`task-112`）；434 行／1 个函数，最大函数 7 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "adapters/wx-refresh.ts",
+      "lines": 428,
+      "reason": "职责：抓取接在写入侧：`/turn` 开头那一步 refresh-if-stale；428 行／12 个函数，最大函数 126 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/subconscious/erode-settle.ts",
+      "lines": 422,
+      "reason": "职责：W1′「日界结算：可读度 → 侵蚀重算 → 写回状态」（H8·F2）；422 行／15 个函数，最大函数 33 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/model/routes.ts",
+      "lines": 421,
+      "reason": "职责：模型路由表（M1 路由配置化；421 行／9 个函数，最大函数 50 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/salience-wire.ts",
+      "lines": 418,
+      "reason": "职责：〔H145·sw → H147·lex〕装配件：把 token 显著性档表读成 ；418 行／10 个函数，最大函数 11 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/blockchain.ts",
+      "lines": 414,
+      "reason": "职责：〔memory-v2·V2 覆盖版〕记忆块 v8 ＋ 哈希链（纯函数，零 I/O；414 行／16 个函数，最大函数 53 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/memory/inject.ts",
+      "lines": 413,
+      "reason": "职责：B7 注入三段（口径：`team/spec-memory.md` §7 ＋ §9；413 行／4 个函数，最大函数 81 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/numeric/eight-steps.ts",
+      "lines": 410,
+      "reason": "职责：八步更新式(附录 §1;一个时间步长)；410 行／4 个函数，最大函数 29 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/proactive-rate.ts",
+      "lines": 410,
+      "reason": "职责：主动表达率（纯函数 · 两腿 max）＋〔B-39〕五个数全部由人格／记忆现算；410 行／13 个函数，最大函数 27 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/modules/turn-chain.ts",
+      "lines": 407,
+      "reason": "职责：把 8 段挂进 main 的分派表（S1）；407 行／9 个函数，最大函数 72 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    },
+    {
+      "file": "core/expression/sentence-table.ts",
+      "lines": 405,
+      "reason": "职责：表达层 十维 × 9 档 × 两版文案表（R09 完整情绪名 ＋「还是」版）；405 行／9 个函数，最大函数 68 行；本轮不拆（拆须连同装配点同批改，见 eng-standards §1.1／R-020）"
+    }
+  ],
+  "functions": [
+    {
+      "file": "core/modules/due-settlement.ts",
+      "name": "createDueSettlement",
+      "lines": 789,
+      "reason": "既有超线（789 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/subconscious/turn-write.ts",
+      "name": "wireTurnEnd",
+      "lines": 380,
+      "reason": "380 行；被其他文件引用 9 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/prompt-layers-wire.ts",
+      "name": "buildPromptBlocksFromRuntime",
+      "lines": 354,
+      "reason": "既有超线（354 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/reply.ts",
+      "name": "composeReplyFromReadings",
+      "lines": 311,
+      "reason": "既有超线（311 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/subconscious/recall.ts",
+      "name": "recall",
+      "lines": 282,
+      "reason": "282 行；被其他文件引用 288 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/charter/scheduler.ts",
+      "name": "createCharterScheduler",
+      "lines": 259,
+      "reason": "259 行；被其他文件引用 6 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/ui-api-turn-handler.ts",
+      "name": "turnHandler",
+      "lines": 258,
+      "reason": "既有超线（258 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/ui-api-post-turn.ts",
+      "name": "postTurnWork",
+      "lines": 250,
+      "reason": "既有超线（250 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/compile/chain.ts",
+      "name": "compileChain",
+      "lines": 250,
+      "reason": "在被独立复核过的链路上 ⇒ 拆分须与其复核同批排（R-020）"
+    },
+    {
+      "file": "cli/main.ts",
+      "name": "main",
+      "lines": 236,
+      "reason": "入口函数；本轮未拆（拆它会动入口编排，风险高于收益）"
+    },
+    {
+      "file": "core/subconscious/recall.ts",
+      "name": "assertRecallResult",
+      "lines": 234,
+      "reason": "234 行；被其他文件引用 5 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/subconscious/point.ts",
+      "name": "growPoints",
+      "lines": 232,
+      "reason": "232 行；被其他文件引用 10 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/ui-api-turn-reply.ts",
+      "name": "turnRoundReply",
+      "lines": 229,
+      "reason": "既有超线（229 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/expression/state-matrix.ts",
+      "name": "renderMatrix",
+      "lines": 222,
+      "reason": "222 行；被其他文件引用 10 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "cli/stage5.ts",
+      "name": "main",
+      "lines": 218,
+      "reason": "阶段脚本＝历史件，建议冻结；冻结后仍留债表、不新增"
+    },
+    {
+      "file": "adapters/ui-api-turn-layers.ts",
+      "name": "turnRoundPromptLayers",
+      "lines": 210,
+      "reason": "既有超线（210 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/ui-api-turn-core.ts",
+      "name": "turnRoundPipeline",
+      "lines": 201,
+      "reason": "既有超线（201 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/subconscious/layers.ts",
+      "name": "growCrossSceneConcepts",
+      "lines": 189,
+      "reason": "189 行；被其他文件引用 12 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/subconscious/event-points.ts",
+      "name": "describeSceneEvents",
+      "lines": 183,
+      "reason": "183 行；被其他文件引用 1 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/expectation-continuation.ts",
+      "name": "applyContinuationAnswerOf",
+      "lines": 176,
+      "reason": "既有超线（176 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/charter-memory-write-wire.ts",
+      "name": "createMemoryWriteHandlers",
+      "lines": 166,
+      "reason": "既有超线（166 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/memory/recall-emergence.ts",
+      "name": "rememberAgainOf",
+      "lines": 166,
+      "reason": "166 行；被其他文件引用 10 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/subconscious/topic-index.ts",
+      "name": "indexTopics",
+      "lines": 161,
+      "reason": "161 行；被其他文件引用 2 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/ui-api-all.ts",
+      "name": "buildAllRoutes",
+      "lines": 158,
+      "reason": "158 行；被其他文件引用 20 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/plugin/host.ts",
+      "name": "createPluginHost",
+      "lines": 158,
+      "reason": "既有超线（158 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/memory/topic-motif.ts",
+      "name": "validateMotifDecision",
+      "lines": 155,
+      "reason": "155 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/topic-tree.ts",
+      "name": "validateTreeDecision",
+      "lines": 151,
+      "reason": "151 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/subconscious/sleep-settle.ts",
+      "name": "settleSleep",
+      "lines": 150,
+      "reason": "150 行；被其他文件引用 14 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/fact-check.ts",
+      "name": "checkFactFaithfulness",
+      "lines": 147,
+      "reason": "147 行；被其他文件引用 17 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/recall-emergence.ts",
+      "name": "recallEmergenceOf",
+      "lines": 147,
+      "reason": "147 行；被其他文件引用 8 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/numeric/affection-impact.ts",
+      "name": "affectionStep",
+      "lines": 147,
+      "reason": "147 行；被其他文件引用 27 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/request-queue.ts",
+      "name": "createRequestQueue",
+      "lines": 146,
+      "reason": "既有超线（146 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/model-local-endpoint.ts",
+      "name": "createLocalEndpointModel",
+      "lines": 153,
+      "reason": "既有超线（153 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）；〔TASK-MODEL-REASONING〕思考等级序列化（两处 payload＋错误点名）＋8 行，行为不变"
+    },
+    {
+      "file": "adapters/ui-api-creed-post.ts",
+      "name": "creedTick",
+      "lines": 145,
+      "reason": "既有超线（145 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/subconscious/shadow-read.ts",
+      "name": "shadowRead",
+      "lines": 143,
+      "reason": "143 行；被其他文件引用 29 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/ui-api-turn-finish.ts",
+      "name": "turnRoundFinishTurn",
+      "lines": 141,
+      "reason": "既有超线（141 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/subconscious/merge.ts",
+      "name": "mergeInterruptedScenes",
+      "lines": 137,
+      "reason": "137 行；被其他文件引用 24 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/recall-window.ts",
+      "name": "readFromStore",
+      "lines": 131,
+      "reason": "131 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/creed-face.ts",
+      "name": "electCoresByFace",
+      "lines": 130,
+      "reason": "130 行；被其他文件引用 5 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/subconscious/event-points.ts",
+      "name": "growSceneEvents",
+      "lines": 130,
+      "reason": "130 行；被其他文件引用 12 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/ui-api-init-write.ts",
+      "name": "confirmHandler",
+      "lines": 127,
+      "reason": "既有超线（127 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/wx-refresh.ts",
+      "name": "refreshWxIfStale",
+      "lines": 126,
+      "reason": "126 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/charter/scheduler.ts",
+      "name": "run",
+      "lines": 123,
+      "reason": "既有超线（123 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/expectation-relapse.ts",
+      "name": "judgeRelapse",
+      "lines": 123,
+      "reason": "123 行；被其他文件引用 11 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/merge.ts",
+      "name": "mergeBlocks",
+      "lines": 123,
+      "reason": "既有超线（123 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/window-readings.ts",
+      "name": "windowReadingsOf",
+      "lines": 121,
+      "reason": "既有超线（121 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/memory/segment-clauses.ts",
+      "name": "splitClauses",
+      "lines": 120,
+      "reason": "120 行；被其他文件引用 5 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/subconscious/ingest.ts",
+      "name": "ingestSentence",
+      "lines": 119,
+      "reason": "119 行；被其他文件引用 23 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/subconscious/topic-sleep.ts",
+      "name": "consolidateTopics",
+      "lines": 119,
+      "reason": "119 行；被其他文件引用 2 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/snapshot-entry.ts",
+      "name": "runSnapshotTurn",
+      "lines": 117,
+      "reason": "117 行；被其他文件引用 19 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "cli/main.ts",
+      "name": "turnBody",
+      "lines": 115,
+      "reason": "既有超线（115 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/subconscious/sleep-third-layer.ts",
+      "name": "condenseThirdLayer",
+      "lines": 113,
+      "reason": "113 行；被其他文件引用 2 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/topic-tree.ts",
+      "name": "mergeTreeLines",
+      "lines": 112,
+      "reason": "112 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/subconscious/sense-importance.ts",
+      "name": "senseImportanceEntriesOf",
+      "lines": 111,
+      "reason": "111 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/creed-store.ts",
+      "name": "applyElection",
+      "lines": 110,
+      "reason": "既有超线（110 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/memory/topic-store.ts",
+      "name": "fromDiskShape",
+      "lines": 110,
+      "reason": "110 行；被其他文件引用 7 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/topic-stream.ts",
+      "name": "mergeThemeStream",
+      "lines": 110,
+      "reason": "110 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/topic-motif.ts",
+      "name": "mergeMotifLines",
+      "lines": 109,
+      "reason": "109 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/subconscious/dream.ts",
+      "name": "dreamPass",
+      "lines": 105,
+      "reason": "105 行；被其他文件引用 1 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/tools/model-tools.ts",
+      "name": "executeTool",
+      "lines": 104,
+      "reason": "104 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/expression/state-matrix.ts",
+      "name": "expressionViolations",
+      "lines": 103,
+      "reason": "103 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/idle/cycle.ts",
+      "name": "runIdleCycle",
+      "lines": 103,
+      "reason": "103 行；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/scheduler.ts",
+      "name": "timer",
+      "lines": 103,
+      "reason": "103 行；被其他文件引用 48 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/subconscious/activation-stack.ts",
+      "name": "appendActivationDetail",
+      "lines": 103,
+      "reason": "103 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/model/stream.ts",
+      "name": "runStream",
+      "lines": 102,
+      "reason": "102 行；被其他文件引用 2 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/subconscious/thinking-memory.ts",
+      "name": "storeThinkingConclusion",
+      "lines": 102,
+      "reason": "102 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/modules/idle-cycle.ts",
+      "name": "createIdleCycleModule",
+      "lines": 101,
+      "reason": "101 行；被其他文件引用 2 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/subconscious/layers.ts",
+      "name": "growLayers",
+      "lines": 99,
+      "reason": "99 行；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/fact-check.ts",
+      "name": "numberOf",
+      "lines": 98,
+      "reason": "98 行；被其他文件引用 30 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/init-profile.ts",
+      "name": "profileOf",
+      "lines": 97,
+      "reason": "97 行；被其他文件引用 16 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/topic-store.ts",
+      "name": "toDiskShape",
+      "lines": 97,
+      "reason": "97 行；被其他文件引用 16 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/expression/prompt-sections.ts",
+      "name": "expressionSectionsOf",
+      "lines": 96,
+      "reason": "96 行；被其他文件引用 5 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/belief-wire.ts",
+      "name": "runBeliefRound",
+      "lines": 95,
+      "reason": "95 行；被其他文件引用 11 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/token-two-tier.ts",
+      "name": "buildKeyframeLexicon",
+      "lines": 95,
+      "reason": "95 行；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/checklist-wire.ts",
+      "name": "createChecklistDesk",
+      "lines": 94,
+      "reason": "既有超线（94 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/diary/trigger.ts",
+      "name": "createDiaryTriggerModule",
+      "lines": 94,
+      "reason": "既有超线（94 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/memory/compound-tier.ts",
+      "name": "resolveCompoundTier",
+      "lines": 94,
+      "reason": "94 行；被其他文件引用 9 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/openai-api.ts",
+      "name": "buildOpenAiRoutes",
+      "lines": 93,
+      "reason": "93 行；被其他文件引用 2 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/workbench/foreground.ts",
+      "name": "checkPromptLayers",
+      "lines": 92,
+      "reason": "92 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/creed-config.ts",
+      "name": "loadCreedConfig",
+      "lines": 91,
+      "reason": "91 行；被其他文件引用 7 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/init-state.ts",
+      "name": "buildInitStateRoute",
+      "lines": 91,
+      "reason": "91 行；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/numeric/emotion-round.ts",
+      "name": "emotionRound",
+      "lines": 90,
+      "reason": "90 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/creed-growth.ts",
+      "name": "recomputeAffection",
+      "lines": 89,
+      "reason": "既有超线（89 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/memory/entry-ddl.ts",
+      "name": "sweepExpiredEntries",
+      "lines": 89,
+      "reason": "89 行；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "cli/init-first.ts",
+      "name": "runFirstInit",
+      "lines": 88,
+      "reason": "88 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/expression/address-frame.ts",
+      "name": "load",
+      "lines": 87,
+      "reason": "87 行；被其他文件引用 20 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/modules/idle-cycle.ts",
+      "name": "class.handle",
+      "lines": 87,
+      "reason": "既有超线（87 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/numeric/affection-impulse.ts",
+      "name": "validateStepWidth",
+      "lines": 87,
+      "reason": "87 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/init/persona-endpoints.ts",
+      "name": "loadPersonaTable",
+      "lines": 86,
+      "reason": "86 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/expectation-window.ts",
+      "name": "requireExpectationConfig",
+      "lines": 86,
+      "reason": "86 行；被其他文件引用 2 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "adapters/init-state.ts",
+      "name": "handler",
+      "lines": 85,
+      "reason": "既有超线（85 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/subconscious/token-dictionary.ts",
+      "name": "parseTokenDictionary",
+      "lines": 85,
+      "reason": "85 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/omen.ts",
+      "name": "detectOmen",
+      "lines": 84,
+      "reason": "84 行；被其他文件引用 6 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/topic-tree.ts",
+      "name": "applyTreeDecision",
+      "lines": 84,
+      "reason": "既有超线（84 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/subconscious/layers.ts",
+      "name": "layerWindows",
+      "lines": 84,
+      "reason": "84 行；被其他文件引用 2 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/belief.ts",
+      "name": "applyBelief",
+      "lines": 83,
+      "reason": "83 行；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/model/wiring.ts",
+      "name": "runWiring",
+      "lines": 83,
+      "reason": "既有超线（83 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/memory/recall-window.ts",
+      "name": "readFromBlocks",
+      "lines": 82,
+      "reason": "82 行；被其他文件引用 0 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/modules/due-settlement.ts",
+      "name": "sleepSettle",
+      "lines": 82,
+      "reason": "既有超线（82 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "adapters/memory-store.ts",
+      "name": "migrateLegacySeeds",
+      "lines": 81,
+      "reason": "既有超线（81 行）；〔TASK-REMEASURE-P0〕按 AST 尺子诚实订正登记，本单不拆不改；处置待所有者裁（拆／例外）"
+    },
+    {
+      "file": "core/memory/belief-material.ts",
+      "name": "beliefMaterialOf",
+      "lines": 81,
+      "reason": "81 行；材料组装从 belief.ts 整块搬到本件（2026-12-08，为加面／选举腾行数）；被其他文件引用 4 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/inject.ts",
+      "name": "assembleMemoryMaterial",
+      "lines": 81,
+      "reason": "81 行；被其他文件引用 9 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/memory/topic-trace.ts",
+      "name": "traceLine",
+      "lines": 81,
+      "reason": "81 行；被其他文件引用 3 处；本轮不拆（拆它要同批改调用点）"
+    },
+    {
+      "file": "core/subconscious/prune.ts",
+      "name": "applyPrunePlan",
+      "lines": 81,
+      "reason": "81 行；被其他文件引用 9 处；本轮不拆（拆它要同批改调用点）"
+    }
+  ]
+}

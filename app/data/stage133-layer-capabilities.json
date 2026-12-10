@@ -1,0 +1,221 @@
+{
+  "structureNote": "**task-133 洞③：逐层能力档位落代码**（依据 `team/spec-plugin-permissions.md` §7.1 第 74–78 行：层语义＝有据／档位＝团队构造）。**拒绝语义＝「这不归插件管」**，与次元壁的「这不能在这里发生」**分开**（同件 §7.3 第 93 行）。",
+  "layerCount": 5,
+  "requestKinds": [
+    "呈报",
+    "记忆写入",
+    "日记写入",
+    "世界参数写入（她是谁的面）",
+    "可能注意到"
+  ],
+  "capabilityTable": {
+    "表达层": [
+      "呈报"
+    ],
+    "记忆层": [
+      "记忆写入"
+    ],
+    "日记层": [
+      "日记写入"
+    ],
+    "世界层": [
+      "世界参数写入（她是谁的面）"
+    ],
+    "感知层": [
+      "可能注意到"
+    ]
+  },
+  "intakes": [
+    {
+      "layer": "表达层",
+      "tier": [
+        "呈报"
+      ],
+      "inTier": {
+        "requestKind": "呈报",
+        "accepted": true,
+        "code": "no-existing-passage-for-layer",
+        "capability": {
+          "layer": "表达层",
+          "requestKind": "呈报",
+          "allowed": true,
+          "code": null
+        }
+      },
+      "overTier": {
+        "requestKind": "记忆写入",
+        "landed": false,
+        "code": "not-your-layer",
+        "reason": "这不归插件管：表达层 不允许请求「记忆写入」（该层档位＝[\"呈报\"]）",
+        "capability": {
+          "layer": "表达层",
+          "requestKind": "记忆写入",
+          "allowed": false,
+          "code": "not-your-layer"
+        }
+      }
+    },
+    {
+      "layer": "记忆层",
+      "tier": [
+        "记忆写入"
+      ],
+      "inTier": {
+        "requestKind": "记忆写入",
+        "accepted": true,
+        "code": "landed-memory",
+        "capability": {
+          "layer": "记忆层",
+          "requestKind": "记忆写入",
+          "allowed": true,
+          "code": null
+        }
+      },
+      "overTier": {
+        "requestKind": "呈报",
+        "landed": false,
+        "code": "not-your-layer",
+        "reason": "这不归插件管：记忆层 不允许请求「呈报」（该层档位＝[\"记忆写入\"]）",
+        "capability": {
+          "layer": "记忆层",
+          "requestKind": "呈报",
+          "allowed": false,
+          "code": "not-your-layer"
+        }
+      }
+    },
+    {
+      "layer": "日记层",
+      "tier": [
+        "日记写入"
+      ],
+      "inTier": {
+        "requestKind": "日记写入",
+        "accepted": true,
+        "code": "landed-diary",
+        "capability": {
+          "layer": "日记层",
+          "requestKind": "日记写入",
+          "allowed": true,
+          "code": null
+        }
+      },
+      "overTier": {
+        "requestKind": "呈报",
+        "landed": false,
+        "code": "not-your-layer",
+        "reason": "这不归插件管：日记层 不允许请求「呈报」（该层档位＝[\"日记写入\"]）",
+        "capability": {
+          "layer": "日记层",
+          "requestKind": "呈报",
+          "allowed": false,
+          "code": "not-your-layer"
+        }
+      }
+    },
+    {
+      "layer": "世界层",
+      "tier": [
+        "世界参数写入（她是谁的面）"
+      ],
+      "inTier": {
+        "requestKind": "世界参数写入（她是谁的面）",
+        "accepted": true,
+        "code": "no-existing-passage-for-layer",
+        "capability": {
+          "layer": "世界层",
+          "requestKind": "世界参数写入（她是谁的面）",
+          "allowed": true,
+          "code": null
+        }
+      },
+      "overTier": {
+        "requestKind": "呈报",
+        "landed": false,
+        "code": "not-your-layer",
+        "reason": "这不归插件管：世界层 不允许请求「呈报」（该层档位＝[\"世界参数写入（她是谁的面）\"]）",
+        "capability": {
+          "layer": "世界层",
+          "requestKind": "呈报",
+          "allowed": false,
+          "code": "not-your-layer"
+        }
+      }
+    },
+    {
+      "layer": "感知层",
+      "tier": [
+        "可能注意到"
+      ],
+      "inTier": {
+        "requestKind": "可能注意到",
+        "accepted": true,
+        "code": "no-existing-passage-for-layer",
+        "capability": {
+          "layer": "感知层",
+          "requestKind": "可能注意到",
+          "allowed": true,
+          "code": null
+        }
+      },
+      "overTier": {
+        "requestKind": "呈报",
+        "landed": false,
+        "code": "not-your-layer",
+        "reason": "这不归插件管：感知层 不允许请求「呈报」（该层档位＝[\"可能注意到\"]）",
+        "capability": {
+          "layer": "感知层",
+          "requestKind": "呈报",
+          "allowed": false,
+          "code": "not-your-layer"
+        }
+      }
+    }
+  ],
+  "refusals": [
+    {
+      "layer": "表达层",
+      "requestKind": "记忆写入",
+      "landed": false,
+      "code": "not-your-layer",
+      "visibleReason": "这不归插件管：表达层 不允许请求「记忆写入」（该层档位＝[\"呈报\"]）"
+    },
+    {
+      "layer": "记忆层",
+      "requestKind": "呈报",
+      "landed": false,
+      "code": "not-your-layer",
+      "visibleReason": "这不归插件管：记忆层 不允许请求「呈报」（该层档位＝[\"记忆写入\"]）"
+    },
+    {
+      "layer": "日记层",
+      "requestKind": "呈报",
+      "landed": false,
+      "code": "not-your-layer",
+      "visibleReason": "这不归插件管：日记层 不允许请求「呈报」（该层档位＝[\"日记写入\"]）"
+    },
+    {
+      "layer": "世界层",
+      "requestKind": "呈报",
+      "landed": false,
+      "code": "not-your-layer",
+      "visibleReason": "这不归插件管：世界层 不允许请求「呈报」（该层档位＝[\"世界参数写入（她是谁的面）\"]）"
+    },
+    {
+      "layer": "感知层",
+      "requestKind": "呈报",
+      "landed": false,
+      "code": "not-your-layer",
+      "visibleReason": "这不归插件管：感知层 不允许请求「呈报」（该层档位＝[\"可能注意到\"]）"
+    }
+  ],
+  "refusalCode": "not-your-layer",
+  "serverWrites": [
+    "POST /init/archive",
+    "POST /init/compile",
+    "POST /init/confirm",
+    "POST /init/restart",
+    "POST /turn"
+  ],
+  "boundary": "`requestKind` 是**追加的可选字段**；不传 ⇒ 老路径照走（未改既有语义）。"
+}

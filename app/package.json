@@ -1,0 +1,21 @@
+{
+  "name": "alforiack",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:no-derived-read": "node scripts/check-no-derived-read.ts",
+    "check:no-derived-read:debt": "node scripts/check-no-derived-read.ts --baseline app/scripts/no-derived-read.baseline.json",
+    "check:no-derived-read:cases": "node scripts/check-no-derived-read.cases.mjs",
+    "check:no-derived-read:baseline": "node scripts/check-no-derived-read.ts --baseline app/scripts/no-derived-read.baseline.json --write-baseline",
+    "gate": "node scripts/gate.mjs",
+    "gate:all": "node scripts/gate.mjs --all",
+    "gate:neg-control": "node scripts/gate.mjs --neg-control"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "flexsearch": "^0.8.212"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "_meta": {
+    "what": "机械切句群（H305）的四个规则参数：`app/src/core/memory/segment-clauses.ts` 不写任何数值常量，全部由调用方从本件读好后注入。",
+    "writer": "dev-core（H305 单）",
+    "writtenAt": "2026-11-16",
+    "primarySources": [
+      "H305 简报「第一步：机械切句群」的四个数：90 秒、60 字、8 字、12 群",
+      "H304 读数：A#1 三跑条数 10／10／10，落桩一致率 66.7%，抖动全部落在条边界（_tmp/h304/summary.md ⑤）"
+    ],
+    "discipline": "四个数都是**团队构造值**，一律 `tunable: true`；每条 `basis` 给一句依据，`evidence` 给仓内读数出处。改数值只改本件，不改函数。",
+    "tunable": true
+  },
+
+  "params": {
+    "speakerGapSeconds": {
+      "value": 90,
+      "tunable": true,
+      "basis": "同一人连说话的间隙超过 90 秒，就不再是同一次开口：A#1 的相邻句间隔只落在 60 秒与 120 秒两档（见 evidence），90 秒正好把 120 秒那档切开、把 60 秒那档留下。",
+      "evidence": "_tmp/h278/segments.json A#1：28 句的 t 差值为 60 或 120 秒（1783861800 起），无其它档位。"
+    },
+    "longSentenceChars": {
+      "value": 60,
+      "tunable": true,
+      "basis": "单句超过 60 字，本身已经讲完一件事，再和邻句并成一条会把两件事压进一条摘要：H304 里被模型各自成条的正是这类句子（句 12＝82 字、句 16＝73 字、句 24＝65 字）。",
+      "evidence": "_tmp/h278/segments.json A#1 码点长度：句 12＝82、句 16＝73、句 24＝65、句 10＝56、句 18＝58、句 26＝58。"
+    },
+    "shortGroupChars": {
+      "value": 8,
+      "tunable": true,
+      "basis": "不足 8 字的群只剩应答与确认（「说。」「嗯。」「你怎么想。」），不承载任何一处范围；单独成条只会让模型在 25 字摘要里硬凑内容。",
+      "evidence": "_tmp/h278/segments.json A#1：句 2＝2 字、句 5＝2 字、句 28＝2 字、句 4＝4 字、句 11／13＝5 字、句 1／9／27＝7 字。"
+    },
+    "maxGroups": {
+      "value": 12,
+      "tunable": true,
+      "basis": "一段对话的摘要上限取 12 条，与 12 个生活面同量级：一段最多十二件事，再多就说明切分把同一件事拆碎了。",
+      "evidence": "app/data/motifs.json（motifs/v3）12 面 36 桩；H304 A#1 模型自定 10 条、H303 同段 13 条（跨会话已在 12 上下抖动）。"
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "_note": "**测试输入 · 非产品数值**:N、每次调用的延迟样本、token 用量、阈值上限。文档未载阈值 ⇒ 由夹具给并在产出中声明;另设 null 阈值组,用于演示「无阈值 ⇒ 无法判定」。",
+  "provenance": {
+    "kind": "测试输入 · 非产品数值",
+    "thresholdKind": "延迟／成本阈值文档未载且属所有者判定 ⇒ 夹具值仅用于演示判定链,不得当产品数据",
+    "notProductData": true
+  },
+  "baseline": "[基线] 退到基线的回答",
+  "deadlines": {
+    "okEpochSeconds": 2000000000,
+    "pastEpochSeconds": 1000000000
+  },
+  "thresholds": {
+    "p95LatencyMsMax": 300,
+    "tokensPerCallMax": 60,
+    "kind": "测试输入 · 非产品数值(文档未载;待所有者定)",
+    "criteria": "latency-and-cost"
+  },
+  "stub": {
+    "latencySamplesMs": [
+      100,
+      120,
+      90,
+      200,
+      110
+    ],
+    "usageSamples": [
+      {
+        "inputTokens": 20,
+        "outputTokens": 10
+      },
+      {
+        "inputTokens": 22,
+        "outputTokens": 11
+      },
+      {
+        "inputTokens": 18,
+        "outputTokens": 9
+      },
+      {
+        "inputTokens": 25,
+        "outputTokens": 12
+      },
+      {
+        "inputTokens": 21,
+        "outputTokens": 10
+      }
+    ],
+    "text": "[桩] 固定输出(非模型回答)"
+  }
+}

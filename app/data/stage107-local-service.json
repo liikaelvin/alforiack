@@ -1,0 +1,525 @@
+{
+  "structureNote": "**task-107 本机服务端点**：只监听本机/私网、必须鉴权、拒绝可见且不留痕、**服务只转发**（每条路由落到盘上已有函数/常量，见 LANDS_ON）。",
+  "service": {
+    "listenHost": "127.0.0.1",
+    "requestedPort": 0,
+    "actualAddress": {
+      "address": "127.0.0.1",
+      "port": 49459
+    },
+    "pairingCode": "(测试输入)",
+    "tokenKind": "Bearer(session token)"
+  },
+  "auth": {
+    "unauthorized": {
+      "path": "/health",
+      "status": 401,
+      "body": {
+        "code": "unauthenticated",
+        "reason": "未鉴权：拒绝（拒绝可见，且不留痕）"
+      }
+    },
+    "wrongPairingCode": {
+      "status": 401
+    },
+    "handshake": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "sessionToken": "sess-107-token"
+      }
+    },
+    "authorized": {
+      "path": "/health",
+      "status": 200
+    }
+  },
+  "endpoints": {
+    "/present/self": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "result": {
+          "note": "C1「她此刻的样子」＝只读聚合；来源限定＝表达断面＋痕迹＋装了什么（**未新增任何写入口**）",
+          "expression": {
+            "kind": "presentation-only",
+            "title": "表达六维(只读呈现)",
+            "items": [
+              {
+                "label": "表达六维:",
+                "value": ""
+              },
+              {
+                "label": "1 句长",
+                "value": "[0.2, 0.4]"
+              },
+              {
+                "label": "2 动作密度",
+                "value": "0.4"
+              },
+              {
+                "label": "3 比喻温度",
+                "value": "0.6"
+              },
+              {
+                "label": "4 自我暴露",
+                "value": "0.3"
+              },
+              {
+                "label": "5 主动",
+                "value": "0.5"
+              },
+              {
+                "label": "6 称呼",
+                "value": "默认"
+              }
+            ]
+          },
+          "labels": [
+            "表达六维:",
+            "1 句长",
+            "2 动作密度",
+            "3 比喻温度",
+            "4 自我暴露",
+            "5 主动",
+            "6 称呼"
+          ],
+          "trace": [
+            "demo-ui-plugin: 用过@1759003000;现在还在;她用过;现在还在"
+          ],
+          "installed": [
+            {
+              "id": "demo-ui-plugin",
+              "layer": "记忆层",
+              "enabled": true
+            }
+          ]
+        }
+      }
+    },
+    "/plugins": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "result": {
+          "note": "D2：名称＋是否启用（可含版本号；本实现无版本字段 ⇒ 不显示）",
+          "list": [
+            {
+              "id": "demo-ui-plugin",
+              "layer": "记忆层",
+              "enabled": true
+            }
+          ],
+          "loadCount": 1
+        }
+      }
+    },
+    "/state/self?path=app%2Fdata%2Frole-state.snapshot.json": {
+      "status": 500,
+      "body": {
+        "code": "handler-failed",
+        "reason": "app/data/role-state.snapshot.json:expression 必须是对象,键为表达六维的正式键名(句长 / 动作密度 / 比喻温度 / 自我暴露 / 主动 / 称呼)"
+      }
+    },
+    "/init/type": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "result": {
+          "note": "A3：类型判定**未实现**（规则未载 G-008）⇒ 如实申报\"判不了＋缺什么\"",
+          "status": "undetermined",
+          "gap": {
+            "gap": "G-008",
+            "reason": "缺口 G-008:原型预设值与距离函数文档未载",
+            "implemented": false
+          }
+        }
+      }
+    },
+    "/init/conversion": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "result": {
+          "note": "A5：换算是\"做了/未做\"⇒ 本实现**未做**（G-012 未做，只留接口）",
+          "status": "not-done",
+          "gap": "G-012"
+        }
+      }
+    },
+    "/init/compose": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "result": {
+          "note": "A6：合成**未做**；钳制界**未载**（G-019）⇒ 只申报状态",
+          "status": "not-done",
+          "clampGap": "G-019"
+        }
+      }
+    },
+    "/init/irreversible-notice": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "result": {
+          "note": "A8：不可逆提示（只读常量；引用以冻结件＋哈希为准）",
+          "text": "确认后不可改（原话要点）：界面上不存在「再改一次」；确认后也没有「删掉她重新开始」入口",
+          "frozenFile": "team/spec-ui.md",
+          "frozenSha256": "b7efcab8e411db1f9d6126d150dac95ace5c07ff08a5d39b97c6d469d11db48a",
+          "frozenNote": "所引＝**2026-10-13 重冻版**（`task-105` 解冻→按乙重写 C5→重新冻结；`T-293`）；本机实测与 `T-293` 记的前缀一致"
+        }
+      }
+    },
+    "/init/radar": {
+      "status": 200,
+      "body": {
+        "code": "ok",
+        "result": {
+          "note": "A9／A4：**图 ＋ 数据 ＋ 描述**三件套（所有者裁）；按**六组**呈现；每项只给\"位置（未定 ⇒ null）＋标签\"；**不给内部区间数值**",
+          "figure": {
+            "kind": "svg",
+            "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"520\" height=\"138\"><text x=\"8\" y=\"14\" font-size=\"12\">她此刻的可见量（六组；位置未定）</text><text x=\"8\" y=\"24\" font-size=\"12\">感情基础值</text><line x1=\"120\" y1=\"20\" x2=\"380\" y2=\"20\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"24\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"42\" font-size=\"12\">称呼阈值</text><line x1=\"120\" y1=\"38\" x2=\"380\" y2=\"38\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"42\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"60\" font-size=\"12\">情绪静息值</text><line x1=\"120\" y1=\"56\" x2=\"380\" y2=\"56\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"60\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"78\" font-size=\"12\">依恋机制</text><line x1=\"120\" y1=\"74\" x2=\"380\" y2=\"74\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"78\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"96\" font-size=\"12\">调制</text><line x1=\"120\" y1=\"92\" x2=\"380\" y2=\"92\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"96\" font-size=\"12\">位置：未定</text><text x=\"8\" y=\"114\" font-size=\"12\">动力学</text><line x1=\"120\" y1=\"110\" x2=\"380\" y2=\"110\" stroke=\"black\" stroke-width=\"0.5\"/><text x=\"388\" y=\"114\" font-size=\"12\">位置：未定</text></svg>"
+          },
+          "data": {
+            "groups": [
+              {
+                "group": "感情基础值",
+                "items": [
+                  {
+                    "index": 1,
+                    "id": "aff_intimacy",
+                    "position": null,
+                    "label": "感情第 1 维",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 2,
+                    "id": "aff_commitment",
+                    "position": null,
+                    "label": "感情第 2 维",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 3,
+                    "id": "aff_trust",
+                    "position": null,
+                    "label": "感情第 3 维",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 4,
+                    "id": "aff_longing",
+                    "position": null,
+                    "label": "感情第 4 维",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 5,
+                    "id": "aff_attach_anx",
+                    "position": null,
+                    "label": "感情第 5 维",
+                    "basisKind": "external-norm-band"
+                  },
+                  {
+                    "index": 6,
+                    "id": "aff_attach_avo",
+                    "position": null,
+                    "label": "感情第 6 维",
+                    "basisKind": "external-norm-band"
+                  }
+                ]
+              },
+              {
+                "group": "称呼阈值",
+                "items": [
+                  {
+                    "index": 7,
+                    "id": "addr_threshold_anx",
+                    "position": null,
+                    "label": "称呼阈值 1",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 8,
+                    "id": "addr_threshold_avo",
+                    "position": null,
+                    "label": "称呼阈值 2",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 9,
+                    "id": "exp_address_thr_emo",
+                    "position": null,
+                    "label": "称呼阈值 3",
+                    "basisKind": "documented-direction"
+                  }
+                ]
+              },
+              {
+                "group": "情绪静息值",
+                "items": [
+                  {
+                    "index": 10,
+                    "id": "emo_joy",
+                    "position": null,
+                    "label": "情绪第 1 维",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 11,
+                    "id": "emo_sadness",
+                    "position": null,
+                    "label": "情绪第 2 维",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 12,
+                    "id": "emo_acceptance",
+                    "position": null,
+                    "label": "情绪第 3 维",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 13,
+                    "id": "emo_disgust",
+                    "position": null,
+                    "label": "情绪第 4 维",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 14,
+                    "id": "emo_fear",
+                    "position": null,
+                    "label": "情绪第 5 维",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 15,
+                    "id": "emo_anger",
+                    "position": null,
+                    "label": "情绪第 6 维",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 16,
+                    "id": "emo_surprise",
+                    "position": null,
+                    "label": "情绪第 7 维",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 18,
+                    "id": "emo_approach",
+                    "position": null,
+                    "label": "情绪第 9 维",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 19,
+                    "id": "emo_distance",
+                    "position": null,
+                    "label": "情绪第 10 维",
+                    "basisKind": "documented-direction"
+                  }
+                ]
+              },
+              {
+                "group": "依恋机制",
+                "items": [
+                  {
+                    "index": 22,
+                    "id": "rate_attach_anx",
+                    "position": null,
+                    "label": "依恋更新速率 1",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 23,
+                    "id": "rate_attach_avo_internal",
+                    "position": null,
+                    "label": "依恋更新速率 2",
+                    "basisKind": "documented-direction"
+                  },
+                  {
+                    "index": 24,
+                    "id": "rate_attach_avo_expression",
+                    "position": null,
+                    "label": "依恋更新速率 3",
+                    "basisKind": "documented-direction"
+                  }
+                ]
+              },
+              {
+                "group": "调制",
+                "items": [
+                  {
+                    "index": 25,
+                    "id": "time_percept_anx",
+                    "position": null,
+                    "label": "时间感知 1",
+                    "basisKind": "team-constructed"
+                  },
+                  {
+                    "index": 26,
+                    "id": "time_percept_longing",
+                    "position": null,
+                    "label": "时间感知 2",
+                    "basisKind": "team-constructed"
+                  },
+                  {
+                    "index": 27,
+                    "id": "time_percept_commitment",
+                    "position": null,
+                    "label": "时间感知 3",
+                    "basisKind": "team-constructed"
+                  },
+                  {
+                    "index": 28,
+                    "id": "time_percept_avoid",
+                    "position": null,
+                    "label": "时间感知 4",
+                    "basisKind": "team-constructed"
+                  }
+                ]
+              },
+              {
+                "group": "动力学",
+                "items": []
+              }
+            ],
+            "dimensions": {
+              "types": [
+                "安全",
+                "迷恋",
+                "回避-轻视",
+                "恐惧-回避"
+              ],
+              "coordinates": [
+                "aff_attach_anx",
+                "aff_attach_avo"
+              ]
+            },
+            "valueStatus": "位置全部未定（Q-011 未定：出厂默认值粒度未决 ⇒ position 恒为 null）"
+          },
+          "description": "这是\"她此刻的可见量\"清单：六组、逐项一个位置。位置未定＝出厂数值表尚未落地（Q-011）；**不要把\"未定\"读成 0**。区间数值是内部依据，界面不显示。"
+        }
+      }
+    }
+  },
+  "landsOn": [
+    {
+      "endpoint": "GET /present/self",
+      "file": "app/src/core/shell/presentation.ts",
+      "line": 24,
+      "symbol": "presentExpression"
+    },
+    {
+      "endpoint": "GET /present/self",
+      "file": "app/src/core/shell/presentation.ts",
+      "line": 33,
+      "symbol": "presentedLabels"
+    },
+    {
+      "endpoint": "GET /present/self",
+      "file": "app/src/core/shell/trace.ts",
+      "line": 70,
+      "symbol": "traceReadings"
+    },
+    {
+      "endpoint": "GET /plugins",
+      "file": "app/src/core/plugin/host.ts",
+      "line": 180,
+      "symbol": "listMounted"
+    },
+    {
+      "endpoint": "GET /plugins",
+      "file": "app/src/core/plugin/host.ts",
+      "line": 132,
+      "symbol": "MountedPlugin"
+    },
+    {
+      "endpoint": "GET /state/self",
+      "file": "app/src/adapters/file-inputs.ts",
+      "line": 143,
+      "symbol": "readStateFile"
+    },
+    {
+      "endpoint": "GET /init/type",
+      "file": "app/src/core/compile/prototypes.ts",
+      "line": 29,
+      "symbol": "PROTOTYPE_LIBRARY_GAP"
+    },
+    {
+      "endpoint": "GET /init/radar",
+      "file": "app/src/core/compile/param-ranges.ts",
+      "line": 52,
+      "symbol": "PARAM_RANGE_BANDS"
+    },
+    {
+      "endpoint": "GET /init/radar",
+      "file": "app/src/core/compile/attachment.ts",
+      "line": 34,
+      "symbol": "ATTACHMENT_TYPE_NAMES"
+    }
+  ],
+  "listenHostGuard": {
+    "note": "② 未监听公网：白名单判据读数（负控制＝0.0.0.0 必须 false）",
+    "readings": [
+      {
+        "host": "127.0.0.1",
+        "allowed": true
+      },
+      {
+        "host": "192.168.1.5",
+        "allowed": true
+      },
+      {
+        "host": "0.0.0.0",
+        "allowed": false
+      },
+      {
+        "host": "::",
+        "allowed": false
+      }
+    ],
+    "actuallyListening": {
+      "address": "127.0.0.1",
+      "port": 49459
+    }
+  },
+  "d2": {
+    "list": {
+      "code": "ok",
+      "result": {
+        "note": "D2：名称＋是否启用（可含版本号；本实现无版本字段 ⇒ 不显示）",
+        "list": [
+          {
+            "id": "demo-ui-plugin",
+            "layer": "记忆层",
+            "enabled": true
+          }
+        ],
+        "loadCount": 1
+      }
+    },
+    "hostListMounted": [
+      {
+        "id": "demo-ui-plugin",
+        "layer": "记忆层",
+        "enabled": true
+      }
+    ]
+  },
+  "closed": {
+    "afterClose": "closed"
+  },
+  "shapeRulings": {
+    "A4": "界面按六组呈现、逐项一个位置（滑块）；只显示当前位置与标签，不显示内部区间数值 ⇒ /init/radar 的 position=null、不含 low/high",
+    "C1": "只读聚合，来源＝表达断面＋痕迹＋装了什么；**未新增任何写入口**"
+  },
+  "noTraceForRefused": {
+    "note": "未鉴权/错配对码的两次请求**不写任何业务留档**：留档由本 CLI 在全部请求之后一次性写出，服务层不落任何写操作"
+  },
+  "stateFileUsed": 490
+}

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日志</title>
+<link rel="stylesheet" href="design-tokens.css">
+<!--
+  日志窗口（debug.html）—— 只给排查用，不是用户面。
+
+  它显示什么
+    最近 N 条（默认 200）：每一次请求／响应（方法、去向、状态、完整返回原文），
+    以及每一次失败（后端码、完整 reason、原始响应体）。读数原样在里面，不再挑拣。
+
+  它怎么拿到数据
+    用户面（create.html／chat.html）右下角那颗 ⓘ 打开本页；
+    本页一打开就向打开它的那一页要一次全量，之后那一页每记一条就推一条过来。
+    只收同一种消息（`b44`），别的窗口发什么都不认；本页不反写用户面。
+
+  账号与口令都不显示：日志里只会有请求方法、去向、状态与返回原文。
+-->
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    display: grid; grid-template-rows: auto auto 1fr;
+    background: var(--bg); color: var(--ink);
+    font: var(--fs-sm)/var(--lh-body) system-ui, -apple-system, "Segoe UI", "Noto Sans SC", sans-serif;
+  }
+  header {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+  }
+  header h1 { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+  header .muted { color: var(--dim); font-size: var(--fs-xs); }
+  header .spacer { flex: 1; }
+  .tools { display: flex; gap: var(--sp-2); }
+  button {
+    padding: var(--sp-1) var(--sp-3);
+    border: 1px solid var(--line); border-radius: var(--r-pill);
+    background: var(--bg); color: var(--ink); font: inherit; cursor: pointer;
+  }
+  button:hover { filter: brightness(var(--state-hover-brightness)); }
+  label.pick { color: var(--dim); font-size: var(--fs-xs); display: inline-flex; align-items: center; gap: var(--sp-1); }
+  .bar {
+    display: flex; gap: var(--sp-3); align-items: center;
+    padding: var(--sp-2) var(--sp-4);
+    border-bottom: 1px solid var(--line);
+    background: var(--panel); color: var(--dim); font-size: var(--fs-xs);
+  }
+  main { overflow-y: auto; padding: var(--sp-3) var(--sp-4); display: grid; gap: var(--sp-2); }
+  article {
+    border: 1px solid var(--line); border-radius: var(--r-2);
+    background: var(--surface-fill); padding: var(--sp-2) var(--sp-3);
+  }
+  article.bad { border-color: var(--danger); }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); }
+  .at { color: var(--dim); }
+  .kind {
+    padding: 0 var(--sp-2); border-radius: var(--r-pill);
+    background: var(--panel); color: var(--dim); font-size: var(--fs-xs);
+  }
+  .kind.error { color: var(--danger); }
+  .where { font-weight: 600; }
+  .code { color: var(--warn); }
+  .status-ok { color: var(--ok); }
+  pre {
+    margin: var(--sp-2) 0 0;
+    padding: var(--sp-2);
+    background: var(--bg);
+    border: 1px solid var(--line); border-radius: var(--r-1);
+    white-space: pre-wrap; word-break: break-word;
+    font: var(--fs-xs)/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    color: var(--ink);
+  }
+  .empty { color: var(--dim); padding: var(--sp-4); }
+</style>
+</head>
+<body>
+  <header>
+    <h1>日志</h1>
+    <span class="muted">最近 200 条：请求／响应／完整原文</span>
+    <span class="spacer"></span>
+    <div class="tools">
+      <button type="button" id="clear">清空这一页</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <span id="count">0 条</span>
+    <label class="pick"><input type="checkbox" id="only-errors"> 只看失败</label>
+    <span id="live">等待页面推数据…</span>
+  </div>
+
+  <main id="list">
+    <p class="empty" id="empty">还没有日志。用建档页或对话页右下角的 ⓘ 打开本页，那边发生的每一次请求都会记在这里。</p>
+  </main>
+
+<script>
+(function () {
+  'use strict';
+  var MAX = 200;
+  var entries = [];
+  var el = {
+    list: document.getElementById('list'),
+    empty: document.getElementById('empty'),
+    count: document.getElementById('count'),
+    live: document.getElementById('live'),
+    clear: document.getElementById('clear'),
+    onlyErrors: document.getElementById('only-errors')
+  };
+
+  function textOf(value) {
+    if (value === undefined || value === null) return '';
+    if (typeof value === 'string') return value;
+    try { return JSON.stringify(value, null, 2); } catch (e) { return String(value); }
+  }
+
+  function add(entry) {
+    if (!entry || typeof entry !== 'object') return;
+    entries.push(entry);
+    if (entries.length > MAX) entries.splice(0, entries.length - MAX);
+    paint();
+  }
+
+  function articleOf(entry) {
+    var data = entry.data && typeof entry.data === 'object' ? entry.data : { value: entry.data };
+    var bad = entry.kind === 'error';
+    var article = document.createElement('article');
+    if (bad) article.className = 'bad';
+
+    var head = document.createElement('div');
+    head.className = 'head';
+    var at = document.createElement('span'); at.className = 'at'; at.textContent = entry.at || ''; head.appendChild(at);
+    var kind = document.createElement('span'); kind.className = 'kind' + (bad ? ' error' : ''); kind.textContent = entry.kind || 'info'; head.appendChild(kind);
+    if (data.where) { var where = document.createElement('span'); where.className = 'where'; where.textContent = data.where; head.appendChild(where); }
+    if (data.method) { var method = document.createElement('span'); method.textContent = data.method; head.appendChild(method); }
+    if (typeof data.status === 'number') {
+      var status = document.createElement('span');
+      status.className = data.status === 200 ? 'status-ok' : 'code';
+      status.textContent = 'HTTP ' + String(data.status);
+      head.appendChild(status);
+    }
+    if (data.code) { var code = document.createElement('span'); code.className = 'code'; code.textContent = data.code; head.appendChild(code); }
+    article.appendChild(head);
+
+    var body = textOf(data.body);
+    if (body !== '') {
+      var pre = document.createElement('pre');
+      pre.textContent = body;
+      article.appendChild(pre);
+    }
+    if (data.reason !== undefined && textOf(data.reason) !== '') {
+      var why = document.createElement('pre');
+      why.textContent = 'reason：' + textOf(data.reason);
+      article.appendChild(why);
+    }
+    if (data.detail !== undefined && textOf(data.detail) !== '') {
+      var detail = document.createElement('pre');
+      detail.textContent = 'detail：' + textOf(data.detail);
+      article.appendChild(detail);
+    }
+    if (data.note !== undefined && textOf(data.note) !== '') {
+      var note = document.createElement('pre');
+      note.textContent = 'note：' + textOf(data.note);
+      article.appendChild(note);
+    }
+    return article;
+  }
+
+  function paint() {
+    var onlyErrors = el.onlyErrors.checked;
+    var shown = entries.filter(function (entry) { return !onlyErrors || entry.kind === 'error'; });
+    el.list.textContent = '';
+    el.count.textContent = String(entries.length) + ' 条' + (onlyErrors ? '（显示 ' + String(shown.length) + ' 条失败）' : '');
+    if (shown.length === 0) {
+      var empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = entries.length === 0
+        ? '还没有日志。用建档页或对话页右下角的 ⓘ 打开本页，那边发生的每一次请求都会记在这里。'
+        : '没有失败记录。';
+      el.list.appendChild(empty);
+      return;
+    }
+    /* 最新的在最上面。 */
+    shown.slice().reverse().forEach(function (entry) { el.list.appendChild(articleOf(entry)); });
+  }
+
+  el.clear.addEventListener('click', function () {
+    entries = [];
+    paint();
+    el.live.textContent = '已清空（只清这一页）';
+  });
+  el.onlyErrors.addEventListener('change', paint);
+
+  window.addEventListener('message', function (event) {
+    var data = event && event.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.b44 === 'batch' && Array.isArray(data.entries)) {
+      entries = data.entries.slice(-MAX);
+      paint();
+      el.live.textContent = '已收到 ' + String(entries.length) + ' 条';
+      return;
+    }
+    if (data.b44 === 'entry') add(data.entry);
+  });
+
+  /* 一打开就向打开它的那一页要一次全量；之后那边每记一条推一条。 */
+  if (window.opener) {
+    try { window.opener.postMessage({ b44: 'hello' }, '*'); } catch (e) { el.live.textContent = '没连上打开本页的那一页'; }
+  } else {
+    el.live.textContent = '本页要由建档页／对话页的 ⓘ 打开，才能收到日志';
+  }
+})();
+</script>
+</body>
+</html>
