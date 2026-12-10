@@ -1,4 +1,0 @@
-{
-  "extends": "../../tsconfig.json",
-  "include": ["negative-1-bare-number-as-timestamp.ts"]
-}

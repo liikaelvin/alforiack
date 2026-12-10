@@ -1,7 +1,0 @@
-{
-  "schema": "chat-log/v1",
-  "lines": [
-    { "at": 1796309874, "who": "user", "text": "在吗" },
-    { "at": 1796309880, "who": "her", "text": "在" }
-  ]
-}

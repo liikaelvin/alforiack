@@ -1,4 +1,0 @@
-{
-  "extends": "../../tsconfig.json",
-  "include": ["negative-4-phase-as-timebase.ts"]
-}

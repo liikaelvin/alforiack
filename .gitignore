@@ -93,3 +93,23 @@ team/ui/_snap/
 
 # ── 视频/配音实验区（236 MB，含参考音频与构建产物；只留本地，不进仓库）──
 video/
+
+# ── 发布口径：内部资料不进版本库（2026-12-10）──
+# 只发布「能构建、能运行、能给用户看」的部分；以下是内部/过程资料，留在本地。
+team/*
+!team/ui/
+docs/*
+!docs/legal/
+app/verify/
+app/reports/
+app/viz/
+theory/
+phone/
+dsh-plugins/
+dsh-plugins-table.md
+PLAN-*.md
+AGENTS.md
+app/_tmp_cuts*.txt
+# 根目录的中文设计稿（内部资料，不发布；README 例外）
+/*.md
+!/README.md

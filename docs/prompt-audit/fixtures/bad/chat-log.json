@@ -1,6 +1,0 @@
-{
-  "schema": "chat-log/v1",
-  "lines": [
-    { "who": "user", "text": "这一行没有 at" }
-  ]
-}

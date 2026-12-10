@@ -1,4 +1,0 @@
-{
-  "extends": "../../tsconfig.json",
-  "include": ["negative-3-update-without-timestamp.ts"]
-}
