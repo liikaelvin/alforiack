@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>组件样张 · 十件道具，两套皮肤</title>
+<link rel="stylesheet" href="design-tokens.css">
+<style>
+/* 组件样式一律只引用设计令牌里的语义变量 */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: var(--fs-md); line-height: var(--lh-body); color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+body[data-skin="paper"] { background: var(--bg); }
+body[data-skin="paper"] .wall { display: none; }
+
+/* 壁纸层（装饰衬底）。
+   下面两条 .wall 规则是整份文件唯一允许写裸色值的位置：它只负责背景观感，
+   不承载任何组件语义，也不参与任何组件状态。其余规则不得出现裸色值或裸模糊值。 */
+.wall { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+body[data-skin="glass"][data-wall="light"] .wall {
+  background: linear-gradient(158deg, #eef2f8 0%, #d3dce8 46%, #b6c4d8 100%);
+}
+body[data-skin="glass"][data-wall="dark"] .wall {
+  background: linear-gradient(158deg, #1c2532 0%, #121a26 52%, #0a0f16 100%);
+}
+
+.page { position: relative; max-width: 1040px; margin: 0 auto; padding: var(--sp-6) var(--sp-5); }
+
+/* 页头与切换条 */
+.page-head { margin-bottom: var(--sp-4); }
+.page-head h1 {
+  margin: 0 0 var(--sp-2); font-size: var(--fs-xl); line-height: 1.3;
+  font-weight: 650; letter-spacing: .01em;
+}
+.page-head .lead { margin: 0 0 var(--sp-5); color: var(--dim); font-size: var(--fs-sm); }
+.switchbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); }
+.switchbar .label { color: var(--dim); font-size: var(--fs-sm); }
+
+/* 1. 按钮 */
+.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4); font: inherit; font-size: var(--fs-md); line-height: 1.5;
+  border: none; border-radius: var(--r-1); cursor: pointer;
+  transition: filter var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.ui-btn:hover { filter: var(--state-hover-brightness); }
+.ui-btn:active { transform: var(--state-active-scale); }
+.ui-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.ui-btn--primary { background: var(--accent); color: var(--bg); font-weight: 600; }
+/* 玻璃皮肤下底色是半透明的面，浅色字会与壁纸混色；
+   改为暖色实心面＋墨色字，浅壁纸深字、深壁纸浅字都由变量自动反转。 */
+body[data-skin="glass"] .ui-btn--primary {
+  background: color-mix(in srgb, var(--panel) 62%, var(--accent));
+  color: var(--ink); box-shadow: var(--surface-shadow);
+}
+
+.ui-btn--glass {
+  background-color: var(--surface-fill); background-image: var(--surface-sheen);
+  -webkit-backdrop-filter: var(--surface-backdrop); backdrop-filter: var(--surface-backdrop);
+  box-shadow: var(--surface-shadow); border: var(--surface-rim);
+  border-radius: var(--r-pill); color: var(--ink);
+  padding: var(--sp-3) var(--sp-5);
+}
+
+.ui-btn--ghost { background: transparent; color: var(--ink); padding: var(--sp-2) var(--sp-3); }
+.ui-btn--ghost:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); filter: none; }
+
+.ui-btn--danger { background: var(--danger); color: var(--bg); font-weight: 600; }
+body[data-skin="glass"] .ui-btn--danger {
+  background: color-mix(in srgb, var(--panel) 62%, var(--danger));
+  color: var(--ink); box-shadow: var(--surface-shadow);
+}
+
+/* 2. 输入框 */
+.ui-input {
+  width: 100%; max-width: 320px; padding: var(--sp-2) var(--sp-3);
+  font: inherit; font-size: var(--fs-md); color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--r-1);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.ui-input::placeholder { color: var(--dim); }
+.ui-input:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+/* 3. 卡片：零交互反应 */
+.ui-card {
+  background-color: var(--surface-fill); background-image: var(--surface-sheen);
+  -webkit-backdrop-filter: var(--surface-backdrop); backdrop-filter: var(--surface-backdrop);
+  box-shadow: var(--surface-shadow); border: var(--surface-rim);
+  border-radius: var(--r-card); color: var(--ink);
+  padding: var(--sp-5); cursor: default;
+  /* 显式关闭一切过渡：卡片是容器，不做任何交互反馈 */
+  transition: none;
+}
+.ui-card h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-lg); line-height: 1.4; font-weight: 620; }
+.ui-card p { margin: 0; color: var(--dim); font-size: var(--fs-sm); }
+
+/* 4. 分段控件 */
+.ui-seg {
+  display: inline-flex; gap: var(--sp-1); padding: var(--sp-1);
+  background: var(--panel); border: var(--surface-rim); border-radius: var(--r-pill);
+}
+.ui-seg button {
+  padding: var(--sp-2) var(--sp-4); font: inherit; font-size: var(--fs-sm);
+  color: var(--dim); background: transparent; border: none;
+  border-radius: var(--r-pill); cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.ui-seg button:hover { color: var(--ink); }
+.ui-seg button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--ink); font-weight: 600;
+}
+.ui-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+body[data-skin="paper"] #wallbar,
+body[data-skin="paper"] #wall-label { display: none; }
+
+/* 5. 状态徽标 */
+.ui-badge {
+  display: inline-flex; align-items: center; gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-3); font-size: var(--fs-xs); line-height: 1.5;
+  border-radius: var(--r-pill); border: 1px solid transparent;
+}
+.ui-badge--ok {
+  color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent);
+  border-color: color-mix(in srgb, var(--ok) 38%, transparent);
+}
+.ui-badge--warn {
+  color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent);
+  border-color: color-mix(in srgb, var(--warn) 38%, transparent);
+}
+.ui-badge--danger {
+  color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 38%, transparent);
+}
+
+/* 6. 提示条 */
+.ui-alert {
+  display: flex; gap: var(--sp-3); align-items: flex-start;
+  padding: var(--sp-3) var(--sp-4); font-size: var(--fs-sm); color: var(--ink);
+  background: var(--panel); border: var(--surface-rim);
+  border-left: 3px solid var(--dim); border-radius: var(--r-1);
+}
+.ui-alert strong { display: block; font-size: var(--fs-md); font-weight: 620; margin-bottom: var(--sp-1); }
+.ui-alert--info { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.ui-alert--warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, var(--panel)); }
+.ui-alert--danger { border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--panel)); }
+
+/* 7. 菜单列表 */
+.ui-menu {
+  margin: 0; padding: var(--sp-1); list-style: none; max-width: 320px;
+  background-color: var(--surface-fill); background-image: var(--surface-sheen);
+  -webkit-backdrop-filter: var(--surface-backdrop); backdrop-filter: var(--surface-backdrop);
+  box-shadow: var(--surface-shadow); border: var(--surface-rim);
+  border-radius: var(--r-2); color: var(--ink);
+}
+.ui-menu li {
+  padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm);
+  border-radius: var(--r-1); cursor: pointer;
+  transition: background var(--dur) var(--ease);
+}
+.ui-menu li:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.ui-menu li[aria-current="true"] { color: var(--accent); font-weight: 600; }
+
+/* 8. 开关 */
+.ui-switch {
+  display: inline-flex; align-items: center; gap: var(--sp-3);
+  cursor: pointer; font-size: var(--fs-md); color: var(--ink);
+}
+.ui-switch input {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative;
+  width: 44px; height: 26px; margin: 0; border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+  border: var(--surface-rim); cursor: pointer;
+  transition: background var(--dur) var(--ease);
+}
+.ui-switch input::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--ink);
+  transition: transform var(--dur) var(--ease);
+}
+.ui-switch input:checked { background: color-mix(in srgb, var(--accent) 58%, var(--panel)); }
+.ui-switch input:checked::after { transform: translateX(18px); }
+.ui-switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 9. 复选框 */
+.ui-check {
+  display: inline-flex; align-items: center; gap: var(--sp-3);
+  cursor: pointer; font-size: var(--fs-md); color: var(--ink);
+}
+.ui-check input {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative;
+  width: 18px; height: 18px; margin: 0; background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--r-1); cursor: pointer;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.ui-check input:checked {
+  background: color-mix(in srgb, var(--accent) 30%, var(--panel));
+  border-color: var(--accent);
+}
+.ui-check input:checked::after {
+  content: ""; position: absolute; left: 5px; top: 1px; width: 4px; height: 9px;
+  border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink);
+  transform: rotate(45deg);
+}
+.ui-check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 10. 滑块 */
+.ui-range {
+  appearance: none; -webkit-appearance: none; width: 100%; max-width: 360px;
+  height: 6px; margin: var(--sp-3) 0; border-radius: var(--r-pill); cursor: pointer;
+  background: color-mix(in srgb, var(--ink) 15%, transparent);
+}
+.ui-range::-webkit-slider-thumb {
+  appearance: none; -webkit-appearance: none; width: 18px; height: 18px;
+  border: none; border-radius: 50%; background: var(--accent);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 32%, transparent);
+}
+.ui-range::-moz-range-thumb {
+  width: 18px; height: 18px; border: none; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 32%, transparent);
+}
+.ui-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+/* 分区与排版 */
+.section { margin-top: var(--sp-5); }
+.section > h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-lg); line-height: 1.4; font-weight: 620; }
+.section > h2 .idx { display: inline-block; min-width: 1.7em; color: var(--dim); font-weight: 500; font-size: var(--fs-sm); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.stack { display: grid; gap: var(--sp-3); max-width: 560px; }
+.note { margin: var(--sp-2) 0 0; color: var(--dim); font-size: var(--fs-sm); }
+</style>
+</head>
+<body data-skin="paper" data-wall="light">
+<div class="wall" aria-hidden="true"></div>
+
+<main class="page">
+  <header class="page-head">
+    <h1>组件样张</h1>
+    <p class="lead">十件常用零件，两套皮肤各渲染一遍。</p>
+    <div class="switchbar">
+      <span class="label">皮肤</span>
+      <div class="ui-seg" role="group" aria-label="皮肤">
+        <button type="button" data-skin="paper" aria-pressed="true">纸感</button>
+        <button type="button" data-skin="glass" aria-pressed="false">玻璃</button>
+      </div>
+      <span class="label" id="wall-label">壁纸</span>
+      <div class="ui-seg" id="wallbar" role="group" aria-label="壁纸">
+        <button type="button" data-wall="light" aria-pressed="true">亮</button>
+        <button type="button" data-wall="dark" aria-pressed="false">暗</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="section">
+    <h2><span class="idx">01</span>按钮</h2>
+    <div class="row">
+      <button type="button" class="ui-btn ui-btn--primary">主要动作</button>
+      <button type="button" class="ui-btn ui-btn--glass">玻璃面动作</button>
+      <button type="button" class="ui-btn ui-btn--ghost">次要动作</button>
+      <button type="button" class="ui-btn ui-btn--danger">危险动作</button>
+    </div>
+    <p class="note">四型并列：强调实心／玻璃面／无面／危险。</p>
+  </section>
+
+  <section class="section">
+    <h2><span class="idx">02</span>输入框</h2>
+    <div class="stack">
+      <input class="ui-input" type="text" placeholder="点一下这里，看聚焦态" aria-label="示例输入框">
+      <input class="ui-input" type="text" value="已填写的示例内容" aria-label="已填写示例">
+    </div>
+    <p class="note">获得焦点时描边换成强调色，并带一圈柔和光晕。</p>
+  </section>
+
+  <section class="section">
+    <h2><span class="idx">03</span>卡片</h2>
+    <div class="ui-card">
+      <h3>静态容器</h3>
+      <p>卡片只负责装载内容：没有悬停变色，没有按下位移，也没有过渡动画。</p>
+    </div>
+    <p class="note">鼠标移上去、按下去都不会有任何反应。</p>
+  </section>
+
+  <section class="section">
+    <h2><span class="idx">04</span>分段控件</h2>
+    <div class="ui-seg" role="group" aria-label="示例分段">
+      <button type="button" aria-pressed="true">按月</button>
+      <button type="button" aria-pressed="false">按周</button>
+    </div>
+    <p class="note">两段互斥，点谁谁选中。</p>
+  </section>
+
+  <section class="section">
+    <h2><span class="idx">05</span>状态徽标</h2>
+    <div class="row">
+      <span class="ui-badge ui-badge--ok">已完成</span>
+      <span class="ui-badge ui-badge--warn">待确认</span>
+      <span class="ui-badge ui-badge--danger">已过期</span>
+    </div>
+    <p class="note">三档状态：正常／提醒／危险。</p>
+  </section>
+
+  <section class="section">
+    <h2><span class="idx">06</span>提示条</h2>
+    <div class="stack">
+      <div class="ui-alert ui-alert--info">
+        <div><strong>说明</strong>新内容会出现在列表最前面。</div>
+      </div>
+      <div class="ui-alert ui-alert--warn">
+        <div><strong>注意</strong>本月还剩三天，请及时处理待办。</div>
+      </div>
+      <div class="ui-alert ui-alert--danger">
+        <div><strong>出错</strong>保存失败，请稍后重试。</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2><span class="idx">07</span>菜单列表</h2>
+    <ul class="ui-menu">
+      <li aria-current="true">全部条目</li>
+      <li>最近修改</li>
+      <li>已归档</li>
+    </ul>
+    <p class="note">悬停时该项底色加深；当前项用强调色标出。</p>
+  </section>
+
+  <section class="section">
+    <h2><span class="idx">08</span>开关</h2>
+    <div class="row">
+      <label class="ui-switch">
+        <input type="checkbox" role="switch" checked>
+        <span>自动同步</span>
+      </label>
+      <label class="ui-switch">
+        <input type="checkbox" role="switch">
+        <span>夜间提醒</span>
+      </label>
+    </div>
+    <p class="note">点一下切换开与关。</p>
+  </section>
+
+  <section class="section">
+    <h2><span class="idx">09</span>复选框</h2>
+    <div class="row">
+      <label class="ui-check">
+        <input type="checkbox" checked>
+        <span>记住这次选择</span>
+      </label>
+      <label class="ui-check">
+        <input type="checkbox">
+        <span>同时应用到此后的条目</span>
+      </label>
+    </div>
+    <p class="note">勾选后显示对勾。</p>
+  </section>
+
+  <section class="section">
+    <h2><span class="idx">10</span>滑块</h2>
+    <div class="stack">
+      <input class="ui-range" type="range" min="0" max="100" value="36" aria-label="示例滑块">
+      <input class="ui-range" type="range" min="0" max="100" value="78" aria-label="示例滑块二">
+    </div>
+    <p class="note">只有轨道与滑块，不接任何逻辑。</p>
+  </section>
+
+  <section class="section">
+    <h2><span class="idx">·</span>关于这套零件</h2>
+    <div class="ui-card">
+      <h3>怎么用</h3>
+      <p>把需要的区块整段复制走即可。颜色、圆角、间距与动效全部来自共享样式表，换皮肤时不必改动这里的任何一行。</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var body = document.body;
+  var q = new URLSearchParams(location.search);
+  // 允许用地址栏参数直接进入某套皮肤，便于截图与分享
+  if (q.get('skin') === 'glass' || q.get('skin') === 'paper') body.dataset.skin = q.get('skin');
+  if (q.get('wall') === 'dark' || q.get('wall') === 'light') body.dataset.wall = q.get('wall');
+
+  function syncPressed() {
+    document.querySelectorAll('.ui-seg button').forEach(function (b) {
+      if (b.dataset.skin) b.setAttribute('aria-pressed', String(b.dataset.skin === body.dataset.skin));
+      if (b.dataset.wall) b.setAttribute('aria-pressed', String(b.dataset.wall === body.dataset.wall));
+    });
+  }
+  syncPressed();
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.ui-seg button');
+    if (!b) return;
+    b.parentElement.querySelectorAll('button').forEach(function (x) {
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+    if (b.dataset.skin) body.dataset.skin = b.dataset.skin;
+    if (b.dataset.wall) body.dataset.wall = b.dataset.wall;
+    syncPressed();
+  });
+})();
+</script>
+</body>
+</html>

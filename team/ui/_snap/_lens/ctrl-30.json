@@ -1,0 +1,25 @@
+{
+  "info": {
+    "pill": {
+      "x": 88,
+      "y": 342,
+      "w": 120,
+      "h": 47
+    },
+    "before": {
+      "w": "84px",
+      "h": "84px",
+      "opacity": "1",
+      "bf": "none",
+      "mask": "none"
+    },
+    "pillCount": 3
+  },
+  "clip": {
+    "x": 48,
+    "y": 302,
+    "width": 200,
+    "height": 127,
+    "scale": 1
+  }
+}

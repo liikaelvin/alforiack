@@ -1,0 +1,187 @@
+/* @tokens-begin */
+/* 两层结构：raw（只说是什么）→ 语义（只说做什么）。界面只准用语义层。
+   本文件承载两套皮肤：纸感（默认）与玻璃（body[data-skin="glass"]）。
+   ⚠️ 皮肤覆盖必须写在 body[data-skin] 上，不能写回 :root —— 否则切皮肤时
+   整站 token 会互相污染。 */
+:root {
+/* 第一层 · 原始值 raw —— 纸感 */
+--raw-white: #ffffff;
+--raw-neutral-50: #fdfbf7;
+--raw-neutral-100: #f7f4ee;
+--raw-neutral-200: #e3ddd2;
+--raw-neutral-300: #cfc7b8;
+--raw-neutral-500: #6b635a;
+--raw-neutral-700: #4a423a;
+--raw-neutral-900: #2b2622;
+--raw-brown-600: #8a6a3b;
+--raw-green-700: #4f7a56;
+--raw-amber-700: #a06a24;
+--raw-red-700: #9c4a3c;
+
+/* 第一层 · 原始值 raw —— 玻璃
+   来源：所有者正在使用的 dsh-plugin-wallpaper-engine 玻璃配方，
+   数值经所有者确认（「静态的效果很好」）。改这些值等于改材质，需重新验收。 */
+--raw-glass-fill-light: rgba(255, 255, 255, 0.45);
+--raw-glass-fill-dark: rgba(255, 255, 255, 0.18);
+--raw-glass-sheen-a: rgba(255, 255, 255, 0.16);
+--raw-glass-sheen-b: rgba(255, 255, 255, 0.05);
+--raw-glass-sheen-c: rgba(255, 255, 255, 0.02);
+--raw-glass-blur: 16px;
+--raw-glass-saturate: 1.8;
+--raw-glass-brightness: 1.04;
+--raw-glass-contrast: 1.01;
+--raw-glass-inner-top: rgba(255, 255, 255, 0.32);
+--raw-glass-inner-bottom: rgba(255, 255, 255, 0.08);
+--raw-glass-rim: rgba(255, 255, 255, 0.30);
+--raw-glass-outline: rgba(255, 255, 255, 0.12);
+--raw-glass-cast: rgba(0, 0, 0, 0.12);
+
+/* 第二层 · 语义值 —— 纸感（默认皮肤） */
+--bg: var(--raw-neutral-100);
+--panel: var(--raw-neutral-50);
+--line: var(--raw-neutral-200);
+--ink: var(--raw-neutral-900);
+--dim: var(--raw-neutral-500);
+--accent: var(--raw-brown-600);
+--ok: var(--raw-green-700);
+--warn: var(--raw-amber-700);
+--danger: var(--raw-red-700);
+/* 纸感没有玻璃层，以下语义 token 留空值占位，组件按 has 判断降级 */
+--surface-fill: var(--raw-neutral-50);
+--surface-sheen: none;
+--surface-backdrop: none;
+--surface-shadow: 0 1px 2px rgba(30, 34, 48, .10), 0 4px 12px rgba(30, 34, 48, .08);
+--surface-rim: 1px solid var(--raw-neutral-200);
+
+/* 第三层 · 尺度 字阶（12 meta／13 hint／15 body／18 step／24 title） */
+--fs-xs: 12px;
+--fs-sm: 13px;
+--fs-md: 15px;
+--fs-lg: 18px;
+--fs-xl: 24px;
+/* 行高：CJK 放宽 */
+--lh-body: 1.65;
+/* 第三层 · 尺度 间距 */
+--sp-1: 4px;
+--sp-2: 8px;
+--sp-3: 12px;
+--sp-4: 16px;
+--sp-5: 24px;
+--sp-6: 32px;
+/* 第三层 · 尺度 圆角（纸感方正：面板 6px／按钮 4px；玻璃一律大圆角＋胶囊） */
+--r-1: 4px;
+--r-2: 6px;
+--r-card: 6px;
+--r-pill: 999px;
+/* 第三层 · 尺度 动效 */
+--dur: 180ms;
+--ease: cubic-bezier(.2, .7, .3, 1);
+/* 第三层 · 交互状态（两套皮肤共用，幅度已验收） */
+--state-hover-brightness: brightness(1.12);
+--state-active-scale: scale(0.985);
+/* 第三层 · 禁用态（与 hover / active 互斥：禁用元素不提供任何反馈） */
+--state-disabled-opacity: .45;
+--state-disabled-filter: grayscale(1);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   玻璃皮肤
+   只覆盖「面」相关的语义 token；字阶、间距、圆角基值复用 :root。
+   卡片与容器零交互反应（无 hover / 无 active / 无位移）。
+   ───────────────────────────────────────────────────────────── */
+body[data-skin="glass"] {
+--bg: var(--raw-glass-fill-light);
+--panel: var(--raw-glass-fill-light);
+--line: var(--raw-glass-rim);
+--ink: #17181c;
+--dim: #4a4f5c;
+/* 冷色强调：玻璃皮肤不再沿用纸感的棕金，整套状态色一起转为冷调 */
+--accent: #2563eb;
+--ok: #157f5a;
+--warn: #a8690b;
+--danger: #c33b4e;
+
+--surface-fill: var(--raw-glass-fill-light);
+--surface-sheen: linear-gradient(
+  180deg,
+  var(--raw-glass-sheen-a),
+  var(--raw-glass-sheen-b) 38%,
+  var(--raw-glass-sheen-c)
+);
+--surface-backdrop: blur(var(--raw-glass-blur))
+  saturate(var(--raw-glass-saturate))
+  brightness(var(--raw-glass-brightness))
+  contrast(var(--raw-glass-contrast));
+--surface-shadow:
+  inset 0 1px 0 var(--raw-glass-inner-top),
+  inset 0 -1px 0 var(--raw-glass-inner-bottom),
+  inset 0 0 0 1px var(--raw-glass-rim),
+  0 12px 40px var(--raw-glass-cast),
+  0 0 0 1px var(--raw-glass-outline);
+--surface-rim: none;
+
+--r-card: 28px;
+}
+
+/* 玻璃皮肤 · 暗壁纸（深色底上把填充压到 18%，文字转浅） */
+body[data-skin="glass"][data-wall="dark"] {
+--bg: var(--raw-glass-fill-dark);
+--panel: var(--raw-glass-fill-dark);
+--ink: #f2f5fa;
+--dim: #a9b3c4;
+--surface-fill: var(--raw-glass-fill-dark);
+/* 暗底上冷色需要提亮，否则对比不足 */
+--accent: #5b8cff;
+--ok: #34a97e;
+--warn: #d09327;
+--danger: #e05a6b;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   组件基类（只引用语义 token，不写裸值）
+   ───────────────────────────────────────────────────────────── */
+.ui-surface {
+  background-color: var(--surface-fill);
+  background-image: var(--surface-sheen);
+  -webkit-backdrop-filter: var(--surface-backdrop);
+  backdrop-filter: var(--surface-backdrop);
+  box-shadow: var(--surface-shadow);
+  border: var(--surface-rim);
+  border-radius: var(--r-card);
+  color: var(--ink);
+}
+
+.ui-pill {
+  background-color: var(--surface-fill);
+  background-image: var(--surface-sheen);
+  -webkit-backdrop-filter: var(--surface-backdrop);
+  backdrop-filter: var(--surface-backdrop);
+  box-shadow: var(--surface-shadow);
+  border: var(--surface-rim);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  font-size: var(--fs-md);
+  padding: var(--sp-3) var(--sp-5);
+  transition: filter var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.ui-pill:hover { filter: var(--state-hover-brightness); }
+.ui-pill:active { transform: var(--state-active-scale); }
+.ui-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 容器恒为静态：显式声明，防止后续误加交互 */
+.ui-surface,
+.ui-card { pointer-events: auto; }
+.ui-card:hover { filter: none; transform: none; }
+
+/* ─────────────────────────────────────────────────────────────
+   窄屏适配（≤640px）
+   只收窄尺度 token，组件层不写裸值。
+   ───────────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  :root {
+    --sp-5: 16px;
+    --sp-6: 24px;
+    --r-card: 20px;
+  }
+}
+/* @tokens-end */

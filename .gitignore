@@ -98,6 +98,11 @@ video/
 # 只发布「能构建、能运行、能给用户看」的部分；以下是内部/过程资料，留在本地。
 team/*
 !team/ui/
+!team/*.md
+!team/**/*.md
+!team/**/*.json
+team/write-log.md
+team/theory-ledger.md
 docs/*
 !docs/legal/
 app/verify/

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>观感对照样张 · 纸感 / 玻璃</title>
+<!--
+  观感对照样张（单文件；取值引用同目录 dsw-tokens.css，零第三方、零外部字体）。
+  取值来源：纸感尺度取自 team/ui/design-tokens.css 的 :root；语义色、圆角、阴影、字体族改为引用 dsw-tokens.css 的 --dsw-*。
+  液态玻璃底面：噪点＋圆角亮环＋四边内阴影＋大半径光斑；扫光（斜向高光）进入时只走一次、不循环；
+  卡片只吃静态材质（亮环与内阴影），不跟指针；按钮另有指针跟随的大半径光斑。
+  文案：三个入口的按钮文字照抄 team/ui/p1p3-proto.html 的 P1 屏；其余正文只写用户视角短句。
+-->
+<link rel="stylesheet" href="dsw-tokens.css">
+<style>
+/* @tokens-begin 内联副本：team/ui/design-tokens.css :root */
+:root {
+/* 第一层 · 原始值 raw（照抄 tokens） */
+--raw-white: #ffffff; --raw-neutral-50: #fdfbf7; --raw-neutral-100: #f7f4ee;
+--raw-neutral-200: #e3ddd2; --raw-neutral-300: #cfc7b8; --raw-neutral-500: #6b635a;
+--raw-neutral-700: #4a423a; --raw-neutral-900: #2b2622; --raw-brown-600: #8a6a3b;
+/* 第二层 · 语义值（照抄 tokens） */
+--bg: var(--dsw-alias-bg-base); --panel: var(--dsw-alias-bg-layer-1); --line: var(--dsw-alias-border-l2);
+--ink: var(--dsw-alias-label-primary); --dim: var(--dsw-alias-label-secondary); --accent: var(--dsw-alias-link);
+/* --warn：dsw 无 warning 对应项，保留原值（本样张原本未定义 --warn / --ok / --danger 语义位，未新增） */
+/* 第三层 · 尺度（照抄 tokens） */
+--fs-xs: 12px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 18px; --fs-xl: 24px; --lh-body: 1.65;
+--sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+--r-1: 4px; --r-2: 6px; --r-pill: 999px; --dur: 180ms; --ease: cubic-bezier(.2,.7,.3,1);
+/* 第四层 · 液态玻璃：填充、模糊、描边、阴影按成熟玻璃底面的尺度定；纸感取值一个不动。 */
+--glass-cool: #2b3038; --glass-deep: #21252c;
+--glass-panel: rgba(255,255,255,.16); --glass-panel-hover: rgba(255,255,255,.16);
+--glass-border: rgba(255,255,255,.38); --glass-border-hover: rgba(255,255,255,.66);
+--glass-radius: 14px;
+--glass-tint-a: rgba(150,180,255,.30); --glass-tint-b: rgba(182,196,255,.22);
+--glass-tint-c: rgba(160,235,215,.20); --glass-tint-d: rgba(255,225,160,.14);
+--glass-blur: blur(14px) saturate(1.4) brightness(1.05); --glass-pill-blur: blur(10px) saturate(115%);
+--glass-pill: rgba(255,255,255,.16); --glass-pill-hover: rgba(88,108,138,.22);
+--glass-pill-border: rgba(255,255,255,.34);
+--glass-seg: rgba(246,247,249,.06); --paper-shadow: 0 1px 2px rgba(43,38,34,.07);
+--glass-ink: #16130f; --glass-ink-light: #eaeef5; --glass-dim-light: #c9d0dc;
+--glass-dim-ink: #2b2724;
+--glass-shadow: inset 0 1px 1px rgba(255,255,255,.45),
+  inset 0 -1px 1px rgba(0,0,0,.15), inset 1px 0 1px rgba(255,255,255,.15),
+  inset -1px 0 1px rgba(0,0,0,.10), 0 8px 24px rgba(0,0,0,.18),
+  0 2px 6px rgba(0,0,0,.10);
+--glass-pill-shadow: var(--glass-shadow);
+--font-stack: var(--dsw-font-family);
+}
+/* @tokens-end */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font-stack);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  color: var(--ink);
+  background-color: var(--bg);
+  transition: background-color var(--dur) var(--ease);
+}
+
+/* 背景：玻璃版需要可透视的内容，否则玻璃看不出来 */
+body[data-skin="paper"] {
+  /* 纸感自带的一整套暖白取值：不复用中性色，否则底色会被带冷、看着不纸了 */
+  --bg: #f7f4ee; --panel: #fdfbf7; --line: #e3ddd2;
+  --ink: #2b2622; --dim: #6b635a; --accent: #8a6a3b;
+  --ok: #4f7a56; --warn: #a06a24; --danger: #9c4a3c;
+  /* 面板圆角 6px、按钮圆角 4px、面板阴影一线；字仍走统一字族 */
+  --r-2: 6px; --r-1: 4px; --paper-shadow: 0 1px 2px rgba(43,38,34,.07);
+  --font-stack: var(--dsw-font-family);
+  background-image: none;
+}
+
+body[data-skin="paper"] .card { border-radius: var(--r-2); box-shadow: var(--paper-shadow); }
+body[data-skin="paper"] .ctl { border-radius: var(--r-1); }
+
+body[data-skin="glass"] {
+  /* 噪点：一张内联 SVG 噪声，作为每块玻璃底面的第一层，压掉塑料感 */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.80' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  color: var(--glass-ink-light);
+  background-color: var(--glass-cool);
+  /* 斜向一侧暗一侧亮：暗侧压到 #21252c，亮侧才留出可透视的明暗差 */
+  background-image:
+    radial-gradient(46% 52% at 86% 14%, var(--glass-tint-a), transparent 70%),
+    radial-gradient(34% 40% at 72% 42%, var(--glass-tint-b), transparent 72%),
+    radial-gradient(40% 46% at 80% 86%, var(--glass-tint-c), transparent 72%),
+    radial-gradient(30% 36% at 92% 62%, var(--glass-tint-d), transparent 74%),
+    linear-gradient(148deg,
+      var(--glass-deep) 0%,
+      #2b3038 32%,
+      #3a3f4b 58%,
+      #5a6373 82%,
+      #8b95a6 100%);
+  background-attachment: fixed;
+}
+
+body[data-skin="glass"] .sub { color: var(--glass-dim-light); }
+
+.stage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-5);
+  padding: var(--sp-6) var(--sp-4);
+}
+
+.head {
+  width: min(560px, 92vw);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+.sub {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--dim);
+}
+
+/* 顶部切换 */
+.seg {
+  display: inline-flex;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+body[data-skin="glass"] .seg {
+  border-color: var(--glass-border);
+  background-color: var(--glass-seg);
+  -webkit-backdrop-filter: var(--glass-pill-blur);
+  backdrop-filter: var(--glass-pill-blur);
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
+}
+
+/* 鼠标经过：整条底色直接亮出一档，不再挪位置 */
+body[data-skin="glass"] .seg:hover {
+  background-color: var(--glass-pill-hover);
+  border-color: var(--glass-border-hover);
+}
+
+.seg-btn {
+  font: inherit;
+  font-size: var(--fs-sm);
+  padding: var(--sp-1) var(--sp-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--raw-white);
+}
+
+body[data-skin="glass"] .seg-btn {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--glass-pill);
+  background-image: var(--grain),
+    linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,0) 46%);
+  background-size: 200px 200px, 200% 200%;
+  background-position: 0 0, 0% 0%;
+  box-shadow: var(--glass-pill-shadow);
+  animation: glass-sheen-in 1000ms ease-in-out 1 both;
+}
+
+body[data-skin="glass"] .seg-btn[aria-pressed="true"] {
+  background: rgba(255,255,255,.85);
+  color: var(--ink);
+  box-shadow: var(--glass-pill-shadow);
+}
+
+.seg-btn:focus-visible,
+.ctl:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 面板 */
+.card {
+  width: min(560px, 92vw);
+  padding: var(--sp-6);
+  border-radius: var(--dsw-radius-lg);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--dsw-elevation-soft);
+  transition: border-radius var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+
+body[data-skin="glass"] .card {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--glass-radius);
+  border-color: var(--glass-border);
+  background-color: var(--glass-panel);
+  /* 底面三层：噪点在最上、斜向高光居中、.16 白底在下 */
+  background-image: var(--grain),
+    linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,0) 46%);
+  background-size: 200px 200px, 200% 200%;
+  background-position: 0 0, 0% 0%;
+  box-shadow: var(--glass-shadow);
+  color: var(--glass-ink);
+  font-weight: 500;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), box-shadow 120ms var(--ease);
+  animation: glass-sheen-in 1000ms ease-in-out 1 both;
+}
+
+.card h2 {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0 0 var(--sp-5);
+  font-size: var(--fs-sm);
+  color: var(--dim);
+}
+
+/* 三个入口 */
+.ctl {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-md);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--dsw-radius-sm);
+  border: 1px solid var(--line);
+  background: var(--raw-white);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-radius var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+
+.ctl + .ctl {
+  margin-top: var(--sp-3);
+}
+
+.ctl:hover {
+  border-color: var(--raw-neutral-300);
+}
+
+body[data-skin="glass"] .ctl {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--r-pill);
+  border-color: var(--glass-pill-border);
+  background-color: var(--glass-pill);
+  background-image: var(--grain),
+    linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,0) 46%);
+  background-size: 200px 200px, 200% 200%;
+  background-position: 0 0, 0% 0%;
+  box-shadow: var(--glass-pill-shadow);
+  color: var(--glass-ink);
+  font-weight: 500;
+  padding-left: var(--sp-5); padding-right: var(--sp-5);
+  -webkit-backdrop-filter: var(--glass-pill-blur);
+  backdrop-filter: var(--glass-pill-blur);
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), box-shadow 120ms var(--ease);
+  animation: glass-sheen-in 1000ms ease-in-out 1 both;
+}
+
+/* 鼠标经过：底色直接跳到明显有色的一档 + 描边提亮，不再挪位置 */
+body[data-skin="glass"] .ctl:hover {
+  background-color: var(--glass-pill-hover);
+  border-color: var(--glass-border-hover);
+}
+
+/* 暗底/淡底上的次级文字同步压深或提亮，保证读得清 */
+body[data-skin="glass"] .hint, body[data-skin="glass"] .foot { color: var(--glass-dim-ink); }
+body[data-skin="glass"] .seg-btn { color: var(--glass-dim-light); }
+
+.foot {
+  margin: var(--sp-5) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--dim);
+}
+
+/* 斜向高光只走一次：入场时把斜向那层的背景位置从左上跑到右下，
+   1000ms、ease-in-out、一遍（1 次），结束停在终点。噪点层位置不动，保持清晰。 */
+@keyframes glass-sheen-in {
+  0% { background-position: 0 0, 0% 0%; }
+  100% { background-position: 0 0, 100% 100%; }
+}
+
+/* 亮环（关键）：1px 渐变环，用 mask 把内容盒挖掉，只留贴边一圈，
+   于是亮光沿着圆角走、不盖字。角度由 --ang 驱动（缺省 180deg，正上方最亮）；
+   卡片不挂指针，永远吃缺省角度。 */
+body[data-skin="glass"] .ctl::before,
+body[data-skin="glass"] .seg-btn::before,
+body[data-skin="glass"] .card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(var(--ang, 180deg),
+    rgba(255,255,255,.50) 0%,
+    rgba(255,255,255,.12) 40%,
+    rgba(255,255,255,.04) 60%,
+    rgba(255,255,255,.12) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 大半径低强度光斑：圆心跟着指针，落在填充之上、文字之下（z-index:-1 的定位子层），
+   只在指针经过按钮时淡入；卡片没有这条规则，也没有任何指针反应。 */
+body[data-skin="glass"] .ctl,
+body[data-skin="glass"] .seg-btn { overflow: hidden; }
+
+body[data-skin="glass"] .ctl::after,
+body[data-skin="glass"] .seg-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(200px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255,255,255,.12),
+    rgba(255,255,255,.032) 45%,
+    transparent 70%);
+  transition: opacity .45s;
+}
+
+body[data-skin="glass"] .ctl:hover::after,
+body[data-skin="glass"] .seg-btn:hover::after { opacity: 1; }
+</style>
+</head>
+<body data-skin="glass">
+<main class="stage">
+  <header class="head">
+    <h1>观感对照样张</h1>
+    <p class="sub">同一屏，两种手感。点下面两个按钮可以来回切，默认是玻璃。</p>
+    <div class="seg" role="group" aria-label="切换观感">
+      <button type="button" class="seg-btn" data-skin-set="paper" aria-pressed="false">纸感</button>
+      <button type="button" class="seg-btn" data-skin-set="glass" aria-pressed="true">玻璃</button>
+    </div>
+  </header>
+
+  <section class="card" aria-label="入口">
+    <h2>开始</h2>
+    <p class="hint">选一个入口。</p>
+    <button type="button" class="ctl" data-control-id="p1-create-role">创造角色</button>
+    <button type="button" class="ctl" data-control-id="p1-continue">继续</button>
+    <button type="button" class="ctl" data-control-id="p1-plugins">插件装卸入口</button>
+    <p class="foot">这是观感样张：按钮点了不跳转，也不会保存任何东西。</p>
+  </section>
+</main>
+<script>
+(function () {
+  var buttons = document.querySelectorAll('[data-skin-set]');
+  function apply(skin) {
+    document.body.setAttribute('data-skin', skin);
+    for (var i = 0; i < buttons.length; i++) {
+      var on = buttons[i].getAttribute('data-skin-set') === skin;
+      buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener('click', function (event) {
+      apply(event.currentTarget.getAttribute('data-skin-set'));
+    });
+  }
+  apply('glass');
+})();
+</script>
+<script>
+/* 指针位置写成像素值（相对元素左上）交给光斑，rAF 节流；同时按指针相对元素中心的角度
+   算出 --ang 驱动亮环，让最亮的一段始终朝着指针那一侧。离开时全部清掉、回缺省。 */
+(function () {
+  var items = document.querySelectorAll('.ctl, .seg-btn');
+  function wire(el) {
+    var frame = 0, mx = 0, my = 0, w = 0, h = 0;
+    function paint() {
+      frame = 0;
+      el.style.setProperty('--mx', mx.toFixed(1) + 'px');
+      el.style.setProperty('--my', my.toFixed(1) + 'px');
+      var deg = Math.atan2(my - h / 2, mx - w / 2) * 180 / Math.PI + 270;
+      el.style.setProperty('--ang', deg.toFixed(1) + 'deg');
+    }
+    function aim(e) {
+      var box = el.getBoundingClientRect();
+      w = box.width; h = box.height;
+      mx = e.clientX - box.left;
+      my = e.clientY - box.top;
+      if (!frame) frame = window.requestAnimationFrame(paint);
+    }
+    el.addEventListener('pointerenter', aim);
+    el.addEventListener('pointermove', aim);
+    el.addEventListener('pointerleave', function () {
+      if (frame) { window.cancelAnimationFrame(frame); frame = 0; }
+      el.style.removeProperty('--mx');
+      el.style.removeProperty('--my');
+      el.style.removeProperty('--ang');
+    });
+  }
+  for (var i = 0; i < items.length; i++) wire(items[i]);
+})();
+</script>
+</body>
+</html>
