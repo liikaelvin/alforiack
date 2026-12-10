@@ -12,7 +12,7 @@
 | `.git` 体积 | **220 MB**（历史较厚，推上去会慢一点，正常） |
 | 最大跟踪文件 | `docs/code-map/graph.json` 5.1 MB／`index.html` 3.8 MB／`app/data/act-judge-model.json` 3.1 MB／`team/theory-ledger.md` 2.6 MB／`team/write-log.md` 1.8 MB |
 | 许可 | `LICENSE`＝**PolyForm Noncommercial 1.0.0** |
-| 远程 | 只有本地备份 `backup → E:/xinyun-git-backup/xinyun.git`（尚无 GitHub remote） |
+| 远程 | `origin → https://github.com/liikaelvin/alforiack.git`（已配）＋ 本地备份 `backup → E:/xinyun-git-backup/xinyun.git` |
 
 ## 二、不会被上传的东西（`.gitignore` 已覆盖，实测未跟踪）
 
@@ -46,7 +46,7 @@ node app/scripts/gate-fast.mjs
 git status --porcelain     # 必须为空
 
 # 2. 加远程（把 <你的仓库地址> 换成 GitHub 给的）
-git remote add origin <你的仓库地址>
+git remote add origin https://github.com/liikaelvin/alforiack.git   # 已配好，可跳过
 git push -u origin master
 
 # 3. 建议顺手打一个预发布 tag
