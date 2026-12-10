@@ -90,3 +90,6 @@ team/ui/_snap/
 /probe-zstd.mjs
 /forgetting_curve_fit.py
 /local-model-perf-card.png
+
+# ── 视频/配音实验区（236 MB，含参考音频与构建产物；只留本地，不进仓库）──
+video/
